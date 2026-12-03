@@ -1,0 +1,295 @@
+
+Model 3:12 AM
+Here are Deliverable 3: Information Architecture and Deliverable 4: Critical User Journeys.
+These structure the product navigation, page hierarchies, and end-to-end operational paths, ensuring every click maps smoothly from a receptionist’s desk to a chairside dentist’s tablet.
+Deliverable 3 — Information Architecture
+3.1 Global Navigation Model
+The application uses a mobile-first hybrid navigation model:
+Mobile (< 768px): Fixed Bottom Navigation Bar for primary operational modules + a persistent top header for Branch switcher, Offline sync status, and Global quick-search. Drawer menu holds settings, staff, and exports.
+Tablet & Desktop (≥ 768px): Permanent Left Rail Navigation (collapsible on tablet) with quick-access badges (e.g., Today unread count, overdue lab badge, pending balances).
+Code
+[ Top Header: Branch Switcher | Global Search ⌘K | Sync Indicator | User Avatar ]
+----------------------------------------------------------------------------------
+[ Left Rail Navigation (Desktop) / Bottom Bar (Mobile) ]
+  ├── 1. Today (Home / Operational Queue)
+  ├── 2. Schedule (Calendar / Chair View)
+  ├── 3. Patients (Global Directory & Records)
+  ├── 4. Billing & Dues (Financial Register)
+  ├── 5. Labs & Inventory (Lab Tracker & Low Stock)
+  └── 6. Reports & Settings (Branch, Staff, Audit, Export)
+3.2 Role-Specific Navigation & View Permissions
+Module / Section	Owner / Admin	Reception / Front Desk	Dentist	Assistant	Accountant
+Today (Home)	Full Practice	Front Desk Queue	Chairside Queue	Assigned Chair Queue	Financial Alerts
+Schedule / Calendar	All Chairs / Branches	Full Management	Own Schedule / View All	View Schedule	Read-only
+Patient Record	Full Access	Full Access	Full Clinical & Billing	Clinical View (No Billing)	Billing & Ledger Only
+Tooth Chart & Notes	View / Edit	Read-only	Full Clinical Edit	Read / Add Draft Notes	No Access
+Billing & Receipts	Full Access + Reversals	Collect & Create	View Estimates	No Access	Full Reconciliation
+Labs & Inventory	Full Management	Track & Update	View Status	Track & Update	View Expenses
+Staff & Permissions	Full Control	No Access	No Access	No Access	No Access
+Data Export & Audit	Full Access	No Access	Audit Log (Read)	No Access	Financial Export
+3.3 Patient Record Structure (Single-Page Tabbed Layout)
+When a patient is selected, they open into a dedicated workspace designed to eliminate context-switching.
+Code
+[ Patient Header: Name, Age/Gender, ID, Shared Phone (+91 XXXXX XXXXX), Medical Alert Banner ]
+---------------------------------------------------------------------------------------------
+[ Tab Navigation: Overview | Timeline | Chart & Plans | Clinical Notes & Rx | Files | Billing | Labs ]
+  ├── Overview: Quick summary, emergency contact, active treatment plans, balance due.
+  ├── Timeline: Chronological feed of past appointments, completed procedures, payments, and notes.
+  ├── Chart & Plans: FDI Tooth Chart (Adult/Primary), Findings, Active Estimates, Sitting Progression.
+  ├── Clinical Notes & Rx: Sourced SOAP notes, signed prescriptions, patient instructions, consents.
+  ├── Files & X-Rays: Intraoral JPEGs, panoramic DICOM/JPG attachments with image compression.
+  ├── Billing & Receipts: Itemized invoices, payment history, receipts, instalment schedules, credit notes.
+  └── Lab Cases: Linked lab orders, shade guides, prosthesis type, and delivery status.
+3.4 Today Screen Structure (The Command Center)
+The Today screen is divided into scannable accordion/card groups designed to prioritize immediate action:
+Immediate Attention Queue (Red / Amber Badges):
+Arrived patients waiting in lobby (> 15 mins highlighted).
+Lab cases overdue or due today for arriving patients.
+Instalments / balances due today.
+Chronological Schedule:
+Time slots (09:00 AM onwards) with status pills (Scheduled, Arrived, In Treatment, Completed, No-Show).
+Actionable 1-tap buttons per row (Mark Arrived → Start Visit → Collect Fee → Next Visit).
+Task & Alert Summary (Collapsible Footer/Sidebar Card):
+Low-stock consumables count.
+Unconfirmed booking requests.
+Follow-up calls due today.
+3.5 Key Screen Relationships & Navigation Flow
+Code
+[Today Screen] ──(Tap Patient)──> [Patient Record: Overview]
+       │                                  │
+       ├──(Tap 'Start Visit')             ├──(Tab: Chart & Plans) ──> [FDI Chart / Treatment Plan]
+       │         ▼                        │                                       │
+       └─> [Active Visit Modal]           ├──(Tab: Clinical Notes) ──> [SOAP / Rx Editor]
+                 │                        │                                       │
+                 ├──(Log Clinical Note)   └──(Tab: Billing) ───────> [Create Receipt / UPI]
+                 ├──(Prescribe Rx)                │
+                 └──(Collect Payment) ────────────┘
+Deliverable 4 — Critical User Journeys
+Here are step-by-step maps of five core operational workflows, identifying friction points, Indian clinic exceptions, and recovery paths.
+Journey 1: New Patient → Appointment → Arrival → Visit → Payment → Follow-up
+Primary Actor: Reception Desk + Dentist
+Discovery & Registration:
+Reception clicks + New Patient in top bar or Today screen.
+Enters 10-digit Indian mobile number (+91). System instantly checks if number exists.
+Exception (Shared Family Phone): If number exists, system prompts: “Number +91 XXXXX already linked to 2 patients (Rahul Sharma, Priya Sharma). Is this a new family member?” Reception clicks Add Family Member, enters name, age, and relationship (Spouse/Child).
+Fills basic intake: Name, Age/DOB, Gender, Chief Complaint, and optional Medical Alerts (e.g., Diabetes, Hypertension, Penicillin Allergy).
+Appointment Scheduling:
+Reception selects Doctor, Branch, Date, and Time slot.
+System checks doctor shift and chair conflicts. If conflict exists, warns: “Dr. Gupta has another chair booked at 10:30 AM” with options: Pick Another Slot or Override & Book.
+Appointment is created (Scheduled).
+Patient Arrival:
+Patient arrives at clinic. Reception opens Today screen, finds appointment, and taps Mark Arrived.
+Status changes to Arrived (timer starts tracking lobby wait time). Notification badge alerts Dentist chairside.
+Chairside Visit & Clinical Execution:
+Dentist calls patient in. Taps appointment to open active visit modal.
+Records Chief Complaint, quick FDI finding (e.g., 36 Caries), and treatment note.
+Prescribes medicine via template (Paracetamol 650mg - 1-0-1 - 3 days).
+Completes procedure or marks treatment plan sitting as finished.
+Payment Collection:
+Patient walks to front desk. Reception opens Billing tab for visit.
+System displays itemized fee (e.g., Consultation ₹300 + RCT Sitting ₹2,500 = ₹2,800).
+Patient pays via UPI (reception displays clinic UPI QR code, patient scans and pays on phone app). Reception enters UPI reference number.
+Reception taps Generate Receipt & Complete Visit. System updates ledger, issues paise-safe receipt, and marks visit Completed.
+Follow-up & WhatsApp Reminder:
+System prompts: “Schedule next visit or follow-up?”
+Reception sets follow-up for 3 days later (RCT Sitting 2).
+Reception taps Send WhatsApp Summary, opening wa.me pre-filled link with visit summary and care instructions.
+Journey 2: Existing Patient → Find Record → Review History → Chart → Treatment Plan
+Primary Actor: Dentist (Chairside)
+Instant Search:
+Dentist taps global search (⌘K or search bar), types last 4 digits of phone or patient name (Suresh). Selects correct family member.
+Review Medical Safety & History:
+Medical alert banner immediately flags: [!] Penicillin Allergy | Hypertension.
+Dentist reviews previous visit notes, X-rays, and past bills in 5 seconds without changing screens.
+FDI Charting & Examination:
+Dentist switches to Chart & Plans tab and enters Edit Mode.
+Taps tooth 46, notes Mesio-occlusal caries involving pulp, and selects treatment recommendation: Root Canal Treatment (RCT) + Zirconia Crown.
+Treatment Estimate & Consent:
+System calculates total estimate (₹7,500). Dentist shares estimate on screen. Patient agrees.
+Dentist generates digital consent form; patient signs directly on tablet touchscreen. Plan locks into active status.
+Journey 3: Appointment Booking, Rescheduling & No-Show Management
+Primary Actor: Reception Desk
+Booking & Conflict Check: (Covered in Journey 1).
+Rescheduling Flow:
+Patient calls to postpone appointment. Reception finds appointment on Today schedule or patient profile, taps Reschedule.
+Slot picker opens with doctor availability. Selects new date/time. System logs rescheduling history (audit trail records who changed it and when).
+No-Show / Cancellation Handling:
+If patient doesn't arrive within 30 minutes of slot, reception marks status as No-Show.
+System prompts: “Send automated follow-up WhatsApp link to reschedule?” Staff taps Send wa.me Link to re-engage patient politely.
+Journey 4: Treatment Plan Instalments & Payment Reconciliation
+Primary Actor: Accountant / Reception
+Instalment Setup:
+For high-value plans (e.g., Full Mouth Rehab ₹60,000 or Implants), receptionist sets up an Instalment Schedule: Advance ₹20,000 today, ₹20,000 on 2nd sitting, ₹20,000 on crown delivery.
+Collecting Instalment:
+On 2nd sitting, Today screen flags: “Instalment due today: ₹20,000 for Patient Ramesh Kumar”.
+Reception collects payment (e.g., ₹10,000 Cash + ₹10,000 UPI split).
+System records split payment safely in paise, updates remaining balance to ₹20,000, and prints/shares receipt.
+Payment Reversal Exception:
+If a payment entry error was made (e.g., wrong amount entered), Accountant opens receipt, clicks Request Reversal.
+System requires Mandatory Reason Code (e.g., “Wrong UPI reference entered; re-billing”) and owner/admin password override.
+Original receipt is marked Reversed with audit trail; a clean corrective receipt is generated. No records are silently deleted.
+Journey 5: Lab Case Creation → Tracking → Return → Patient Follow-up
+Primary Actor: Reception / Assistant / Dentist
+Lab Order Creation:
+When Crown preparation is completed, Dentist creates a Lab Case: Vendor (Apex Dental Lab), Work Type (Zirconia Crown - Shade A2), Sent Date (Today), Expected Return Date (5 days later).
+Tracking & Overdue Alerts:
+Lab case sits in Labs & Inventory tracker as Sent.
+If 5 days pass without receipt, Today screen flags red alert: [!] Lab Case Overdue: Apex Dental Lab (Patient Anita Desai - Crown #21).
+Receiving & Patient Notification:
+Courier delivers crown. Reception opens Lab tracker, taps Mark Received, and inspects quality checklist.
+Status auto-updates to Received. System prompts: “Notify patient for fitting appointment?”
+Reception taps Send wa.me Reminder, inviting patient for crown cementation.
+Next Step in the Sequence
+With Deliverable 3 (Information Architecture) and Deliverable 4 (Critical User Journeys) established, I am ready to proceed to Deliverable 5 (Screen-by-Screen Specification) and Deliverable 6 (Design System Tokens) before moving into technical architecture and code generation. Let me know if you would like any adjustments to the user journeys or IA!
+Model 3:16 AM
+
+Thought
+Here is Deliverable 9 — Implementation Plan, completing the architecture, data model, privacy/offline design, cost trade-offs, and engineering roadmap before writing application code.
+Deliverable 9 — Implementation Plan
+9.1 Recommended Architecture & Tech Stack
+To deliver one fast, maintainable codebase that works as both a clinic desktop web app and an installable 380px-first mobile app—while handling weak internet and multi-clinic isolation—we use a modular monolith + local-resilient PWA architecture:
+Layer	Technology Choice	Why This Choice (Plain-Language Trade-off)
+Web & Mobile App (PWA)	React + TypeScript + Vite + Tailwind CSS	Lightweight on budget Android phones; avoids SSR hydration errors when starting offline. Responsive from 380px up to desktop.
+Offline & Installability	Workbox (vite-plugin-pwa) + Dexie.js (IndexedDB)	Caches the app shell so it opens with zero Wi-Fi, stores Today/patient read caches locally, and saves clinical note drafts if internet drops mid-visit.
+State & Server Sync	TanStack Query + Explicit Outbox Queue	Clean retry handling, stale-while-revalidate caching, and visible sync badges (Synced / Saved locally).
+Native Store Path (Phase 3)	Capacitor (optional wrapper)	Wraps the exact same React build into Android/iOS store binaries later without rewriting UI or business logic.
+Backend API	Node.js (TypeScript) + Fastify / NestJS	Enforces complex atomic workflows (paise ledger math, sequential receipt numbering, conflict detection, permission checks) on the server rather than trusting the browser.
+Primary Database	PostgreSQL (Managed, Mumbai ap-south-1 region)	Relational integrity for multi-branch tenancy, atomic financial transactions, and Row-Level Security (RLS) so clinic data is isolated at the DB engine level.
+Auth & Sessions	Managed Auth (e.g., Supabase Auth) or JWT + Rotating Refresh Tokens	Supports multi-device sessions with remote revocation when a staff phone/tablet is lost.
+X-Rays & Attachments	S3-Compatible Object Storage (Cloudflare R2 or AWS S3 Mumbai)	Private buckets accessed only via short-lived signed URLs; images compressed client-side before upload to survive slow clinic broadband.
+Why NOT Google Drive / Google Sheets as the Live Database?
+Concurrency & Corruption: Two receptionists editing or collecting fees at once can overwrite each other; there is no row-level locking or atomic receipt counter.
+Permissions & Privacy: Drive cannot enforce column/role boundaries (e.g., hiding clinical notes from an Accountant or blocking payment reversals for Reception).
+Auditability: True financial/clinical immutability (append-only reversals, addendums, RLS) requires a relational database. Google Drive can still be used by an owner as an optional destination for their exported backup ZIPs—never as the live server.
+9.2 Cost Transparency: Free vs. Paid Infrastructure
+Component	Free / Zero Marginal Cost	Paid / Usage-Based (Scales with Clinics)
+Core App & Mobile PWA	Open-source stack; free browser install on Android/iOS/Desktop (₹0 app-store cut).	—
+WhatsApp Communication	User-initiated wa.me links open staff’s own WhatsApp with prefilled text at ₹0/message.	Optional Phase 2 WABA Automation: Meta/BSP per-conversation fees billed transparently to the clinic.
+UPI Collections	Static Clinic UPI QR + manual ref entry (₹0 gateway MDR fee).	Optional Phase 3 Dynamic UPI Links: Payment gateway KYC + transaction fees if automated webhook reconciliation is enabled.
+Hosting & Database	Free starter tiers work for prototype/single-clinic pilot testing.	Production managed PostgreSQL + Node API (~₹2,000–₹4,000/month shared starter scaling per active clinic volume) + automated backups.
+X-Ray / Photo Storage	Client-side compression cuts image size by ~70–85%.	Object storage cost per GB stored (Cloudflare R2 has zero egress fees; S3 charges per GB + transfer).
+SMS / Email Alerts	—	Transactional email (password resets/invites) low-cost; Indian SMS requires DLT registration + per-SMS charges (avoided at launch via email + wa.me).
+9.3 Core Data Model (Relational & Paise-Safe)
+All tenant tables include practice_id (UUID) for strict isolation. All monetary values are stored as BIGINT in paise (₹1,250.50 = 125050).
+Text
+TENANCY & ACCESS
+├── practices (id, name, legal_name, plan_tier, created_at)
+├── branches (id, practice_id, name, address, phone, gstin, receipt_prefix, hours_json, is_active)
+├── chairs (id, practice_id, branch_id, name, is_active)
+├── users (id, email, phone, password_hash, full_name, is_active)
+└── staff_memberships (id, practice_id, user_id, role_preset, branch_scope_json, custom_permissions_json, status)
+
+PATIENTS & FAMILY GROUPING
+├── patients (
+│     id, practice_id, home_branch_id, clinic_code, full_name,
+│     primary_phone,          -- non-unique! allows shared Indian family numbers
+│     phone_relation_label,   -- e.g. 'Self', 'Son of Priya', 'Mother'
+│     dob, approx_age, gender, address,
+│     medical_alerts_json,    -- allergies, diabetes, blood thinners, pregnancy
+│     whatsapp_opt_out, archived_at, created_at
+│   )
+└── patient_files (id, practice_id, patient_id, appointment_id, file_type, storage_key, mime_type, size_bytes, sha256)
+
+SCHEDULING & VISITS
+├── appointments (
+│     id, practice_id, branch_id, patient_id, doctor_id, chair_id,
+│     starts_at, ends_at, status, -- scheduled|arrived|in_treatment|completed|no_show|cancelled
+│     arrived_at, conflict_override_reason, cancel_reason, notes, version
+│   )
+└── doctor_availability_blocks (id, practice_id, branch_id, doctor_id, starts_at, ends_at, block_type, reason)
+
+DENTAL CLINICAL CORE
+├── tooth_states (practice_id, patient_id, dentition_type, fdi_code, condition_code, updated_at, last_visit_id)
+├── tooth_events (id, practice_id, patient_id, fdi_code, event_type, summary, appointment_id, author_id, created_at)
+├── treatment_plans (id, practice_id, branch_id, patient_id, doctor_id, title, status, discount_paise, total_paise)
+├── treatment_plan_lines (
+│     id, plan_id, fdi_code, procedure_name, unit_fee_paise, tax_rate_bps,
+│     sittings_planned, sittings_completed, status
+│   )
+├── treatment_sittings (id, plan_line_id, appointment_id, sitting_number, status, completed_at, completed_by)
+├── clinical_notes (
+│     id, practice_id, appointment_id, patient_id, author_id,
+│     subjective, objective, assessment, plan_text,
+│     signed_at, parent_note_id, -- append-only addendum link
+│     version
+│   )
+├── rct_records (id, practice_id, plan_line_id, fdi_code, canals_json, working_lengths_json, medicament, obturation_json)
+├── prescriptions (id, practice_id, appointment_id, patient_id, doctor_id, issued_at, notes)
+├── prescription_items (id, prescription_id, drug_name, dosage_pattern, meal_timing, duration_days, instructions)
+└── consents (id, practice_id, patient_id, template_key, signed_by_name, signature_storage_key, signed_at)
+
+MONEY & LEDGER (APPEND-ONLY)
+├── invoices (
+│     id, practice_id, branch_id, patient_id, invoice_number, financial_year,
+│     subtotal_paise, discount_paise, gst_paise, total_paise, paid_paise, status
+│   )
+├── invoice_lines (id, invoice_id, plan_line_id, description, qty, unit_paise, gst_rate_bps, line_total_paise)
+├── instalment_schedules (id, practice_id, plan_id, invoice_id, due_date, amount_paise, status)
+├── payments (
+│     id, practice_id, branch_id, patient_id, invoice_id, receipt_number,
+│     total_paise, collected_by, collected_at,
+│     is_reversal, reverses_payment_id, reversal_reason
+│   )
+└── payment_tenders (id, payment_id, mode, amount_paise, reference_note) -- supports Cash + UPI splits
+
+LABS, INVENTORY & AUDIT
+├── lab_vendors (id, practice_id, name, phone, notes)
+├── lab_cases (id, practice_id, branch_id, patient_id, plan_line_id, fdi_code, vendor_id, work_type, shade, sent_at, due_at, received_at, fitted_at, status)
+├── inventory_items (id, practice_id, branch_id, name, unit, current_qty, min_threshold_qty)
+├── inventory_movements (id, item_id, delta_qty, reason, actor_id, created_at)
+└── audit_logs (id, practice_id, branch_id, actor_id, actor_role, action, entity_type, entity_id, before_json, after_json, reason, created_at)
+9.4 API Boundaries & Transactional Rules
+REST/JSON API grouped into clear domain modules under /api/v1:
+/auth & /practices: Login, session revocation, active branch context, staff invites, permission presets, audit log viewer.
+/today: Single aggregated read endpoint returning chronological visits + urgent queues (waiting >15m, due labs, due instalments, low stock) filtered by branch_id and role.
+/patients: Phone/name/ID search, family-grouped registration, medical alert updates, presigned upload/download URLs for files.
+/appointments: Conflict check endpoint (GET /appointments/conflicts), lifecycle state transitions (PATCH /appointments/:id/status), rescheduling with audit log.
+/clinical: FDI chart state + events, plan/line/sitting creation & completion, SOAP notes + signed addendums, RCT logs, Rx, consents.
+/billing: Atomic endpoints:
+POST /billing/invoices — Locks sequential branch + financial_year invoice number inside a DB transaction.
+POST /billing/payments — Validates SUM(tenders.amount_paise) === total_paise, generates sequential receipt number, settles instalments, updates invoice.paid_paise, writes audit entry atomically.
+POST /billing/payments/:id/reverse — Permission-gated (billing.reverse), requires reversal_reason, creates linked reversal record instead of deleting.
+/labs & /inventory: Lab status transitions + stock adjustments triggering Today alerts.
+/reports & /export: Traceable report queries (every summary row returns filter params to list exact underlying receipts/invoices) + async full-practice archive export & dry-run CSV import validator.
+9.5 Authentication, Permissions & Security Posture
+Tenant & Branch Isolation: Every authenticated request resolves (user_id, practice_id, role, allowed_branches). PostgreSQL Row-Level Security (RLS) validates practice_id at the database layer as defense-in-depth alongside API middleware.
+Permission Enforcement: Capabilities (e.g., clinical.edit, billing.collect, billing.reverse, staff.manage, export.full) are checked server-side on every endpoint.
+Honest Security & Privacy Guardrails:
+Designed controls: TLS/HTTPS in transit, Argon2id/bcrypt password hashing, managed database encryption-at-rest, private S3/R2 buckets with expiring signed URLs, PII/clinical-note scrubbing from application error logs, and immutable audit logs.
+Explicit honesty note: We do not claim formal HIPAA, ABDM, or ISO-27001 certification until independent security audits and compliance verifications are completed for the deployed environment.
+9.6 Offline & Weak-Network Strategy (Conflict-Safe)
+Indian clinic Wi-Fi drops briefly and unpredictably. We separate actions into Offline-Safe vs. Online-Guarded:
+Action Type	Behavior During Weak/Offline Network
+Viewing Today, Patients, Tooth Chart, Recent Notes	Served immediately from IndexedDB local cache with visible "Offline · Showing last synced data" banner.
+Drafting Clinical Notes, Intake Edits, Marking Arrival	Saved immediately to IndexedDB outbox queue; syncs automatically on reconnect using optimistic version checks (warns user if another device edited the same note concurrently).
+Capturing Intraoral Photos / X-rays	Compressed client-side (< 300 KB) and queued locally until bandwidth returns.
+Issuing Numbered Receipts / Payment Reversals / Permission Edits	Requires server confirmation to guarantee sequential receipt numbers and prevent split-brain financial conflicts across two desks. Entered form data is preserved locally with a clear message: "Saved as draft — tap Retry once internet returns to issue receipt."
+9.7 Backup, Data Ownership & Growth Migration
+Automated Backups & Proven Recovery: Daily automated encrypted database snapshots + Point-in-Time Recovery (PITR) logs retained per hosting policy, paired with quarterly automated test-restores into a staging DB to verify integrity.
+Zero Lock-in Full Export: Owner triggers Export Complete Practice Data → background worker packages:
+Human-readable CSVs (patients.csv, appointments.csv, treatments.csv, invoices.csv, payments.csv, lab_cases.csv)
+Structured practice_archive.json preserving full relational links (FDI history, notes, addendums, RCT logs)
+Downloadable attachments archive + SHA-256 checksum manifest.
+Dry-Run CSV Import: Upload legacy patient CSV → system previews exact row mappings, flags invalid +91 numbers, and detects shared-family-phone groupings before writing anything to the database.
+Scale Path: Modular monolith handles hundreds of clinics cleanly on a single primary PostgreSQL instance; as load grows, read-replicas serve reports, worker queues handle large exports/WhatsApp jobs, and Capacitor wraps the PWA for mobile app stores without re-architecting.
+9.8 Development Phases, Testing & Deployment Plan
+Build Phases (Phase 1 Core Launch)
+Sprint 1 — Foundation & Shell: Monorepo setup, Design System tokens (380px-first layout, Bottom Nav / Left Rail), Auth, Practice/Branch switcher, RLS & Audit logger, PWA + Offline banner.
+Sprint 2 — Today & Patient Core: Global search, Family-phone registration, Medical alert banner, Schedule + Conflict guard + 6-state lifecycle, Today unified queue.
+Sprint 3 — Dental Clinical Core: Interactive FDI Chart (Adult/Primary, Read-only/Edit), Treatment Plan → Lines → Sittings → Auto tooth-state update, SOAP Notes + Addendums, RCT visit log, Indian Rx & Consents, Client-side image compression.
+Sprint 4 — Paise-Safe Money, Labs & Inventory: Estimates, Instalments, Split UPI/Cash/Card payments, Sequential GST-ready receipts, Reversals, Lab tracker, Low-stock alerts, Click-to-drill Reports.
+Sprint 5 — Portability & Hardening: wa.me template links, Full practice export + CSV dry-run import, Offline draft outbox, Slow-3G & 380px mobile polish.
+Testing Strategy
+Financial & Clinical Unit Tests: Exhaustive tests for integer paise splits, GST rounding, reversal immutability, sequential numbering under concurrency, FDI state transitions, and RLS cross-clinic isolation tests.
+End-to-End Mobile + Desktop Tests (Playwright): Automated runs of all 5 critical journeys at 380×844 (mobile) and 1280×800 (desktop), plus offline/Slow-3G throttling tests.
+Clinic UAT: Live testing against Deliverable 8 benchmarks (< 60s arrival-to-receipt, zero silent data loss on network cut).
+Deployment & Maintenance
+Environments: Local → Staging (seeded with synthetic Indian clinic data) → Production (ap-south-1 Mumbai).
+CI/CD: Automated typecheck, lint, unit/RLS test suite, backward-safe DB migrations, and zero-downtime deploy.
+Safe PWA Updates: When a new version deploys, active users see a non-disruptive prompt ("Update ready — Refresh when done") so a dentist typing a clinical note never loses work mid-sentence.
+All 9 Design & Architecture Deliverables Are Complete
+We are now ready to move from planning into building the full-fledged web & mobile-friendly application step by step.
+How would you like to proceed?
+Build the complete runnable codebase structure starting with Sprint 1 + Sprint 2 (Project setup, Design System, Database SQL schema with RLS & paise ledger, Today Command Center, Patient Record with Family-Phone grouping, and Front-Desk Schedule), or
+Generate a complete interactive MVP web + PWA application right here in modular files (Data Store / Offline IndexedDB layer + Today + Patient + FDI Tooth Chart + Billing + Labs) that you can run locally immediately and extend toward PostgreSQL/Node.js backend.
+Tell me which starting mode you prefer and I will begin writing production-quality code!
