@@ -99,7 +99,7 @@ export default function Home() {
 
         <div className="page-content">
           <div className="welcome-row">
-            <div><div className="eyebrow"><span className="live-dot"/> TUESDAY, 4 DECEMBER 2026</div><h1>Good morning, Admin <span>✦</span></h1><p>Here’s what’s happening at your clinic today.</p></div>
+            <div><div className="eyebrow"><span className="live-dot"/> {new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()).toUpperCase()}</div><h1>Good morning, Admin <span>✦</span></h1><p>Here’s what’s happening at your clinic today.</p></div>
             <button className="primary-btn" onClick={() => setShowNew(true)}><Plus size={17}/> Add new patient</button>
           </div>
 
