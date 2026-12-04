@@ -24,3 +24,13 @@
 
 .account-chip{display:flex;align-items:center;gap:10px;padding-left:12px;border-left:1px solid #edf0f3}.account-meta{display:flex;flex-direction:column;max-width:190px}.account-meta b{font-size:10px;color:#344258;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-meta span{font-size:9px;color:#8b98a7;text-transform:capitalize;margin-top:2px}.signout-btn{color:#68788a}.profile-identity{min-width:0;flex:1}.profile-identity strong{display:block;max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profile-signout{border:0;background:transparent;color:#8290a0;padding:7px;border-radius:7px}.profile-signout:hover{background:#f0f4f5;color:#176b62}.profile-signout:disabled{opacity:.5}
 @media(max-width:620px){.account-meta{display:none}.account-chip{padding-left:6px}}
+
+/* Database-backed dashboard states */
+.stats-grid-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.empty-state{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:25px;text-align:center;color:#8b98a7}
+.empty-state svg{color:#7da79e}
+.empty-state strong{font-size:12px;color:#46566b}
+.empty-state span{max-width:300px;font-size:10px;line-height:1.6}
+.activity-empty{min-height:235px}
+@media(max-width:1100px){.stats-grid-three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.stats-grid-three{grid-template-columns:1fr 1fr}}

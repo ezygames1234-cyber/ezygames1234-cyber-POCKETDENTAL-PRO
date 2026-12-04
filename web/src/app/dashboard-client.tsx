@@ -6,21 +6,21 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Activity, CalendarDays, ChevronDown, CircleHelp, ClipboardList, CreditCard, LogOut,
   FileBarChart, FlaskConical, LayoutDashboard, Menu, Package, Plus, Search,
-  Settings, ShieldCheck, Smile, Users, Wallet, Bell, ArrowUpRight, Clock3,
-  MoreHorizontal, Stethoscope, X
+  Settings, ShieldCheck, Smile, Users, Wallet, Bell, ArrowUpRight,
+  Stethoscope, X
 } from "lucide-react";
 
 const nav = [
   { label: "Workspace", items: [
     { name: "Overview", icon: LayoutDashboard },
-    { name: "Appointments", icon: CalendarDays, count: "8" },
+    { name: "Appointments", icon: CalendarDays },
     { name: "Patients", icon: Users },
     { name: "Dental chart", icon: Smile }
   ]},
   { label: "Clinic operations", items: [
     { name: "Clinical records", icon: ClipboardList },
     { name: "Billing & payments", icon: CreditCard },
-    { name: "Laboratory", icon: FlaskConical, count: "3" },
+    { name: "Laboratory", icon: FlaskConical },
     { name: "Inventory", icon: Package }
   ]},
   { label: "Management", items: [
@@ -30,33 +30,59 @@ const nav = [
   ]}
 ];
 
-const appointments = [
-  { time: "09:00 AM", name: "Ananya Rao", detail: "Cleaning · Dr. Mehta", status: "Arrived", initials: "AR", tone: "mint" },
-  { time: "09:30 AM", name: "Rahul Patil", detail: "Root canal · Dr. Mehta", status: "In treatment", initials: "RP", tone: "blue" },
-  { time: "10:15 AM", name: "Meera Kulkarni", detail: "Consultation · Dr. Shah", status: "Confirmed", initials: "MK", tone: "peach" },
-  { time: "11:00 AM", name: "Vikram Desai", detail: "Crown fitting · Dr. Shah", status: "Confirmed", initials: "VD", tone: "violet" }
-];
+type Appointment = {
+  id: string;
+  startsAt: string;
+  status: string;
+  reason: string | null;
+  patientName: string;
+};
 
-const activities = [
-  { title: "Payment received", note: "Ananya Rao · Consultation", amount: "+ ₹800", time: "8:52 AM", icon: Wallet },
-  { title: "New patient registered", note: "Kiran Joshi · Patient ID #1048", amount: "", time: "8:35 AM", icon: Users },
-  { title: "Lab case updated", note: "Zirconia crown · Case #L-208", amount: "Ready", time: "Yesterday", icon: FlaskConical }
-];
+type DashboardProps = {
+  userEmail: string;
+  role: string;
+  clinicName: string;
+  branchName: string;
+  patientCount: number;
+  appointmentCount: number;
+  teamCount: number;
+  appointments: Appointment[];
+};
 
-export default function Home({ userEmail, role }: { userEmail: string; role: string }) {
+function formatTime(value: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(value));
+}
+
+function titleCase(value: string) {
+  return value.replaceAll("_", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+}
+
+export default function Dashboard({
+  userEmail, role, clinicName, branchName, patientCount, appointmentCount, teamCount, appointments
+}: DashboardProps) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [active, setActive] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [showNew, setShowNew] = useState(false);
-  const [newPatient, setNewPatient] = useState("");
   const [toast, setToast] = useState("");
 
   function choose(name: string) {
     setActive(name);
     setMenuOpen(false);
-    if (name !== "Overview") setToast(name + " module is scaffolded for the next build phase.");
+    if (name !== "Overview") setToast(`${name} is being prepared and is not enabled yet.`);
+  }
+
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    await createClient().auth.signOut();
+    router.replace("/login");
+    router.refresh();
   }
 
   return (
@@ -68,25 +94,25 @@ export default function Home({ userEmail, role }: { userEmail: string; role: str
           <div><strong>POCKETDENTAL</strong><span>PRO WORKSPACE</span></div>
           <button className="icon-btn mobile-close" onClick={() => setMenuOpen(false)} aria-label="Close navigation"><X size={19}/></button>
         </div>
-        <button className="clinic-switch">
-          <div className="clinic-avatar">SC</div>
-          <div className="clinic-copy"><strong>SmileCare Dental</strong><span>Vijayapura · Main clinic</span></div>
+        <div className="clinic-switch">
+          <div className="clinic-avatar">{clinicName.slice(0, 2).toUpperCase()}</div>
+          <div className="clinic-copy"><strong>{clinicName}</strong><span>{branchName}</span></div>
           <ChevronDown size={16}/>
-        </button>
+        </div>
         <nav className="side-nav">
           {nav.map(group => <section key={group.label}>
             <p className="nav-label">{group.label}</p>
             {group.items.map(item => {
               const Icon = item.icon;
               return <button key={item.name} onClick={() => choose(item.name)} className={`nav-item ${active === item.name ? "nav-active" : ""}`}>
-                <Icon size={18}/><span>{item.name}</span>{("count" in item) && <small>{item.count}</small>}
+                <Icon size={18}/><span>{item.name}</span>
               </button>;
             })}
           </section>)}
         </nav>
         <div className="sidebar-bottom">
-          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><p>Explore the product guide and quick tips.</p><button onClick={() => setToast("Product guide will be connected in a later phase.")}>Open help centre <ArrowUpRight size={13}/></button></div>
-          <div className="profile-row"><div className="profile-avatar">{(userEmail.slice(0,2) || "U").toUpperCase()}</div><div className="profile-identity"><strong>{userEmail}</strong><span>{role.replaceAll("_", " ")}</span></div><button className="profile-signout" title="Sign out" aria-label="Sign out" disabled={signingOut} onClick={async () => { setSigningOut(true); await createClient().auth.signOut(); router.replace("/login"); router.refresh(); }}><LogOut size={16}/></button></div>
+          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><p>Product guidance and module walkthroughs are being prepared.</p><button onClick={() => setToast("The product guide is not connected yet.")}>Help centre <ArrowUpRight size={13}/></button></div>
+          <div className="profile-row"><div className="profile-avatar">{(userEmail.slice(0,2) || "U").toUpperCase()}</div><div className="profile-identity"><strong>{userEmail}</strong><span>{titleCase(role)}</span></div><button className="profile-signout" title="Sign out" aria-label="Sign out" disabled={signingOut} onClick={signOut}><LogOut size={16}/></button></div>
           <div className="powered">A product by <b>SVANAM SOFTS</b></div>
         </div>
       </aside>
@@ -96,53 +122,56 @@ export default function Home({ userEmail, role }: { userEmail: string; role: str
           <div className="top-left"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open navigation"><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div></div>
           <div className="top-actions">
             <label className="global-search"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search patients, appointments..." /><kbd>⌘ K</kbd></label>
-            <button className="icon-btn notification" aria-label="Notifications" onClick={() => setToast("You're all caught up.")}><Bell size={19}/><i/></button>
-            <div className="account-chip"><div className="account-meta"><b>{userEmail}</b><span>{role.replaceAll("_", " ")}</span></div><button className="icon-btn signout-btn" aria-label="Sign out" title="Sign out" disabled={signingOut} onClick={async () => { setSigningOut(true); await createClient().auth.signOut(); router.replace("/login"); router.refresh(); }}><LogOut size={17}/></button></div>
+            <button className="icon-btn notification" aria-label="Notifications" onClick={() => setToast("There are no notifications to show.")}><Bell size={19}/></button>
+            <div className="account-chip"><div className="account-meta"><b>{userEmail}</b><span>{titleCase(role)}</span></div><button className="icon-btn signout-btn" aria-label="Sign out" title="Sign out" disabled={signingOut} onClick={signOut}><LogOut size={17}/></button></div>
           </div>
         </header>
 
         <div className="page-content">
           <div className="welcome-row">
-            <div><div className="eyebrow"><span className="live-dot"/> {new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()).toUpperCase()}</div><h1>Good morning, Admin <span>✦</span></h1><p>Here’s what’s happening at your clinic today.</p></div>
-            <button className="primary-btn" onClick={() => setShowNew(true)}><Plus size={17}/> Add new patient</button>
+            <div><div className="eyebrow"><span className="live-dot"/> {new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date()).toUpperCase()}</div><h1>Welcome to your clinic <span>✦</span></h1><p>Your workspace summary is based on saved clinic records.</p></div>
+            <button className="primary-btn" onClick={() => choose("Patients")}><Plus size={17}/> Register patient</button>
           </div>
 
-          <div className="stats-grid">
-            <article className="stat-card"><div className="stat-top"><span>Today's appointments</span><span className="stat-icon teal"><CalendarDays size={18}/></span></div><div className="stat-value">18 <small className="trend positive">+3</small></div><div className="stat-foot">Compared with yesterday</div><div className="mini-bars"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div></article>
-            <article className="stat-card"><div className="stat-top"><span>Patients seen</span><span className="stat-icon blue"><Users size={18}/></span></div><div className="stat-value">06 <small className="stat-muted">of 18</small></div><div className="stat-foot">2 currently in treatment</div><div className="progress"><i style={{width:"33%"}}/></div></article>
-            <article className="stat-card"><div className="stat-top"><span>Collections today</span><span className="stat-icon gold"><Wallet size={18}/></span></div><div className="stat-value">₹ 12,450</div><div className="stat-foot"><span className="trend positive">+12.8%</span> vs. last Tuesday</div><div className="sparkline"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div></article>
-            <article className="stat-card"><div className="stat-top"><span>Pending payments</span><span className="stat-icon rose"><Activity size={18}/></span></div><div className="stat-value">₹ 8,200</div><div className="stat-foot">Across 5 patient accounts</div><div className="stat-link" onClick={() => choose("Billing & payments")}>Review outstanding <ArrowUpRight size={13}/></div></article>
+          <div className="stats-grid stats-grid-three">
+            <article className="stat-card"><div className="stat-top"><span>Today's appointments</span><span className="stat-icon teal"><CalendarDays size={18}/></span></div><div className="stat-value">{appointmentCount}</div><div className="stat-foot">Scheduled for today · India time</div></article>
+            <article className="stat-card"><div className="stat-top"><span>Active patients</span><span className="stat-icon blue"><Users size={18}/></span></div><div className="stat-value">{patientCount}</div><div className="stat-foot">Non-archived patient records</div></article>
+            <article className="stat-card"><div className="stat-top"><span>Active team members</span><span className="stat-icon gold"><ShieldCheck size={18}/></span></div><div className="stat-value">{teamCount}</div><div className="stat-foot">Active clinic memberships</div></article>
           </div>
 
           <div className="content-grid">
             <section className="panel schedule-panel">
-              <div className="panel-head"><div><h2>Today’s schedule</h2><p>Your next appointments at a glance</p></div><button className="text-btn" onClick={() => choose("Appointments")}>View calendar <ArrowUpRight size={14}/></button></div>
-              <div className="schedule-meta"><span><i className="legend-dot green"/> 18 appointments</span><span><Clock3 size={14}/> Last updated just now</span></div>
-              <div className="appointment-list">{appointments.map((a, i) => <div className="appointment" key={a.name}><div className="time-col">{a.time}</div><div className={`patient-avatar ${a.tone}`}>{a.initials}</div><div className="patient-info"><strong>{a.name}</strong><span>{a.detail}</span></div><span className={`status status-${i}`}>{a.status}</span><button className="more-btn" aria-label={`More actions for ${a.name}`}><MoreHorizontal size={18}/></button></div>)}</div>
-              <button className="schedule-footer" onClick={() => choose("Appointments")}>See all 18 appointments <ArrowUpRight size={14}/></button>
+              <div className="panel-head"><div><h2>Today's schedule</h2><p>Appointments saved for today</p></div><button className="text-btn" onClick={() => choose("Appointments")}>Appointments <ArrowUpRight size={14}/></button></div>
+              {appointments.length ? <div className="appointment-list">{appointments.map((appointment) => <div className="appointment" key={appointment.id}>
+                <div className="time-col">{formatTime(appointment.startsAt)}</div>
+                <div className="patient-avatar mint"><Users size={14}/></div>
+                <div className="patient-info"><strong>{appointment.patientName}</strong><span>{appointment.reason || "Appointment"}</span></div>
+                <span className="status">{titleCase(appointment.status)}</span>
+              </div>)}</div> : <div className="empty-state"><CalendarDays size={24}/><strong>No appointments today</strong><span>Appointments will appear here after they are saved in this clinic.</span></div>}
             </section>
 
             <section className="panel activity-panel">
-              <div className="panel-head"><div><h2>Recent activity</h2><p>Latest updates from your clinic</p></div><button className="icon-btn subtle" aria-label="More activity"><MoreHorizontal size={19}/></button></div>
-              <div className="activity-list">{activities.map(a => { const Icon = a.icon; return <div className="activity-item" key={a.title}><div className="activity-icon"><Icon size={17}/></div><div className="activity-copy"><strong>{a.title}</strong><span>{a.note}</span><small>{a.time}</small></div>{a.amount && <b>{a.amount}</b>}</div>; })}</div>
-              <button className="schedule-footer" onClick={() => setToast("Full activity timeline is coming in the next module.")}>View activity log <ArrowUpRight size={14}/></button>
+              <div className="panel-head"><div><h2>Recent activity</h2><p>Clinic actions and record updates</p></div><Activity size={18} color="#8b98a7"/></div>
+              <div className="empty-state activity-empty"><ClipboardList size={24}/><strong>Activity history is not connected yet</strong><span>This panel will show verified clinic activity after the audit timeline is implemented.</span></div>
             </section>
           </div>
 
           <div className="bottom-grid">
-            <section className="panel quick-panel"><div className="panel-head"><div><h2>Quick actions</h2><p>Common tasks, one click away</p></div></div><div className="quick-actions">
-              <button onClick={() => setShowNew(true)}><span className="quick-icon q-teal"><Users size={18}/></span><b>Register patient</b><small>Add a new patient record</small></button>
-              <button onClick={() => choose("Appointments")}><span className="quick-icon q-blue"><CalendarDays size={18}/></span><b>Book appointment</b><small>Find an available time slot</small></button>
-              <button onClick={() => choose("Billing & payments")}><span className="quick-icon q-gold"><CreditCard size={18}/></span><b>Create invoice</b><small>Prepare a patient bill</small></button>
-              <button onClick={() => choose("Clinical records")}><span className="quick-icon q-purple"><ClipboardList size={18}/></span><b>Clinical note</b><small>Record a patient visit</small></button>
+            <section className="panel quick-panel"><div className="panel-head"><div><h2>Clinic modules</h2><p>Open a section to see its implementation status</p></div></div><div className="quick-actions">
+              <button onClick={() => choose("Patients")}><span className="quick-icon q-teal"><Users size={18}/></span><b>Patients</b><small>Patient registration and records</small></button>
+              <button onClick={() => choose("Appointments")}><span className="quick-icon q-blue"><CalendarDays size={18}/></span><b>Appointments</b><small>Scheduling and visit status</small></button>
+              <button onClick={() => choose("Billing & payments")}><span className="quick-icon q-gold"><CreditCard size={18}/></span><b>Billing</b><small>Invoices and collections</small></button>
+              <button onClick={() => choose("Clinical records")}><span className="quick-icon q-purple"><ClipboardList size={18}/></span><b>Clinical records</b><small>Clinical notes and charting</small></button>
             </div></section>
-            <section className="panel health-panel"><div className="panel-head"><div><h2>Clinic at a glance</h2><p>Operational reminders</p></div><span className="soft-pill">Live overview</span></div><div className="health-row"><span className="health-symbol"><FlaskConical size={17}/></span><div><b>Laboratory cases</b><small>3 cases awaiting updates</small></div><strong>3 <ArrowUpRight size={13}/></strong></div><div className="health-row"><span className="health-symbol amber"><Package size={17}/></span><div><b>Low stock items</b><small>2 items need attention</small></div><strong>2 <ArrowUpRight size={13}/></strong></div><div className="health-row"><span className="health-symbol green"><ShieldCheck size={17}/></span><div><b>Data protection</b><small>Demo workspace · no patient data</small></div><span className="safe-label">Protected</span></div></section>
+            <section className="panel health-panel"><div className="panel-head"><div><h2>Workspace status</h2><p>Current setup information</p></div><span className="soft-pill">Authenticated</span></div>
+              <div className="health-row"><span className="health-symbol"><ShieldCheck size={17}/></span><div><b>Clinic access</b><small>Signed-in membership verified</small></div><span className="safe-label">Active</span></div>
+              <div className="health-row"><span className="health-symbol amber"><Package size={17}/></span><div><b>Clinic data</b><small>Counts are read from the clinic database</small></div><strong>{patientCount} patients</strong></div>
+              <div className="health-row"><span className="health-symbol green"><Wallet size={17}/></span><div><b>Billing module</b><small>Not enabled in this release</small></div><span className="safe-label">Pending</span></div>
+            </section>
           </div>
           <footer className="page-footer"><span>© 2026 POCKETDENTAL PRO</span><span>Designed for better clinic care <span className="footer-heart">♥</span></span></footer>
         </div>
       </section>
-
-      {showNew && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowNew(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="new-patient-title"><div className="modal-head"><div><span className="eyebrow">PATIENT MANAGEMENT</span><h2 id="new-patient-title">Register a patient</h2></div><button className="icon-btn" onClick={() => setShowNew(false)} aria-label="Close"><X size={19}/></button></div><p className="modal-note">This is a UI preview. Patient records will be connected to the secure clinic database after environment setup.</p><label className="field-label">Patient full name<input autoFocus value={newPatient} onChange={e => setNewPatient(e.target.value)} placeholder="Enter patient's name"/></label><label className="field-label">Mobile number<input placeholder="+91 00000 00000" inputMode="tel"/></label><div className="modal-actions"><button className="secondary-btn" onClick={() => setShowNew(false)}>Cancel</button><button className="primary-btn" onClick={() => { setShowNew(false); setToast(newPatient.trim() ? "Demo only: " + newPatient + " was not saved. Database connection is not configured." : "Enter a patient name to continue."); }}>Continue <ArrowUpRight size={15}/></button></div></section></div>}
       {toast && <div className="toast" role="status">{toast}<button onClick={() => setToast("")} aria-label="Dismiss"><X size={15}/></button></div>}
     </main>
   );
