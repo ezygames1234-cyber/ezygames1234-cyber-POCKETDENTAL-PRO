@@ -74,6 +74,7 @@ export default function Dashboard({
   function choose(name: string) {
     setActive(name);
     setMenuOpen(false);
+    if (name === "Settings") { router.push("/settings"); return; }
     if (name !== "Overview") setToast(`${name} is being prepared and is not enabled yet.`);
   }
 
