@@ -1,0 +1,32 @@
+import Link from "next/link";
+import {redirect} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
+import {createTreatmentPlan,advanceTreatmentSitting} from "./actions";
+const money=(p:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(p/100);
+const labels:Record<string,string>={PROPOSED:"Proposed estimate",ACTIVE:"Active",COMPLETED:"Completed"};
+export default async function TreatmentPlansPage({searchParams}:{searchParams:Promise<{created?:string;updated?:string}>}){
+ const supabase=await createClient();const {data:{user},error:ae}=await supabase.auth.getUser();if(ae||!user)redirect("/login");
+ const {data:m,error:me}=await supabase.from("practice_members").select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();if(me||!m)redirect("/setup/clinic");
+ const [{data:patients},{data:plans},q]=await Promise.all([supabase.from("patients").select("id,full_name,patient_code").eq("practice_id",m.practice_id).is("archived_at",null).order("full_name"),supabase.from("treatment_plans").select("id,patient_id,title,fdi_code,procedure_name,doctor_name,unit_fee_paise,gst_bps,sittings_planned,sittings_completed,status,consent_signed_by,created_at").eq("practice_id",m.practice_id).order("created_at",{ascending:false}).limit(100),searchParams]);
+ const names=new Map((patients??[]).map(p=>[p.id,p.full_name])),canManage=["owner","admin","dentist"].includes(m.role);
+ return <main className="patients-shell"><header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Treatment plans</h1><p className="patients-subtitle">Estimates, consent and treatment sitting progress.</p></div><span className="patients-count">{plans?.length??0} plans</span></header>
+ {q.created&&<div className="patients-success" role="status">Treatment plan created successfully.</div>}{q.updated&&<div className="patients-success" role="status">Treatment progress updated.</div>}
+ {canManage&&<section className="patients-card"><div className="patients-card-head"><div><h2>Create treatment plan</h2><p>Save an estimate. Record consent to activate the plan.</p></div></div><form action={createTreatmentPlan} className="patient-form">
+ <div><label>Patient *</label><select name="patient_id" required defaultValue=""><option value="" disabled>Select patient</option>{(patients??[]).map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.patient_code??"No code"}</option>)}</select></div>
+ <div><label>Plan title *</label><input name="title" maxLength={160} placeholder="e.g. Root canal and crown" required/></div>
+ <div><label>Procedure *</label><input name="procedure_name" maxLength={120} placeholder="e.g. Root canal treatment" required/></div>
+ <div><label>FDI tooth number</label><input name="fdi_code" maxLength={2} placeholder="e.g. 46"/></div>
+ <div><label>Doctor name</label><input name="doctor_name" maxLength={100} placeholder="Treating dentist"/></div>
+ <div><label>Fee (₹)</label><input name="unit_fee_rupees" inputMode="decimal" defaultValue="0" required/></div>
+ <div><label>GST (%)</label><input name="gst_percent" type="number" min="0" max="28" step="0.01" defaultValue="0" required/></div>
+ <div><label>Planned sittings</label><input name="sittings_planned" type="number" min="1" max="50" defaultValue="1" required/></div>
+ <div><label>Consent signed by</label><input name="consent_signed_by" maxLength={120} placeholder="Leave blank until signed"/></div>
+ <div className="patient-form-wide"><button className="patient-submit" type="submit">Save treatment plan</button></div></form></section>}
+ <section className="patients-card"><div className="patients-card-head"><div><h2>Clinic treatment plans</h2><p>Latest 100 plans · Consent and sitting status</p></div></div>
+ {(plans??[]).length?<div className="clinical-note-list">{(plans??[]).map(p=>{const gst=Math.round(p.unit_fee_paise*p.gst_bps/10000);return <article className="clinical-note" key={p.id}><div><strong>{p.title}</strong><span>{labels[p.status]??p.status}</span></div>
+ <p><b>Patient:</b> {names.get(p.patient_id)??"Patient record"} · <b>Tooth:</b> {p.fdi_code||"Not specified"}</p><p><b>Procedure:</b> {p.procedure_name} · <b>Doctor:</b> {p.doctor_name||"Not specified"}</p>
+ <p><b>Fee:</b> {money(p.unit_fee_paise)} · <b>GST:</b> {p.gst_bps/100}% ({money(gst)}) · <b>Total:</b> {money(p.unit_fee_paise+gst)}</p><p><b>Sittings:</b> {p.sittings_completed} / {p.sittings_planned} · <b>Consent:</b> {p.consent_signed_by||"Not recorded"}</p>
+ {canManage&&p.status!=="COMPLETED"&&<form action={advanceTreatmentSitting} className="clinical-form"><input type="hidden" name="plan_id" value={p.id}/>{!p.consent_signed_by&&<label>Consent signer (optional to activate)<input name="consent_signed_by" maxLength={120} placeholder="Patient / guardian name"/></label>}<button className="patient-submit" type="submit">Record next sitting</button></form>}
+ </article>})}</div>:<p className="patient-empty">No treatment plans yet. Create the first plan above.</p>}</section>
+ <p className="patients-footnote">Treatment estimates are clinic workflow records. Verify applicable GST treatment and obtain documented patient consent under your clinic's approved process.</p></main>;
+}
