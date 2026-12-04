@@ -19,7 +19,7 @@ create table if not exists public.treatment_plans (
  constraint treatment_plans_procedure_length check(char_length(procedure_name) between 2 and 120),
  constraint treatment_plans_doctor_length check(char_length(doctor_name)<=100),
  constraint treatment_plans_consent_consistency check(
-  (consent_signed_by='' and consent_signed_at is null and status='PROPOSED')
+  (consent_signed_by='' and consent_signed_at is null and status in ('PROPOSED','COMPLETED'))
   or (consent_signed_by<>'' and consent_signed_at is not null and status in ('ACTIVE','COMPLETED'))
  )
 );
