@@ -22,25 +22,53 @@ async function clinicContext(patientId: string, allowed: string[]) {
 }
 
 export async function saveToothState(formData: FormData) {
-  const patientId = String(formData.get("patient_id") ?? "");
-  const dentition = String(formData.get("dentition_type") ?? "");
-  const code = String(formData.get("fdi_code") ?? "");
-  const condition = String(formData.get("condition_code") ?? "");
-  const notes = String(formData.get("surface_notes") ?? "").trim();
-  if (!validFdi(dentition, code) || !conditions.includes(condition) || notes.length > 1000) throw new Error("Invalid tooth chart details.");
-  const { supabase, user, practiceId } = await clinicContext(patientId, ["owner","admin","dentist"]);
-  const { error } = await supabase.from("tooth_states").upsert({
-    practice_id: practiceId, patient_id: patientId, dentition_type: dentition,
-    fdi_code: code, condition_code: condition, surface_notes: notes, updated_by: user.id,
-    updated_at: new Date().toISOString()
-  }, { onConflict: "patient_id,dentition_type,fdi_code" });
-  if (error) throw new Error("Could not save tooth chart. " + error.message);
-  await supabase.from("audit_logs").insert({
-    practice_id: practiceId, actor_user_id: user.id, action: "tooth_chart_updated",
-    entity_type: "patient", entity_id: patientId, details: { fdi_code: code, condition }
-  });
-  revalidatePath("/patients/" + patientId);
-  redirect("/patients/" + patientId + "?tooth=1");
+  let stage = "read_form";
+  try {
+    const patientId = String(formData.get("patient_id") ?? "");
+    const dentition = String(formData.get("dentition_type") ?? "");
+    const code = String(formData.get("fdi_code") ?? "");
+    const condition = String(formData.get("condition_code") ?? "");
+    const notes = String(formData.get("surface_notes") ?? "").trim();
+    if (!validFdi(dentition, code) || !conditions.includes(condition) || notes.length > 1000) {
+      throw new Error("Invalid tooth chart details.");
+    }
+
+    stage = "check_clinic_access";
+    const { supabase, user, practiceId } = await clinicContext(patientId, ["owner","admin","dentist"]);
+
+    stage = "save_tooth_state";
+    const { error } = await supabase.from("tooth_states").upsert({
+      practice_id: practiceId, patient_id: patientId, dentition_type: dentition,
+      fdi_code: code, condition_code: condition, surface_notes: notes, updated_by: user.id,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "patient_id,dentition_type,fdi_code" });
+    if (error) {
+      console.error("[DentalChart] tooth_states upsert failed", {
+        code: error.code, message: error.message, details: error.details, hint: error.hint
+      });
+      throw new Error("Could not save tooth chart. " + error.message);
+    }
+
+    stage = "write_audit_log";
+    const { error: auditError } = await supabase.from("audit_logs").insert({
+      practice_id: practiceId, actor_user_id: user.id, action: "tooth_chart_updated",
+      entity_type: "patient", entity_id: patientId, details: { fdi_code: code, condition }
+    });
+    if (auditError) {
+      console.error("[DentalChart] audit log insert failed", {
+        code: auditError.code, message: auditError.message, details: auditError.details, hint: auditError.hint
+      });
+    }
+
+    stage = "revalidate";
+    revalidatePath("/patients/" + patientId);
+  } catch (error) {
+    console.error("[DentalChart] saveToothState failed at stage " + stage, {
+      message: error instanceof Error ? error.message : String(error)
+    });
+    throw error;
+  }
+  redirect("/patients/" + String(formData.get("patient_id")) + "?tooth=1");
 }
 
 export async function addClinicalNote(formData: FormData) {
