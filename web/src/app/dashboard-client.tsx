@@ -83,6 +83,7 @@ export default function Dashboard({
     if (name === "Laboratory") { router.push("/laboratory"); return; }
     if (name === "Inventory") { router.push("/inventory"); return; }
     if (name === "Team & access") { router.push("/team"); return; }
+    if (name === "Reports") { router.push("/reports"); return; }
     if (name !== "Overview") setToast(`${name} is being prepared and is not enabled yet.`);
   }
 
