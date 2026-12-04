@@ -36,6 +36,8 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
     searchParams
   ]);
 
+  const appointments = appointmentResult.data ?? [];
+
   return <main className="appointments-shell">
     <header className="appointments-header">
       <div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC WORKSPACE</p><h1>Appointments</h1><p className="patients-subtitle">Schedule visits and track each patient's appointment status.</p></div>
