@@ -45,7 +45,7 @@ create index if not exists lab_order_events_order_time_idx on public.lab_order_e
 
 create or replace function public.set_lab_order_updated_at()
 returns trigger language plpgsql set search_path=public
-as $
+as $$
 begin
  new.updated_at:=now();
  return new;
@@ -56,7 +56,7 @@ for each row execute function public.set_lab_order_updated_at();
 
 create or replace function public.record_lab_order_event()
 returns trigger language plpgsql security definer set search_path=public
-as $
+as $$
 begin
  if tg_op='INSERT' then
   insert into public.lab_order_events(practice_id,lab_order_id,event_status,note,actor_user_id)
