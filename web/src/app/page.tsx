@@ -38,7 +38,7 @@ export default async function Home() {
     supabase.from("patients").select("id", { count: "exact", head: true }).eq("practice_id", practiceId).is("archived_at", null),
     supabase.from("appointments").select("id", { count: "exact", head: true }).eq("practice_id", practiceId).gte("starts_at", bounds.start).lt("starts_at", bounds.end),
     supabase.from("practice_members").select("id", { count: "exact", head: true }).eq("practice_id", practiceId).eq("is_active", true),
-    supabase.from("appointments").select("id, starts_at, status, reason, patients(full_name)").eq("practice_id", practiceId).gte("starts_at", bounds.start).lt("starts_at", bounds.end).order("starts_at", { ascending: true }).limit(6),
+    supabase.from("appointments").select("id, starts_at, status, reason, patients!appointments_patient_same_practice_fk(full_name)").eq("practice_id", practiceId).gte("starts_at", bounds.start).lt("starts_at", bounds.end).order("starts_at", { ascending: true }).limit(6),
   ]);
 
   const appointments = (appointmentsResult.data ?? []).map((row) => {
