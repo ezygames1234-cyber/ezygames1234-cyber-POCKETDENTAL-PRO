@@ -27,6 +27,17 @@ export async function registerPatient(formData: FormData) {
   if (memberError || !member || !["owner","admin","dentist","assistant","receptionist"].includes(member.role)) {
     throw new Error("Your clinic role cannot register patients.");
   }
+  // Stop an accidental repeat submission for the same patient while allowing
+  // families to share a mobile number across different patient names.
+  const { data: samePhonePatients, error: duplicateCheckError } = await supabase.from("patients")
+    .select("id, full_name").eq("practice_id", member.practice_id).eq("phone", phone)
+    .is("archived_at", null).limit(100);
+  if (duplicateCheckError) throw new Error("Could not verify whether this patient is already registered. Please retry.");
+  const normalizedName = fullName.toLocaleLowerCase().replace(/\\s+/g, " ");
+  const duplicate = (samePhonePatients ?? []).some(p =>
+    p.full_name.toLocaleLowerCase().replace(/\\s+/g, " ") === normalizedName
+  );
+  if (duplicate) redirect("/patients?duplicate=1");
   let validBranch: string | null = null;
   if (branchId) {
     const { data: branch } = await supabase.from("branches").select("id")
