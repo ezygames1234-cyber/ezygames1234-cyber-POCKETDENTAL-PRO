@@ -15,7 +15,8 @@ const nav = [
     { name: "Overview", icon: LayoutDashboard },
     { name: "Appointments", icon: CalendarDays },
     { name: "Patients", icon: Users },
-    { name: "Dental chart", icon: Smile }
+    { name: "Dental chart", icon: Smile },
+    { name: "Treatment plans", icon: ClipboardList }
   ]},
   { label: "Clinic operations", items: [
     { name: "Clinical records", icon: ClipboardList },
