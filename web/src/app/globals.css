@@ -77,3 +77,16 @@
 .inventory-stock-table td{vertical-align:middle}
 .inventory-stock-table td strong{display:block}
 .inventory-stock-table td small{display:block;margin-top:4px;color:#8995a4;font-size:10px}
+
+
+/* Laboratory management */
+.lab-table td{vertical-align:middle}
+.lab-table td strong{display:block}
+.lab-table td small{display:block;margin-top:4px;color:#8995a4;font-size:10px}
+.lab-status{display:inline-block;border-radius:20px;padding:5px 8px;font-size:9px;font-weight:700;white-space:nowrap;background:#edf2f7;color:#526174}
+.lab-status[data-status="SENT"]{background:#eaf2ff;color:#315e9b}
+.lab-status[data-status="RECEIVED"]{background:#fff5e5;color:#95651c}
+.lab-status[data-status="FITTED"]{background:#eaf6f1;color:#20785f}
+.lab-status[data-status="CANCELLED"]{background:#fbeeee;color:#a14c4c}
+.lab-update-form button{height:30px;border:0;border-radius:6px;background:#176b62;color:#fff;padding:0 9px;font-size:10px;font-weight:700;white-space:nowrap}
+.lab-hint{font-size:10px;color:#9a7650;margin:8px 0 0}

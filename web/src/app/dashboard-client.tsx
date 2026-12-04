@@ -80,6 +80,7 @@ export default function Dashboard({
     if (name === "Appointments") { router.push("/appointments"); return; }
     if (name === "Treatment plans") { router.push("/treatment-plans"); return; }
     if (name === "Billing & payments") { router.push("/billing"); return; }
+    if (name === "Laboratory") { router.push("/laboratory"); return; }
     if (name === "Inventory") { router.push("/inventory"); return; }
     if (name === "Team & access") { router.push("/team"); return; }
     if (name !== "Overview") setToast(`${name} is being prepared and is not enabled yet.`);
