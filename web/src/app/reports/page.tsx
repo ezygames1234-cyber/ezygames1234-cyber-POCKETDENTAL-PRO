@@ -41,7 +41,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       .order("received_at", { ascending: false }).limit(3000)
   ]);
 
-  const queryErrors = [patientsResult.error, appointmentsResult.error, invoicesResult.error, paymentsResult.error].filter(Boolean);
+  const queryErrors = [
+    ["Patients", patientsResult.error], ["Appointments", appointmentsResult.error],
+    ["Invoices", invoicesResult.error], ["Payments", paymentsResult.error]
+  ].filter((entry): entry is [string, NonNullable<typeof entry[1]>] => Boolean(entry[1]));
   const patients = patientsResult.data ?? [];
   const appointments = appointmentsResult.data ?? [];
   const invoices = invoicesResult.data ?? [];
@@ -74,7 +77,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <Link href="/reports?period=30d" aria-current={period === "30d" ? "page" : undefined}>30 days</Link>
       <Link href="/reports?period=90d" aria-current={period === "90d" ? "page" : undefined}>90 days</Link>
     </nav>
-    {queryErrors.length > 0 && <div className="patients-warning" role="alert">Some report data could not be loaded. Please refresh or check clinic database permissions. The figures below may be incomplete.</div>}
+    {queryErrors.length > 0 && <div className="patients-warning" role="alert"><strong>Some report data could not be loaded.</strong><p>The affected figures may be incomplete. Technical details for troubleshooting:</p><ul>{queryErrors.map(([name, error]) => <li key={name}><strong>{name}:</strong> {error.message} <span>({error.code ?? "no error code"})</span></li>)}</ul></div>}
     <div className="stats-grid stats-grid-three billing-stats">
       <article className="stat-card"><div className="stat-top"><span>New patients</span></div><div className="stat-value">{patients.length}</div><div className="stat-foot">{periodLabel.toLowerCase()}</div></article>
       <article className="stat-card"><div className="stat-top"><span>Appointments</span></div><div className="stat-value">{appointments.length}</div><div className="stat-foot">{completed} completed · {noShow} no-show</div></article>
