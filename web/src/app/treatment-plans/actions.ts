@@ -1,0 +1,37 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+async function context(){
+ const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user) redirect("/login");
+ const {data:member,error}=await supabase.from("practice_members").select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
+ if(error||!member) throw new Error("No active clinic membership was found."); return {supabase,user,member};
+}
+function rupeesToPaise(value:string){const v=value.trim().replace(/[₹,\s]/g,"");if(!/^\d{1,8}(\.\d{1,2})?$/.test(v))throw new Error("Enter a valid amount in rupees.");const n=Math.round(Number(v)*100);if(!Number.isSafeInteger(n)||n>1000000000)throw new Error("Treatment fee is outside the allowed range.");return n;}
+export async function createTreatmentPlan(fd:FormData){
+ const {supabase,user,member}=await context();if(!["owner","admin","dentist"].includes(member.role))throw new Error("Your role cannot create treatment plans.");
+ const patientId=String(fd.get("patient_id")??"").trim(),title=String(fd.get("title")??"").trim(),fdi=String(fd.get("fdi_code")??"").trim(),procedure=String(fd.get("procedure_name")??"").trim(),doctor=String(fd.get("doctor_name")??"").trim(),fee=rupeesToPaise(String(fd.get("unit_fee_rupees")??"0")),gst=Number(fd.get("gst_percent")??0),planned=Number(fd.get("sittings_planned")??1),consent=String(fd.get("consent_signed_by")??"").trim();
+ if(!patientId||title.length<2||title.length>160||procedure.length<2||procedure.length>120||doctor.length>100)throw new Error("Please complete the required treatment details.");
+ if(fdi&&!/^(1[1-8]|2[1-8]|3[1-8]|4[1-8]|[5-8][1-5])$/.test(fdi))throw new Error("Enter a valid FDI tooth number.");
+ if(!Number.isFinite(gst)||gst<0||gst>28||!Number.isInteger(gst*100))throw new Error("GST must be between 0 and 28 percent.");
+ if(!Number.isInteger(planned)||planned<1||planned>50)throw new Error("Sittings must be between 1 and 50.");
+ const {data:patient,error:pe}=await supabase.from("patients").select("id,branch_id").eq("id",patientId).eq("practice_id",member.practice_id).maybeSingle();if(pe||!patient)throw new Error("Select a patient from this clinic.");
+ const signedAt=consent?new Date().toISOString():null;
+ const {data:plan,error}=await supabase.from("treatment_plans").insert({practice_id:member.practice_id,branch_id:patient.branch_id,patient_id:patientId,doctor_name:doctor,title,fdi_code:fdi,procedure_name:procedure,unit_fee_paise:fee,gst_bps:Math.round(gst*100),sittings_planned:planned,sittings_completed:0,status:consent?"ACTIVE":"PROPOSED",consent_signed_by:consent,consent_signed_at:signedAt,created_by:user.id}).select("id").single();
+ if(error)throw new Error("Could not save treatment plan: "+error.message);
+ await supabase.from("audit_logs").insert({practice_id:member.practice_id,actor_user_id:user.id,action:"treatment_plan_created",entity_type:"treatment_plan",entity_id:plan.id,details:{patient_id:patientId,status:consent?"ACTIVE":"PROPOSED"}});
+ revalidatePath("/treatment-plans");redirect("/treatment-plans?created=1");
+}
+export async function advanceTreatmentSitting(fd:FormData){
+ const {supabase,user,member}=await context();if(!["owner","admin","dentist"].includes(member.role))throw new Error("Your role cannot update treatment progress.");
+ const id=String(fd.get("plan_id")??""),signer=String(fd.get("consent_signed_by")??"").trim();
+ const {data:p,error:re}=await supabase.from("treatment_plans").select("id,sittings_planned,sittings_completed,status,consent_signed_by").eq("id",id).eq("practice_id",member.practice_id).maybeSingle();
+ if(re||!p)throw new Error("Treatment plan was not found in this clinic.");if(p.status==="COMPLETED")throw new Error("This treatment plan is already completed.");
+ const completed=Math.min(p.sittings_planned,p.sittings_completed+1),consent=signer||p.consent_signed_by||"",status=completed>=p.sittings_planned?"COMPLETED":(consent?"ACTIVE":"PROPOSED");
+ const update:Record<string,unknown>={sittings_completed:completed,status,updated_at:new Date().toISOString()};
+ if(signer&&!p.consent_signed_by){update.consent_signed_by=signer;update.consent_signed_at=new Date().toISOString();}
+ const {data:changed,error}=await supabase.from("treatment_plans").update(update).eq("id",id).eq("practice_id",member.practice_id).eq("sittings_completed",p.sittings_completed).select("id");
+ if(error||!changed?.length)throw new Error("Progress changed elsewhere or could not be saved. Refresh and try again.");
+ await supabase.from("audit_logs").insert({practice_id:member.practice_id,actor_user_id:user.id,action:"treatment_sitting_completed",entity_type:"treatment_plan",entity_id:id,details:{sittings_completed:completed,status}});
+ revalidatePath("/treatment-plans");redirect("/treatment-plans?updated=1");
+}
