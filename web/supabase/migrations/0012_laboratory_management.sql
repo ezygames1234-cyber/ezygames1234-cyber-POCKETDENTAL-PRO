@@ -43,9 +43,20 @@ create table if not exists public.lab_order_events (
 );
 create index if not exists lab_order_events_order_time_idx on public.lab_order_events(practice_id,lab_order_id,created_at desc);
 
+create or replace function public.set_lab_order_updated_at()
+returns trigger language plpgsql set search_path=public
+as $
+begin
+ new.updated_at:=now();
+ return new;
+end; $;
+drop trigger if exists lab_order_updated_at on public.lab_orders;
+create trigger lab_order_updated_at before update on public.lab_orders
+for each row execute function public.set_lab_order_updated_at();
+
 create or replace function public.record_lab_order_event()
 returns trigger language plpgsql security definer set search_path=public
-as $$
+as $
 begin
  if tg_op='INSERT' then
   insert into public.lab_order_events(practice_id,lab_order_id,event_status,note,actor_user_id)
@@ -54,11 +65,10 @@ begin
   insert into public.lab_order_events(practice_id,lab_order_id,event_status,note,actor_user_id)
   values(new.practice_id,new.id,new.status,'Status changed to '||new.status,auth.uid());
  end if;
- new.updated_at:=now();
  return new;
-end; $$;
+end; $;
 drop trigger if exists lab_order_event_after_write on public.lab_orders;
-create trigger lab_order_event_after_write before insert or update on public.lab_orders
+create trigger lab_order_event_after_write after insert or update on public.lab_orders
 for each row execute function public.record_lab_order_event();
 
 create or replace function public.prevent_lab_event_mutation()
@@ -95,10 +105,6 @@ begin
   raise exception 'This laboratory status transition is not allowed';
  end if;
  update public.lab_orders set status=p_new_status,updated_at=now() where id=p_order_id;
- if coalesce(btrim(p_note),'')<>'' then
-  update public.lab_order_events set note=btrim(p_note)
-  where id=(select e.id from public.lab_order_events e where e.lab_order_id=p_order_id order by e.created_at desc limit 1);
- end if;
  return p_order_id;
 end; $$;
 
