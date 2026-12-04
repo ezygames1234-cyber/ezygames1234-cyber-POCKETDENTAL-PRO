@@ -79,6 +79,7 @@ export default function Dashboard({
     if (name === "Patients") { router.push("/patients"); return; }
     if (name === "Appointments") { router.push("/appointments"); return; }
     if (name === "Treatment plans") { router.push("/treatment-plans"); return; }
+    if (name === "Billing & payments") { router.push("/billing"); return; }
     if (name !== "Overview") setToast(`${name} is being prepared and is not enabled yet.`);
   }
 
