@@ -7,7 +7,7 @@ const stockRoles=["owner","admin","dentist","assistant","receptionist","accounta
 async function context(allowed:string[]){
  const supabase=await createClient(); const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError||!user) redirect("/login");
- const {data:member,error}=await supabase.from("practice_members").select("practice_id:practiceId,role").eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
+ const {data:member,error}=await supabase.from("practice_members").select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
  if(error||!member) redirect("/setup/clinic");
  if(!allowed.includes(member.role)) throw new Error("Your clinic role cannot perform this inventory action.");
  return {supabase,user,practiceId:member.practice_id};
