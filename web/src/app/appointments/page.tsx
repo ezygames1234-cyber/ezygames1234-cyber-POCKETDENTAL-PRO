@@ -46,7 +46,8 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
       <span className="patients-count">{appointments?.length ?? 0} upcoming / recent</span>
     </header>
     {params.created && <div className="patients-success" role="status">Appointment scheduled successfully.</div>}
-    {params.saved && <div className="patients-success" role="status">Appointment status updated.</div>}\n    {appointmentResult.error && <div className="patients-error" role="alert">The appointment schedule could not be loaded. Refresh the page; if the problem continues, contact your clinic administrator.</div>}
+    {params.saved && <div className="patients-success" role="status">Appointment status updated.</div>}
+    {appointmentResult.error && <div className="patients-error" role="alert">The appointment schedule could not be loaded. Refresh the page; if the problem continues, contact your clinic administrator.</div>}
 
     {canManage && <section className="patients-card">
       <div className="patients-card-head"><div><h2>Book an appointment</h2><p>Only patients and staff belonging to this clinic can be selected.</p></div></div>
