@@ -46,7 +46,8 @@ export async function createLabOrder(fd:FormData){
   practice_id:practiceId,branch_id,patient_id,order_number,lab_name,work_type,tooth_code,shade,due_date,cost_paise,notes,created_by:user.id
  }).select("id").single();
  if(error||!order) throw new Error("Laboratory order could not be saved: "+(error?.message??""));
- await supabase.from("audit_logs").insert({practice_id:practiceId,actor_user_id:user.id,action:"lab_order_created",entity_type:"lab_order",entity_id:order.id,details:{order_number,lab_name,work_type}});
+ const {error:auditError}=await supabase.from("audit_logs").insert({practice_id:practiceId,actor_user_id:user.id,action:"lab_order_created",entity_type:"lab_order",entity_id:order.id,details:{order_number,lab_name,work_type}});
+ if(auditError) console.error("Laboratory creation audit log failed:",auditError.message);
  revalidatePath("/laboratory");
  redirect("/laboratory?created=1");
 }
@@ -57,9 +58,15 @@ export async function updateLabOrderStatus(fd:FormData){
  const status=String(fd.get("status")??"").trim();
  const note=String(fd.get("note")??"").trim();
  if(!order_id||!["SENT","RECEIVED","FITTED","CANCELLED"].includes(status)||note.length>500) throw new Error("Invalid laboratory status update.");
- const {error}=await supabase.rpc("transition_lab_order",{p_order_id:order_id,p_new_status:status,p_note:note});
- if(error) throw new Error("Laboratory status could not be updated: "+error.message);
- await supabase.from("audit_logs").insert({practice_id:practiceId,actor_user_id:user.id,action:"lab_order_status_updated",entity_type:"lab_order",entity_id:order_id,details:{status}});
+ const {data:rpcResult,error:rpcError}=await supabase.rpc("transition_lab_order",{p_order_id:order_id,p_new_status:status,p_note:note});
+ if(rpcError) throw new Error("Laboratory status could not be updated: "+rpcError.message);
+ if(rpcResult!==order_id) throw new Error("Laboratory status transition returned an unexpected order reference. No success was reported.");
+ const {data:verifiedOrder,error:verifyError}=await supabase.from("lab_orders")
+  .select("id,status").eq("id",order_id).eq("practice_id",practiceId).single();
+ if(verifyError||!verifiedOrder) throw new Error("Status update was submitted, but the saved order could not be verified: "+(verifyError?.message??"order not found"));
+ if(verifiedOrder.status!==status) throw new Error("Status update was not saved. Expected "+status+" but database still reports "+verifiedOrder.status+". Refresh and contact the clinic administrator.");
+ const {error:auditError}=await supabase.from("audit_logs").insert({practice_id:practiceId,actor_user_id:user.id,action:"lab_order_status_updated",entity_type:"lab_order",entity_id:order_id,details:{status}});
+ if(auditError) console.error("Laboratory status audit log failed:",auditError.message);
  revalidatePath("/laboratory");
  redirect("/laboratory?saved=1");
 }
