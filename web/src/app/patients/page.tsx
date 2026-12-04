@@ -36,7 +36,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
     </section>}
     <section className="patients-card"><div className="patients-card-head"><div><h2>Recent patients</h2><p>Latest 100 patient records in this clinic.</p></div></div>
       <div className="patient-table-wrap"><table className="patient-table"><thead><tr><th>Patient</th><th>Mobile</th><th>Date of birth</th><th>Medical alerts</th></tr></thead><tbody>
-        {(patients ?? []).map(p => <tr key={p.id}><td><strong>{p.full_name}</strong><small>{p.patient_code || "Code pending"}</small></td><td>{p.phone || "—"}</td><td>{p.date_of_birth ? new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeZone:"Asia/Kolkata"}).format(new Date(p.date_of_birth + "T00:00:00+05:30")) : "—"}</td><td>{p.medical_alerts?.length ? <span className="patient-alert">{p.medical_alerts.join(", ")}</span> : <span className="patient-muted">None recorded</span>}</td></tr>)}
+        {(patients ?? []).map(p => <tr key={p.id}><td><Link href={`/patients/${p.id}`} className="patient-record-link"><strong>{p.full_name}</strong><small>{p.patient_code || "Code pending"} · Open patient record →</small></Link></td><td>{p.phone || "—"}</td><td>{p.date_of_birth ? new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeZone:"Asia/Kolkata"}).format(new Date(p.date_of_birth + "T00:00:00+05:30")) : "—"}</td><td>{p.medical_alerts?.length ? <span className="patient-alert">{p.medical_alerts.join(", ")}</span> : <span className="patient-muted">None recorded</span>}</td></tr>)}
         {!patients?.length && <tr><td colSpan={4} className="patient-empty">No patients registered yet. Use the form above to create the first record.</td></tr>}
       </tbody></table></div>
     </section>
