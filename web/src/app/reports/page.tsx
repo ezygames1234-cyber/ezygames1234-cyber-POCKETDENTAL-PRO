@@ -77,7 +77,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <Link href="/reports?period=30d" aria-current={period === "30d" ? "page" : undefined}>30 days</Link>
       <Link href="/reports?period=90d" aria-current={period === "90d" ? "page" : undefined}>90 days</Link>
     </nav>
-    {queryErrors.length > 0 && <div className="patients-warning" role="alert"><strong>Some report data could not be loaded.</strong><p>The affected figures may be incomplete. Technical details for troubleshooting:</p><ul>{queryErrors.map(([name, error]) => <li key={name}><strong>{name}:</strong> {error.message} <span>({error.code ?? "no error code"})</span></li>)}</ul></div>}
+    {queryErrors.length > 0 && <div className="patients-warning" role="alert"><strong>Some report data could not be loaded.</strong><p>The affected figures may be incomplete. Technical details for troubleshooting:</p><ul>{queryErrors.map(([name, error]) => <li key={name}><strong>{name}:</strong> {typeof error === "string" ? error : error.message} <span>({typeof error === "string" ? "no error code" : error.code ?? "no error code"})</span></li>)}</ul></div>}
     <div className="stats-grid stats-grid-three billing-stats">
       <article className="stat-card"><div className="stat-top"><span>New patients</span></div><div className="stat-value">{patients.length}</div><div className="stat-foot">{periodLabel.toLowerCase()}</div></article>
       <article className="stat-card"><div className="stat-top"><span>Appointments</span></div><div className="stat-value">{appointments.length}</div><div className="stat-foot">{completed} completed · {noShow} no-show</div></article>
