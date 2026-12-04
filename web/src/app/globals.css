@@ -56,3 +56,19 @@
 
 /* Billing & payments */
 .billing-payment-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-top:13px;padding-top:13px;border-top:1px solid #edf0f3}.billing-payment-form label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:700;color:#455368}.billing-payment-form input,.billing-payment-form select{height:36px;min-width:0;border:1px solid #dfe5eb;border-radius:7px;padding:0 9px;font:11px 'DM Sans',sans-serif;color:#24334a;background:#fff}.billing-payment-form button{white-space:nowrap}.billing-receipts{margin-top:10px;padding:10px 12px;background:#f8fafb;border-radius:8px}.billing-receipts>b{font-size:10px;color:#455368}.billing-receipts p{font-size:10px;margin:6px 0 0;color:#758294}.billing-stats{margin-bottom:16px}@media(max-width:760px){.billing-payment-form{grid-template-columns:1fr 1fr}.billing-payment-form label:first-child{grid-column:1/-1}.billing-payment-form button{grid-column:1/-1;width:100%}}
+
+
+/* Team & access */
+.team-member-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.team-member-head > div { display:flex; flex-direction:column; gap:5px; }
+.team-member-head > div > span { color:var(--muted,#718096); font-size:13px; }
+.team-edit-form { display:grid; grid-template-columns:minmax(150px,1fr) minmax(130px,.8fr) auto; align-items:end; gap:12px; margin-top:16px; }
+.team-edit-form label { display:flex; flex-direction:column; gap:7px; font-size:13px; font-weight:600; color:var(--text,#263445); }
+.team-edit-form select { min-height:42px; width:100%; border:1px solid var(--line,#dce3eb); border-radius:10px; background:#fff; padding:0 11px; color:var(--text,#263445); }
+.team-edit-form .patient-submit { min-height:42px; white-space:nowrap; }
+.team-onboarding-note { margin:0; padding:15px 17px; border-radius:12px; background:#f5f8fc; color:#526174; line-height:1.65; font-size:14px; }
+@media (max-width:640px) {
+  .team-edit-form { grid-template-columns:1fr 1fr; }
+  .team-edit-form .patient-submit { grid-column:1 / -1; width:100%; }
+  .team-member-head { align-items:center; }
+}
