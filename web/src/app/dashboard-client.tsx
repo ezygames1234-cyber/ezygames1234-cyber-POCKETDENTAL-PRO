@@ -75,6 +75,7 @@ export default function Dashboard({
     setActive(name);
     setMenuOpen(false);
     if (name === "Settings") { router.push("/settings"); return; }
+    if (name === "Patients") { router.push("/patients"); return; }
     if (name !== "Overview") setToast(`${name} is being prepared and is not enabled yet.`);
   }
 
