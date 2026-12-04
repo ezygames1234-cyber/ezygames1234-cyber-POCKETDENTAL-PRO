@@ -9,7 +9,15 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(safeNext, requestUrl.origin));
+    if (!error) {
+      // A successful invitation link is accepted only against the verified auth email.
+      const { error: invitationError } = await supabase.rpc("accept_practice_invitation");
+      if (!invitationError) return NextResponse.redirect(new URL(safeNext, requestUrl.origin));
+      if (!invitationError.message.toLowerCase().includes("no valid invitation")) {
+        return NextResponse.redirect(new URL("/team?invitation_error=1", requestUrl.origin));
+      }
+      return NextResponse.redirect(new URL(safeNext, requestUrl.origin));
+    }
   }
   return NextResponse.redirect(new URL("/login?error=auth_callback", requestUrl.origin));
 }
