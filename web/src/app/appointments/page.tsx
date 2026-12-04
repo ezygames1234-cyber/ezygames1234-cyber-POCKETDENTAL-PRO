@@ -23,14 +23,14 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
   if (memberError || !member) redirect("/setup/clinic");
 
   const canManage = ["owner", "admin", "dentist", "receptionist"].includes(member.role);
-  const [{ data: patients }, { data: branches }, { data: dentists }, { data: appointments }, params] = await Promise.all([
+  const [{ data: patients }, { data: branches }, { data: dentists }, appointmentResult, params] = await Promise.all([
     supabase.from("patients").select("id, patient_code, full_name, phone")
       .eq("practice_id", member.practice_id).is("archived_at", null).order("full_name").limit(500),
     supabase.from("branches").select("id, name").eq("practice_id", member.practice_id).eq("is_active", true).order("created_at"),
     supabase.from("practice_members").select("user_id").eq("practice_id", member.practice_id)
       .eq("role", "dentist").eq("is_active", true),
     supabase.from("appointments")
-      .select("id, starts_at, ends_at, status, reason, dentist_user_id, patients!appointments_patient_same_practice_fk(full_name, phone), branches(name)")
+      .select("id, starts_at, ends_at, status, reason, dentist_user_id, patients!appointments_patient_same_practice_fk(full_name, phone), branches!appointments_branch_same_practice_fk(name)")
       .eq("practice_id", member.practice_id).gte("starts_at", new Date(Date.now() - 7 * 86400000).toISOString())
       .order("starts_at", { ascending: true }).limit(100),
     searchParams
@@ -42,7 +42,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
       <span className="patients-count">{appointments?.length ?? 0} upcoming / recent</span>
     </header>
     {params.created && <div className="patients-success" role="status">Appointment scheduled successfully.</div>}
-    {params.saved && <div className="patients-success" role="status">Appointment status updated.</div>}
+    {params.saved && <div className="patients-success" role="status">Appointment status updated.</div>}\n    {appointmentResult.error && <div className="patients-error" role="alert">The appointment schedule could not be loaded. Refresh the page; if the problem continues, contact your clinic administrator.</div>}
 
     {canManage && <section className="patients-card">
       <div className="patients-card-head"><div><h2>Book an appointment</h2><p>Only patients and staff belonging to this clinic can be selected.</p></div></div>
