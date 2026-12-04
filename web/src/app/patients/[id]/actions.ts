@@ -40,6 +40,7 @@ export async function saveToothState(formData: FormData) {
     entity_type: "patient", entity_id: patientId, details: { fdi_code: code, condition }
   });
   revalidatePath("/patients/" + patientId);
+  redirect("/patients/" + patientId + "?tooth=1");
 }
 
 export async function addClinicalNote(formData: FormData) {

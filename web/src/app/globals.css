@@ -110,3 +110,40 @@
 .report-breakdown-row strong{font-variant-numeric:tabular-nums}
 .patients-warning{margin:0 0 16px;padding:12px 14px;border:1px solid #e8c98c;border-radius:12px;background:#fff9ec;color:#79551b;font-size:13px}
 @media(max-width:640px){.report-bar-row{grid-template-columns:76px minmax(40px,1fr) 90px;gap:8px;font-size:12px}.report-bar-row>strong{font-size:12px}}
+
+
+/* Interactive FDI dental chart */
+.clinical-chart{margin-top:17px}
+.clinical-chart-legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 18px;color:#718096;font-size:10px}
+.clinical-chart-legend span{display:inline-flex;align-items:center;gap:6px}
+.clinical-chart-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;background:#dcefe8}
+.clinical-chart-legend .legend-attention{background:#f8e7bd}
+.clinical-chart-legend .legend-extracted{background:#f5dede}
+.clinical-arch-block{margin:0 0 17px}
+.clinical-arch-label{font-size:9px;letter-spacing:1.15px;font-weight:800;color:#8995a4;margin:0 0 8px}
+.clinical-tooth-arch{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px;overflow-x:auto;padding:2px 1px 8px}
+.clinical-tooth-arch[data-count="10"]{grid-template-columns:repeat(10,minmax(0,1fr))}
+.clinical-tooth{min-width:0;min-height:64px;border:1px solid #dfe8e5;border-radius:8px;background:#f1f8f5;color:#315e55;padding:7px 2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:border-color .15s,box-shadow .15s,transform .15s}
+.clinical-tooth strong{font:800 12px Manrope,sans-serif}
+.clinical-tooth small{font-size:8px;line-height:1.1;color:#668078;text-align:center;overflow-wrap:anywhere}
+.clinical-tooth>span{font-size:7px;color:#6d7784}
+.clinical-tooth:hover{border-color:#176b62;transform:translateY(-1px)}
+.clinical-tooth:focus-visible{outline:3px solid #176b6233;outline-offset:2px}
+.clinical-tooth.is-selected{border:2px solid #176b62;background:#e3f2ed;box-shadow:0 0 0 3px #176b6218}
+.clinical-tooth.condition-caries,.clinical-tooth.condition-rct,.clinical-tooth.condition-crown,.clinical-tooth.condition-filling,.clinical-tooth.condition-implant,.clinical-tooth.condition-watch{background:#fff7e8;border-color:#ecd7a7;color:#785d2e}
+.clinical-tooth.condition-extracted{background:#fff0f0;border-color:#eccaca;color:#955656}
+.clinical-tooth.condition-healthy{background:#eff8f4}
+.clinical-chart-divider{height:1px;background:#edf0f3;margin:18px 0}
+.clinical-chart-hint{font-size:11px;color:#8a96a5;background:#f8fafb;border:1px dashed #dce4e8;border-radius:9px;padding:13px;margin:8px 0 0}
+.clinical-tooth-editor{margin-top:16px;border:1px solid #dce9e5;background:#fbfdfc;border-radius:11px;padding:15px}
+.clinical-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.clinical-editor-heading span{font-size:8px;letter-spacing:1.2px;color:#84948f;font-weight:800}
+.clinical-editor-heading h3{font:800 15px Manrope,sans-serif;margin:4px 0 0}
+.clinical-clear-selection{border:1px solid #dfe7e4;background:#fff;border-radius:7px;padding:7px 10px;color:#63736f;font-size:10px}
+.clinical-tooth-form{margin:0;padding:0;border:0;background:transparent;display:grid;grid-template-columns:minmax(160px,.8fr) minmax(220px,1.5fr) auto;align-items:end;gap:10px}
+.clinical-tooth-form label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:700;color:#455368}
+.clinical-tooth-form select,.clinical-tooth-form textarea{width:100%;min-width:0;border:1px solid #dfe5eb;border-radius:7px;background:#fff;padding:9px;color:#24334a;font:11px 'DM Sans',sans-serif}
+.clinical-tooth-form .patient-submit{white-space:nowrap;min-height:38px}
+.clinical-readonly-detail{font-size:12px;color:#566577}
+.clinical-readonly-detail p{margin:6px 0 0;color:#82909e}
+@media(max-width:760px){.clinical-tooth-arch{grid-template-columns:repeat(8,minmax(38px,1fr));overflow-x:visible}.clinical-tooth-arch[data-count="10"]{grid-template-columns:repeat(5,minmax(42px,1fr))}.clinical-tooth-form{grid-template-columns:1fr}.clinical-tooth-form .patient-submit{width:100%}.clinical-tooth{min-height:58px}}
