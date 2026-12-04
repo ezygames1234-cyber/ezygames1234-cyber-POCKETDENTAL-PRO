@@ -24,6 +24,18 @@ export async function createAppointment(formData: FormData) {
   const localStart = String(formData.get("starts_at") ?? "");
   const duration = Number(formData.get("duration") ?? 30);
   const reason = String(formData.get("reason") ?? "").trim();
+  const submissionKey = String(formData.get("submission_key") ?? "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionKey)) {
+    throw new Error("This booking form has expired. Refresh the page and try again.");
+  }
+  const { supabase, user, practiceId } = await getContext();
+  const { data: previousSubmission, error: lookupError } = await supabase.from("appointments")
+    .select("id").eq("practice_id", practiceId).eq("submission_key", submissionKey).maybeSingle();
+  if (lookupError) throw new Error("Could not verify this booking submission. Please refresh and retry.");
+  if (previousSubmission) {
+    revalidatePath("/appointments");
+    redirect("/appointments?created=1");
+  }
   if (!patientId || !branchId) throw new Error("Select a patient and branch.");
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(localStart)) throw new Error("Choose a valid appointment date and time.");
   if (![15, 20, 30, 45, 60, 90].includes(duration)) throw new Error("Choose a valid appointment duration.");
@@ -37,8 +49,6 @@ export async function createAppointment(formData: FormData) {
   const end = new Date(start.getTime() + duration * 60000);
   const startsAt = start.toISOString();
   const endsAt = end.toISOString();
-  const { supabase, user, practiceId } = await getContext();
-
   const [{ data: patient }, { data: branch }] = await Promise.all([
     supabase.from("patients").select("id, branch_id").eq("id", patientId).eq("practice_id", practiceId).is("archived_at", null).maybeSingle(),
     supabase.from("branches").select("id").eq("id", branchId).eq("practice_id", practiceId).eq("is_active", true).maybeSingle()
@@ -62,8 +72,16 @@ export async function createAppointment(formData: FormData) {
   const { data: appointment, error } = await supabase.from("appointments").insert({
     practice_id: practiceId, branch_id: branchId, patient_id: patientId,
     dentist_user_id: assignedDentist, starts_at: startsAt, ends_at: endsAt,
-    status: "scheduled", reason: reason || null
+    status: "scheduled", reason: reason || null, submission_key: submissionKey
   }).select("id").single();
+  if (error?.code === "23505") {
+    const { data: savedSubmission } = await supabase.from("appointments").select("id")
+      .eq("practice_id", practiceId).eq("submission_key", submissionKey).maybeSingle();
+    if (savedSubmission) {
+      revalidatePath("/appointments");
+      redirect("/appointments?created=1");
+    }
+  }
   if (error?.code === "23P01") {
     throw new Error("This dentist's schedule was just booked for an overlapping time. Refresh the schedule and choose another time.");
   }

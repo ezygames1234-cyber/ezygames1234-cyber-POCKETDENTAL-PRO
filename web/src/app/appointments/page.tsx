@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAppointment, updateAppointmentStatus } from "./actions";
@@ -37,6 +38,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
   ]);
 
   const appointments = appointmentResult.data ?? [];
+  const submissionKey = randomUUID();
 
   return <main className="appointments-shell">
     <header className="appointments-header">
@@ -49,6 +51,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
     {canManage && <section className="patients-card">
       <div className="patients-card-head"><div><h2>Book an appointment</h2><p>Only patients and staff belonging to this clinic can be selected.</p></div></div>
       <form action={createAppointment} className="appointment-form">
+        <input type="hidden" name="submission_key" value={submissionKey}/>
         <div><label htmlFor="a-patient">Patient *</label><select id="a-patient" name="patient_id" required defaultValue=""><option value="" disabled>Select patient</option>{(patients ?? []).map(p => <option key={p.id} value={p.id}>{p.full_name} · {p.patient_code ?? p.phone ?? "Patient"}</option>)}</select></div>
         <div><label htmlFor="a-branch">Branch *</label><select id="a-branch" name="branch_id" required defaultValue=""><option value="" disabled>Select branch</option>{(branches ?? []).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
         <div><label htmlFor="a-dentist">Dentist</label><select id="a-dentist" name="dentist_user_id" defaultValue=""><option value="">Not assigned</option>{(dentists ?? []).map(d => <option key={d.user_id} value={d.user_id}>Dentist · {d.user_id.slice(0, 8)}</option>)}</select></div>
@@ -68,7 +71,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
           const patient = Array.isArray(a.patients) ? a.patients[0] : a.patients;
           const branch = Array.isArray(a.branches) ? a.branches[0] : a.branches;
           return <tr key={a.id}>
-            <td>{formatDate(a.starts_at)}<small>{Math.round((new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime()) / 60000)} min</small></td>
+            <td>{formatDate(a.starts_at)}<small>{Math.round((new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime()) / 60000)} min</small><small>Ref: {a.id.slice(0, 8).toUpperCase()}</small></td>
             <td><strong>{patient?.full_name ?? "Patient record"}</strong><small>{a.reason || "Visit"}</small></td>
             <td>{branch?.name ?? "—"}</td>
             <td>{a.dentist_user_id ? a.dentist_user_id.slice(0, 8) : "Unassigned"}</td>
