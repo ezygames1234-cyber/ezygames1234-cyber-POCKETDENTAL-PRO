@@ -3,7 +3,6 @@ import {randomUUID} from "node:crypto";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {createTreatmentPlan,advanceTreatmentSitting} from "./actions";
-import {TreatmentPlanSubmitButton} from "./submit-button";
 const money=(p:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(p/100);
 const labels:Record<string,string>={PROPOSED:"Proposed estimate",ACTIVE:"Active",COMPLETED:"Completed"};
 export default async function TreatmentPlansPage({searchParams}:{searchParams:Promise<{created?:string;updated?:string;duplicate?:string}>}){
@@ -24,7 +23,7 @@ export default async function TreatmentPlansPage({searchParams}:{searchParams:Pr
  <div><label>GST (%)</label><input name="gst_percent" type="number" min="0" max="28" step="0.01" defaultValue="0" required/></div>
  <div><label>Planned sittings</label><input name="sittings_planned" type="number" min="1" max="50" defaultValue="1" required/></div>
  <div><label>Consent signed by</label><input name="consent_signed_by" maxLength={120} placeholder="Leave blank until signed"/></div>
- <div className="patient-form-wide"><TreatmentPlanSubmitButton/></div></form></section>}
+ <div className="patient-form-wide"><button className="patient-submit" type="submit">Save treatment plan</button></div></form></section>}
  <section className="patients-card"><div className="patients-card-head"><div><h2>Clinic treatment plans</h2><p>Latest 100 plans · Consent and sitting status</p></div></div>
  {(plans??[]).length?<div className="clinical-note-list">{(plans??[]).map(p=>{const gst=Math.round(p.unit_fee_paise*p.gst_bps/10000);return <article className="clinical-note" key={p.id}><div><strong>{p.title}</strong><span>{labels[p.status]??p.status}</span></div>
  <p><b>Patient:</b> {names.get(p.patient_id)??"Patient record"} · <b>Tooth:</b> {p.fdi_code||"Not specified"}</p><p><b>Procedure:</b> {p.procedure_name} · <b>Doctor:</b> {p.doctor_name||"Not specified"}</p>
