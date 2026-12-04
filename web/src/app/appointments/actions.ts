@@ -64,6 +64,9 @@ export async function createAppointment(formData: FormData) {
     dentist_user_id: assignedDentist, starts_at: startsAt, ends_at: endsAt,
     status: "scheduled", reason: reason || null
   }).select("id").single();
+  if (error?.code === "23P01") {
+    throw new Error("This dentist's schedule was just booked for an overlapping time. Refresh the schedule and choose another time.");
+  }
   if (error || !appointment) throw new Error("Appointment could not be saved. Check the clinic database permissions and try again.");
 
   await supabase.from("audit_logs").insert({
@@ -84,6 +87,9 @@ export async function updateAppointmentStatus(formData: FormData) {
   const { supabase, user, practiceId } = await getContext();
   const { error } = await supabase.from("appointments").update({ status })
     .eq("id", appointmentId).eq("practice_id", practiceId);
+  if (error?.code === "23P01") {
+    throw new Error("This status change would create an overlapping dentist booking. Review the dentist's schedule first.");
+  }
   if (error) throw new Error("Appointment status could not be updated.");
   await supabase.from("audit_logs").insert({
     practice_id: practiceId, actor_user_id: user.id, action: "appointment_status_updated",

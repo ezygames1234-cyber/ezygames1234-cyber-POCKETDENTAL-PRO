@@ -77,6 +77,6 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
         {!appointments?.length && <tr><td colSpan={canManage ? 6 : 5} className="patient-empty">No appointments found for this period.</td></tr>}
       </tbody></table></div>
     </section>
-    <p className="patients-footnote">Appointments are restricted to your active clinic membership. Dentist overlap is checked before booking; a database-level concurrency guard is still required before production use.</p>
+    <p className="patients-footnote">Dentist overlap is checked in the booking form and enforced again by a database constraint, including simultaneous booking attempts. Back-to-back appointments are allowed.</p>
   </main>;
 }
