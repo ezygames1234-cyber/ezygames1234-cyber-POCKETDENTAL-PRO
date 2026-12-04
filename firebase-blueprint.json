@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "PracticeProfile": {
+      "title": "PracticeProfile",
+      "description": "Clinic practice settings, branches, active role preset, and UPI/GST configuration for the signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "clinicName": { "type": "string" },
+        "activeBranchId": { "type": "string" },
+        "activeBranchName": { "type": "string" },
+        "branches": { "type": "array" },
+        "activeRole": { "type": "string", "enum": ["OWNER", "RECEPTION", "DENTIST", "ASSISTANT", "ACCOUNTANT"] },
+        "upiId": { "type": "string" },
+        "gstin": { "type": "string" },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "clinicName", "activeBranchId", "activeBranchName", "branches", "activeRole", "seeded", "createdAt", "updatedAt"]
+    },
+    "Patient": {
+      "title": "Patient",
+      "description": "Patient demographic record supporting shared Indian family mobile numbers and medical alert flags.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "clinicCode": { "type": "string" },
+        "fullName": { "type": "string" },
+        "primaryPhone": { "type": "string" },
+        "phoneRelationLabel": { "type": "string" },
+        "ageYears": { "type": "integer" },
+        "gender": { "type": "string", "enum": ["Female", "Male", "Other"] },
+        "address": { "type": "string" },
+        "emergencyContact": { "type": "string" },
+        "medicalAlerts": { "type": "array" },
+        "whatsappOptOut": { "type": "boolean" },
+        "balanceDuePaise": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "branchId", "clinicCode", "fullName", "primaryPhone", "phoneRelationLabel", "ageYears", "gender", "medicalAlerts", "whatsappOptOut", "balanceDuePaise", "createdAt", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Chairside appointment slot with 6-state clinic lifecycle and doctor/chair conflict tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "patientPhone": { "type": "string" },
+        "doctorName": { "type": "string" },
+        "chairName": { "type": "string" },
+        "startsAtEpochMs": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "ARRIVED", "IN_TREATMENT", "COMPLETED", "NO_SHOW", "CANCELLED"] },
+        "arrivedAtEpochMs": { "type": "integer" },
+        "chiefComplaint": { "type": "string" },
+        "conflictOverrideReason": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "branchId", "patientId", "patientName", "patientPhone", "doctorName", "chairName", "startsAtEpochMs", "durationMinutes", "status", "arrivedAtEpochMs", "chiefComplaint", "createdAt", "updatedAt"]
+    },
+    "ToothState": {
+      "title": "ToothState",
+      "description": "FDI dental chart state for a single tooth of a patient.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "dentitionType": { "type": "string", "enum": ["ADULT", "PRIMARY"] },
+        "fdiCode": { "type": "string" },
+        "conditionCode": { "type": "string", "enum": ["HEALTHY", "CARIES", "RCT", "CROWN", "EXTRACTED", "IMPLANT", "FILLING", "WATCH"] },
+        "surfaceNotes": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "patientId", "dentitionType", "fdiCode", "conditionCode", "surfaceNotes", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "TreatmentPlan": {
+      "title": "TreatmentPlan",
+      "description": "Dental treatment plan with paise estimate, sitting progression, and digital consent.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "doctorName": { "type": "string" },
+        "title": { "type": "string" },
+        "fdiCode": { "type": "string" },
+        "procedureName": { "type": "string" },
+        "unitFeePaise": { "type": "integer" },
+        "gstBps": { "type": "integer" },
+        "sittingsPlanned": { "type": "integer" },
+        "sittingsCompleted": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PROPOSED", "ACTIVE", "COMPLETED"] },
+        "consentSignedBy": { "type": "string" },
+        "consentSignedAtEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "branchId", "patientId", "patientName", "doctorName", "title", "fdiCode", "procedureName", "unitFeePaise", "gstBps", "sittingsPlanned", "sittingsCompleted", "status", "consentSignedAtEpochMs", "createdAt", "updatedAt"]
+    },
+    "ClinicalNote": {
+      "title": "ClinicalNote",
+      "description": "SOAP clinical note, Indian Rx template summary, and append-only addendum support.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "appointmentId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "subjective": { "type": "string" },
+        "objective": { "type": "string" },
+        "assessment": { "type": "string" },
+        "planText": { "type": "string" },
+        "rxSummary": { "type": "string" },
+        "signed": { "type": "boolean" },
+        "parentNoteId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "patientId", "authorName", "subjective", "objective", "assessment", "planText", "rxSummary", "signed", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Append-only paise-safe invoice, instalment, split Cash/UPI/Card receipt, and reversal entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "description": { "type": "string" },
+        "subtotalPaise": { "type": "integer" },
+        "discountPaise": { "type": "integer" },
+        "gstPaise": { "type": "integer" },
+        "totalPaise": { "type": "integer" },
+        "cashPaise": { "type": "integer" },
+        "upiPaise": { "type": "integer" },
+        "cardPaise": { "type": "integer" },
+        "upiRef": { "type": "string" },
+        "status": { "type": "string", "enum": ["DUE", "PARTIAL", "PAID", "REVERSED"] },
+        "dueDateEpochMs": { "type": "integer" },
+        "collectedBy": { "type": "string" },
+        "reversed": { "type": "boolean" },
+        "reversesPaymentId": { "type": "string" },
+        "reversalReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "branchId", "patientId", "patientName", "invoiceNumber", "receiptNumber", "description", "subtotalPaise", "discountPaise", "gstPaise", "totalPaise", "cashPaise", "upiPaise", "cardPaise", "status", "dueDateEpochMs", "collectedBy", "reversed", "createdAt", "updatedAt"]
+    },
+    "LabCase": {
+      "title": "LabCase",
+      "description": "Dental lab prosthesis order tracking vendor, shade, due date, and fitting status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "fdiCode": { "type": "string" },
+        "vendorName": { "type": "string" },
+        "workType": { "type": "string" },
+        "shade": { "type": "string" },
+        "sentAtEpochMs": { "type": "integer" },
+        "dueAtEpochMs": { "type": "integer" },
+        "status": { "type": "string", "enum": ["SENT", "RECEIVED", "FITTED"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "branchId", "patientId", "patientName", "fdiCode", "vendorName", "workType", "shade", "sentAtEpochMs", "dueAtEpochMs", "status", "createdAt", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Clinic dental consumables inventory with minimum stock alert thresholds.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "unit": { "type": "string" },
+        "currentQty": { "type": "integer" },
+        "minThresholdQty": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "branchId", "name", "category", "unit", "currentQty", "minThresholdQty", "createdAt", "updatedAt"]
+    },
+    "PatientFile": {
+      "title": "PatientFile",
+      "description": "Metadata for intraoral photos, X-rays, and attachments compressed on device.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileType": { "type": "string", "enum": ["INTRAORAL", "OPG_XRAY", "RVG", "CONSENT"] },
+        "localUri": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "patientId", "fileName", "fileType", "localUri", "sizeBytes", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable operational and financial audit log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "summary": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "branchId", "actorRole", "action", "entityType", "entityId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PracticeProfile" },
+      "description": "Signed-in practice owner/staff workspace profile and branch config."
+    },
+    "/users/{userId}/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/Patient" },
+      "description": "Patients belonging to the practice."
+    },
+    "/users/{userId}/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Clinic appointments."
+    },
+    "/users/{userId}/toothStates/{toothStateId}": {
+      "schema": { "$ref": "#/entities/ToothState" },
+      "description": "Per-patient FDI tooth chart conditions."
+    },
+    "/users/{userId}/treatmentPlans/{planId}": {
+      "schema": { "$ref": "#/entities/TreatmentPlan" },
+      "description": "Dental treatment plans and sittings."
+    },
+    "/users/{userId}/clinicalNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/ClinicalNote" },
+      "description": "Clinical SOAP notes, Rx summaries, and addendums."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Paise-safe invoices, receipts, instalments, and reversals."
+    },
+    "/users/{userId}/labCases/{labCaseId}": {
+      "schema": { "$ref": "#/entities/LabCase" },
+      "description": "Dental laboratory case tracking."
+    },
+    "/users/{userId}/inventoryItems/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Clinic consumables stock."
+    },
+    "/users/{userId}/patientFiles/{fileId}": {
+      "schema": { "$ref": "#/entities/PatientFile" },
+      "description": "Patient X-rays and intraoral attachment metadata."
+    },
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable practice audit log."
+    }
+  }
+}
