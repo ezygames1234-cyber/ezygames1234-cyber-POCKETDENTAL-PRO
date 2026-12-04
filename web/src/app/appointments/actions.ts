@@ -25,7 +25,7 @@ export async function createAppointment(formData: FormData) {
   const duration = Number(formData.get("duration") ?? 30);
   const reason = String(formData.get("reason") ?? "").trim();
   if (!patientId || !branchId) throw new Error("Select a patient and branch.");
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(localStart)) throw new Error("Choose a valid appointment date and time.");
+  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(localStart)) throw new Error("Choose a valid appointment date and time.");
   if (![15, 20, 30, 45, 60, 90].includes(duration)) throw new Error("Choose a valid appointment duration.");
   if (reason.length > 300) throw new Error("Appointment reason must be 300 characters or fewer.");
 
@@ -67,7 +67,10 @@ export async function createAppointment(formData: FormData) {
   if (error?.code === "23P01") {
     throw new Error("This dentist's schedule was just booked for an overlapping time. Refresh the schedule and choose another time.");
   }
-  if (error || !appointment) throw new Error("Appointment could not be saved. Check the clinic database permissions and try again.");
+  if (error?.code === "42501") {
+    throw new Error("Appointment creation is blocked by database permissions. Apply the latest POCKETDENTAL PRO appointment permissions migration.");
+  }
+  if (error || !appointment) throw new Error("Appointment could not be saved. Please retry or contact your clinic administrator.");
 
   await supabase.from("audit_logs").insert({
     practice_id: practiceId, actor_user_id: user.id, action: "appointment_created",
@@ -89,6 +92,9 @@ export async function updateAppointmentStatus(formData: FormData) {
     .eq("id", appointmentId).eq("practice_id", practiceId);
   if (error?.code === "23P01") {
     throw new Error("This status change would create an overlapping dentist booking. Review the dentist's schedule first.");
+  }
+  if (error?.code === "42501") {
+    throw new Error("Appointment updates are blocked by database permissions. Apply the latest POCKETDENTAL PRO appointment permissions migration.");
   }
   if (error) throw new Error("Appointment status could not be updated.");
   await supabase.from("audit_logs").insert({
