@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import {
-  Activity, CalendarDays, ChevronDown, CircleHelp, ClipboardList, CreditCard,
+  Activity, CalendarDays, ChevronDown, CircleHelp, ClipboardList, CreditCard, LogOut,
   FileBarChart, FlaskConical, LayoutDashboard, Menu, Package, Plus, Search,
   Settings, ShieldCheck, Smile, Users, Wallet, Bell, ArrowUpRight, Clock3,
   MoreHorizontal, Stethoscope, X
@@ -41,7 +43,9 @@ const activities = [
   { title: "Lab case updated", note: "Zirconia crown · Case #L-208", amount: "Ready", time: "Yesterday", icon: FlaskConical }
 ];
 
-export default function Home() {
+export default function Home({ userEmail, role }: { userEmail: string; role: string }) {
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
   const [active, setActive] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -82,7 +86,7 @@ export default function Home() {
         </nav>
         <div className="sidebar-bottom">
           <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><p>Explore the product guide and quick tips.</p><button onClick={() => setToast("Product guide will be connected in a later phase.")}>Open help centre <ArrowUpRight size={13}/></button></div>
-          <div className="profile-row"><div className="profile-avatar">AD</div><div><strong>Clinic Admin</strong><span>Administrator</span></div><MoreHorizontal size={18}/></div>
+          <div className="profile-row"><div className="profile-avatar">{(userEmail.slice(0,2) || "U").toUpperCase()}</div><div className="profile-identity"><strong>{userEmail}</strong><span>{role.replaceAll("_", " ")}</span></div><button className="profile-signout" title="Sign out" aria-label="Sign out" disabled={signingOut} onClick={async () => { setSigningOut(true); await createClient().auth.signOut(); router.replace("/login"); router.refresh(); }}><LogOut size={16}/></button></div>
           <div className="powered">A product by <b>SVANAM SOFTS</b></div>
         </div>
       </aside>
@@ -93,7 +97,7 @@ export default function Home() {
           <div className="top-actions">
             <label className="global-search"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search patients, appointments..." /><kbd>⌘ K</kbd></label>
             <button className="icon-btn notification" aria-label="Notifications" onClick={() => setToast("You're all caught up.")}><Bell size={19}/><i/></button>
-            <div className="top-profile">AD</div>
+            <div className="account-chip"><div className="account-meta"><b>{userEmail}</b><span>{role.replaceAll("_", " ")}</span></div><button className="icon-btn signout-btn" aria-label="Sign out" title="Sign out" disabled={signingOut} onClick={async () => { setSigningOut(true); await createClient().auth.signOut(); router.replace("/login"); router.refresh(); }}><LogOut size={17}/></button></div>
           </div>
         </header>
 

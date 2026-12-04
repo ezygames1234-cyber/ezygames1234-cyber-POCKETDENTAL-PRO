@@ -15,5 +15,5 @@ export default async function Home() {
     .limit(1);
 
   if (membershipError || !memberships?.length) redirect("/setup/clinic");
-  return <Dashboard />;
+  return <Dashboard userEmail={user.email ?? ""} role={memberships[0].role} />;
 }
