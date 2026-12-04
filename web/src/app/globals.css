@@ -72,3 +72,8 @@
   .team-edit-form .patient-submit { grid-column:1 / -1; width:100%; }
   .team-member-head { align-items:center; }
 }
+
+/* Inventory management */
+.inventory-stock-table td{vertical-align:middle}
+.inventory-stock-table td strong{display:block}
+.inventory-stock-table td small{display:block;margin-top:4px;color:#8995a4;font-size:10px}
