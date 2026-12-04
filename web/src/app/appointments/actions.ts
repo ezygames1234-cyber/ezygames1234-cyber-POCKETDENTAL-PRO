@@ -25,7 +25,7 @@ export async function createAppointment(formData: FormData) {
   const duration = Number(formData.get("duration") ?? 30);
   const reason = String(formData.get("reason") ?? "").trim();
   if (!patientId || !branchId) throw new Error("Select a patient and branch.");
-  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(localStart)) throw new Error("Choose a valid appointment date and time.");
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(localStart)) throw new Error("Choose a valid appointment date and time.");
   if (![15, 20, 30, 45, 60, 90].includes(duration)) throw new Error("Choose a valid appointment duration.");
   if (reason.length > 300) throw new Error("Appointment reason must be 300 characters or fewer.");
 
