@@ -18,11 +18,11 @@ export default async function LaboratoryPage({searchParams}:{searchParams:Promis
  const [{data:patients},{data:branches},{data:orders,error:ordersError},params]=await Promise.all([
   supabase.from("patients").select("id,full_name,patient_code").eq("practice_id",member.practice_id).is("archived_at",null).order("full_name").limit(500),
   supabase.from("branches").select("id,name").eq("practice_id",member.practice_id).eq("is_active",true).order("name"),
-  supabase.from("lab_orders").select("id,order_number,patient_id,branch_id,lab_name,work_type,tooth_code,shade,due_date,status,cost_paise,notes,created_at,patients!lab_orders_patient_same_practice_fk(full_name),branches(name)")
+  supabase.from("lab_orders").select("id,order_number,patient_id,branch_id,lab_name,work_type,tooth_code,shade,due_date,status,cost_paise,notes,created_at,patients!lab_orders_patient_same_practice_fk(full_name),branches!lab_orders_branch_same_practice_fk(name)")
    .eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200),
   searchParams
  ]);
- if(ordersError) throw new Error("Laboratory tables are not available. Apply migration 0012 and refresh.");
+ if(ordersError) throw new Error(`Laboratory orders query failed: ${ordersError.message}${ordersError.details ? " — " + ordersError.details : ""}${ordersError.hint ? " (Hint: " + ordersError.hint + ")" : ""}`);
  const canCreate=["owner","admin","dentist"].includes(member.role);
  const canUpdate=["owner","admin","dentist","receptionist"].includes(member.role);
  const active=orders??[];
