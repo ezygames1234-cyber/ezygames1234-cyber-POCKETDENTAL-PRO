@@ -49,7 +49,7 @@ as $$
 begin
  new.updated_at:=now();
  return new;
-end; $;
+end; $$;
 drop trigger if exists lab_order_updated_at on public.lab_orders;
 create trigger lab_order_updated_at before update on public.lab_orders
 for each row execute function public.set_lab_order_updated_at();
@@ -66,7 +66,7 @@ begin
   values(new.practice_id,new.id,new.status,'Status changed to '||new.status,auth.uid());
  end if;
  return new;
-end; $;
+end; $$;
 drop trigger if exists lab_order_event_after_write on public.lab_orders;
 create trigger lab_order_event_after_write after insert or update on public.lab_orders
 for each row execute function public.record_lab_order_event();
