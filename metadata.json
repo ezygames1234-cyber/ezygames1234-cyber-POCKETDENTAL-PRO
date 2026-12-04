@@ -1,6 +1,0 @@
-{
-  "name": "DentDesk",
-  "description": "Indian dental clinic practice management app featuring Today queue, appointment scheduling, family-phone patient records, FDI tooth charting, SOAP clinical notes & Rx, paise-safe UPI/cash billing, and lab & inventory tracking.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
