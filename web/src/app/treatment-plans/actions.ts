@@ -10,6 +10,8 @@ async function context(){
 function rupeesToPaise(value:string){const v=value.trim().replace(/[₹,\s]/g,"");if(!/^\d{1,8}(\.\d{1,2})?$/.test(v))throw new Error("Enter a valid amount in rupees.");const n=Math.round(Number(v)*100);if(!Number.isSafeInteger(n)||n>1000000000)throw new Error("Treatment fee is outside the allowed range.");return n;}
 export async function createTreatmentPlan(fd:FormData){
  const {supabase,user,member}=await context();if(!["owner","admin","dentist"].includes(member.role))throw new Error("Your role cannot create treatment plans.");
+ const submissionKey=String(fd.get("submission_key")??"").trim();
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionKey))throw new Error("This form has expired. Refresh the page and try again.");
  const patientId=String(fd.get("patient_id")??"").trim(),title=String(fd.get("title")??"").trim(),fdi=String(fd.get("fdi_code")??"").trim(),procedure=String(fd.get("procedure_name")??"").trim(),doctor=String(fd.get("doctor_name")??"").trim(),fee=rupeesToPaise(String(fd.get("unit_fee_rupees")??"0")),gst=Number(fd.get("gst_percent")??0),planned=Number(fd.get("sittings_planned")??1),consent=String(fd.get("consent_signed_by")??"").trim();
  if(!patientId||title.length<2||title.length>160||procedure.length<2||procedure.length>120||doctor.length>100)throw new Error("Please complete the required treatment details.");
  if(fdi&&!/^(1[1-8]|2[1-8]|3[1-8]|4[1-8]|[5-8][1-5])$/.test(fdi))throw new Error("Enter a valid FDI tooth number.");
@@ -17,7 +19,8 @@ export async function createTreatmentPlan(fd:FormData){
  if(!Number.isInteger(planned)||planned<1||planned>50)throw new Error("Sittings must be between 1 and 50.");
  const {data:patient,error:pe}=await supabase.from("patients").select("id,branch_id").eq("id",patientId).eq("practice_id",member.practice_id).maybeSingle();if(pe||!patient)throw new Error("Select a patient from this clinic.");
  const signedAt=consent?new Date().toISOString():null;
- const {data:plan,error}=await supabase.from("treatment_plans").insert({practice_id:member.practice_id,branch_id:patient.branch_id,patient_id:patientId,doctor_name:doctor,title,fdi_code:fdi,procedure_name:procedure,unit_fee_paise:fee,gst_bps:Math.round(gst*100),sittings_planned:planned,sittings_completed:0,status:consent?"ACTIVE":"PROPOSED",consent_signed_by:consent,consent_signed_at:signedAt,created_by:user.id}).select("id").single();
+ const {data:plan,error}=await supabase.from("treatment_plans").insert({practice_id:member.practice_id,branch_id:patient.branch_id,patient_id:patientId,doctor_name:doctor,title,fdi_code:fdi,procedure_name:procedure,unit_fee_paise:fee,gst_bps:Math.round(gst*100),sittings_planned:planned,sittings_completed:0,status:consent?"ACTIVE":"PROPOSED",consent_signed_by:consent,consent_signed_at:signedAt,created_by:user.id,submission_key:submissionKey}).select("id").single();
+ if(error?.code==="23505")redirect("/treatment-plans?duplicate=1");
  if(error)throw new Error("Could not save treatment plan: "+error.message);
  await supabase.from("audit_logs").insert({practice_id:member.practice_id,actor_user_id:user.id,action:"treatment_plan_created",entity_type:"treatment_plan",entity_id:plan.id,details:{patient_id:patientId,status:consent?"ACTIVE":"PROPOSED"}});
  revalidatePath("/treatment-plans");redirect("/treatment-plans?created=1");
