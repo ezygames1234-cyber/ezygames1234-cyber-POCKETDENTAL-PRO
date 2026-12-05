@@ -12,7 +12,7 @@ type ExplanationImage = {
   signed_url: string;
 };
 
-const MODEL_VIEWER_SCRIPT = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
+const MODEL_VIEWER_SCRIPT = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";\nconst MODEL_VIEWER_INTEGRITY = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p";
 const MODELS = {
   molar: "https://cdn.mint.gg/owned-artifacts/dc283d10f225286ff4da0f85c9dc19dc19d9dc46a9088d85359c1846d9b45271",
   premolar: "https://cdn.mint.gg/owned-artifacts/09fb254d66348129813583a76aa8d3f44009cd2c74d090fef8c1addaa1716307",
@@ -31,11 +31,11 @@ const findingNames: Record<string, string> = {
 };
 
 function modelFor(tooth: string, finding: string) {
-  if (finding === "CARIES") return { src: MODELS.caries, label: "Tooth decay cross-section (educational model)" };
+  if (finding === "CARIES") return { src: MODELS.caries, label: "Tooth decay cross-section (educational model)", sourceUrl: "https://mint.gg/free-3d-models/tooth-decay-model" };
   const position = Number(tooth[1]);
-  if (position >= 6) return { src: MODELS.molar, label: "Representative molar anatomy" };
-  if (position >= 4) return { src: "https://cdn.mint.gg/owned-artifacts/09fb254d66348129813583a76aa8d3f44009cd2c74d090fef8c1addaa1716307", label: "Representative premolar anatomy" };
-  return { src: MODELS.anterior, label: "Representative tooth anatomy" };
+  if (position >= 6) return { src: MODELS.molar, label: "Representative molar anatomy", sourceUrl: "https://mint.gg/free-3d-models/human-molar-tooth" };
+  if (position >= 4) return { src: MODELS.premolar, label: "Representative premolar anatomy", sourceUrl: "https://mint.gg/free-3d-models/human-premolar-tooth" };
+  return { src: MODELS.anterior, label: "Representative tooth anatomy", sourceUrl: "https://mint.gg/free-3d-models/cartoon-tooth" };
 }
 
 function SurfaceDiagram({ surface }: { surface: string }) {
@@ -47,7 +47,7 @@ function SurfaceDiagram({ surface }: { surface: string }) {
     { code: "L", points: "6,30 34,30 28,37 12,37" },
   ];
   return <svg className="explain-surface-map" viewBox="0 0 40 40" role="img" aria-label={"Selected surface: " + (surfaceNames[surface] ?? surface)}>
-    {cells.map(cell => <polygon key={cell.code} points={cell.points} className={surface === cell.code || surface === "WHOLE" ? "active" : ""} />)}
+    {cells.map(cell => <polygon key={cell.code} points={cell.points} className={(surface === cell.code || (cell.code === "B" && surface === "F") || (cell.code === "L" && surface === "P") || (cell.code === "O" && surface === "I") || surface === "WHOLE") ? "active" : ""} />)}
   </svg>;
 }
 
@@ -63,7 +63,7 @@ export default function PatientExplanation({
   radiographs: ExplanationImage[];
 }) {
   const [open, setOpen] = useState(false);
-  const [viewerReady, setViewerReady] = useState(false);
+  const [viewerReady, setViewerReady] = useState(false);\n  const [viewerFailed, setViewerFailed] = useState(false);
   const matchingImages = useMemo(() => radiographs.filter(image => image.fdi_code === toothCode), [radiographs, toothCode]);
   const [activeImageId, setActiveImageId] = useState<string | null>(null);
   const activeImage = matchingImages.find(image => image.id === activeImageId) ?? matchingImages[0] ?? null;
@@ -81,13 +81,13 @@ export default function PatientExplanation({
       script.type = "module";
       script.src = MODEL_VIEWER_SCRIPT;
       script.dataset.pocketdentalModelViewer = "true";
-      script.crossOrigin = "anonymous";
+      script.integrity = MODEL_VIEWER_INTEGRITY;\n      script.crossOrigin = "anonymous";
       document.head.appendChild(script);
     }
     const ready = () => setViewerReady(true);
     script.addEventListener("load", ready);
     if (customElements.get("model-viewer")) setViewerReady(true);
-    return () => script?.removeEventListener("load", ready);
+    return () => { script?.removeEventListener("load", ready); script?.removeEventListener("error", failed); };
   }, [open]);
 
   useEffect(() => {
@@ -110,7 +110,7 @@ export default function PatientExplanation({
         "exposure": "1.05",
         style: { width: "100%", height: "330px", background: "#f5f7f5", borderRadius: "10px" },
       })
-    : <div className="explain-viewer-loading">Loading interactive 3D tooth model…</div>;
+    : <div className="explain-viewer-loading">{viewerFailed ? "The 3D viewer could not load. Check the internet connection and reopen this explanation." : "Loading interactive 3D tooth model…"}</div>;
 
   return <>
     <button type="button" className="fdi-explain-button" onClick={() => setOpen(true)}>3D Explain + X-ray</button>
@@ -125,7 +125,7 @@ export default function PatientExplanation({
             <div className="explain-panel-title"><b>3D anatomy</b><span>Drag to rotate · Pinch / scroll to zoom</span></div>
             {viewer}
             <div className="explain-surface-row"><SurfaceDiagram surface={surfaceCode}/><div><b>{surfaceNames[surfaceCode] ?? surfaceCode} surface selected</b><p>The 2D surface map identifies the recorded area. The 3D model is a representative teaching model, not a scan of this patient's tooth.</p></div></div>
-            <p className="explain-model-caption">{model.label} · Educational illustration</p>
+            <p className="explain-model-caption">{model.label} · Educational illustration · <a href={model.sourceUrl} target="_blank" rel="noreferrer">Model source (CC0 1.0)</a></p>
           </article>
           <article className="explain-panel">
             <div className="explain-panel-title"><b>Patient's RVG / X-ray</b><span>{matchingImages.length} matching image{matchingImages.length === 1 ? "" : "s"}</span></div>
