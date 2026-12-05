@@ -26,8 +26,8 @@ const states = [["BASELINE","Existing / baseline"],["PLANNED","Recommended / pla
 const findingLabel = Object.fromEntries(findings) as Record<string,string>;
 const stateLabel = Object.fromEntries(states) as Record<string,string>;
 
-export default function FdiSurfaceChart({ patientId, items, canEdit, canBill }: {
-  patientId: string; items: SurfaceItem[]; canEdit: boolean; canBill: boolean;
+export default function FdiSurfaceChart({ patientId, items, canEdit, canBill, radiographs }: {
+  patientId: string; items: SurfaceItem[]; canEdit: boolean; canBill: boolean; radiographs: ExplanationImage[];
 }) {
   const [dentitionView,setDentitionView] = useState<"ADULT"|"PRIMARY"|"MIXED">("ADULT");
   const [selected,setSelected] = useState<string[]>([]);
