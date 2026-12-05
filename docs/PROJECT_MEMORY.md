@@ -429,3 +429,8 @@ Verified directly against GitHub during the current session:
 - GitHub Actions now runs `npm run cf:build` after the normal Next.js build. CI does not deploy. Existing production Worker settings and production deployment commands were not changed.
 - Latest Cloudflare/OpenNext CI run for commit `e5a916277098ebf3fdce7f291a3489d4e5d15157` is `47577781915`; result pending at the time this note was written. Earlier CI run `47577624193` passed dependency installation, TypeScript validation, and standard Next.js production build.
 - Do not deploy the preview Worker until the OpenNext build passes and staging-only environment variables and access controls are configured. Do not run the preview deploy command against production.
+### Latest database hardening
+
+- Migration 0027 also rejects TRUNCATE on `tooth_surface_item_events` through a statement-level trigger, commit `84d6a8c60a29034c921da880c61a8e6f65850c3f`. This has not been applied to staging.
+- Latest feature branch head at this note: `84d6a8c60a29034c921da880c61a8e6f65850c3f`. GitHub Actions push run `47577833800` was queued; OpenNext validation run for earlier commit `e5a916277098ebf3fdce7f291a3489d4e5d15157` remained in progress at last inspection. Do not claim current branch checks pass until the latest run completes.
+- Known migration review item: history rows currently reference patient and practice with `ON DELETE CASCADE`, while immutable-row triggers reject DELETE. This interaction needs an explicit retention/deletion policy decision and staging test before applying migration 0027; do not assume patient/practice hard deletion will work.
