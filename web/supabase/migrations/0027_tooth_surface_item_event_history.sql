@@ -54,6 +54,10 @@ create trigger tooth_surface_item_events_immutable
 before update or delete on public.tooth_surface_item_events
 for each row execute function public.reject_tooth_surface_event_mutation();
 
+create trigger tooth_surface_item_events_no_truncate
+before truncate on public.tooth_surface_item_events
+for each statement execute function public.reject_tooth_surface_event_mutation();
+
 -- Completed work cannot be silently moved backwards. A future correction flow
 -- must create an explicit, separately authorized correction event.
 create or replace function public.guard_tooth_surface_lifecycle()
