@@ -1,13 +1,13 @@
 [CmdletBinding()]
 param(
-    [string]$Workspace = "E:\\POCKETDENTAL_PRO",
+    [string]$Workspace = "E:\POCKETDENTAL_PRO",
     [string]$Branch = "feature/patient-tooth-explanation"
 )
 
 $ErrorActionPreference = "Stop"
 $Repo = Join-Path $Workspace "source"
 $Web = Join-Path $Repo "web"
-$MemorySource = Join-Path $Repo "docs\\PROJECT_MEMORY.md"
+$MemorySource = Join-Path $Repo "docs\PROJECT_MEMORY.md"
 $MemoryTarget = Join-Path $Workspace "PROJECT_MEMORY.md"
 
 if (-not (Test-Path (Join-Path $Repo ".git"))) {
