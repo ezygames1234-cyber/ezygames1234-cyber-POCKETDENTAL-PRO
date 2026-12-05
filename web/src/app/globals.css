@@ -196,3 +196,29 @@
 .fdi-tooth small{font-size:7px;color:#81918b;line-height:1.1}
 .fdi-tooth.has-records{background:#eaf2ff;border-color:#c8d8f0;color:#3d5d86}
 .fdi-tooth.selected{outline:2px solid #176b62;outline-offset:1px;background:#dff0e9;color:#176b62}
+
+.fdi-handoff-link{grid-column:1/-1;color:#176b62;font-size:10px;font-weight:800;text-decoration:none}
+.fdi-handoff-link:hover{text-decoration:underline}
+.rvg-workspace{display:grid;gap:14px}
+.rvg-upload-form{display:grid;grid-template-columns:1.3fr .65fr 1.2fr auto;gap:10px;align-items:end;padding:14px;border:1px solid #dce9e5;border-radius:10px;background:#fbfdfc}
+.rvg-upload-form label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:700;color:#455368;min-width:0}
+.rvg-upload-form input{width:100%;min-width:0;border:1px solid #dfe5eb;border-radius:7px;background:#fff;padding:9px;color:#24334a;font:11px 'DM Sans',sans-serif}
+.rvg-upload-form input[type=file]{font-size:10px}
+.rvg-upload-form .patient-submit{min-height:36px;white-space:nowrap}
+.rvg-upload-form>small{grid-column:1/-1;color:#8793a2;font-size:9px}
+.rvg-viewer-layout{display:grid;grid-template-columns:minmax(170px,230px) minmax(0,1fr);gap:14px}
+.rvg-image-list{display:flex;flex-direction:column;gap:6px}
+.rvg-image-list h3{font:800 11px Manrope,sans-serif;color:#344258;margin:0 0 3px}
+.rvg-image-list button{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid #e8edf0;border-radius:8px;background:#fff;padding:9px;color:#425269}
+.rvg-image-list button.active{border-color:#7eb7a4;background:#f0f8f4}
+.rvg-image-list b{font-size:10px}.rvg-image-list span,.rvg-image-list small{font-size:9px;overflow-wrap:anywhere;color:#8793a2}
+.rvg-image-stage{min-width:0;border:1px solid #e8edf0;border-radius:9px;padding:10px}
+.rvg-image-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.rvg-image-tools label{display:flex;align-items:center;gap:6px;font-size:9px;color:#526174}
+.rvg-image-tools input{width:85px}.rvg-image-tools output{min-width:30px}
+.rvg-image-tools button{border:1px solid #dce5e2;border-radius:6px;background:#f8fbfa;padding:6px 8px;color:#176b62;font-size:9px;font-weight:700}
+.rvg-image-canvas{min-height:230px;max-height:600px;display:flex;align-items:center;justify-content:center;overflow:auto;background:#18212c;border-radius:7px;padding:8px}
+.rvg-image-canvas img{display:block;max-width:100%;max-height:580px;object-fit:contain}
+.rvg-image-stage>p{font-size:10px;color:#68778a;overflow-wrap:anywhere}
+.rvg-image-stage>a{font-size:10px;color:#176b62;font-weight:700;text-decoration:none}
+@media(max-width:760px){.rvg-upload-form{grid-template-columns:1fr}.rvg-upload-form>small{grid-column:auto}.rvg-viewer-layout{grid-template-columns:1fr}.rvg-image-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rvg-image-list h3{grid-column:1/-1}.rvg-image-tools{align-items:flex-start}}
