@@ -69,6 +69,8 @@ The feature branch currently includes:
 - A licensed GLB dental model at `web/public/models/teeth.glb`.
 - Interactive 3D tooth viewing with rotation/zoom and selected-tooth highlighting.
 - Existing treatment estimate and invoice navigation preserved.
+- Selected FDI surface is now carried into the treatment-plan URL, displayed on the estimate using the linked source chart row, and included in the invoice description.
+- Patient workspace now displays the append-only FDI chart event history when migration 0027 is installed.
 
 Relevant source files:
 
@@ -125,6 +127,7 @@ Migrations already present on GitHub `main` and the feature branch at last inspe
 - `0024_chart_billing_handoff.sql`
 - `0025_patient_radiographs.sql`
 - `0026_billing_chart_validation.sql`
+- `0027_tooth_surface_item_event_history.sql` (new on the active feature branch; not yet applied to staging)
 - `0027_tooth_surface_item_event_history.sql` (new on the active feature branch; not yet applied to staging)
 
 The initial schema and migrations cover the clinic foundation, role-based access, settings, patient registration, clinical workspace, treatment plans, billing, staff, inventory, laboratory, appointments, and related permissions/guards.
