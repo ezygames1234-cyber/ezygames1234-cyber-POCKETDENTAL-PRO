@@ -39,11 +39,11 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       <div className="clinical-overview"><div><b>Address</b><span>{patient.address || "Not recorded"}</span></div><div><b>Emergency contact</b><span>{patient.emergency_contact || "Not recorded"}</span></div><div><b>Medical alerts</b><span>{patient.medical_alerts?.length ? patient.medical_alerts.join(", ") : "None recorded"}</span></div></div>
     </section>
     <section className="patients-card"><div className="patients-card-head"><div><h2>FDI dental chart</h2><p>Select any tooth to view or update its condition. Adult and primary dentition.</p></div></div>
-      <DentalChart patientId={id} toothStates={(teeth ?? []).map(t=>({dentition_type:t.dentition_type,fdi_code:t.fdi_code,condition_code:t.condition_code,surface_notes:t.surface_notes}))} canEdit={canEditChart} canBill={canBill}/>
+      <DentalChart patientId={id} toothStates={(teeth ?? []).map(t=>({dentition_type:t.dentition_type,fdi_code:t.fdi_code,condition_code:t.condition_code,surface_notes:t.surface_notes}))} canEdit={canEditChart}/>
       {!canEditChart && <p className="patients-footnote">Your role has read-only access to the dental chart.</p>}
     </section>
     <section className="patients-card"><div className="patients-card-head"><div><h2>Surface-level findings and treatment status</h2><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
-      <FdiSurfaceChart patientId={id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart}/>
+      <FdiSurfaceChart patientId={id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill}/>
     </section>
     {canAddNote && <section className="patients-card"><div className="patients-card-head"><div><h2>Add clinical note</h2><p>New notes are saved as unsigned entries. Existing notes are not overwritten.</p></div></div>
       <form action={addClinicalNote} className="clinical-form"><input type="hidden" name="patient_id" value={id}/>
