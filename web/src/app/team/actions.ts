@@ -7,10 +7,18 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
 const allowedRoles = ["admin", "dentist", "receptionist", "assistant", "accountant"];
 
+function reportInviteFailure(stage: string, error: unknown): never {
+  const details = error instanceof Error
+    ? { name: error.name, message: error.message, stack: error.stack }
+    : error;
+  console.error("[TeamInvite] " + stage, details);
+  redirect(`/team?invite_error=${encodeURIComponent(stage)}`);
+}
+
 export async function inviteTeamMember(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const role = String(formData.get("role") ?? "");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid staff email address.");
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid staff email address.");
   if (!allowedRoles.includes(role)) throw new Error("Select a valid staff role.");
 
   const supabase = await createClient();
@@ -29,12 +37,17 @@ export async function inviteTeamMember(formData: FormData) {
   if (role === "admin" && membership.role !== "owner") throw new Error("Only the clinic owner can invite administrators.");
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) throw new Error("Staff invitations need the server-side SUPABASE_SERVICE_ROLE_KEY configuration. No invitation was sent.");
+  const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !secretKey) reportInviteFailure("configuration", new Error("Missing Supabase URL or server secret key."));
 
-  const admin = createSupabaseClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false }
-  });
+  let admin;
+  try {
+    admin = createSupabaseClient(url, secretKey, {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
+    });
+  } catch (error) {
+    reportInviteFailure("admin_client", error);
+  }
 
   const { data: invitation, error: insertError } = await supabase
     .from("practice_invitations")
@@ -42,23 +55,39 @@ export async function inviteTeamMember(formData: FormData) {
     .select("id")
     .single();
   if (insertError || !invitation) {
-    if (insertError?.code === "23505") throw new Error("A pending invitation already exists for this email address.");
-    throw new Error(insertError?.message || "Could not create the staff invitation.");
+    if (insertError?.code === "23505") {
+      console.error("[TeamInvite] duplicate_pending_invitation", { code: insertError.code });
+      redirect("/team?invite_error=duplicate");
+    }
+    reportInviteFailure("database_insert", insertError ?? new Error("Invitation insert returned no record."));
   }
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL;
   if (!origin) {
     await admin.from("practice_invitations").delete().eq("id", invitation.id);
-    throw new Error("Set NEXT_PUBLIC_SITE_URL to the deployed clinic workspace URL before sending invitations.");
+    reportInviteFailure("site_url", new Error("NEXT_PUBLIC_SITE_URL is missing."));
   }
 
-  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-    redirectTo: new URL("/auth/callback?next=/team", origin).toString(),
-    data: { practice_invitation_id: invitation.id }
-  });
-  if (inviteError) {
+  let redirectTo: string;
+  try {
+    redirectTo = new URL("/auth/callback?next=/team", origin).toString();
+  } catch (error) {
     await admin.from("practice_invitations").delete().eq("id", invitation.id);
-    throw new Error(inviteError.message || "Supabase could not send the invitation email.");
+    reportInviteFailure("site_url", error);
+  }
+
+  try {
+    const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo,
+      data: { practice_invitation_id: invitation.id }
+    });
+    if (inviteError) {
+      await admin.from("practice_invitations").delete().eq("id", invitation.id);
+      reportInviteFailure("supabase_auth", inviteError);
+    }
+  } catch (error) {
+    await admin.from("practice_invitations").delete().eq("id", invitation.id);
+    reportInviteFailure("supabase_auth", error);
   }
 
   revalidatePath("/team");
