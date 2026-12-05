@@ -15,7 +15,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const {data:member,error:memberError} = await supabase.from("practice_members").select("practice_id,role")
     .eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
   if(memberError || !member) redirect("/setup/clinic");
-  const [{data:patient},{data:notes},{data:surfaceItems},{data:radiographs},{data:nextAppointment}] = await Promise.all([
+  const [{data:patient},{data:notes},{data:surfaceItems},{data:nextAppointment}] = await Promise.all([
     supabase.from("patients").select("id,patient_code,full_name,phone,date_of_birth,gender,address,emergency_contact,medical_alerts,created_at")
       .eq("id",id).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle(),
     supabase.from("clinical_notes").select("id,subjective,objective,assessment,plan_text,prescription_summary,signed,created_at,author_user_id")
