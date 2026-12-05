@@ -235,3 +235,25 @@
 .rvg-tooth-filter{display:flex;flex-direction:column;gap:5px;font-size:9px;color:#6e7d8d;font-weight:700}
 .rvg-tooth-filter input{width:100%;border:1px solid #dfe5eb;border-radius:6px;padding:7px;font-size:10px}
 .rvg-clear-filter{border:0;background:transparent;color:#176b62;font-size:9px;font-weight:800;text-align:left;padding:3px}
+
+.patient-explain-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(12,22,35,.72);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.patient-explain-modal{width:min(1040px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.patient-explain-modal>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid #e8edf1;padding-bottom:12px}
+.patient-explain-modal>header h3{margin:3px 0 0;font:800 19px Manrope,sans-serif;color:#1d2b40}
+.patient-explain-modal>header>button{border:1px solid #e1e7ec;border-radius:8px;background:#f8fafb;color:#344258;font-size:23px;width:34px;height:34px}
+.patient-explain-summary{font-size:12px;color:#526174;margin:12px 0}
+.patient-explain-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.patient-explain-panel{min-width:0;border:1px solid #e5ebef;border-radius:11px;padding:13px;background:#fbfcfd}
+.patient-explain-panel h4{font:800 12px Manrope,sans-serif;color:#344258;margin:0 0 10px}
+.patient-tooth-illustration{height:270px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#fff 0,#f1f5f6 75%);border-radius:9px}
+.patient-tooth-illustration svg{height:100%;max-width:100%}
+.patient-explain-xray{height:270px;background:#111c28;border-radius:9px;display:flex;align-items:center;justify-content:center;overflow:auto;padding:8px}
+.patient-explain-xray img{max-width:100%;max-height:254px;object-fit:contain}
+.patient-explain-xray-select{display:flex;flex-direction:column;gap:5px;font-size:10px;color:#64748b;margin-bottom:8px}
+.patient-explain-xray-select select{padding:7px;border:1px solid #dfe5eb;border-radius:6px;background:#fff}
+.patient-explain-note{font-size:10px;line-height:1.55;color:#69788a}
+.patient-explain-no-xray{min-height:270px;border:1px dashed #ccd6de;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:15px;text-align:center;color:#64748b;font-size:12px}
+.patient-explain-no-xray a{color:#176b62;font-weight:800;text-decoration:none}
+.patient-explain-modal>footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #e8edf1}
+.patient-explain-modal>footer p{max-width:650px;font-size:10px;line-height:1.5;color:#6b7888}
+@media(max-width:700px){.patient-explain-backdrop{padding:7px;align-items:flex-start}.patient-explain-modal{padding:12px;max-height:98vh}.patient-explain-grid{grid-template-columns:1fr}.patient-explain-modal>footer{align-items:stretch;flex-direction:column}.patient-explain-modal>footer .patient-submit{width:100%}}
