@@ -1,0 +1,342 @@
+# POCKETDENTAL PRO — Complete Project Memory & Handover
+
+_Last updated: 2026-12-06 (Asia/Kolkata)_
+
+This file is the durable project handover for future development sessions. Read it before changing code, migrations, deployment configuration, or product behavior. Update it whenever a material decision, implementation, migration, deployment, or validation result changes.
+
+## 1. Product identity
+
+- Product name: **POCKETDENTAL PRO** (web app and Android app).
+- Product owner/company website for documentation and branding: **www.svanamsofts.com** (user-provided attribution; not independently verified here).
+- GitHub repository: `ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO`
+- Local Windows workspace: `E:\POCKETDENTAL_PRO`
+- Local repository checkout: `E:\POCKETDENTAL_PRO\source`
+- Web application root: `E:\POCKETDENTAL_PRO\source\web`
+- Main production branch: `main`
+- Active development branch: `feature/patient-tooth-explanation`
+- Open pull request: [PR #4 — Add patient tooth explanation and matched RVG comparison](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/pull/4)
+- Production Worker URL: https://ezygames1234-cyber-pocketdental-pro.ezygames1234.workers.dev
+- Original safety backup: `E:\POCKETDENTAL_PRO\BACKUPS\POCKETDENTALPRO_ORIGINAL_20261206_010301`
+
+## 2. Operating rules for future work
+
+1. Preserve working functionality. Prefer small, targeted, reviewable changes over rewrites.
+2. Back up before risky changes, especially schema, authentication, deployment, and data lifecycle changes.
+3. Work on `feature/patient-tooth-explanation` unless the user explicitly chooses another branch.
+4. Keep PR #4 open and unmerged until staging validation and all agreed acceptance tests pass.
+5. Do not deploy to production while the PR is under validation.
+6. Never claim to have run commands on the user's Windows PC, committed local changes, applied migrations, or deployed unless a tool actually did so.
+7. Do not ask the user to paste passwords, service-role keys, API tokens, or other secrets into chat. Never put production credentials in Preview configuration.
+8. Use synthetic patient data in staging. Protect previews with Cloudflare Access before any real patient information is used.
+9. Keep clinical chart data as the source of truth. Patient-facing visualizations must not silently change clinical records.
+10. Avoid duplicate modules: inspect and extend the existing chart, radiograph, treatment plan, and billing flows.
+11. The user prefers concise, concrete PowerShell instructions and continuous forward progress without repeated setup questions.
+
+## 3. Product goals and clinical workflow
+
+POCKETDENTAL PRO is intended to provide a practical dental clinic workflow, including patient registration, clinical charting, treatment planning, radiographs, appointments, staff/roles, inventory/laboratory workflows, and billing.
+
+The current feature focus is a patient-friendly tooth explanation experience attached to the existing FDI chart:
+
+1. Dentist records a clinical finding on the patient's existing 2D FDI tooth/surface chart.
+2. Dentist opens the patient explanation action for that finding.
+3. The patient explanation shows the selected tooth, a 3D anatomical model where supported, and a clear explanation of the recorded finding.
+4. The clinician can compare the same patient's relevant RVG/radiograph where a valid match exists.
+5. Treatment recommendation and estimate remain connected to the charted finding.
+6. Treatment progress is recorded through the existing treatment-plan workflow.
+7. Billing remains linked to completed clinical work, with server-side validation.
+
+### Clinical safety and data rules
+
+- The existing 2D FDI chart remains the clinical source of truth for tooth selection, surface selection, finding, planned/completed status, treatment-plan linkage, estimate, and billing.
+- The 3D view is an explanatory aid, not a replacement for the 2D chart and not a diagnostic system.
+- Never describe an illustrative or generic tooth image as the patient's actual X-ray or actual anatomy.
+- Only show a patient's own radiographs. Match by the same patient and FDI tooth. If multiple matches exist, allow date selection.
+- If no matching X-ray exists, say so clearly and provide a path to the patient's radiograph section.
+- Do not claim automatic AI diagnosis.
+- Any patient-facing treatment visualization must be clearly illustrative and must not imply a guaranteed clinical outcome.
+- Billing currently represents an MVP workflow. Do not describe it as a fully GST-compliant tax invoice generator without appropriate accounting/tax review.
+
+## 4. Current implementation in PR #4
+
+The feature branch currently includes:
+
+- Patient explanation action for a recorded FDI finding: **“Explain to patient · 2D + X-ray”**.
+- Same-patient, same-FDI-tooth radiograph matching.
+- Date selection when multiple matching radiographs are available.
+- A clear no-matching-radiograph state and navigation to the patient's radiograph section.
+- Three.js, GLTFLoader, and OrbitControls integration.
+- A licensed GLB dental model at `web/public/models/teeth.glb`.
+- Interactive 3D tooth viewing with rotation/zoom and selected-tooth highlighting.
+- Existing treatment estimate and invoice navigation preserved.
+
+Relevant source files:
+
+- `web/src/app/patients/[id]/tooth-3d-viewer.tsx`
+- `web/src/app/patients/[id]/fdi-surface-chart.tsx`
+- `web/src/app/patients/[id]/radiographs.tsx`
+- `web/src/app/patients/[id]/radiograph-actions.ts`
+
+The feature branch has been reported as 12 commits ahead of `main`, 0 behind, with 7 changed files at the time of this handover. Confirm live GitHub state before relying on those counts.
+
+### Known feature gaps (do not mistake these for completed functionality)
+
+- 3D highlighting currently identifies the whole tooth, not a separately segmented anatomical surface.
+- The selected surface remains available in the 2D chart and text, but the 3D GLB is not segmented for individual surface highlighting.
+- No complete procedure animation/illustration library yet (filling, crown, root canal, etc.).
+- No before/after comparison experience yet.
+- No polished dedicated patient presentation mode yet.
+- The current model does not cover primary teeth and third molars; unsupported cases need a clear fallback.
+- No DICOM integration or direct USB/RVG device capture. Current upload support is JPEG/PNG/WebP up to 20 MB.
+- The radiograph viewer has brightness, contrast, and invert controls and can open the original image in a new tab; robust in-popup zoom still needs review.
+- Radiographs UI currently retrieves only the latest 30 images. Older matching radiographs may therefore be missed.
+- Treatment plan source linkage and FDI tooth are present, but the selected surface is not yet prominently displayed in the estimate.
+- The chart upsert path can overwrite the existing row for the same tooth/surface/finding. There is no complete append-only clinical event history yet.
+- Some audit-log insertion errors are ignored by actions and need explicit handling.
+- Lifecycle updates need safe transition validation and durable event history; a completed state should not be casually regressed.
+
+## 5. Database and migrations
+
+Migrations already present on GitHub `main` and the feature branch at last inspection:
+
+- `0001_initial_schema.sql`
+- `0002_role_based_access.sql`
+- `0003_clinic_settings.sql`
+- `0004_patient_registration.sql`
+- `0005_branch_contact_fields.sql`
+- `0006_clinical_workspace.sql`
+- `0007_treatment_plans.sql`
+- `0008_treatment_plan_submission_guard.sql`
+- `0009` through `0022`: existing clinic foundation and workflow migrations; inspect actual filenames in the repository rather than reconstructing their names from memory.
+- `0023_tooth_surface_items.sql`
+- `0024_chart_billing_handoff.sql`
+- `0025_patient_radiographs.sql`
+- `0026_billing_chart_validation.sql`
+
+The initial schema and migrations cover the clinic foundation, role-based access, settings, patient registration, clinical workspace, treatment plans, billing, staff, inventory, laboratory, appointments, and related permissions/guards.
+
+### Important migration/code constraints
+
+- Migration 0023 defines `updated_by uuid NOT NULL`; update triggers set it on update, but insert paths must provide it.
+- Migration 0024 adds chart-source foreign-key linkage and a unique partial index.
+- Migration 0025 creates the private radiograph storage bucket `pocketdental-rvg` and clinic-scoped storage access policies.
+- Migration 0026 adds the `can_invoice_completed_surface_item` RPC using `SECURITY DEFINER` and `has_practice_role`.
+- Treatment-plan creation validates that the linked chart source is PLANNED and belongs to the same patient and practice.
+- Billing validates completed chart work for the same patient/practice and an authorized billing role.
+- Treatment-plan and invoice source uniqueness currently constrain a chart source to one plan/invoice; review intended business behavior before changing this.
+- `advanceTreatmentSitting` uses compare-and-set on the old `sittings_completed` value. Preserve this concurrency protection.
+
+### Proposed migration 0027 — append-only chart event history
+
+A follow-up migration is recommended, not yet confirmed implemented:
+
+- Add append-only chart event/history records for chart creation, finding updates, planning, completion, and corrections.
+- Preserve actor, practice, patient, FDI tooth, surface, finding/procedure, old/new lifecycle state, timestamp, and relevant source references.
+- Use server-side authorization and tenant scoping.
+- Do not silently rewrite historical events.
+- Define correction/reversal semantics explicitly.
+- Keep the current chart row as the current-state projection if that is the least disruptive approach.
+- Add tests for authorization, tenant isolation, duplicate submissions, concurrency, and valid/invalid lifecycle transitions.
+- Review audit-log error handling and fail safely where auditability is required.
+- Do not edit or renumber old migrations; add a new migration.
+
+## 6. Supabase environments
+
+### Production project — do not use for preview/testing
+
+- URL: `https://pkvhykmtdqjynyldyrpq.supabase.co`
+- This is the existing production Supabase project.
+- Keep production environment variables unchanged during staging setup.
+
+### Staging project — use for preview and validation
+
+- Name: `pocketdental-pro-staging`
+- Project ref: `fhbhmozmjqtqkvaoflgy`
+- URL: `https://fhbhmozmjqtqkvaoflgy.supabase.co`
+- Status at last report: Healthy, Nano, Free, no migrations applied yet.
+
+Cloudflare Preview Base should use staging-only values:
+
+- `NEXT_PUBLIC_SUPABASE_URL=https://fhbhmozmjqtqkvaoflgy.supabase.co`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: staging project's publishable key.
+- `SUPABASE_SERVICE_ROLE_KEY`: staging-only secret/service role key, only if required by server code.
+- `NEXT_PUBLIC_SITE_URL`: the preview URL, not the production URL.
+
+Never paste or commit credentials. Never put production keys or production database URLs into Preview. Do not point Preview's `WORKER_SELF_REFERENCE` service binding to the production Worker. Service bindings target deployed Workers; omit if unused or use a separate staging Worker after source inspection. Check whether the `IMAGES` binding is actually used before configuring it.
+
+### Supabase CLI setup status
+
+- On the user's Windows machine, `supabase --version` was not recognized.
+- A safe one-off check was recommended: `npx --yes supabase@latest --version` (Node.js >=20).
+- Supabase CLI v3 changes remote DB behavior: explicitly target remote staging with `--remote=fhbhmozmjqtqkvaoflgy`; do not assume remote is the default.
+- A dry-run must clearly show the staging target and intended migrations before applying anything.
+- Local migration folder previously showed only migrations 0001–0018, while GitHub has 0001–0026. The local checkout may be stale.
+- Local `web/supabase/config.toml` was absent at last inspection.
+- The feature branch did not have `web/supabase/config.toml` or `config.jsonc` at last inspection.
+- Do not run `supabase init` blindly over an existing migrations directory. Inspect CLI v3 init behavior and preserve all existing migrations.
+- Do not run `db push` until branch checkout is reconciled, CLI/config are ready, and dry-run confirms the correct staging project and ordered migration set.
+- Apply all migrations 0001–0026 to the empty staging project in order only after the dry-run is verified. Then test migration behavior and storage policies.
+
+## 7. Cloudflare deployment and adapter
+
+Production Worker:
+
+- `https://ezygames1234-cyber-pocketdental-pro.ezygames1234.workers.dev`
+- Production branch: `main`
+- Workers Builds repository: `ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO`
+- Root directory: `/web`
+- Build command currently reported: `npm run build`
+- Deploy command currently reported: `npx wrangler deploy --keep-vars`
+- Include paths: `*`
+- Exclude paths: `node_modules/**`, `.git/`
+
+Production environment currently reported:
+
+- `NEXT_PUBLIC_SITE_URL` set to production Worker URL.
+- `NEXT_PUBLIC_SUPABASE_URL` points to production Supabase.
+- Production publishable key and service-role key configured as secrets.
+- `IMAGES` binding configured.
+- `WORKER_SELF_REFERENCE` binding points to production Worker.
+- Runtime compatibility flag reported: `global_fetch_strictly_public`; inspect current settings before changing.
+
+### Known Cloudflare build problem
+
+The Next.js build itself succeeded (Next.js 15.5.29, TypeScript/lint, static generation 18/18), but the feature-branch preview deployment failed after build with:
+
+`Your Wrangler configuration is missing a previews block to run this command.`
+
+At last inspection:
+
+- No `web/wrangler.toml`, `web/wrangler.jsonc`, `web/wrangler.json`, or root Wrangler config existed in the GitHub branch/main.
+- Wrangler was not a dependency in `web/package.json`; npx fetched Wrangler 4.171.0.
+- `@opennextjs/cloudflare` was not a dependency.
+- The current Workers Builds deployment commands do not appear to be a complete Next.js-on-Workers adapter setup.
+
+### Recommended deployment direction
+
+For this existing Next.js 15 application, evaluate the OpenNext Cloudflare adapter rather than adding only an empty `previews` block. Cloudflare also recommends vinext for new projects, but OpenNext is the compatibility route to maintain an existing Next.js application.
+
+Expected OpenNext pieces (verify current package versions and official docs before editing):
+
+- Add `@opennextjs/cloudflare`.
+- Add `wrangler` as a dev dependency.
+- Add `open-next.config.ts` using `defineCloudflareConfig`.
+- Add a `wrangler.jsonc` with `main: ".open-next/worker.js"`, `compatibility_flags: ["nodejs_compat"]`, a supported compatibility date, assets directory `.open-next/assets`, and `ASSETS` binding.
+- Update scripts to use OpenNext build/preview/deploy commands.
+- Generate Cloudflare types where appropriate.
+
+Do not copy a guessed config. First inspect the complete web package, Next.js configuration, source references to `IMAGES` and `WORKER_SELF_REFERENCE`, required environment bindings, image handling, and any Next.js features unsupported by the adapter. Ensure preview bindings point only to staging resources. Test the preview path end-to-end before merging.
+
+### Credential hygiene
+
+A Cloudflare API token was pasted into a dashboard text area during earlier setup. Treat that token as exposed: revoke/rotate it and update the appropriate GitHub secret/Cloudflare setting. Never reproduce the token in project memory, source code, logs, or chat.
+
+## 8. CI and PR state at last confirmed check
+
+- PR #4 remains open and unmerged.
+- Feature branch: `feature/patient-tooth-explanation`.
+- CI run #130, run ID `47569907821`, on commit `db2795531025bd4bf72d4775b996e925784d41fa`, completed successfully.
+- Passed checks included dependency install, TypeScript typecheck, and production build.
+- Commit `db27955`: `Add licensed 3D dental anatomy model asset`.
+- A diagnostic report previously mentioned version 1.1 / versionCode 3 in a separate Android context; it is not relevant to this web project.
+- Re-check live GitHub status and rerun CI after every material code/config/migration change.
+
+## 9. Required acceptance tests before PR merge
+
+Use staging only and synthetic patient records.
+
+### Environment and migration validation
+- Confirm local checkout is on the feature branch and fast-forwarded to origin.
+- Confirm all expected migration files 0001–0026 exist locally and match GitHub.
+- Confirm Supabase CLI version and configuration.
+- Dry-run explicitly targeting project ref `fhbhmozmjqtqkvaoflgy`.
+- Apply migrations only after dry-run is clean.
+- Verify schema, RLS, role helpers, private bucket, and storage policies.
+
+### Patient, chart, and clinical workflow
+- Register/open a synthetic patient.
+- Chart a finding on an FDI tooth and specific surface.
+- Confirm persisted chart data is scoped to the correct patient/practice.
+- Confirm existing chart state is not lost on repeated edits.
+- Verify unauthorized staff cannot edit another practice's records.
+- Verify lifecycle transitions and audit events.
+
+### Patient explanation and 3D
+- Open the explanation from a charted finding.
+- Verify the correct FDI tooth and selected surface are displayed.
+- Verify 3D rotation/zoom, model loading, and unsupported-tooth fallback.
+- Confirm no misleading claim of surface-level 3D segmentation where not available.
+- Verify the patient-facing explanation is understandable and clinically cautious.
+- Verify presentation mode does not expose staff-only controls or unrelated patient data.
+
+### Radiographs
+- Upload a synthetic patient's own JPEG/PNG/WebP radiograph.
+- Verify private storage and clinic access control.
+- Verify same-patient and same-FDI-tooth matching.
+- Verify multiple-match date selection.
+- Verify no-match state.
+- Verify a different patient's image can never be returned.
+- Test pagination/older images after retrieval limit is addressed.
+- Verify brightness/contrast/invert and safe image viewing.
+
+### Treatment plan, estimate, progress, billing
+- Create a plan from a valid PLANNED chart source.
+- Reject source rows from another patient or practice, and reject non-PLANNED rows.
+- Verify tooth and surface are visible in estimate and treatment details.
+- Advance sittings and test concurrent updates; preserve compare-and-set behavior.
+- Verify valid completion transitions and prevent accidental completed-to-planned regression.
+- Create invoice only for a completed chart source and authorized billing role.
+- Reject invoice attempts for incomplete findings, other patients/practices, or unauthorized roles.
+- Verify audit failures are visible and handled safely.
+- Verify existing treatment estimate/invoice links continue to work.
+
+### Cloudflare preview
+- Preview is protected by Cloudflare Access.
+- Preview uses staging Supabase credentials only.
+- No production service binding or production database access from preview.
+- Confirm all required image/service bindings are understood and configured.
+- Test login/session, server actions, image loading, radiograph upload/read, and all acceptance flows.
+- Verify no production data or secrets leak into client bundles or preview logs.
+
+## 10. Immediate next steps (ordered)
+
+1. Obtain the output of the previously supplied PowerShell reconciliation script. It checks the local Git status, fetches origin, fast-forwards the feature branch safely, checks Supabase CLI via npx, counts local migrations, and checks for Supabase config.
+2. If the local worktree is dirty, do not overwrite or reset it. Inspect and preserve user changes first.
+3. Confirm the local branch contains migrations 0001–0026 and is current with GitHub.
+4. Inspect Supabase CLI v3 help and safe initialization/configuration options without touching the migration files.
+5. Configure and dry-run staging using explicit project ref `fhbhmozmjqtqkvaoflgy`; only then apply migrations.
+6. Audit all migrations 0001–0026 for clean-database ordering, role helper dependencies, RLS, and storage policy dependencies.
+7. Inspect the complete web source/package and Cloudflare bindings; implement a complete OpenNext Cloudflare configuration on the feature branch.
+8. Add the append-only chart history migration (proposed 0027), safe lifecycle transitions, audit error handling, and surface-aware estimate display.
+9. Fix radiograph retrieval pagination and robust image zoom; retain same-patient/same-tooth safeguards.
+10. Add patient presentation mode and procedure illustrations as clearly labeled explanatory visuals, not diagnostic outputs.
+11. Run CI and the full staging acceptance test matrix.
+12. Update PR #4 description/checklist with evidence; merge only after all tests pass and the user authorizes it.
+13. Deploy production only after merge and explicit production readiness approval.
+
+## 11. Safe local memory file location
+
+Keep this project memory in the repository at:
+
+`docs/PROJECT_MEMORY.md`
+
+For a local durable copy, keep the same content at:
+
+`E:\POCKETDENTAL_PRO\PROJECT_MEMORY.md`
+
+Optionally also copy it into the repo root as `PROJECT_MEMORY.md` if the team prefers a highly visible entry point. Avoid maintaining multiple independently edited copies; the repository version should be canonical.
+
+## 12. Update protocol
+
+At the end of each meaningful development session, update this document with:
+
+- Date/time and current branch/commit.
+- Files changed and why.
+- Migrations added/applied (and exact environment).
+- CI run/result.
+- Preview URL and tests completed.
+- Known defects and deferred scope.
+- Next exact action.
+- Whether PR is still open and whether production is untouched.
+
+Never store credentials, private keys, patient-identifying data, or real patient images in this memory file.
