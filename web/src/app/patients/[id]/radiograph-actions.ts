@@ -19,14 +19,17 @@ export async function uploadPatientRadiograph(formData:FormData) {
   const supabase=await createClient();
   const {data:{user}}=await supabase.auth.getUser();
   if(!user) redirect("/login");
-  const {data:member,error:memberError}=await supabase.from("practice_members")
-    .select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
-  if(memberError||!member||!["owner","admin","dentist","assistant"].includes(member.role)) {
-    throw new Error("Your clinic role cannot upload radiographs.");
+  const {data:memberships,error:memberError}=await supabase.from("practice_members")
+    .select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(100);
+  if(memberError||!memberships?.length) throw new Error("No active clinic membership is available for this account.");
+  const {data:patient,error:patientError}=await supabase.from("patients").select("id,practice_id")
+    .eq("id",patientId).in("practice_id",memberships.map(candidate=>candidate.practice_id))
+    .is("archived_at",null).maybeSingle();
+  if(patientError||!patient) throw new Error("Patient not found in a clinic available to this account.");
+  const member=memberships.find(candidate=>candidate.practice_id===patient.practice_id);
+  if(!member||!["owner","admin","dentist","assistant"].includes(member.role)) {
+    throw new Error("Your role in this patient's clinic cannot upload radiographs.");
   }
-  const {data:patient,error:patientError}=await supabase.from("patients").select("id")
-    .eq("id",patientId).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle();
-  if(patientError||!patient) throw new Error("Patient not found in this clinic.");
   const extension=allowedMime.get(file.type)!;
   const bytes=new Uint8Array(await file.arrayBuffer());
   const isJpeg=file.type==="image/jpeg"&&bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
