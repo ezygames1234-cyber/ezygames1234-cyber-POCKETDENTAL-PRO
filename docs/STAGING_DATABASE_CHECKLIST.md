@@ -33,6 +33,7 @@ The dry-run must list the expected pending migrations in order and must not show
 - `0025_patient_radiographs.sql`
 - `0026_billing_chart_validation.sql`
 - `0027_tooth_surface_item_event_history.sql`
+- `0028_preserve_radiographs_on_patient_delete.sql`
 
 Do not run `db reset`. Do not omit `--remote=fhbhmozmjqtqkvaoflgy`. Do not use a generic linked target.
 
@@ -61,7 +62,7 @@ Use synthetic patient identities and synthetic X-rays:
 9. More than 30 radiographs: pagination/order remains stable and no records disappear.
 10. Event history: insert and update create append-only records with old/new FDI identity, lifecycle and notes; UPDATE, DELETE and TRUNCATE are rejected.
 11. Lifecycle: completed work cannot silently revert; correction workflow remains a separate future requirement.
-12. Patient archive/deletion: archived patients remain queryable under clinic policy; immutable event snapshots are not cascade-deleted.
+12. Patient archive/deletion: archive remains the normal workflow; hard deletion of a patient with registered radiographs must be rejected by the `0028` RESTRICT foreign key. Confirm no private storage object is orphaned and that immutable event snapshots remain available under the approved retention policy.
 
 ## 5. Preview release gate
 
@@ -76,7 +77,7 @@ Only after staging migration and synthetic acceptance tests pass:
 
 - The current dependency audit on PR head `058fe07e` reports 6 advisories: 5 moderate and 1 high. The high advisory is in transitive `postcss`; npm's suggested remediation requires a Next.js 16 major upgrade. OpenNext remediation also reports a major-version change. Do not run `npm audit fix --force`; first test compatible patched versions on a separate dependency branch, then rerun the complete CI matrix.
 - Migration `0027` creates immutable event snapshots without foreign keys by design. Confirm the clinic's retention, correction, export, and lawful-erasure policy before using real patient data. The trigger and RLS behavior must be integration-tested on staging with ordinary authenticated users and a privileged migration owner.
-- Migration `0025` cascades deletion of radiograph metadata when a patient is hard-deleted, but Supabase Storage objects do not participate in PostgreSQL foreign-key cascades. This can leave orphaned image objects. Before any real-data rollout, implement and test an explicit radiograph deletion/retention workflow (including private storage object cleanup), or block hard deletion while radiographs exist. Patient archival is preferred.
+- Migration `0025` originally cascaded deletion of radiograph metadata when a patient was hard-deleted, but Supabase Storage objects do not participate in PostgreSQL foreign-key cascades. Migration `0028` changes the radiograph-to-patient foreign key to `ON DELETE RESTRICT`, preventing hard deletion while registered radiographs exist. Test that the restriction works on staging. Patient archival remains preferred; a future audited retention/deletion workflow must explicitly clean up private Storage objects before metadata is removed.
 - Migration `0025` currently grants clinical users SELECT/INSERT on radiograph metadata and has no ordinary-user DELETE policy. Keep this intentional until an authorized, audited cleanup workflow exists; do not add broad delete permissions as a quick fix.
 - The 3D model currently highlights the whole tooth, not an independently segmented surface. Surface-level clinical selection remains in the 2D FDI chart and must remain the source of truth.
 
