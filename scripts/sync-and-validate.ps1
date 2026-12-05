@@ -23,7 +23,8 @@ Set-Location $Repo
 $preserveCandidates = @(
     @{ Source = (Join-Path $Repo "hs_err_pid7800.log"); Name = "hs_err_pid7800.log" },
     @{ Source = (Join-Path $Web ".next"); Name = "next-cache" },
-    @{ Source = (Join-Path $Web "node_modules"); Name = "node_modules" }
+    @{ Source = (Join-Path $Web "node_modules"); Name = "node_modules" },
+    @{ Source = (Join-Path $Web "tsconfig.tsbuildinfo"); Name = "tsconfig.tsbuildinfo" }
 )
 $existing = @($preserveCandidates | Where-Object { Test-Path $_.Source })
 if ($existing.Count -gt 0) {
