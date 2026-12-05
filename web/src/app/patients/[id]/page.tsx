@@ -39,7 +39,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
   const canAddNote=["owner","admin","dentist","assistant"].includes(member.role);
   const canUploadRadiographs=["owner","admin","dentist","assistant"].includes(member.role);
-  const phoneDigits=(patient.phone??"").replace(/\\D/g,"");
+  const phoneDigits=(patient.phone??"").replace(/[^0-9]/g,"");
   const whatsappNumber=phoneDigits.length===10?"91"+phoneDigits:phoneDigits;
   const whatsappMessage="Hello "+patient.full_name+", this is a reminder from your dental clinic. Please contact us to confirm your appointment or arrange your next visit. Thank you.";
   const whatsappHref=whatsappNumber.length>=10&&whatsappNumber.length<=15?"https://wa.me/"+whatsappNumber+"?text="+encodeURIComponent(whatsappMessage):"";
