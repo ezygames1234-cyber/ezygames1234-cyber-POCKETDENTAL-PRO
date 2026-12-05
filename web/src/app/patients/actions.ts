@@ -11,7 +11,8 @@ export async function registerPatient(formData: FormData) {
   const address = String(formData.get("address") ?? "").trim();
   const emergency = String(formData.get("emergency_contact") ?? "").trim();
   const relation = String(formData.get("phone_relation_label") ?? "Self").trim();
-  const branchId = String(formData.get("branch_id") ?? "").trim();\n  const requestedPracticeId = String(formData.get("practice_id") ?? "").trim();
+  const branchId = String(formData.get("branch_id") ?? "").trim();
+  const requestedPracticeId = String(formData.get("practice_id") ?? "").trim();
   const alerts = String(formData.get("medical_alerts") ?? "").split(",").map(x => x.trim()).filter(Boolean).slice(0, 20);
   if (fullName.length < 2 || fullName.length > 120) throw new Error("Enter a valid patient name.");
   if (phone.length < 10 || phone.length > 13) throw new Error("Enter a valid 10 to 13 digit phone number.");
