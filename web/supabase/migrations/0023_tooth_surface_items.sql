@@ -11,6 +11,7 @@ create table if not exists public.tooth_surface_items (
   lifecycle_state text not null check (lifecycle_state in ('BASELINE','PLANNED','COMPLETED')),
   notes text not null default '',
   created_by uuid not null references auth.users(id),
+  updated_by uuid not null references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint tooth_surface_items_patient_same_practice_fk
@@ -32,8 +33,23 @@ create policy "clinical team read tooth surface items" on public.tooth_surface_i
 create policy "dentists add tooth surface items" on public.tooth_surface_items
   for insert to authenticated
   with check (created_by = auth.uid() and public.has_practice_role(practice_id, array['owner','admin','dentist']));
+create or replace function public.preserve_tooth_surface_creator()
+returns trigger language plpgsql set search_path = public
+as $
+begin
+  new.created_by := old.created_by;
+  new.updated_by := auth.uid();
+  new.updated_at := now();
+  return new;
+end;
+$;
+create trigger tooth_surface_items_preserve_creator
+before update on public.tooth_surface_items
+for each row execute function public.preserve_tooth_surface_creator();
+
 create policy "dentists update tooth surface items" on public.tooth_surface_items
   for update to authenticated
   using (public.has_practice_role(practice_id, array['owner','admin','dentist']))
-  with check (created_by = auth.uid() and public.has_practice_role(practice_id, array['owner','admin','dentist']));
+  with check (updated_by = auth.uid() and public.has_practice_role(practice_id, array['owner','admin','dentist']));
 grant select, insert, update on public.tooth_surface_items to authenticated;
+grant execute on function public.preserve_tooth_surface_creator() to authenticated;
