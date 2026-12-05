@@ -22,11 +22,34 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
     supabase.from("tooth_surface_items").select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200),
-    supabase.from("patient_radiographs").select("id,storage_path,original_file_name,mime_type,file_size_bytes,fdi_code,notes,created_at")
-      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
     supabase.from("appointments").select("starts_at,reason").eq("patient_id",id).eq("practice_id",member.practice_id)
       .in("status",["scheduled","arrived"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(1).maybeSingle()
   ]);
+
+  // Load every radiograph in stable pages so an older same-tooth image is not
+  // silently omitted by a fixed latest-30 limit.
+  const radiographs: Array<{
+    id: string; storage_path: string; original_file_name: string;
+    mime_type: string; file_size_bytes: number; fdi_code: string;
+    notes: string | null; created_at: string;
+  }> = [];
+  const radiographPageSize = 100;
+  for (let from = 0; ; from += radiographPageSize) {
+    const { data: page, error: radiographError } = await supabase
+      .from("patient_radiographs")
+      .select("id,storage_path,original_file_name,mime_type,file_size_bytes,fdi_code,notes,created_at")
+      .eq("patient_id", id)
+      .eq("practice_id", member.practice_id)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, from + radiographPageSize - 1);
+    if (radiographError) {
+      throw new Error("Unable to load this patient's radiographs safely.");
+    }
+    radiographs.push(...(page ?? []));
+    if (!page || page.length < radiographPageSize) break;
+  }
+
   if(!patient) notFound();
   const signedRadiographs = await Promise.all((radiographs ?? []).map(async item => {
     const {data} = await supabase.storage.from("pocketdental-rvg").createSignedUrl(item.storage_path,3600);
