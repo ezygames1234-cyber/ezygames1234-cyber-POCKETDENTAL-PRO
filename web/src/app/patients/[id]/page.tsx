@@ -4,11 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { addClinicalNote } from "./actions";
 import DentalChart from "./dental-chart";
 import FdiSurfaceChart from "./fdi-surface-chart";
+import PatientRadiographs from "./radiographs";
 
 const conditions = ["HEALTHY","CARIES","RCT","CROWN","FILLING","EXTRACTED","IMPLANT","WATCH"];
 const labels: Record<string,string> = {HEALTHY:"Healthy",CARIES:"Caries",RCT:"RCT",CROWN:"Crown",FILLING:"Filling",EXTRACTED:"Extracted",IMPLANT:"Implant",WATCH:"Observe"};
 
-export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;tooth?:string;surface?:string}>}) {
+export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;tooth?:string;surface?:string;rvg?:string}>}) {
   const {id} = await params;
   const query = await searchParams;
   const supabase = await createClient();
@@ -17,7 +18,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const {data:member,error:memberError} = await supabase.from("practice_members").select("practice_id,role")
     .eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
   if(memberError || !member) redirect("/setup/clinic");
-  const [{data:patient},{data:teeth},{data:notes},{data:surfaceItems}] = await Promise.all([
+  const [{data:patient},{data:teeth},{data:notes},{data:surfaceItems},{data:radiographs}] = await Promise.all([
     supabase.from("patients").select("id,patient_code,full_name,phone,date_of_birth,gender,address,emergency_contact,medical_alerts,created_at")
       .eq("id",id).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle(),
     supabase.from("tooth_states").select("dentition_type,fdi_code,condition_code,surface_notes,updated_at")
@@ -25,17 +26,25 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     supabase.from("clinical_notes").select("id,subjective,objective,assessment,plan_text,prescription_summary,signed,created_at,author_user_id")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
     supabase.from("tooth_surface_items").select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
-      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200)
+      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200),
+    supabase.from("patient_radiographs").select("id,storage_path,original_file_name,mime_type,file_size_bytes,fdi_code,notes,created_at")
+      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(100)
   ]);
   if(!patient) notFound();
+  const signedRadiographs = await Promise.all((radiographs ?? []).map(async item => {
+    const {data} = await supabase.storage.from("pocketdental-rvg").createSignedUrl(item.storage_path,300);
+    return data?.signedUrl ? {...item,signed_url:data.signedUrl} : null;
+  }));
   const canEditChart=["owner","admin","dentist"].includes(member.role);
   const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
   const canAddNote=["owner","admin","dentist","assistant"].includes(member.role);
+  const canUploadRadiographs=["owner","admin","dentist","assistant"].includes(member.role);
   return <main className="patients-shell">
     <header className="patients-header"><div><Link href="/patients" className="patients-back">← Back to patients</Link><p className="patients-eyebrow">CLINICAL WORKSPACE</p><h1>{patient.full_name}</h1><p className="patients-subtitle">{patient.patient_code ?? "Patient"} · {patient.phone ?? "No mobile recorded"}</p></div></header>
     {query.note && <div className="patients-success" role="status">Clinical note saved as an unsigned entry.</div>}
     {query.tooth && <div className="patients-success" role="status">Dental chart updated successfully.</div>}
     {query.surface && <div className="patients-success" role="status">FDI surface findings saved successfully.</div>}
+    {query.rvg && <div className="patients-success" role="status">Patient X-ray image uploaded successfully.</div>}
     <section className="patients-card"><div className="patients-card-head"><div><h2>Patient overview</h2><p>{patient.gender ?? "Gender not recorded"}{patient.date_of_birth ? " · DOB "+patient.date_of_birth : ""}</p></div></div>
       <div className="clinical-overview"><div><b>Address</b><span>{patient.address || "Not recorded"}</span></div><div><b>Emergency contact</b><span>{patient.emergency_contact || "Not recorded"}</span></div><div><b>Medical alerts</b><span>{patient.medical_alerts?.length ? patient.medical_alerts.join(", ") : "None recorded"}</span></div></div>
     </section>
@@ -45,6 +54,9 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     </section>
     <section className="patients-card"><div className="patients-card-head"><div><h2>Surface-level findings and treatment status</h2><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
       <FdiSurfaceChart patientId={id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill}/>
+    </section>
+    <section className="patients-card"><div className="patients-card-head"><div><h2>RVG and dental imaging</h2><p>Private patient-linked X-rays · FDI tooth tagging · Image adjustments.</p></div></div>
+      <PatientRadiographs patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null)} canUpload={canUploadRadiographs}/>
     </section>
     {canAddNote && <section className="patients-card"><div className="patients-card-head"><div><h2>Add clinical note</h2><p>New notes are saved as unsigned entries. Existing notes are not overwritten.</p></div></div>
       <form action={addClinicalNote} className="clinical-form"><input type="hidden" name="patient_id" value={id}/>
