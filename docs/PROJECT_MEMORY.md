@@ -92,10 +92,10 @@ The feature branch has been reported as 12 commits ahead of `main`, 0 behind, wi
 - No DICOM integration or direct USB/RVG device capture. Current upload support is JPEG/PNG/WebP up to 20 MB.
 - The radiograph viewer has brightness, contrast, and invert controls and can open the original image in a new tab; robust in-popup zoom still needs review.
 - Patient workspace radiograph retrieval now pages through all matching rows in stable batches of 100 ordered by `created_at` and `id`; verify this against a staging dataset with more than 30 images.
-- Treatment plan source linkage and FDI tooth are present, but the selected surface is not yet prominently displayed in the estimate.
-- The chart upsert path can overwrite the existing row for the same tooth/surface/finding. There is no complete append-only clinical event history yet.
+- Treatment-plan estimates now display the surface from the linked source chart row; verify this end-to-end on staging.
+- The chart upsert path remains a current-state projection and can update the existing row for the same tooth/surface/finding. Migration 0027 adds an append-only event record for every insert/update; verify this on staging.
 - Some audit-log insertion errors are ignored by actions and need explicit handling.
-- Lifecycle updates need safe transition validation and durable event history; a completed state should not be casually regressed.
+- Migration 0027 blocks lifecycle regression from COMPLETED and PLANNED to earlier states. Explicit correction/reversal workflow remains future work.
 
 ## 5. Database and migrations
 
@@ -127,7 +127,6 @@ Migrations already present on GitHub `main` and the feature branch at last inspe
 - `0024_chart_billing_handoff.sql`
 - `0025_patient_radiographs.sql`
 - `0026_billing_chart_validation.sql`
-- `0027_tooth_surface_item_event_history.sql` (new on the active feature branch; not yet applied to staging)
 - `0027_tooth_surface_item_event_history.sql` (new on the active feature branch; not yet applied to staging)
 
 The initial schema and migrations cover the clinic foundation, role-based access, settings, patient registration, clinical workspace, treatment plans, billing, staff, inventory, laboratory, appointments, and related permissions/guards.
@@ -364,7 +363,7 @@ Never store credentials, private keys, patient-identifying data, or real patient
 Verified directly against GitHub during the current session:
 
 - PR #4 is open and not merged. At the first audit snapshot, its head was `9d0f0e52e48d3495f43f8287b64415d116064d08` and the branch was 13 commits ahead of `main`, 0 behind. After correcting the PR description and updating this audit record, the latest PR head is `7b98af4c5090d101440b4c443d3207657641de90` (14 commits in PR). Re-check mergeability and compare counts after CI settles.
-- GitHub Actions run #131, ID `47573784192`, for the project-memory commit completed successfully. This validates the documentation-only commit against the repository workflow; it does not validate staging database migrations or Cloudflare preview deployment.
+- GitHub Actions run #134 passed on an earlier feature snapshot. Run #135 (ID `47574816850`) failed TypeScript after the first pagination edit due to stale tuple destructuring; commit `5e2be17b302f58282e924413864c2f23c6b91ed6` corrected it. Later pagination, event-history UI, and surface-handoff commits still need a fresh CI run; staging and Cloudflare preview remain unvalidated.
 - The PR's last Cloudflare Workers build comment reported failure for commit `db27955`, with deployment state `Not deployed`. The reported cause in the earlier investigation was the missing Wrangler previews configuration. Production deployment has not been confirmed or performed by this session.
 - The PR description was found stale: actual feature-branch source contains `tooth-3d-viewer.tsx`, Three.js, GLTFLoader, OrbitControls, and the licensed `teeth.glb` asset. The viewer supports rotation/zoom and highlights a whole tooth. It does NOT provide separately segmented surface highlighting. The 2D chart still supplies the surface designation.
 - `web/src/app/patients/[id]/page.tsx` currently queries patient radiographs with `.limit(30)`, signs URLs for those returned records, and passes them to both the chart explanation and radiograph workspace. This can omit older matching images. The actual radiograph component supports switching among matching records that were loaded, but does not implement server pagination yet.
