@@ -3,12 +3,12 @@
 
 create table if not exists public.tooth_surface_item_events (
   id uuid primary key default gen_random_uuid(),
-  -- Snapshot identifiers intentionally have no cascading foreign keys: deleting or archiving
-  -- a patient/practice must never silently erase or be blocked by immutable clinical history.
+  -- Snapshot identifiers intentionally have no foreign keys: deleting or archiving a patient,
+  -- practice, or auth user must not erase or be blocked by immutable clinical history.
   practice_id uuid not null,
   patient_id uuid not null,
   surface_item_id uuid not null,
-  actor_user_id uuid references auth.users(id),
+  actor_user_id uuid,
   event_type text not null check (event_type in ('CREATED','UPDATED')),
   dentition_type text not null check (dentition_type in ('ADULT','PRIMARY')),
   fdi_code text not null,
