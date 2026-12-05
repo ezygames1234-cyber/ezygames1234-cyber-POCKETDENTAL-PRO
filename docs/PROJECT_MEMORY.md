@@ -434,3 +434,14 @@ Verified directly against GitHub during the current session:
 - Migration 0027 also rejects TRUNCATE on `tooth_surface_item_events` through a statement-level trigger, commit `84d6a8c60a29034c921da880c61a8e6f65850c3f`. This has not been applied to staging.
 - Latest feature branch head at this note: `84d6a8c60a29034c921da880c61a8e6f65850c3f`. GitHub Actions push run `47577833800` was queued; OpenNext validation run for earlier commit `e5a916277098ebf3fdce7f291a3489d4e5d15157` remained in progress at last inspection. Do not claim current branch checks pass until the latest run completes.
 - Known migration review item: history rows currently reference patient and practice with `ON DELETE CASCADE`, while immutable-row triggers reject DELETE. This interaction needs an explicit retention/deletion policy decision and staging test before applying migration 0027; do not assume patient/practice hard deletion will work.
+
+## 15. Follow-up implementation and CI — 2026-12-06
+
+- Confirmed CI run #203 (47582679472) passed on commit 786189c5d4a38beb3c97f95647123a94d53290e1: dependency installation, report-only security audit, TypeScript typecheck, Next.js production build, and Cloudflare OpenNext build all succeeded.
+- Added migration 0028_preserve_radiographs_on_patient_delete.sql. It changes the patient-radiograph composite FK from ON DELETE CASCADE to ON DELETE RESTRICT, preventing a hard patient delete from removing metadata while leaving private Storage objects orphaned. It is committed but not applied to staging or production.
+- Updated the staging checklist for migration 0028 and archive vs. hard-delete acceptance checks.
+- Fixed duplicate-detection whitespace normalization in web/src/app/patients/actions.ts. Commit: 5a0f1994aead58038b97f95647123a94d53290e1.
+- CI run #204 (47583000822) was queued for commit 5a0f1994 at the time of this update; poll it before claiming this latest commit is validated.
+- PR #4 remains open and unmerged. Staging migration application, staging acceptance tests, Cloudflare preview deployment, and production deployment have not been performed.
+- Remaining multi-clinic limitation: patient list and registration still choose the first active practice membership. Patient-specific workspace and chart/radiograph actions resolve the patient's actual practice, but an explicit clinic selector for list/register workflows is not yet implemented.
+- 3D model limitation remains: whole-tooth highlighting only; no validated per-surface segmentation. Do not simulate or claim anatomical surface localization in 3D.
