@@ -55,6 +55,22 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
   const [explanationItem,setExplanationItem] = useState<SurfaceItem|null>(null);
   const [activeXrayId,setActiveXrayId] = useState<string|null>(null);
   const selectedSet = useMemo(()=>new Set(selected),[selected]);
+  // Restrict selectable surfaces to those anatomically applicable to every
+  // selected tooth. FDI second digit 1-3 denotes anterior; 4-8 posterior.
+  const availableSurfaces = useMemo(() => {
+    if (!selected.length) return surfaces;
+    const applicable = (code: string, surfaceCode: string) => {
+      if (surfaceCode === "WHOLE") return true;
+      const anterior = Number(code[1]) <= 3;
+      const upper = ["1","2","5","6"].includes(code[0]);
+      const lingual = upper ? "P" : "L";
+      const allowed = anterior
+        ? ["M","D","I","F",lingual]
+        : ["M","D","O","B",lingual];
+      return allowed.includes(surfaceCode);
+    };
+    return surfaces.filter(code => selected.every(tooth => applicable(tooth, code)));
+  }, [selected]);
   const visible = dentitionView === "ADULT" ? [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower}]
     : dentitionView === "PRIMARY" ? [{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}]
     : [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower},{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}];
@@ -123,7 +139,7 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
       <input type="hidden" name="fdi_codes" value={JSON.stringify(selected)}/>
       <label>Surface
         <select name="surface_code" value={surface} onChange={e=>setSurface(e.target.value)}>
-          {surfaces.map(code=><option key={code} value={code}>{code==="WHOLE"?"Whole tooth":code}</option>)}
+          {availableSurfaces.map(code=><option key={code} value={code}>{code==="WHOLE"?"Whole tooth":code}</option>)}
         </select>
       </label>
       <label>Finding / procedure
