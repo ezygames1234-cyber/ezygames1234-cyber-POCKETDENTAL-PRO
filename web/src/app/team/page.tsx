@@ -8,7 +8,16 @@ const roleLabels: Record<string, string> = {
   receptionist: "Receptionist", assistant: "Dental assistant", accountant: "Accountant"
 };
 
-export default async function TeamPage({ searchParams }: { searchParams: Promise<{ saved?: string; invited?: string; invitation_error?: string }> }) {
+const inviteErrorMessages: Record<string, string> = {
+  configuration: "Invitation setup is incomplete. Check the production Supabase secret and site URL settings.",
+  admin_client: "The server could not initialize the secure Supabase invitation client.",
+  database_insert: "The invitation could not be saved. Check the practice_invitations database permissions and migration.",
+  site_url: "The clinic website URL is missing or invalid in the production settings.",
+  supabase_auth: "Supabase Auth could not send the invitation. Check Auth email settings and the server logs.",
+  duplicate: "A pending invitation already exists for this email address."
+};
+
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ saved?: string; invited?: string; invitation_error?: string; invite_error?: string }> }) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
@@ -43,6 +52,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
     {params.saved && <div className="patients-success" role="status">Staff access updated successfully.</div>}
     {params.invited && <div className="patients-success" role="status">Invitation email sent. It expires in 7 days.</div>}
+    {params.invite_error && <div className="auth-error" role="alert">{inviteErrorMessages[params.invite_error] ?? "The invitation failed. Check the latest [TeamInvite] error in Cloudflare logs."}</div>}
     {params.invitation_error && <div className="auth-error" role="alert">The invitation could not be accepted. Sign in using the invited email or ask the clinic owner to resend it.</div>}
 
     {canManage && <section className="patients-card">
