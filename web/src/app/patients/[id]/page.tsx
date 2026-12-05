@@ -2,14 +2,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { addClinicalNote } from "./actions";
-import DentalChart from "./dental-chart";
 import FdiSurfaceChart from "./fdi-surface-chart";
 import PatientRadiographs from "./radiographs";
 
-const conditions = ["HEALTHY","CARIES","RCT","CROWN","FILLING","EXTRACTED","IMPLANT","WATCH"];
-const labels: Record<string,string> = {HEALTHY:"Healthy",CARIES:"Caries",RCT:"RCT",CROWN:"Crown",FILLING:"Filling",EXTRACTED:"Extracted",IMPLANT:"Implant",WATCH:"Observe"};
 
-export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;tooth?:string;surface?:string;rvg?:string;rvgTooth?:string}>}) {
+export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string}>}) {
   const {id} = await params;
   const query = await searchParams;
   const supabase = await createClient();
@@ -18,11 +15,9 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const {data:member,error:memberError} = await supabase.from("practice_members").select("practice_id,role")
     .eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
   if(memberError || !member) redirect("/setup/clinic");
-  const [{data:patient},{data:teeth},{data:notes},{data:surfaceItems},{data:radiographs},{data:nextAppointment}] = await Promise.all([
+  const [{data:patient},{data:notes},{data:surfaceItems},{data:radiographs},{data:nextAppointment}] = await Promise.all([
     supabase.from("patients").select("id,patient_code,full_name,phone,date_of_birth,gender,address,emergency_contact,medical_alerts,created_at")
       .eq("id",id).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle(),
-    supabase.from("tooth_states").select("dentition_type,fdi_code,condition_code,surface_notes,updated_at")
-      .eq("patient_id",id).eq("practice_id",member.practice_id).order("fdi_code"),
     supabase.from("clinical_notes").select("id,subjective,objective,assessment,plan_text,prescription_summary,signed,created_at,author_user_id")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
     supabase.from("tooth_surface_items").select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
@@ -49,15 +44,10 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   return <main className="patients-shell">
     <header className="patients-header"><div><Link href="/patients" className="patients-back">← Back to patients</Link><p className="patients-eyebrow">CLINICAL WORKSPACE</p><h1>{patient.full_name}</h1><p className="patients-subtitle">{patient.patient_code ?? "Patient"} · {patient.phone ?? "No mobile recorded"}</p></div>{whatsappHref&&<a className="patient-whatsapp-link" href={whatsappHref} target="_blank" rel="noreferrer">Message / reminder on WhatsApp ↗</a>}</header>
     {query.note && <div className="patients-success" role="status">Clinical note saved as an unsigned entry.</div>}
-    {query.tooth && <div className="patients-success" role="status">Dental chart updated successfully.</div>}
     {query.surface && <div className="patients-success" role="status">FDI surface findings saved successfully.</div>}
     {query.rvg && <div className="patients-success" role="status">Patient X-ray image uploaded successfully.</div>}
     <section className="patients-card"><div className="patients-card-head"><div><h2>Patient overview</h2><p>{patient.gender ?? "Gender not recorded"}{patient.date_of_birth ? " · DOB "+patient.date_of_birth : ""}</p></div></div>
       <div className="clinical-overview"><div><b>Address</b><span>{patient.address || "Not recorded"}</span></div><div><b>Emergency contact</b><span>{patient.emergency_contact || "Not recorded"}</span></div><div><b>Medical alerts</b><span>{patient.medical_alerts?.length ? patient.medical_alerts.join(", ") : "None recorded"}</span></div></div>
-    </section>
-    <section className="patients-card"><div className="patients-card-head"><div><h2>FDI dental chart</h2><p>Select any tooth to view or update its condition. Adult and primary dentition.</p></div></div>
-      <DentalChart patientId={id} toothStates={(teeth ?? []).map(t=>({dentition_type:t.dentition_type,fdi_code:t.fdi_code,condition_code:t.condition_code,surface_notes:t.surface_notes}))} canEdit={canEditChart}/>
-      {!canEditChart && <p className="patients-footnote">Your role has read-only access to the dental chart.</p>}
     </section>
     <section className="patients-card"><div className="patients-card-head"><div><h2>Surface-level findings and treatment status</h2><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
       <FdiSurfaceChart patientId={id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill}/>
