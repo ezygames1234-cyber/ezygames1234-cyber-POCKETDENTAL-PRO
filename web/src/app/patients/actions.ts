@@ -39,7 +39,7 @@ export async function registerPatient(formData: FormData) {
   const duplicate = (samePhonePatients ?? []).some(p =>
     p.full_name.toLocaleLowerCase().replace(/\s+/g, " ") === normalizedName
   );
-  if (duplicate) redirect("/patients?duplicate=1");
+  if (duplicate) redirect(`/patients?practice_id=${encodeURIComponent(member.practice_id)}&duplicate=1`);
   let validBranch: string | null = null;
   if (branchId) {
     const { data: branch } = await supabase.from("branches").select("id")
@@ -59,5 +59,5 @@ export async function registerPatient(formData: FormData) {
   });
   revalidatePath("/");
   revalidatePath("/patients");
-  redirect("/patients?created=1");
+  redirect(`/patients?practice_id=${encodeURIComponent(member.practice_id)}&created=1`);
 }
