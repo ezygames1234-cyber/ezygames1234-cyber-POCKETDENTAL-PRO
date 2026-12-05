@@ -15,13 +15,15 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const {data:member,error:memberError} = await supabase.from("practice_members").select("practice_id,role")
     .eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
   if(memberError || !member) redirect("/setup/clinic");
-  const [{data:patient},{data:notes},{data:surfaceItems},{data:nextAppointment}] = await Promise.all([
+  const [{data:patient},{data:notes},{data:surfaceItems},{data:chartEvents},{data:nextAppointment}] = await Promise.all([
     supabase.from("patients").select("id,patient_code,full_name,phone,date_of_birth,gender,address,emergency_contact,medical_alerts,created_at")
       .eq("id",id).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle(),
     supabase.from("clinical_notes").select("id,subjective,objective,assessment,plan_text,prescription_summary,signed,created_at,author_user_id")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
     supabase.from("tooth_surface_items").select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200),
+    supabase.from("tooth_surface_item_events").select("id,event_type,fdi_code,surface_code,finding_code,old_lifecycle_state,new_lifecycle_state,old_notes,new_notes,occurred_at")
+      .eq("patient_id",id).eq("practice_id",member.practice_id).order("occurred_at",{ascending:false}).order("id",{ascending:false}).limit(100),
     supabase.from("appointments").select("starts_at,reason").eq("patient_id",id).eq("practice_id",member.practice_id)
       .in("status",["scheduled","arrived"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(1).maybeSingle()
   ]);
@@ -74,6 +76,15 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     </section>
     <section className="patients-card"><div className="patients-card-head"><div><h2>Surface-level findings and treatment status</h2><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
       <FdiSurfaceChart patientId={id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} radiographs={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill}/>
+      <div className="fdi-history"><h4>FDI chart change history</h4>
+        {(chartEvents??[]).length?<div className="fdi-history-list">{(chartEvents??[]).map(event=><article key={event.id}>
+          <b>#{event.fdi_code} · {event.surface_code==="WHOLE"?"Whole tooth":event.surface_code}</b>
+          <span>{event.event_type==="CREATED"?"Finding recorded":"Finding updated"} · {event.finding_code.replaceAll("_"," ")}</span>
+          <em data-state={event.new_lifecycle_state}>{event.old_lifecycle_state?event.old_lifecycle_state+" → ":""}{event.new_lifecycle_state}</em>
+          {event.new_notes&&<small>{event.new_notes}</small>}
+          <small>{new Date(event.occurred_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · Clinician action</small>
+        </article>)}</div>:<p className="patient-empty">No chart history events recorded yet. New surface-chart saves will appear here after the history migration is applied.</p>}
+      </div>
     </section>
     <section className="patients-card" id="rvg-images"><div className="patients-card-head"><div><h2>RVG and dental imaging</h2><p>Private patient-linked X-rays · FDI tooth tagging · Image adjustments.</p></div></div>
       <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null)} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""}/>
