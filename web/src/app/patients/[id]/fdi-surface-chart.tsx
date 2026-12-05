@@ -1,0 +1,107 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { saveToothSurfaceItem } from "./actions";
+
+type Dentition = "ADULT" | "PRIMARY";
+type SurfaceItem = {
+  id: string; dentition_type: string; fdi_code: string; surface_code: string;
+  finding_code: string; lifecycle_state: string; notes: string | null; created_at: string;
+};
+
+const adultUpper = ["18","17","16","15","14","13","12","11","21","22","23","24","25","26","27","28"];
+const adultLower = ["48","47","46","45","44","43","42","41","31","32","33","34","35","36","37","38"];
+const primaryUpper = ["55","54","53","52","51","61","62","63","64","65"];
+const primaryLower = ["85","84","83","82","81","71","72","73","74","75"];
+const surfaces = ["M","D","O","I","B","F","L","P","WHOLE"];
+const findings = [
+  ["CARIES","Caries"],["RESTORATION","Existing restoration"],["FRACTURE","Fracture"],
+  ["SEALANT","Sealant"],["RCT","Root canal"],["CROWN","Crown"],
+  ["EXTRACTION","Extraction"],["IMPLANT","Implant"],["OTHER","Other"]
+];
+const states = [["BASELINE","Existing / baseline"],["PLANNED","Recommended / planned"],["COMPLETED","Completed"]];
+const findingLabel = Object.fromEntries(findings) as Record<string,string>;
+const stateLabel = Object.fromEntries(states) as Record<string,string>;
+
+export default function FdiSurfaceChart({ patientId, items, canEdit }: {
+  patientId: string; items: SurfaceItem[]; canEdit: boolean;
+}) {
+  const [dentitionView,setDentitionView] = useState<"ADULT"|"PRIMARY"|"MIXED">("ADULT");
+  const [selected,setSelected] = useState<string[]>([]);
+  const [surface,setSurface] = useState("O");
+  const [finding,setFinding] = useState("CARIES");
+  const [lifecycle,setLifecycle] = useState("PLANNED");
+  const [notes,setNotes] = useState("");
+  const selectedSet = useMemo(()=>new Set(selected),[selected]);
+  const visible = dentitionView === "ADULT" ? [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower}]
+    : dentitionView === "PRIMARY" ? [{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}]
+    : [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower},{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}];
+  const relevantItems = items.filter(item => selected.includes(item.fdi_code) && item.dentition_type === dentitionView);
+  const statusFor = (type:string,code:string) => items.some(item=>item.dentition_type===type && item.fdi_code===code);
+  const toggle = (type:Dentition,code:string) => {
+    setSelected(current=>current.includes(code) ? current.filter(x=>x!==code) : [...current,code]);
+    if (type !== dentitionView && dentitionView !== "MIXED") setDentitionView(type);
+  };
+  return <section className="fdi-surface-workspace">
+    <div className="fdi-chart-toolbar">
+      <div><h3>FDI surface chart</h3><p>Choose one or more teeth, then record a surface finding and its treatment state.</p></div>
+      <div className="fdi-view-switch" role="group" aria-label="Dentition view">
+        {(["ADULT","PRIMARY","MIXED"] as const).map(view=><button type="button" key={view} className={dentitionView===view?"is-active":""} onClick={()=>{setDentitionView(view);setSelected([]);}}>{view==="MIXED"?"Mixed":view==="PRIMARY"?"Pediatric":"Adult"}</button>)}
+      </div>
+    </div>
+    <div className="fdi-status-legend">
+      <span><i className="fdi-dot baseline"/>Existing / baseline</span>
+      <span><i className="fdi-dot planned"/>Planned</span>
+      <span><i className="fdi-dot completed"/>Completed</span>
+      <span><i className="fdi-dot recorded"/>Has chart entries</span>
+    </div>
+    {visible.map(arch=><div className="fdi-arch" key={arch.name}>
+      <p>{arch.name}</p>
+      <div className="fdi-tooth-grid" data-count={arch.codes.length}>
+        {arch.codes.map(code=>{
+          const active=selectedSet.has(code);
+          const has=statusFor(arch.type,code);
+          return <button type="button" key={code} className={["fdi-tooth",active?"selected":"",has?"has-records":""].filter(Boolean).join(" ")}
+            aria-pressed={active} onClick={()=>toggle(arch.type,code)}><b>{code}</b><small>{has?"Recorded":"Select"}</small></button>;
+        })}
+      </div>
+    </div>)}
+    <div className="fdi-selection-summary">
+      <span>{selected.length} tooth{selected.length===1?"":"/teeth"} selected</span>
+      <button type="button" onClick={()=>setSelected([])} disabled={!selected.length}>Clear selection</button>
+    </div>
+    {canEdit ? <form action={saveToothSurfaceItem} className="fdi-entry-form">
+      <input type="hidden" name="patient_id" value={patientId}/>
+      <input type="hidden" name="dentition_type" value={dentitionView==="PRIMARY"?"PRIMARY":"ADULT"}/>
+      <input type="hidden" name="fdi_codes" value={JSON.stringify(selected)}/>
+      <label>Surface
+        <select name="surface_code" value={surface} onChange={e=>setSurface(e.target.value)}>
+          {surfaces.map(code=><option key={code} value={code}>{code==="WHOLE"?"Whole tooth":code}</option>)}
+        </select>
+      </label>
+      <label>Finding / procedure
+        <select name="finding_code" value={finding} onChange={e=>setFinding(e.target.value)}>
+          {findings.map(([code,label])=><option key={code} value={code}>{label}</option>)}
+        </select>
+      </label>
+      <label>Treatment state
+        <select name="lifecycle_state" value={lifecycle} onChange={e=>setLifecycle(e.target.value)}>
+          {states.map(([code,label])=><option key={code} value={code}>{label}</option>)}
+        </select>
+      </label>
+      <label className="fdi-notes-field">Clinical notes
+        <textarea name="notes" value={notes} onChange={e=>setNotes(e.target.value)} maxLength={1500} rows={2} placeholder="Optional surface-specific findings"/>
+      </label>
+      <button className="patient-submit" type="submit" disabled={!selected.length}>Save {selected.length||""} selected tooth{selected.length===1?"":"/teeth"}</button>
+    </form> : <p className="patients-footnote">Your role has read-only access to surface-level charting.</p>}
+    <div className="fdi-history">
+      <h4>Recorded surface findings</h4>
+      {items.length ? <div className="fdi-history-list">{items.slice(0,100).map(item=><article key={item.id}>
+        <b>#{item.fdi_code} · {item.surface_code==="WHOLE"?"Whole tooth":item.surface_code}</b>
+        <span>{findingLabel[item.finding_code]??item.finding_code}</span>
+        <em data-state={item.lifecycle_state}>{stateLabel[item.lifecycle_state]??item.lifecycle_state}</em>
+        {item.notes&&<small>{item.notes}</small>}
+      </article>)}</div> : <p className="patient-empty">No surface-level findings recorded yet.</p>}
+    </div>
+  </section>;
+}
