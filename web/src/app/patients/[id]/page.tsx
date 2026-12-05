@@ -39,8 +39,12 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
   const canAddNote=["owner","admin","dentist","assistant"].includes(member.role);
   const canUploadRadiographs=["owner","admin","dentist","assistant"].includes(member.role);
+  const phoneDigits=(patient.phone??"").replace(/\\D/g,"");
+  const whatsappNumber=phoneDigits.length===10?"91"+phoneDigits:phoneDigits;
+  const whatsappMessage="Hello "+patient.full_name+", this is a reminder from your dental clinic. Please contact us to confirm your appointment or arrange your next visit. Thank you.";
+  const whatsappHref=whatsappNumber.length>=10&&whatsappNumber.length<=15?"https://wa.me/"+whatsappNumber+"?text="+encodeURIComponent(whatsappMessage):"";
   return <main className="patients-shell">
-    <header className="patients-header"><div><Link href="/patients" className="patients-back">← Back to patients</Link><p className="patients-eyebrow">CLINICAL WORKSPACE</p><h1>{patient.full_name}</h1><p className="patients-subtitle">{patient.patient_code ?? "Patient"} · {patient.phone ?? "No mobile recorded"}</p></div></header>
+    <header className="patients-header"><div><Link href="/patients" className="patients-back">← Back to patients</Link><p className="patients-eyebrow">CLINICAL WORKSPACE</p><h1>{patient.full_name}</h1><p className="patients-subtitle">{patient.patient_code ?? "Patient"} · {patient.phone ?? "No mobile recorded"}</p></div>{whatsappHref&&<a className="patient-whatsapp-link" href={whatsappHref} target="_blank" rel="noreferrer">Message / reminder on WhatsApp ↗</a>}</header>
     {query.note && <div className="patients-success" role="status">Clinical note saved as an unsigned entry.</div>}
     {query.tooth && <div className="patients-success" role="status">Dental chart updated successfully.</div>}
     {query.surface && <div className="patients-success" role="status">FDI surface findings saved successfully.</div>}
