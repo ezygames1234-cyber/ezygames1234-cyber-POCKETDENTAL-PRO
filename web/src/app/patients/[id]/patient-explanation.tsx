@@ -24,6 +24,17 @@ const surfaceNames: Record<string, string> = {
   M: "Mesial", D: "Distal", O: "Occlusal", I: "Incisal",
   B: "Buccal", F: "Facial", L: "Lingual", P: "Palatal", WHOLE: "Whole tooth",
 };
+const patientExplanations: Record<string, string> = {
+  CARIES: "Caries means an area of tooth decay. The dentist will assess how deep it is and explain whether a filling or another treatment is appropriate.",
+  RESTORATION: "A previous filling or restoration is recorded on this tooth. The dentist can check its condition and whether it needs maintenance.",
+  FRACTURE: "A crack or break has been recorded. The dentist will examine its depth and stability before recommending care.",
+  SEALANT: "A sealant is a protective coating placed on the chewing surface to help protect grooves from decay.",
+  RCT: "Root canal treatment cleans the inside of a tooth when its pulp is damaged or infected, then the tooth is sealed and restored.",
+  CROWN: "A crown is a protective cover shaped to fit over a tooth when extra strength or coverage is needed.",
+  EXTRACTION: "Removal of the tooth is recorded as a possible or completed treatment. The dentist will explain the reason and replacement options.",
+  IMPLANT: "A dental implant is a replacement root placed in the jaw to support a replacement tooth.",
+  OTHER: "The dentist has recorded a finding for this tooth and can explain the details and available options.",
+};
 const findingNames: Record<string, string> = {
   CARIES: "Caries", RESTORATION: "Existing restoration", FRACTURE: "Fracture",
   SEALANT: "Sealant", RCT: "Root canal treatment", CROWN: "Crown",
@@ -52,9 +63,10 @@ function SurfaceDiagram({ surface }: { surface: string }) {
 }
 
 export default function PatientExplanation({
-  patientId, toothCode, surfaceCode, findingCode, lifecycleState, notes, radiographs,
+  patientId, sourceItemId, toothCode, surfaceCode, findingCode, lifecycleState, notes, radiographs,
 }: {
   patientId: string;
+  sourceItemId: string;
   toothCode: string;
   surfaceCode: string;
   findingCode: string;
@@ -113,7 +125,7 @@ export default function PatientExplanation({
     : <div className="explain-viewer-loading">{viewerFailed ? "The 3D viewer could not load. Check the internet connection and reopen this explanation." : "Loading interactive 3D tooth model…"}</div>;
 
   return <>
-    <button type="button" className="fdi-explain-button" onClick={() => setOpen(true)}>3D Explain + X-ray</button>
+    <button type="button" className="fdi-explain-button" onClick={() => { setViewerFailed(false); setOpen(true); }}>3D Explain + X-ray</button>
     {open && <div className="explain-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
       <section className="explain-modal" role="dialog" aria-modal="true" aria-labelledby={"explain-title-" + toothCode}>
         <header className="explain-modal-header">
@@ -138,9 +150,10 @@ export default function PatientExplanation({
           </article>
         </div>
         <div className="explain-summary">
-          <div><b>Finding</b><span>{findingNames[findingCode] ?? findingCode}</span></div>
+          <div><b>Finding · {lifecycleState === "PLANNED" ? "Planned" : lifecycleState === "COMPLETED" ? "Completed" : "Existing"}</b><span>{findingNames[findingCode] ?? findingCode}</span></div>
+          <div><b>Patient-friendly explanation</b><span>{patientExplanations[findingCode] ?? patientExplanations.OTHER}</span></div>
           <div><b>Clinical note</b><span>{notes || "No additional note recorded."}</span></div>
-          {lifecycleState === "PLANNED" && <Link href={"/treatment-plans?patient=" + patientId + "&tooth=" + toothCode + "&procedure=" + encodeURIComponent(findingNames[findingCode] ?? findingCode)} onClick={() => setOpen(false)}>Open treatment estimates →</Link>}
+          {lifecycleState === "PLANNED" && <Link href={"/treatment-plans?patient=" + patientId + "&tooth=" + toothCode + "&procedure=" + encodeURIComponent(findingNames[findingCode] ?? findingCode) + "&source=" + sourceItemId} onClick={() => setOpen(false)}>Open treatment estimate →</Link>}
         </div>
         <p className="explain-disclaimer">For discussion and education only. The 3D illustration does not represent the patient's actual anatomy, and diagnosis must be based on clinical examination and the patient's original imaging.</p>
       </section>
