@@ -346,7 +346,7 @@ Never store credentials, private keys, patient-identifying data, or real patient
 
 Verified directly against GitHub during the current session:
 
-- PR #4 is open, not merged, and mergeable according to the GitHub PR snapshot. Current head is `9d0f0e52e48d3495f43f8287b64415d116064d08` after adding this project memory; branch compare reports 13 commits ahead of `main`, 0 behind.
+- PR #4 is open and not merged. At the first audit snapshot, its head was `9d0f0e52e48d3495f43f8287b64415d116064d08` and the branch was 13 commits ahead of `main`, 0 behind. After correcting the PR description and updating this audit record, the latest PR head is `7b98af4c5090d101440b4c443d3207657641de90` (14 commits in PR). Re-check mergeability and compare counts after CI settles.
 - GitHub Actions run #131, ID `47573784192`, for the project-memory commit completed successfully. This validates the documentation-only commit against the repository workflow; it does not validate staging database migrations or Cloudflare preview deployment.
 - The PR's last Cloudflare Workers build comment reported failure for commit `db27955`, with deployment state `Not deployed`. The reported cause in the earlier investigation was the missing Wrangler previews configuration. Production deployment has not been confirmed or performed by this session.
 - The PR description was found stale: actual feature-branch source contains `tooth-3d-viewer.tsx`, Three.js, GLTFLoader, OrbitControls, and the licensed `teeth.glb` asset. The viewer supports rotation/zoom and highlights a whole tooth. It does NOT provide separately segmented surface highlighting. The 2D chart still supplies the surface designation.
@@ -370,3 +370,11 @@ Verified directly against GitHub during the current session:
 - Design a robust audit strategy and append-only chart event history migration 0027 before editing clinical lifecycle semantics.
 - Continue Supabase staging setup only after the user returns local reconciliation output and CLI dry-run is verified against the staging project.
 - Continue OpenNext/Cloudflare adapter implementation after inspecting all runtime bindings and package configuration.
+
+
+### Follow-up repository writes — 2026-12-06
+
+- Updated PR #4 description to accurately describe the interactive 3D viewer, whole-tooth highlighting limitation, same-patient/same-FDI radiograph matching, 30-image retrieval limit, and unresolved Cloudflare preview/staging validation.
+- Added this live audit section to project memory. Latest memory update commit: `7b98af4c5090d101440b4c443d3207657641de90`.
+- GitHub Actions run #132, ID `47574088258`, was queued for the latest PR head at the time checked. Do not mark it passed until its final conclusion is read.
+- PR API reported `mergeable=false` immediately after the PR update. This may be transient while checks recalculate; do not attempt merge. Re-check after CI.
