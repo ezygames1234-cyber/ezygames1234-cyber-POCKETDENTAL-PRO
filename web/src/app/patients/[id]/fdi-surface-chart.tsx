@@ -68,7 +68,12 @@ export default function FdiSurfaceChart({ patientId, items, canEdit }: {
         {arch.codes.map(code=>{
           const active=selectedSet.has(code);
           const has=statusFor(arch.type,code);
-          const shape=[["B","8,3 32,3 36,11 4,11"],["M","4,11 13,11 13,35 4,35"],["O","13,11 27,11 27,35 13,35"],["D","27,11 36,11 36,35 27,35"],["L","4,35 36,35 32,43 8,43"]] as const;
+          const anterior=Number(code[1])<=3;
+          const upper=["1","2","5","6"].includes(code[0]);
+          const buccal=anterior?"F":"B";
+          const center=anterior?"I":"O";
+          const lingual=upper?"P":"L";
+          const shape=[[buccal,"8,3 32,3 36,11 4,11"],["M","4,11 13,11 13,35 4,35"],[center,"13,11 27,11 27,35 13,35"],["D","27,11 36,11 36,35 27,35"],[lingual,"4,35 36,35 32,43 8,43"]] as const;
           return <div key={code} className={["fdi-tooth",active?"selected":"",has?"has-records":""].filter(Boolean).join(" ")}>
             <b>{code}</b>
             <svg viewBox="0 0 40 46" role="group" aria-label={`Tooth ${code} surfaces`}>
