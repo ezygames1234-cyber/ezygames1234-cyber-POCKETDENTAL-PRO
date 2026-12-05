@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { saveToothSurfaceItem } from "./actions";
 
 type Dentition = "ADULT" | "PRIMARY";
@@ -123,6 +124,8 @@ export default function FdiSurfaceChart({ patientId, items, canEdit }: {
         <span>{findingLabel[item.finding_code]??item.finding_code}</span>
         <em data-state={item.lifecycle_state}>{stateLabel[item.lifecycle_state]??item.lifecycle_state}</em>
         {item.notes&&<small>{item.notes}</small>}
+        {item.lifecycle_state==="PLANNED"&&<Link className="fdi-handoff-link" href={`/treatment-plans?patient=${patientId}&tooth=${item.fdi_code}&procedure=${encodeURIComponent(item.finding_code)}&source=${item.id}`}>Create treatment estimate →</Link>}
+        {item.lifecycle_state==="COMPLETED"&&<Link className="fdi-handoff-link" href={`/billing?patient=${patientId}&description=${encodeURIComponent(item.finding_code+" · FDI "+item.fdi_code)}&source=${item.id}`}>Prepare invoice →</Link>}
       </article>)}</div> : <p className="patient-empty">No surface-level findings recorded yet.</p>}
     </div>
   </section>;
