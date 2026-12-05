@@ -245,6 +245,9 @@
 .patient-explain-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .patient-explain-panel{min-width:0;border:1px solid #e5ebef;border-radius:11px;padding:13px;background:#fbfcfd}
 .patient-explain-panel h4{font:800 12px Manrope,sans-serif;color:#344258;margin:0 0 10px}
+.patient-explain-meaning{margin:0 0 14px;border-left:3px solid #2b8177;background:#f5faf9}
+.patient-explain-meaning p{font-size:12px;line-height:1.65;color:#526174;margin:6px 0}
+.patient-explain-meaning p b{color:#344258}
 .patient-tooth-illustration{height:270px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#fff 0,#f1f5f6 75%);border-radius:9px}
 .patient-tooth-illustration svg{height:100%;max-width:100%}
 .patient-explain-xray{height:270px;background:#111c28;border-radius:9px;display:flex;align-items:center;justify-content:center;overflow:auto;padding:8px}
