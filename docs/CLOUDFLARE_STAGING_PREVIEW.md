@@ -36,8 +36,9 @@ Do not run `cf:deploy-preview` until the preview Worker has staging-only Supabas
 
 - Do not change the existing production Worker name, bindings, secrets, or Workers Builds commands as part of preview setup.
 - Do not merge PR #4 or deploy production until clinical acceptance tests pass.
-- Supabase migrations must be dry-run against the staging project explicitly and reviewed before application.
+- `web/supabase/config.toml` defines a named `staging` remote only; it does not configure production.
+- Supabase migrations must be dry-run with `supabase db push --dry-run --remote=fhbhmozmjqtqkvaoflgy` from `web/` and reviewed before application. Never run a plain linked `db push`.
 
 ## Clinical history retention safeguard
 
-Migration `0027_tooth_surface_item_event_history.sql` stores immutable tooth-surface event history with patient and practice UUID snapshots, deliberately without cascading foreign keys. This prevents a patient/practice deletion cascade from erasing history or being blocked by the append-only trigger. Patient records should be archived rather than hard-deleted in normal clinic workflows. Before any real-patient deployment, the clinic's retention, correction, export, and lawful-erasure policy must be reviewed; this technical safeguard does not itself define a legal retention period. Migration 0027 has not been applied to staging or production.
+Migration `0027_tooth_surface_item_event_history.sql` stores immutable tooth-surface event history with patient, practice, and actor UUID snapshots, deliberately without foreign keys. This prevents a patient/practice deletion cascade from erasing history or being blocked by the append-only trigger. Patient records should be archived rather than hard-deleted in normal clinic workflows. Before any real-patient deployment, the clinic's retention, correction, export, and lawful-erasure policy must be reviewed; this technical safeguard does not itself define a legal retention period. Migration 0027 has not been applied to staging or production.
