@@ -27,8 +27,31 @@ jobs:
         run: npm install --no-package-lock
       - name: Dependency security audit (report only)
         run: |
+          # Generate an ephemeral lockfile for npm audit; do not commit it.
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
-          node -e 'const a=require(process.env.RUNNER_TEMP+"/npm-audit.json"); console.log("Vulnerability totals:", JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(name + " [" + item.severity + "] direct=" + item.isDirect + " fixAvailable=" + JSON.stringify(item.fixAvailable));'
+          node <<'NODE'
+          const fs = require('node:fs');
+          const reportPath = process.env.RUNNER_TEMP + '/npm-audit.json';
+          const raw = fs.readFileSync(reportPath, 'utf8');
+          let audit;
+          try {
+            audit = JSON.parse(raw);
+          } catch {
+            console.error('npm audit did not return valid JSON:');
+            console.error(raw.slice(0, 4000));
+            process.exit(1);
+          }
+          const totals = audit.metadata?.vulnerabilities;
+          if (!totals) {
+            console.error('npm audit report is missing vulnerability totals:', audit.error ?? audit);
+            process.exit(1);
+          }
+          console.log('Vulnerability totals:', JSON.stringify(totals));
+          for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+            console.log(name + ' [' + item.severity + '] direct=' + item.isDirect + ' fixAvailable=' + JSON.stringify(item.fixAvailable));
+          }
+          NODE
       - name: Typecheck
         run: npm run typecheck
       - name: Build
