@@ -128,19 +128,22 @@ export async function saveToothSurfaceItem(formData: FormData) {
   const { data: patient, error: patientError } = await supabase.from("patients").select("id")
     .eq("id",patientId).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle();
   if (patientError || !patient) throw new Error("Patient not found in this clinic.");
+  const {data:previousRows}=await supabase.from("tooth_surface_items")
+    .select("fdi_code,lifecycle_state").eq("practice_id",member.practice_id).eq("patient_id",patientId)
+    .eq("dentition_type",dentition).in("fdi_code",toothCodes).eq("surface_code",surface).eq("finding_code",finding);
   const rows = toothCodes.map(fdi_code => ({
     practice_id:member.practice_id, patient_id:patientId, dentition_type:dentition,
     fdi_code, surface_code:surface, finding_code:finding, lifecycle_state:lifecycle,
     notes, created_by:user.id, updated_by:user.id, updated_at:new Date().toISOString()
   }));
   const { error } = await supabase.from("tooth_surface_items").upsert(rows, {
-    onConflict:"patient_id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state"
+    onConflict:"patient_id,dentition_type,fdi_code,surface_code,finding_code"
   });
   if (error) throw new Error("Could not save FDI surface findings. " + error.message);
   await supabase.from("audit_logs").insert({
     practice_id:member.practice_id, actor_user_id:user.id, action:"tooth_surface_items_saved",
     entity_type:"patient", entity_id:patientId,
-    details:{fdi_codes:toothCodes,surface_code:surface,finding_code:finding,lifecycle_state:lifecycle}
+    details:{fdi_codes:toothCodes,surface_code:surface,finding_code:finding,lifecycle_state:lifecycle,previous_states:previousRows??[]}
   });
   revalidatePath("/patients/" + patientId);
   redirect("/patients/" + patientId + "?surface=1");
