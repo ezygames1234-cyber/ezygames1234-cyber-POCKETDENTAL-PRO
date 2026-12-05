@@ -25,6 +25,22 @@ const findings = [
 const states = [["BASELINE","Existing / baseline"],["PLANNED","Recommended / planned"],["COMPLETED","Completed"]] as const;
 const findingLabel = Object.fromEntries(findings) as Record<string,string>;
 const stateLabel = Object.fromEntries(states) as Record<string,string>;
+const patientFindingMeaning: Record<string,string> = {
+  CARIES: "Tooth decay is recorded for this tooth. Your dentist will assess its depth and explain whether monitoring or treatment is appropriate.",
+  RESTORATION: "A filling or other restoration is recorded for this tooth. Your dentist can check its condition and explain whether it needs attention.",
+  FRACTURE: "A crack or fracture is recorded for this tooth. Your dentist needs to assess its extent before recommending care.",
+  SEALANT: "A protective sealant is recorded for this tooth. It helps protect the chewing grooves, and should be checked during routine visits.",
+  RCT: "Root canal treatment is recorded for this tooth. Your dentist can explain the treatment stage and any follow-up that may be needed.",
+  CROWN: "A crown is recorded for this tooth. Your dentist can explain its status, fit and any follow-up care.",
+  EXTRACTION: "Extraction is recorded for this tooth. The status below indicates whether it is planned or marked as completed.",
+  IMPLANT: "An implant is recorded at this tooth position. Your dentist can explain the restoration and maintenance plan.",
+  OTHER: "A dental finding is recorded for this tooth. Your dentist can explain the specific details."
+};
+const patientStatusMeaning: Record<string,string> = {
+  BASELINE: "This is recorded as an existing finding. It is part of the current dental record.",
+  PLANNED: "This is recorded as proposed care, not as completed treatment. Please discuss the options, timing and estimate with your dentist.",
+  COMPLETED: "This is recorded as completed in the dental chart. Your dentist can confirm the result and any follow-up schedule."
+};
 
 export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit, canBill }: {
   patientId: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean;
@@ -142,6 +158,11 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
       <section className="patient-explain-modal" role="dialog" aria-modal="true" aria-labelledby="patient-explain-title">
         <header><div><p className="patients-eyebrow">PATIENT EXPLANATION</p><h3 id="patient-explain-title">Tooth {explanationItem.fdi_code} · {explanationItem.surface_code==="WHOLE"?"Whole tooth":explanationItem.surface_code}</h3></div><button type="button" aria-label="Close explanation" onClick={()=>setExplanationItem(null)}>×</button></header>
         <p className="patient-explain-summary"><b>{findingLabel[explanationItem.finding_code]??explanationItem.finding_code}</b> · {stateLabel[explanationItem.lifecycle_state]??explanationItem.lifecycle_state}</p>
+        <section className="patient-explain-panel patient-explain-meaning" aria-label="Plain-language explanation">
+          <h4>What this chart entry means</h4>
+          <p>{patientFindingMeaning[explanationItem.finding_code]??"A dental finding is recorded for this tooth. Your dentist can explain the details."}</p>
+          <p><b>Care status:</b> {patientStatusMeaning[explanationItem.lifecycle_state]??"Please discuss this chart entry with your dentist."}</p>
+        </section>
         <div className="patient-explain-grid">
           <article className="patient-explain-panel"><h4>Interactive 3D dental anatomy</h4><Tooth3DViewer fdiCode={explanationItem.fdi_code} surfaceCode={explanationItem.surface_code}/><p className="patient-explain-note">Educational anatomy only; the 3D model is not a diagnostic image. Its source dataset omits primary teeth and third molars and has not undergone clinical validation.</p></article>
           <article className="patient-explain-panel"><h4>Patient X-ray · same FDI tooth</h4>{radiographs.filter(image=>image.fdi_code===explanationItem.fdi_code).length?(()=>{const matches=radiographs.filter(image=>image.fdi_code===explanationItem.fdi_code);const chosen=matches.find(image=>image.id===activeXrayId)??matches[0];return <><label className="patient-explain-xray-select">Available images<select value={chosen.id} onChange={event=>setActiveXrayId(event.target.value)}>{matches.map(image=><option key={image.id} value={image.id}>{new Date(image.created_at).toLocaleDateString("en-IN")} · {image.original_file_name}</option>)}</select></label><div className="patient-explain-xray"><img src={chosen.signed_url} alt={"Patient X-ray for FDI "+explanationItem.fdi_code}/></div><p className="patient-explain-note">{chosen.notes||"No image note recorded."}</p></>;})():<div className="patient-explain-no-xray"><p>No X-ray is tagged to FDI {explanationItem.fdi_code} for this patient.</p><Link href={`/patients/${patientId}?rvgTooth=${explanationItem.fdi_code}#rvg-images`}>Open this patient’s X-ray section →</Link></div>}</article>
