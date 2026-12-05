@@ -1,16 +1,20 @@
 name: POCKETDENTAL PRO Web CI
 on:
   push:
-    branches: [main]
-    paths: ["web/**", ".github/workflows/web-ci.yml"]
+    branches: [main, feature/patient-tooth-explanation]
+    paths: ["web/**", ".github/workflows/web-ci.yml", "scripts/**"]
   pull_request:
-    paths: ["web/**", ".github/workflows/web-ci.yml"]
+    paths: ["web/**", ".github/workflows/web-ci.yml", "scripts/**"]
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: pocketdental-web-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: web
