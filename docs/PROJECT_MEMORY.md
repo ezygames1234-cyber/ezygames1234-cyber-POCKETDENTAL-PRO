@@ -437,7 +437,7 @@ Verified directly against GitHub during the current session:
 
 ## 15. Follow-up implementation and CI — 2026-12-06
 
-- Confirmed CI run #203 (47582679472) passed on commit 786189c5d4a38beb3c97f95647123a94d53290e1: dependency installation, report-only security audit, TypeScript typecheck, Next.js production build, and Cloudflare OpenNext build all succeeded.
+- Confirmed CI run #203 (47582679472) passed on commit 786189c5d4a38beb3c37170cfc329e0402665188: dependency installation, report-only security audit, TypeScript typecheck, Next.js production build, and Cloudflare OpenNext build all succeeded.
 - Added migration 0028_preserve_radiographs_on_patient_delete.sql. It changes the patient-radiograph composite FK from ON DELETE CASCADE to ON DELETE RESTRICT, preventing a hard patient delete from removing metadata while leaving private Storage objects orphaned. It is committed but not applied to staging or production.
 - Updated the staging checklist for migration 0028 and archive vs. hard-delete acceptance checks.
 - Fixed duplicate-detection whitespace normalization in web/src/app/patients/actions.ts. Commit: 5a0f1994aead58038b97f95647123a94d53290e1.
