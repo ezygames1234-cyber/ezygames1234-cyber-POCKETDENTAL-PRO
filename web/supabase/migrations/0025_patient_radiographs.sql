@@ -44,7 +44,7 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $func$
   select exists (
     select 1
     from public.practice_members pm
@@ -57,7 +57,7 @@ as $
       and pm.role in ('owner','admin','dentist','assistant')
       and split_part(object_path, '/', 3) <> ''
   );
-$;
+$func$;
 revoke all on function public.can_access_patient_radiograph_path(text) from public;
 grant execute on function public.can_access_patient_radiograph_path(text) to authenticated;
 
