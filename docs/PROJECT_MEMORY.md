@@ -394,3 +394,23 @@ Verified directly against GitHub during the current session:
 - Added this live audit section to project memory. Latest memory update commit: `7b98af4c5090d101440b4c443d3207657641de90`.
 - GitHub Actions run #132, ID `47574088258`, was queued for the latest PR head at the time checked. Do not mark it passed until its final conclusion is read.
 - PR API reported `mergeable=false` immediately after the PR update. This may be transient while checks recalculate; do not attempt merge. Re-check after CI.
+
+## 12. GitHub-first development automation (2026-12-06)
+
+- The active feature branch is the authoritative development workspace; do not require the user to repeatedly synchronize E: drive for every remote code correction.
+- `.github/workflows/web-ci.yml` now runs on pushes to both `main` and `feature/patient-tooth-explanation`, and on pull requests. It installs dependencies, runs `npm run typecheck`, then `npm run build`. Concurrency cancels superseded runs.
+- `scripts/sync-and-validate.ps1` preserves known generated local artifacts including `web/tsconfig.tsbuildinfo` before it checks for unexpected local changes. It intentionally refuses to reset or overwrite unknown local work.
+- Commit `2900f6a0ca4b1b67595958de792a8b7d6fa41126` normalizes nullable radiograph notes for the viewer prop.
+- Commit `e68f8c3e7b96e7cf7f2ba12cd73a70c1d681f0cd` teaches the local sync script to preserve the TypeScript build-info cache.
+- Commit `b6d4784cb625e3ee095f66350813450806a25ced` enables feature-branch push CI.
+- GitHub Actions run `47577478788` (PR event) and `47577474755` (push event) started for commit `b6d4784...`; dependency installation and TypeScript validation passed, production build was still running at last check. Do not mark build green until run conclusion is success.
+- The user's E: drive is not directly controlled by the assistant. Remote GitHub edits and hosted CI can proceed without local sync; local runtime/manual acceptance testing still requires the user or a connected remote execution environment.
+- Do not run `npm audit fix --force` without reviewing the dependency tree and planned breaking changes.
+- PR #4 remains open and unmerged. No staging migrations or production deployment have been performed.
+
+## 13. Open validation concerns
+
+- Review migration 0027 against actual staging schema before applying. The history trigger relies on `tooth_surface_items.created_by`, `updated_by`, and non-null `notes`, which are present in migration 0023. The composite patient/practice foreign-key pattern also appears in migration 0023; verify the live migration state and constraints before applying.
+- Migration 0027's history table has no direct write grants for authenticated users; event creation occurs through a SECURITY DEFINER trigger. Review owner/RLS behavior and consider explicit protection against UPDATE/DELETE if append-only enforcement is required for privileged roles.
+- Explicit clinical correction/reversal workflow remains unimplemented; the lifecycle guard should not be mistaken for a complete correction process.
+- Staging remains the only permitted target for migration dry-runs and application. Production must remain untouched until all release gates pass.
