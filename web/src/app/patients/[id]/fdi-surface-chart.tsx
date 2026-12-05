@@ -42,12 +42,14 @@ const patientStatusMeaning: Record<string,string> = {
   COMPLETED: "This is recorded as completed in the dental chart. Your dentist can confirm the result and any follow-up schedule."
 };
 
-export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit, canBill }: {
-  patientId: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean;
+export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit, canBill, initialToothFilter = "" }: {
+  patientId: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean; initialToothFilter?: string;
 }) {
-  const [dentitionView,setDentitionView] = useState<"ADULT"|"PRIMARY"|"MIXED">("ADULT");
-  const [selected,setSelected] = useState<string[]>([]);
-  const [selectedType,setSelectedType] = useState<Dentition>("ADULT");
+  const initialIsPrimary = primaryUpper.concat(primaryLower).includes(initialToothFilter);
+  const initialIsAdult = adultUpper.concat(adultLower).includes(initialToothFilter);
+  const [dentitionView,setDentitionView] = useState<"ADULT"|"PRIMARY"|"MIXED">(initialIsPrimary ? "PRIMARY" : "ADULT");
+  const [selected,setSelected] = useState<string[]>(initialIsPrimary || initialIsAdult ? [initialToothFilter] : []);
+  const [selectedType,setSelectedType] = useState<Dentition>(initialIsPrimary ? "PRIMARY" : "ADULT");
   const [surface,setSurface] = useState("O");
   const [finding,setFinding] = useState("CARIES");
   const [lifecycle,setLifecycle] = useState("PLANNED");
