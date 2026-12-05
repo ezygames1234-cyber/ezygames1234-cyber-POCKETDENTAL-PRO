@@ -37,7 +37,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <article className="stat-card"><div className="stat-top"><span>Invoices</span></div><div className="stat-value">{invoices?.length ?? 0}</div><div className="stat-foot">Latest 100 clinic invoices</div></article>
     </div>
     {canManage && <section className="patients-card"><div className="patients-card-head"><div><h2>Create invoice</h2><p>Issue an invoice to an existing patient. Amounts are stored in paise.</p>{params.source && <p className="patients-success">Prefilled from a completed FDI chart procedure. Confirm the amount before issuing.</p>}</div></div>
-      <form action={createInvoice} className="patient-form">\n        <input type="hidden" name="source_surface_item_id" value={params.source ?? ""}/>
+      <form action={createInvoice} className="patient-form">
+        <input type="hidden" name="source_surface_item_id" value={params.source ?? ""}/>
         <div><label>Patient *</label><select name="patient_id" required defaultValue={params.patient ?? ""}><option value="" disabled>Select patient</option>{(patients ?? []).map(p => <option key={p.id} value={p.id}>{p.full_name} · {p.patient_code ?? "No code"}</option>)}</select></div>
         <div><label>Invoice description *</label><input name="description" maxLength={300} defaultValue={params.description ?? ""} placeholder="e.g. Root canal treatment – tooth 46" required/></div>
         <div><label>Amount before GST (₹) *</label><input name="subtotal_rupees" inputMode="decimal" placeholder="e.g. 5000.00" required/></div>
