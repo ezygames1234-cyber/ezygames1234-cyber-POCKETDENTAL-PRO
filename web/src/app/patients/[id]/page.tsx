@@ -28,7 +28,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200)
   ]);
   if(!patient) notFound();
-  const canEditChart=["owner","admin","dentist"].includes(member.role);
+  const canEditChart=["owner","admin","dentist"].includes(member.role);\n  const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
   const canAddNote=["owner","admin","dentist","assistant"].includes(member.role);
   return <main className="patients-shell">
     <header className="patients-header"><div><Link href="/patients" className="patients-back">← Back to patients</Link><p className="patients-eyebrow">CLINICAL WORKSPACE</p><h1>{patient.full_name}</h1><p className="patients-subtitle">{patient.patient_code ?? "Patient"} · {patient.phone ?? "No mobile recorded"}</p></div></header>
@@ -39,7 +39,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       <div className="clinical-overview"><div><b>Address</b><span>{patient.address || "Not recorded"}</span></div><div><b>Emergency contact</b><span>{patient.emergency_contact || "Not recorded"}</span></div><div><b>Medical alerts</b><span>{patient.medical_alerts?.length ? patient.medical_alerts.join(", ") : "None recorded"}</span></div></div>
     </section>
     <section className="patients-card"><div className="patients-card-head"><div><h2>FDI dental chart</h2><p>Select any tooth to view or update its condition. Adult and primary dentition.</p></div></div>
-      <DentalChart patientId={id} toothStates={(teeth ?? []).map(t=>({dentition_type:t.dentition_type,fdi_code:t.fdi_code,condition_code:t.condition_code,surface_notes:t.surface_notes}))} canEdit={canEditChart}/>
+      <DentalChart patientId={id} toothStates={(teeth ?? []).map(t=>({dentition_type:t.dentition_type,fdi_code:t.fdi_code,condition_code:t.condition_code,surface_notes:t.surface_notes}))} canEdit={canEditChart} canBill={canBill}/>
       {!canEditChart && <p className="patients-footnote">Your role has read-only access to the dental chart.</p>}
     </section>
     <section className="patients-card"><div className="patients-card-head"><div><h2>Surface-level findings and treatment status</h2><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
