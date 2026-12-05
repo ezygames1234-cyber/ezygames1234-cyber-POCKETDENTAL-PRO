@@ -22,7 +22,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   if(patientError || !patient) notFound();
   const member=memberships.find(candidate=>candidate.practice_id===patient.practice_id);
   if(!member) notFound();
-  const [{data:notes},{data:surfaceItems},{data:chartEvents},{data:nextAppointment}] = await Promise.all([
+  const [notesResult,surfaceItemsResult,chartEventsResult,appointmentResult] = await Promise.all([
     supabase.from("clinical_notes").select("id,subjective,objective,assessment,plan_text,prescription_summary,signed,created_at,author_user_id")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
     supabase.from("tooth_surface_items").select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
@@ -32,6 +32,22 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     supabase.from("appointments").select("starts_at,reason").eq("patient_id",id).eq("practice_id",member.practice_id)
       .in("status",["scheduled","arrived"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(1).maybeSingle()
   ]);
+  if(surfaceItemsResult.error) {
+    console.error("[PatientWorkspace] FDI surface chart could not be loaded", {
+      patientId:id, code:surfaceItemsResult.error.code, message:surfaceItemsResult.error.message
+    });
+    throw new Error("The FDI surface chart could not be loaded safely. No chart entries are being assumed absent.");
+  }
+  if(chartEventsResult.error) {
+    console.error("[PatientWorkspace] FDI chart history could not be loaded", {
+      patientId:id, code:chartEventsResult.error.code, message:chartEventsResult.error.message
+    });
+    throw new Error("The FDI chart history is unavailable. Please verify the clinical history migration and clinic access.");
+  }
+  const notes=notesResult.data;
+  const surfaceItems=surfaceItemsResult.data;
+  const chartEvents=chartEventsResult.data;
+  const nextAppointment=appointmentResult.data;
 
   // Load every radiograph in stable pages so an older same-tooth image is not
   // silently omitted by a fixed latest-30 limit.
