@@ -1,0 +1,6 @@
+# Supabase CLI project configuration for POCKETDENTAL PRO.
+# The staging target is named explicitly; production is intentionally not configured here.
+project_id = "pocketdental-pro"
+
+[remotes.staging]
+project_id = "fhbhmozmjqtqkvaoflgy"
