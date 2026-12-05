@@ -89,7 +89,7 @@ The feature branch has been reported as 12 commits ahead of `main`, 0 behind, wi
 - The current model does not cover primary teeth and third molars; unsupported cases need a clear fallback.
 - No DICOM integration or direct USB/RVG device capture. Current upload support is JPEG/PNG/WebP up to 20 MB.
 - The radiograph viewer has brightness, contrast, and invert controls and can open the original image in a new tab; robust in-popup zoom still needs review.
-- Radiographs UI currently retrieves only the latest 30 images. Older matching radiographs may therefore be missed.
+- Patient workspace radiograph retrieval now pages through all matching rows in stable batches of 100 ordered by `created_at` and `id`; verify this against a staging dataset with more than 30 images.
 - Treatment plan source linkage and FDI tooth are present, but the selected surface is not yet prominently displayed in the estimate.
 - The chart upsert path can overwrite the existing row for the same tooth/surface/finding. There is no complete append-only clinical event history yet.
 - Some audit-log insertion errors are ignored by actions and need explicit handling.
@@ -125,6 +125,7 @@ Migrations already present on GitHub `main` and the feature branch at last inspe
 - `0024_chart_billing_handoff.sql`
 - `0025_patient_radiographs.sql`
 - `0026_billing_chart_validation.sql`
+- `0027_tooth_surface_item_event_history.sql` (new on the active feature branch; not yet applied to staging)
 
 The initial schema and migrations cover the clinic foundation, role-based access, settings, patient registration, clinical workspace, treatment plans, billing, staff, inventory, laboratory, appointments, and related permissions/guards.
 
@@ -139,17 +140,17 @@ The initial schema and migrations cover the clinic foundation, role-based access
 - Treatment-plan and invoice source uniqueness currently constrain a chart source to one plan/invoice; review intended business behavior before changing this.
 - `advanceTreatmentSitting` uses compare-and-set on the old `sittings_completed` value. Preserve this concurrency protection.
 
-### Proposed migration 0027 — append-only chart event history
+### Migration 0027 — append-only chart event history
 
-A follow-up migration is recommended, not yet confirmed implemented:
+Added on the active feature branch; not yet applied or validated against staging:
 
-- Add append-only chart event/history records for chart creation, finding updates, planning, completion, and corrections.
+- Adds append-only chart event/history records for chart creation and updates, including actor, practice, patient, FDI tooth, surface, finding, lifecycle state, notes, and timestamp.
 - Preserve actor, practice, patient, FDI tooth, surface, finding/procedure, old/new lifecycle state, timestamp, and relevant source references.
 - Use server-side authorization and tenant scoping.
 - Do not silently rewrite historical events.
-- Define correction/reversal semantics explicitly.
+- Prevents silent lifecycle regression from COMPLETED and PLANNED to earlier states; a separate explicit correction workflow remains future work.
 - Keep the current chart row as the current-state projection if that is the least disruptive approach.
-- Add tests for authorization, tenant isolation, duplicate submissions, concurrency, and valid/invalid lifecycle transitions.
+- Add SQL/integration tests for authorization, tenant isolation, duplicate submissions, concurrency, event immutability, and valid/invalid lifecycle transitions before staging rollout.
 - Review audit-log error handling and fail safely where auditability is required.
 - Do not edit or renumber old migrations; add a new migration.
 
