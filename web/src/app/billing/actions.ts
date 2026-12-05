@@ -57,6 +57,7 @@ export async function createInvoice(formData: FormData) {
     gst_bps: Math.round(gst * 100), due_date: dueDate || null, created_by: user.id,
     source_surface_item_id: sourceSurfaceItemId || null
   }).select("id").single();
+  if (error?.code === "23505" && sourceSurfaceItemId) redirect("/billing?duplicate=1");
   if (error || !invoice) throw new Error("Invoice could not be saved. " + (error?.message ?? ""));
   await supabase.from("audit_logs").insert({
     practice_id: member.practice_id, actor_user_id: user.id, action: "invoice_created",
