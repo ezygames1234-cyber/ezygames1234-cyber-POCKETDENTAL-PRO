@@ -38,7 +38,13 @@ export default function FdiSurfaceChart({ patientId, items, canEdit }: {
     : dentitionView === "PRIMARY" ? [{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}]
     : [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower},{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}];
   const statusFor = (type:string,code:string) => items.some(item=>item.dentition_type===type && item.fdi_code===code);
-  const toggle = (type:Dentition,code:string) => {
+  const toggle = (type:Dentition,code:string,surfaceCode?:string) => {
+    if (surfaceCode && surfaceCode !== surface) {
+      setSurface(surfaceCode);
+      setSelectedType(type);
+      setSelected([code]);
+      return;
+    }
     if (selectedType !== type) { setSelectedType(type); setSelected([code]); return; }
     setSelected(current=>current.includes(code) ? current.filter(x=>x!==code) : [...current,code]);
     if (type !== dentitionView && dentitionView !== "MIXED") setDentitionView(type);
@@ -62,13 +68,23 @@ export default function FdiSurfaceChart({ patientId, items, canEdit }: {
         {arch.codes.map(code=>{
           const active=selectedSet.has(code);
           const has=statusFor(arch.type,code);
-          return <button type="button" key={code} className={["fdi-tooth",active?"selected":"",has?"has-records":""].filter(Boolean).join(" ")}
-            aria-pressed={active} onClick={()=>toggle(arch.type,code)}><b>{code}</b><small>{has?"Recorded":"Select"}</small></button>;
+          const shape=[["B","8,3 32,3 36,11 4,11"],["M","4,11 13,11 13,35 4,35"],["O","13,11 27,11 27,35 13,35"],["D","27,11 36,11 36,35 27,35"],["L","4,35 36,35 32,43 8,43"]] as const;
+          return <div key={code} className={["fdi-tooth",active?"selected":"",has?"has-records":""].filter(Boolean).join(" ")}>
+            <b>{code}</b>
+            <svg viewBox="0 0 40 46" role="group" aria-label={`Tooth ${code} surfaces`}>
+              {shape.map(([surfaceCode,points])=><polygon key={surfaceCode} points={points}
+                className={surface===surfaceCode && active?"surface-active":""}
+                role="button" tabIndex={0} aria-label={`Tooth ${code}, surface ${surfaceCode}`}
+                onClick={()=>toggle(arch.type,code,surfaceCode)}
+                onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggle(arch.type,code,surfaceCode);}}}/>)}
+            </svg>
+            <small>{has?"Recorded":"Select a surface"}</small>
+          </div>;
         })}
       </div>
     </div>)}
     <div className="fdi-selection-summary">
-      <span>{selected.length} tooth{selected.length===1?"":"/teeth"} selected</span>
+      <span>{selected.length} tooth{selected.length===1?"":"/teeth"} selected · Surface {surface}</span>
       <button type="button" onClick={()=>setSelected([])} disabled={!selected.length}>Clear selection</button>
     </div>
     {canEdit ? <form action={saveToothSurfaceItem} className="fdi-entry-form">
