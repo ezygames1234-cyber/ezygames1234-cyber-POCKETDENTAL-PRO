@@ -12,12 +12,15 @@ async function clinicContext(patientId: string, allowed: string[]) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: member, error: memberError } = await supabase.from("practice_members")
-    .select("practice_id, role").eq("user_id", user.id).eq("is_active", true).limit(1).maybeSingle();
-  if (memberError || !member || !allowed.includes(member.role)) throw new Error("Your clinic role cannot perform this clinical action.");
-  const { data: patient, error } = await supabase.from("patients").select("id")
-    .eq("id", patientId).eq("practice_id", member.practice_id).is("archived_at", null).maybeSingle();
-  if (error || !patient) throw new Error("Patient not found in this clinic.");
+  const { data: memberships, error: memberError } = await supabase.from("practice_members")
+    .select("practice_id, role").eq("user_id", user.id).eq("is_active", true).limit(100);
+  if (memberError || !memberships?.length) throw new Error("No active clinic membership is available for this account.");
+  const practiceIds = memberships.map(member => member.practice_id);
+  const { data: patient, error: patientError } = await supabase.from("patients").select("id,practice_id")
+    .eq("id", patientId).in("practice_id", practiceIds).is("archived_at", null).maybeSingle();
+  if (patientError || !patient) throw new Error("Patient not found in a clinic available to this account.");
+  const member = memberships.find(candidate => candidate.practice_id === patient.practice_id);
+  if (!member || !allowed.includes(member.role)) throw new Error("Your role in this patient's clinic cannot perform this clinical action.");
   return { supabase, user, practiceId: member.practice_id };
 }
 
@@ -120,14 +123,17 @@ export async function saveToothSurfaceItem(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: member, error: memberError } = await supabase.from("practice_members")
-    .select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
-  if (memberError || !member || !["owner","admin","dentist"].includes(member.role)) {
-    throw new Error("Your clinic role cannot edit the FDI surface chart.");
+  const { data: memberships, error: memberError } = await supabase.from("practice_members")
+    .select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(100);
+  if (memberError || !memberships?.length) throw new Error("No active clinic membership is available for this account.");
+  const { data: patient, error: patientError } = await supabase.from("patients").select("id,practice_id")
+    .eq("id",patientId).in("practice_id",memberships.map(candidate=>candidate.practice_id))
+    .is("archived_at",null).maybeSingle();
+  if (patientError || !patient) throw new Error("Patient not found in a clinic available to this account.");
+  const member = memberships.find(candidate=>candidate.practice_id===patient.practice_id);
+  if (!member || !["owner","admin","dentist"].includes(member.role)) {
+    throw new Error("Your role in this patient's clinic cannot edit the FDI surface chart.");
   }
-  const { data: patient, error: patientError } = await supabase.from("patients").select("id")
-    .eq("id",patientId).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle();
-  if (patientError || !patient) throw new Error("Patient not found in this clinic.");
   const {data:previousRows,error:previousError}=await supabase.from("tooth_surface_items")
     .select("fdi_code,lifecycle_state").eq("practice_id",member.practice_id).eq("patient_id",patientId)
     .eq("dentition_type",dentition).in("fdi_code",toothCodes).eq("surface_code",surface).eq("finding_code",finding);
