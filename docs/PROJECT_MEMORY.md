@@ -107,7 +107,20 @@ Migrations already present on GitHub `main` and the feature branch at last inspe
 - `0006_clinical_workspace.sql`
 - `0007_treatment_plans.sql`
 - `0008_treatment_plan_submission_guard.sql`
-- `0009` through `0022`: existing clinic foundation and workflow migrations; inspect actual filenames in the repository rather than reconstructing their names from memory.
+- `0009_billing_invoices_payments.sql`
+- `0010_team_role_management.sql`
+- `0011_inventory_management.sql`
+- `0012_laboratory_management.sql`
+- `0013_branches_read_grant.sql`
+- `0014_laboratory_transition_verification.sql`
+- `0015_appointments_read_grant.sql`
+- `0016_dentist_appointment_overlap_guard.sql`
+- `0017_appointment_write_grants.sql`
+- `0018_appointment_submission_idempotency.sql`
+- `0019_staff_invitations.sql`
+- `0020_verified_invitation_acceptance.sql`
+- `0021_remove_legacy_invitation_rpc.sql`
+- `0022_practices_read_grant.sql`
 - `0023_tooth_surface_items.sql`
 - `0024_chart_billing_handoff.sql`
 - `0025_patient_radiographs.sql`
