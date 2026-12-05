@@ -133,8 +133,8 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
         <em data-state={item.lifecycle_state}>{stateLabel[item.lifecycle_state]??item.lifecycle_state}</em>
         {item.notes&&<small>{item.notes}</small>}
         <button type="button" className="fdi-handoff-link" onClick={()=>{setExplanationItem(item);setActiveXrayId(radiographs.find(image=>image.fdi_code===item.fdi_code)?.id??null);}}>Explain to patient · 2D + X-ray</button>
-        {canEdit&&item.lifecycle_state==="PLANNED"&&<Link className="fdi-handoff-link" href={`/treatment-plans?patient=${patientId}&tooth=${item.fdi_code}&procedure=${encodeURIComponent(findingLabel[item.finding_code]??item.finding_code)}&source=${item.id}`}>Create treatment estimate →</Link>}
-        {canBill&&item.lifecycle_state==="COMPLETED"&&<Link className="fdi-handoff-link" href={`/billing?patient=${patientId}&description=${encodeURIComponent((findingLabel[item.finding_code]??item.finding_code)+" · FDI "+item.fdi_code)}&source=${item.id}`}>Prepare invoice →</Link>}
+        {canEdit&&item.lifecycle_state==="PLANNED"&&<Link className="fdi-handoff-link" href={`/treatment-plans?patient=${patientId}&tooth=${item.fdi_code}&procedure=${encodeURIComponent(findingLabel[item.finding_code]??item.finding_code)}&surface=${item.surface_code}&source=${item.id}`}>Create treatment estimate →</Link>}
+        {canBill&&item.lifecycle_state==="COMPLETED"&&<Link className="fdi-handoff-link" href={`/billing?patient=${patientId}&description=${encodeURIComponent((findingLabel[item.finding_code]??item.finding_code)+" · FDI "+item.fdi_code+" · "+(item.surface_code==="WHOLE"?"Whole tooth":"Surface "+item.surface_code))}&source=${item.id}`}>Prepare invoice →</Link>}
       </article>)}</div> : <p className="patient-empty">No surface-level findings recorded yet.</p>}
     </div>
 
