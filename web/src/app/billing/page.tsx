@@ -7,7 +7,7 @@ const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "curren
 const statusLabels: Record<string, string> = { ISSUED: "Issued", PARTIALLY_PAID: "Partially paid", PAID: "Paid", VOID: "Void" };
 const todayIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ created?: string; payment?: string; patient?: string; description?: string; source?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ created?: string; payment?: string; patient?: string; description?: string; source?: string; duplicate?: string }> }) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
@@ -31,6 +31,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p></div><span className="patients-count">{invoices?.length ?? 0} invoices</span></header>
     {params.created && <div className="patients-success" role="status">Invoice issued successfully.</div>}
     {params.payment && <div className="patients-success" role="status">Payment recorded and invoice balance updated.</div>}
+    {params.duplicate && <div className="patients-success" role="status">An invoice has already been created for this completed FDI chart item. Check the invoice list below.</div>}
     <div className="stats-grid stats-grid-three billing-stats">
       <article className="stat-card"><div className="stat-top"><span>Collected on listed invoices</span></div><div className="stat-value">{money(totalCollected)}</div><div className="stat-foot">Recorded receipts</div></article>
       <article className="stat-card"><div className="stat-top"><span>Outstanding balance</span></div><div className="stat-value">{money(totalOutstanding)}</div><div className="stat-foot">Excludes void invoices</div></article>
