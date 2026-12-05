@@ -128,6 +128,7 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
                 onClick={()=>toggle(arch.type,code,surfaceCode)}
                 onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggle(arch.type,code,surfaceCode);}}}/>)}
             </svg>
+            <button type="button" className={surface==="WHOLE"&&active?"fdi-whole-tooth is-active":"fdi-whole-tooth"} onClick={()=>toggle(arch.type,code,"WHOLE")} aria-pressed={surface==="WHOLE"&&active}>Whole tooth</button>
             <small>{has?"Recorded":"Select a surface"}</small>
           </div>;
         })}
