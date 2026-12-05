@@ -95,6 +95,7 @@ export default function FdiSurfaceChart({ patientId, items, canEdit, canBill }: 
     <div className="fdi-selection-summary">
       <span>{selected.length} tooth{selected.length===1?"":"/teeth"} selected · Surface {surface}</span>
       <button type="button" onClick={()=>setSelected([])} disabled={!selected.length}>Clear selection</button>
+      {selected.length===1&&<Link className="fdi-handoff-link" href={`/patients/${patientId}?rvgTooth=${selected[0]}#rvg-images`}>View X-rays for tooth #{selected[0]} →</Link>}
     </div>
     {canEdit ? <form action={saveToothSurfaceItem} className="fdi-entry-form">
       <input type="hidden" name="patient_id" value={patientId}/>
