@@ -15,8 +15,8 @@ export default async function TreatmentPlansPage({searchParams}:{searchParams:Pr
  {canManage&&<section className="patients-card"><div className="patients-card-head"><div><h2>Create treatment plan</h2><p>Save an estimate. Record consent to activate the plan.</p>{q.source&&<p className="patients-success">Prefilled from a planned FDI chart finding.</p>}</div></div><form action={createTreatmentPlan} className="patient-form">
  <input type="hidden" name="submission_key" value={randomUUID()}/><input type="hidden" name="source_surface_item_id" value={q.source??""}/>
  <div><label>Patient *</label><select name="patient_id" required defaultValue={q.patient??""}><option value="" disabled>Select patient</option>{(patients??[]).map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.patient_code??"No code"}</option>)}</select></div>
- <div><label>Plan title *</label><input name="title" maxLength={160} defaultValue={q.procedure?decodeURIComponent(q.procedure)+" · FDI "+(q.tooth??""):""} placeholder="e.g. Root canal and crown" required/></div>
- <div><label>Procedure *</label><input name="procedure_name" maxLength={120} defaultValue={q.procedure?decodeURIComponent(q.procedure):""} placeholder="e.g. Root canal treatment" required/></div>
+ <div><label>Plan title *</label><input name="title" maxLength={160} defaultValue={q.procedure?q.procedure+" · FDI "+(q.tooth??""):""} placeholder="e.g. Root canal and crown" required/></div>
+ <div><label>Procedure *</label><input name="procedure_name" maxLength={120} defaultValue={q.procedure?q.procedure:""} placeholder="e.g. Root canal treatment" required/></div>
  <div><label>FDI tooth number</label><input name="fdi_code" maxLength={2} defaultValue={q.tooth??""} placeholder="e.g. 46"/></div>
  <div><label>Doctor name</label><input name="doctor_name" maxLength={100} placeholder="Treating dentist"/></div>
  <div><label>Fee (₹)</label><input name="unit_fee_rupees" inputMode="decimal" defaultValue="0" required/></div>
