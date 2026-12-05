@@ -21,7 +21,7 @@ create table if not exists public.tooth_surface_items (
     or (dentition_type = 'PRIMARY' and fdi_code ~ '^(5[1-5]|6[1-5]|7[1-5]|8[1-5])$')
   ),
   constraint tooth_surface_items_notes_length check (char_length(notes) <= 1500),
-  unique (patient_id, dentition_type, fdi_code, surface_code, finding_code, lifecycle_state)
+  unique (patient_id, dentition_type, fdi_code, surface_code, finding_code)
 );
 create index if not exists tooth_surface_items_patient_idx
   on public.tooth_surface_items(practice_id, patient_id, fdi_code);
