@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Tooth3DViewer from "./tooth-3d-viewer";
 import { saveToothSurfaceItem } from "./actions";
@@ -71,6 +71,11 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
     };
     return surfaces.filter(code => selected.every(tooth => applicable(tooth, code)));
   }, [selected]);
+  useEffect(() => {
+    if (selected.length && !availableSurfaces.includes(surface)) {
+      setSurface(availableSurfaces[0] ?? "WHOLE");
+    }
+  }, [selected, availableSurfaces, surface]);
   const visible = dentitionView === "ADULT" ? [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower}]
     : dentitionView === "PRIMARY" ? [{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}]
     : [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower},{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}];
