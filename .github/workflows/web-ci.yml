@@ -1,7 +1,7 @@
 name: POCKETDENTAL PRO Web CI
 on:
   push:
-    branches: [main, feature/patient-tooth-explanation]
+    branches: [main]
     paths: ["web/**", ".github/workflows/web-ci.yml", "scripts/**"]
   pull_request:
     paths: ["web/**", ".github/workflows/web-ci.yml", "scripts/**"]
