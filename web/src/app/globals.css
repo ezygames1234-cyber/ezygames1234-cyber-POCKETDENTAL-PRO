@@ -231,3 +231,7 @@
 .fdi-tooth polygon.planned{fill:#f1c2bd;stroke:#c47770}
 .fdi-tooth polygon.completed{fill:#a8d8bd;stroke:#5d9b7b}
 .fdi-tooth polygon.surface-active{stroke:#176b62;stroke-width:2.2}
+
+.rvg-tooth-filter{display:flex;flex-direction:column;gap:5px;font-size:9px;color:#6e7d8d;font-weight:700}
+.rvg-tooth-filter input{width:100%;border:1px solid #dfe5eb;border-radius:6px;padding:7px;font-size:10px}
+.rvg-clear-filter{border:0;background:transparent;color:#176b62;font-size:9px;font-weight:800;text-align:left;padding:3px}
