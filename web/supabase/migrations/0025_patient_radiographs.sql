@@ -61,6 +61,23 @@ $func$;
 revoke all on function public.can_access_patient_radiograph_path(text) from public;
 grant execute on function public.can_access_patient_radiograph_path(text) to authenticated;
 
+-- Permit cleanup only for a failed upload that never received a metadata row.
+create or replace function public.can_delete_unregistered_patient_radiograph_path(object_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $func$
+  select public.can_access_patient_radiograph_path(object_path)
+    and not exists (
+      select 1 from public.patient_radiographs r
+      where r.storage_path = object_path
+    );
+$func$;
+revoke all on function public.can_delete_unregistered_patient_radiograph_path(text) from public;
+grant execute on function public.can_delete_unregistered_patient_radiograph_path(text) to authenticated;
+
 create policy "clinical team read private radiograph objects"
 on storage.objects for select to authenticated
 using (bucket_id = 'pocketdental-rvg' and public.can_access_patient_radiograph_path(name));
@@ -68,3 +85,7 @@ using (bucket_id = 'pocketdental-rvg' and public.can_access_patient_radiograph_p
 create policy "clinical team upload private radiograph objects"
 on storage.objects for insert to authenticated
 with check (bucket_id = 'pocketdental-rvg' and public.can_access_patient_radiograph_path(name));
+
+create policy "clinical team remove unregistered radiograph uploads"
+on storage.objects for delete to authenticated
+using (bucket_id = 'pocketdental-rvg' and public.can_delete_unregistered_patient_radiograph_path(name));
