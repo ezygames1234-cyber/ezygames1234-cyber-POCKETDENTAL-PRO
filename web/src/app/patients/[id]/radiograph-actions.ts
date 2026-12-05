@@ -44,13 +44,27 @@ export async function uploadPatientRadiograph(formData:FormData) {
     fdi_code:fdiCode,notes,uploaded_by:user.id
   });
   if(recordError) {
-    await supabase.storage.from("pocketdental-rvg").remove([path]);
-    throw new Error("Radiograph details could not be saved: "+recordError.message);
+    const {error:cleanupError}=await supabase.storage.from("pocketdental-rvg").remove([path]);
+    if(cleanupError) {
+      // Surface failed private-object cleanup for operator follow-up instead of hiding an orphan.
+      console.error("[Radiograph] metadata insert and storage cleanup both failed", {
+        patientId, storagePath:path, recordCode:recordError.code,
+        recordMessage:recordError.message, cleanupMessage:cleanupError.message
+      });
+    }
+    throw new Error(cleanupError
+      ? "Radiograph details could not be saved; temporary image cleanup needs administrator review."
+      : "Radiograph details could not be saved: "+recordError.message);
   }
-  await supabase.from("audit_logs").insert({
+  const {error:auditError}=await supabase.from("audit_logs").insert({
     practice_id:member.practice_id,actor_user_id:user.id,action:"patient_radiograph_uploaded",
     entity_type:"patient",entity_id:patientId,details:{radiograph_file:safeName,fdi_code:fdiCode,mime_type:file.type}
   });
+  if(auditError) {
+    console.error("[Radiograph] upload succeeded but audit log insert failed", {
+      patientId, storagePath:path, code:auditError.code, message:auditError.message
+    });
+  }
   revalidatePath("/patients/"+patientId);
   redirect("/patients/"+patientId+"?rvg=1");
 }
