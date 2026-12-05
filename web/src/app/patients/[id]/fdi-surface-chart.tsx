@@ -18,8 +18,8 @@ const findings = [
   ["CARIES","Caries"],["RESTORATION","Existing restoration"],["FRACTURE","Fracture"],
   ["SEALANT","Sealant"],["RCT","Root canal"],["CROWN","Crown"],
   ["EXTRACTION","Extraction"],["IMPLANT","Implant"],["OTHER","Other"]
-];
-const states = [["BASELINE","Existing / baseline"],["PLANNED","Recommended / planned"],["COMPLETED","Completed"]];
+] as const;
+const states = [["BASELINE","Existing / baseline"],["PLANNED","Recommended / planned"],["COMPLETED","Completed"]] as const;
 const findingLabel = Object.fromEntries(findings) as Record<string,string>;
 const stateLabel = Object.fromEntries(states) as Record<string,string>;
 
