@@ -71,3 +71,12 @@ Only after staging migration and synthetic acceptance tests pass:
 - Enable Cloudflare Access before sharing the preview.
 - Verify no production Supabase secrets or patient data are present.
 - Do not merge PR #4 or deploy production until clinical acceptance is signed off.
+
+## 6. Additional review findings before staging approval
+
+- The current dependency audit on PR head `058fe07e` reports 6 advisories: 5 moderate and 1 high. The high advisory is in transitive `postcss`; npm's suggested remediation requires a Next.js 16 major upgrade. OpenNext remediation also reports a major-version change. Do not run `npm audit fix --force`; first test compatible patched versions on a separate dependency branch, then rerun the complete CI matrix.
+- Migration `0027` creates immutable event snapshots without foreign keys by design. Confirm the clinic's retention, correction, export, and lawful-erasure policy before using real patient data. The trigger and RLS behavior must be integration-tested on staging with ordinary authenticated users and a privileged migration owner.
+- Migration `0025` cascades deletion of radiograph metadata when a patient is hard-deleted, but Supabase Storage objects do not participate in PostgreSQL foreign-key cascades. This can leave orphaned image objects. Before any real-data rollout, implement and test an explicit radiograph deletion/retention workflow (including private storage object cleanup), or block hard deletion while radiographs exist. Patient archival is preferred.
+- Migration `0025` currently grants clinical users SELECT/INSERT on radiograph metadata and has no ordinary-user DELETE policy. Keep this intentional until an authorized, audited cleanup workflow exists; do not add broad delete permissions as a quick fix.
+- The 3D model currently highlights the whole tooth, not an independently segmented surface. Surface-level clinical selection remains in the 2D FDI chart and must remain the source of truth.
+
