@@ -28,7 +28,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     supabase.from("tooth_surface_items").select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200),
     supabase.from("patient_radiographs").select("id,storage_path,original_file_name,mime_type,file_size_bytes,fdi_code,notes,created_at")
-      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(100),
+      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
     supabase.from("appointments").select("starts_at,reason").eq("patient_id",id).eq("practice_id",member.practice_id)
       .in("status",["scheduled","arrived"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(1).maybeSingle()
   ]);
