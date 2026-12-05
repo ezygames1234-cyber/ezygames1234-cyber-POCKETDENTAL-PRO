@@ -7,7 +7,7 @@ import {
   Activity, CalendarDays, ChevronDown, CircleHelp, ClipboardList, CreditCard, LogOut,
   FileBarChart, FlaskConical, LayoutDashboard, Menu, Package, Plus, Search,
   Settings, ShieldCheck, Smile, Users, Wallet, Bell, ArrowUpRight,
-  Stethoscope, X
+  X
 } from "lucide-react";
 
 const nav = [
@@ -100,7 +100,7 @@ export default function Dashboard({
       {menuOpen && <button aria-label="Close menu" className="mobile-scrim" onClick={() => setMenuOpen(false)} />}
       <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
-          <div className="brand-mark"><Stethoscope size={21}/></div>
+          <div className="brand-mark" aria-label="POCKETDENTAL PRO tooth logo"><svg width="23" height="23" viewBox="0 0 32 32" role="img" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 3.2c-2.1 0-3.8 1.1-5.5 1.1-1.2 0-2.4-.6-3.8-.2C3.8 4.8 2.8 7.7 3.2 11.2c.4 3.6 2.1 7.2 3.4 10.1 1.2 2.7 2.1 6.5 4.3 7.1 2.4.7 2.8-3.4 3.8-6.1.4-1.2.8-2 1.3-2s.9.8 1.3 2c1 2.7 1.4 6.8 3.8 6.1 2.2-.6 3.1-4.4 4.3-7.1 1.3-2.9 3-6.5 3.4-10.1.4-3.5-.6-6.4-3.5-7.1-1.4-.4-2.6.2-3.8.2-1.7 0-3.4-1.1-5.5-1.1Z"/></svg></div>
           <div><strong>POCKETDENTAL</strong><span>PRO WORKSPACE</span></div>
           <button className="icon-btn mobile-close" onClick={() => setMenuOpen(false)} aria-label="Close navigation"><X size={19}/></button>
         </div>

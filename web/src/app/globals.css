@@ -147,3 +147,91 @@
 .clinical-readonly-detail{font-size:12px;color:#566577}
 .clinical-readonly-detail p{margin:6px 0 0;color:#82909e}
 @media(max-width:760px){.clinical-tooth-arch{grid-template-columns:repeat(8,minmax(38px,1fr));overflow-x:visible}.clinical-tooth-arch[data-count="10"]{grid-template-columns:repeat(5,minmax(42px,1fr))}.clinical-tooth-form{grid-template-columns:1fr}.clinical-tooth-form .patient-submit{width:100%}.clinical-tooth{min-height:58px}}
+
+/* FDI surface-level chart */
+.fdi-surface-workspace{display:grid;gap:16px}
+.fdi-chart-toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.fdi-chart-toolbar h3{font:800 15px Manrope,sans-serif;margin:0 0 5px;color:#26364a}
+.fdi-chart-toolbar p{font-size:11px;color:#8995a4;margin:0;line-height:1.5}
+.fdi-view-switch{display:flex;gap:4px;padding:4px;background:#f3f6f7;border-radius:9px}
+.fdi-view-switch button{border:0;background:transparent;color:#718096;border-radius:6px;padding:7px 10px;font-size:10px;font-weight:700}
+.fdi-view-switch button.is-active{background:#fff;color:#176b62;box-shadow:0 1px 4px #1b314015}
+.fdi-status-legend{display:flex;flex-wrap:wrap;gap:12px;color:#718096;font-size:10px}
+.fdi-status-legend span{display:inline-flex;align-items:center;gap:6px}
+.fdi-dot{height:9px;width:9px;border-radius:3px;display:inline-block}
+.fdi-dot.baseline{background:#a9c5e8}.fdi-dot.planned{background:#f1c5c2}.fdi-dot.completed{background:#a8d8bd}.fdi-dot.recorded{background:#dce8e5}
+.fdi-arch{padding:13px;border:1px solid #edf0f3;border-radius:10px;background:#fcfdfd}
+.fdi-arch>p{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#8793a2;font-weight:800;margin:0 0 9px}
+.fdi-tooth-grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px}
+.fdi-tooth-grid[data-count="10"]{grid-template-columns:repeat(10,minmax(0,1fr))}
+.fdi-tooth{min-width:0;min-height:51px;border:1px solid #dfe8e5;border-radius:7px;background:#f2f8f5;color:#315e55;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.fdi-tooth b{font:800 11px Manrope,sans-serif}.fdi-tooth small{font-size:8px;color:#81918b}
+.fdi-tooth.has-records{background:#eaf2ff;border-color:#c8d8f0;color:#3d5d86}
+.fdi-tooth.selected{outline:2px solid #176b62;outline-offset:1px;background:#dff0e9;color:#176b62}
+.fdi-selection-summary{display:flex;align-items:center;justify-content:space-between;color:#536477;font-size:11px;font-weight:700}
+.fdi-selection-summary button{border:0;background:none;color:#176b62;font-size:10px;font-weight:700}.fdi-selection-summary button:disabled{opacity:.4}
+.fdi-entry-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;padding:14px;border:1px solid #dce9e5;background:#fbfdfc;border-radius:10px}
+.fdi-entry-form label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:700;color:#455368;min-width:0}
+.fdi-entry-form select,.fdi-entry-form textarea{width:100%;min-width:0;border:1px solid #dfe5eb;border-radius:7px;background:#fff;padding:9px;color:#24334a;font:11px 'DM Sans',sans-serif}
+.fdi-notes-field{grid-column:1/-1}
+.fdi-entry-form .patient-submit{align-self:end;min-height:36px;width:max-content}
+.fdi-entry-form .patient-submit:disabled{opacity:.45;cursor:not-allowed}
+.fdi-history h4{font:700 12px Manrope,sans-serif;margin:0 0 9px}
+.fdi-history-list{display:grid;gap:7px}
+.fdi-history-list article{display:grid;grid-template-columns:minmax(90px,auto) minmax(100px,1fr) auto;gap:7px 12px;align-items:center;padding:10px;border:1px solid #edf0f3;border-radius:8px;font-size:10px}
+.fdi-history-list article>b{color:#344258}.fdi-history-list article>span{color:#68778a}
+.fdi-history-list article>em{font-style:normal;font-size:9px;font-weight:700;border-radius:20px;padding:4px 7px;background:#edf2f7;color:#526174}
+.fdi-history-list article>em[data-state="BASELINE"]{background:#eaf2ff;color:#315e9b}
+.fdi-history-list article>em[data-state="PLANNED"]{background:#fff0ef;color:#a34f4a}
+.fdi-history-list article>em[data-state="COMPLETED"]{background:#eaf6f1;color:#20785f}
+.fdi-history-list article>small{grid-column:1/-1;color:#8995a4;line-height:1.5}
+@media(max-width:760px){.fdi-tooth-grid{grid-template-columns:repeat(8,minmax(34px,1fr));overflow-x:auto}.fdi-tooth-grid[data-count="10"]{grid-template-columns:repeat(5,minmax(38px,1fr))}.fdi-entry-form{grid-template-columns:1fr}.fdi-notes-field{grid-column:auto}.fdi-entry-form .patient-submit{width:100%}.fdi-history-list article{grid-template-columns:1fr auto}.fdi-history-list article>span{grid-column:1}.fdi-history-list article>em{grid-column:2;grid-row:1/3}}
+
+.fdi-tooth{min-width:0;min-height:76px;border:1px solid #dfe8e5;border-radius:7px;background:#f2f8f5;color:#315e55;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.fdi-tooth b{font:800 10px Manrope,sans-serif}
+.fdi-tooth svg{width:29px;height:35px;overflow:visible}
+.fdi-tooth polygon{fill:#dcebe4;stroke:#6f9b8b;stroke-width:1.15;cursor:pointer;transition:fill .12s ease}
+.fdi-tooth polygon:hover,.fdi-tooth polygon:focus{fill:#a8d7c3;outline:none;stroke:#176b62;stroke-width:1.8}
+.fdi-tooth polygon.surface-active{fill:#4a9b7e;stroke:#176b62}
+.fdi-tooth small{font-size:7px;color:#81918b;line-height:1.1}
+.fdi-tooth.has-records{background:#eaf2ff;border-color:#c8d8f0;color:#3d5d86}
+.fdi-tooth.selected{outline:2px solid #176b62;outline-offset:1px;background:#dff0e9;color:#176b62}
+
+.fdi-handoff-link{grid-column:1/-1;color:#176b62;font-size:10px;font-weight:800;text-decoration:none}
+.fdi-handoff-link:hover{text-decoration:underline}
+.rvg-workspace{display:grid;gap:14px}
+.rvg-upload-form{display:grid;grid-template-columns:1.3fr .65fr 1.2fr auto;gap:10px;align-items:end;padding:14px;border:1px solid #dce9e5;border-radius:10px;background:#fbfdfc}
+.rvg-upload-form label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:700;color:#455368;min-width:0}
+.rvg-upload-form input{width:100%;min-width:0;border:1px solid #dfe5eb;border-radius:7px;background:#fff;padding:9px;color:#24334a;font:11px 'DM Sans',sans-serif}
+.rvg-upload-form input[type=file]{font-size:10px}
+.rvg-upload-form .patient-submit{min-height:36px;white-space:nowrap}
+.rvg-upload-form>small{grid-column:1/-1;color:#8793a2;font-size:9px}
+.rvg-viewer-layout{display:grid;grid-template-columns:minmax(170px,230px) minmax(0,1fr);gap:14px}
+.rvg-image-list{display:flex;flex-direction:column;gap:6px}
+.rvg-image-list h3{font:800 11px Manrope,sans-serif;color:#344258;margin:0 0 3px}
+.rvg-image-list button{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid #e8edf0;border-radius:8px;background:#fff;padding:9px;color:#425269}
+.rvg-image-list button.active{border-color:#7eb7a4;background:#f0f8f4}
+.rvg-image-list b{font-size:10px}.rvg-image-list span,.rvg-image-list small{font-size:9px;overflow-wrap:anywhere;color:#8793a2}
+.rvg-image-stage{min-width:0;border:1px solid #e8edf0;border-radius:9px;padding:10px}
+.rvg-image-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.rvg-image-tools label{display:flex;align-items:center;gap:6px;font-size:9px;color:#526174}
+.rvg-image-tools input{width:85px}.rvg-image-tools output{min-width:30px}
+.rvg-image-tools button{border:1px solid #dce5e2;border-radius:6px;background:#f8fbfa;padding:6px 8px;color:#176b62;font-size:9px;font-weight:700}
+.rvg-image-canvas{min-height:230px;max-height:600px;display:flex;align-items:center;justify-content:center;overflow:auto;background:#18212c;border-radius:7px;padding:8px}
+.rvg-image-canvas img{display:block;max-width:100%;max-height:580px;object-fit:contain}
+.rvg-image-stage>p{font-size:10px;color:#68778a;overflow-wrap:anywhere}
+.rvg-image-stage>a{font-size:10px;color:#176b62;font-weight:700;text-decoration:none}
+@media(max-width:760px){.rvg-upload-form{grid-template-columns:1fr}.rvg-upload-form>small{grid-column:auto}.rvg-viewer-layout{grid-template-columns:1fr}.rvg-image-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rvg-image-list h3{grid-column:1/-1}.rvg-image-tools{align-items:flex-start}}
+
+.patient-whatsapp-link{display:inline-flex;align-items:center;justify-content:center;border:1px solid #b9d9c8;background:#eef8f1;color:#176b4b;border-radius:8px;padding:9px 12px;font-size:10px;font-weight:800;text-decoration:none;white-space:nowrap}
+.patient-whatsapp-link:hover{background:#e2f2e8}
+@media(max-width:620px){.patients-header{align-items:flex-start;gap:10px;flex-direction:column}.patient-whatsapp-link{width:100%}}
+
+.fdi-tooth polygon.baseline{fill:#b9d0ec;stroke:#6c8fb9}
+.fdi-tooth polygon.planned{fill:#f1c2bd;stroke:#c47770}
+.fdi-tooth polygon.completed{fill:#a8d8bd;stroke:#5d9b7b}
+.fdi-tooth polygon.surface-active{stroke:#176b62;stroke-width:2.2}
+
+.rvg-tooth-filter{display:flex;flex-direction:column;gap:5px;font-size:9px;color:#6e7d8d;font-weight:700}
+.rvg-tooth-filter input{width:100%;border:1px solid #dfe5eb;border-radius:6px;padding:7px;font-size:10px}
+.rvg-clear-filter{border:0;background:transparent;color:#176b62;font-size:9px;font-weight:800;text-align:left;padding:3px}

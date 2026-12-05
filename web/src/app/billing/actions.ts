@@ -31,6 +31,7 @@ function toPaise(value: string) {
 export async function createInvoice(formData: FormData) {
   const { supabase, user, member } = await getBillingContext();
   const patientId = String(formData.get("patient_id") ?? "").trim();
+  const sourceSurfaceItemId = String(formData.get("source_surface_item_id") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const subtotal = toPaise(String(formData.get("subtotal_rupees") ?? ""));
   const gst = Number(formData.get("gst_percent") ?? 0);
@@ -41,12 +42,24 @@ export async function createInvoice(formData: FormData) {
   const { data: patient, error: patientError } = await supabase.from("patients")
     .select("id, branch_id").eq("id", patientId).eq("practice_id", member.practice_id).is("archived_at", null).maybeSingle();
   if (patientError || !patient) throw new Error("Select an active patient from this clinic.");
+  if (sourceSurfaceItemId) {
+    const { data: allowed, error: sourceError } = await supabase.rpc("can_invoice_completed_surface_item", {
+      target_item_id: sourceSurfaceItemId,
+      target_patient_id: patientId,
+      target_practice_id: member.practice_id
+    });
+    if (sourceError || allowed !== true) {
+      throw new Error("The linked FDI chart entry is not a completed procedure for this patient or your billing role cannot access it.");
+    }
+  }
   const invoiceNumber = `INV-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().slice(0, 6).toUpperCase()}`;
   const { data: invoice, error } = await supabase.from("invoices").insert({
     practice_id: member.practice_id, branch_id: patient.branch_id, patient_id: patientId,
     invoice_number: invoiceNumber, description, subtotal_paise: subtotal,
-    gst_bps: Math.round(gst * 100), due_date: dueDate || null, created_by: user.id
+    gst_bps: Math.round(gst * 100), due_date: dueDate || null, created_by: user.id,
+    source_surface_item_id: sourceSurfaceItemId || null
   }).select("id").single();
+  if (error?.code === "23505" && sourceSurfaceItemId) redirect("/billing?duplicate=1");
   if (error || !invoice) throw new Error("Invoice could not be saved. " + (error?.message ?? ""));
   await supabase.from("audit_logs").insert({
     practice_id: member.practice_id, actor_user_id: user.id, action: "invoice_created",

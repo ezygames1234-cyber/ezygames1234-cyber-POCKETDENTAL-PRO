@@ -7,7 +7,7 @@ const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "curren
 const statusLabels: Record<string, string> = { ISSUED: "Issued", PARTIALLY_PAID: "Partially paid", PAID: "Paid", VOID: "Void" };
 const todayIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ created?: string; payment?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ created?: string; payment?: string; patient?: string; description?: string; source?: string; duplicate?: string }> }) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
@@ -31,15 +31,17 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p></div><span className="patients-count">{invoices?.length ?? 0} invoices</span></header>
     {params.created && <div className="patients-success" role="status">Invoice issued successfully.</div>}
     {params.payment && <div className="patients-success" role="status">Payment recorded and invoice balance updated.</div>}
+    {params.duplicate && <div className="patients-success" role="status">An invoice has already been created for this completed FDI chart item. Check the invoice list below.</div>}
     <div className="stats-grid stats-grid-three billing-stats">
       <article className="stat-card"><div className="stat-top"><span>Collected on listed invoices</span></div><div className="stat-value">{money(totalCollected)}</div><div className="stat-foot">Recorded receipts</div></article>
       <article className="stat-card"><div className="stat-top"><span>Outstanding balance</span></div><div className="stat-value">{money(totalOutstanding)}</div><div className="stat-foot">Excludes void invoices</div></article>
       <article className="stat-card"><div className="stat-top"><span>Invoices</span></div><div className="stat-value">{invoices?.length ?? 0}</div><div className="stat-foot">Latest 100 clinic invoices</div></article>
     </div>
-    {canManage && <section className="patients-card"><div className="patients-card-head"><div><h2>Create invoice</h2><p>Issue an invoice to an existing patient. Amounts are stored in paise.</p></div></div>
+    {canManage && <section className="patients-card"><div className="patients-card-head"><div><h2>Create invoice</h2><p>Issue an invoice to an existing patient. Amounts are stored in paise.</p>{params.source && <p className="patients-success">Prefilled from a completed FDI chart procedure. Confirm the amount before issuing.</p>}</div></div>
       <form action={createInvoice} className="patient-form">
-        <div><label>Patient *</label><select name="patient_id" required defaultValue=""><option value="" disabled>Select patient</option>{(patients ?? []).map(p => <option key={p.id} value={p.id}>{p.full_name} · {p.patient_code ?? "No code"}</option>)}</select></div>
-        <div><label>Invoice description *</label><input name="description" maxLength={300} placeholder="e.g. Root canal treatment – tooth 46" required/></div>
+        <input type="hidden" name="source_surface_item_id" value={params.source ?? ""}/>
+        <div><label>Patient *</label><select name="patient_id" required defaultValue={params.patient ?? ""}><option value="" disabled>Select patient</option>{(patients ?? []).map(p => <option key={p.id} value={p.id}>{p.full_name} · {p.patient_code ?? "No code"}</option>)}</select></div>
+        <div><label>Invoice description *</label><input name="description" maxLength={300} defaultValue={params.description ?? ""} placeholder="e.g. Root canal treatment – tooth 46" required/></div>
         <div><label>Amount before GST (₹) *</label><input name="subtotal_rupees" inputMode="decimal" placeholder="e.g. 5000.00" required/></div>
         <div><label>GST (%)</label><input name="gst_percent" type="number" min="0" max="28" step="0.01" defaultValue="0" required/></div>
         <div><label>Due date</label><input name="due_date" type="date" min={todayIndia()}/></div>

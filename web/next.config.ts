@@ -1,3 +1,10 @@
 import type { NextConfig } from "next";
-const nextConfig: NextConfig = { poweredByHeader: false };
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "25mb",
+    },
+  },
+};
 export default nextConfig;
