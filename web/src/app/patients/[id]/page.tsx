@@ -32,7 +32,8 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     const {data} = await supabase.storage.from("pocketdental-rvg").createSignedUrl(item.storage_path,3600);
     return data?.signedUrl ? {...item,signed_url:data.signedUrl} : null;
   }));
-  const availableRadiographs = signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null);\n  const canEditChart=["owner","admin","dentist"].includes(member.role);
+  const availableRadiographs = signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null);
+  const canEditChart=["owner","admin","dentist"].includes(member.role);
   const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
   const canAddNote=["owner","admin","dentist","assistant"].includes(member.role);
   const canUploadRadiographs=["owner","admin","dentist","assistant"].includes(member.role);
