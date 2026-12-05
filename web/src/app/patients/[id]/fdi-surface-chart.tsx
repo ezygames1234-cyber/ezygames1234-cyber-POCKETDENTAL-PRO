@@ -28,6 +28,7 @@ export default function FdiSurfaceChart({ patientId, items, canEdit }: {
 }) {
   const [dentitionView,setDentitionView] = useState<"ADULT"|"PRIMARY"|"MIXED">("ADULT");
   const [selected,setSelected] = useState<string[]>([]);
+  const [selectedType,setSelectedType] = useState<Dentition>("ADULT");
   const [surface,setSurface] = useState("O");
   const [finding,setFinding] = useState("CARIES");
   const [lifecycle,setLifecycle] = useState("PLANNED");
@@ -36,9 +37,9 @@ export default function FdiSurfaceChart({ patientId, items, canEdit }: {
   const visible = dentitionView === "ADULT" ? [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower}]
     : dentitionView === "PRIMARY" ? [{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}]
     : [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower},{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}];
-  const relevantItems = items.filter(item => selected.includes(item.fdi_code) && item.dentition_type === dentitionView);
   const statusFor = (type:string,code:string) => items.some(item=>item.dentition_type===type && item.fdi_code===code);
   const toggle = (type:Dentition,code:string) => {
+    if (selectedType !== type) { setSelectedType(type); setSelected([code]); return; }
     setSelected(current=>current.includes(code) ? current.filter(x=>x!==code) : [...current,code]);
     if (type !== dentitionView && dentitionView !== "MIXED") setDentitionView(type);
   };
@@ -46,7 +47,7 @@ export default function FdiSurfaceChart({ patientId, items, canEdit }: {
     <div className="fdi-chart-toolbar">
       <div><h3>FDI surface chart</h3><p>Choose one or more teeth, then record a surface finding and its treatment state.</p></div>
       <div className="fdi-view-switch" role="group" aria-label="Dentition view">
-        {(["ADULT","PRIMARY","MIXED"] as const).map(view=><button type="button" key={view} className={dentitionView===view?"is-active":""} onClick={()=>{setDentitionView(view);setSelected([]);}}>{view==="MIXED"?"Mixed":view==="PRIMARY"?"Pediatric":"Adult"}</button>)}
+        {(["ADULT","PRIMARY","MIXED"] as const).map(view=><button type="button" key={view} className={dentitionView===view?"is-active":""} onClick={()=>{setDentitionView(view);setSelected([]);setSelectedType(view==="PRIMARY"?"PRIMARY":"ADULT");}}>{view==="MIXED"?"Mixed":view==="PRIMARY"?"Pediatric":"Adult"}</button>)}
       </div>
     </div>
     <div className="fdi-status-legend">
@@ -72,7 +73,7 @@ export default function FdiSurfaceChart({ patientId, items, canEdit }: {
     </div>
     {canEdit ? <form action={saveToothSurfaceItem} className="fdi-entry-form">
       <input type="hidden" name="patient_id" value={patientId}/>
-      <input type="hidden" name="dentition_type" value={dentitionView==="PRIMARY"?"PRIMARY":"ADULT"}/>
+      <input type="hidden" name="dentition_type" value={selectedType}/>
       <input type="hidden" name="fdi_codes" value={JSON.stringify(selected)}/>
       <label>Surface
         <select name="surface_code" value={surface} onChange={e=>setSurface(e.target.value)}>
