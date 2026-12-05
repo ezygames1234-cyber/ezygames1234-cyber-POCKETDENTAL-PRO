@@ -18,7 +18,7 @@ function reportInviteFailure(stage: string, error: unknown): never {
 export async function inviteTeamMember(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const role = String(formData.get("role") ?? "");
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid staff email address.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid staff email address.");
   if (!allowedRoles.includes(role)) throw new Error("Select a valid staff role.");
 
   const supabase = await createClient();
