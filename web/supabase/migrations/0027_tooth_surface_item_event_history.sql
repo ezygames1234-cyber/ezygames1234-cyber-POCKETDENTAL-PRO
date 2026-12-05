@@ -18,7 +18,7 @@ create table if not exists public.tooth_surface_item_events (
   new_lifecycle_state text not null,
   old_notes text,
   new_notes text not null,
-  occurred_at timestamptz not null default now(),
+  occurred_at timestamptz not null default now()
 );
 
 create index if not exists tooth_surface_item_events_patient_time_idx
