@@ -420,3 +420,12 @@ Verified directly against GitHub during the current session:
 - Subsequent documentation-only commit: `fd1f8a469e02e011118898f422fcb4acf743e5e4`.
 - Migration 0027 was further hardened in commit `9e75aeb3f179521fc7325a1829b4602124daf2a2`: service-role table DML is explicitly revoked and UPDATE/DELETE attempts are rejected by a database trigger. This migration change has not yet been applied or validated against staging.
 - Because migration 0027 changed after the successful CI run, a fresh CI run for the latest feature-branch commit is required before considering the current branch green.
+## 14. Cloudflare preview toolchain (2026-12-06)
+
+- Added an isolated OpenNext preview setup without replacing the existing production deployment path: `web/open-next.config.ts`, `web/wrangler.preview.jsonc` targeting the distinct Worker `pocketdental-pro-preview`, and scripts `cf:build`, `cf:preview`, `cf:deploy-preview`.
+- Added `@opennextjs/cloudflare` `^1.20.20` and Wrangler `^4.171.0`; upgraded Next.js from `^15.1.6` to `^15.5.29`. The current OpenNext release requires a supported patched Next.js 15 version; do not revert to the earlier 15.1.x line.
+- `.gitignore` now excludes OpenNext/Wrangler generated output and local `.dev.vars` files.
+- Added `docs/CLOUDFLARE_STAGING_PREVIEW.md`. Preview must use only Supabase staging URL and staging publishable key, synthetic patient/radiograph data, and Cloudflare Access protection. No production secrets are permitted.
+- GitHub Actions now runs `npm run cf:build` after the normal Next.js build. CI does not deploy. Existing production Worker settings and production deployment commands were not changed.
+- Latest Cloudflare/OpenNext CI run for commit `e5a916277098ebf3fdce7f291a3489d4e5d15157` is `47577781915`; result pending at the time this note was written. Earlier CI run `47577624193` passed dependency installation, TypeScript validation, and standard Next.js production build.
+- Do not deploy the preview Worker until the OpenNext build passes and staging-only environment variables and access controls are configured. Do not run the preview deploy command against production.
