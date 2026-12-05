@@ -12,23 +12,27 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const { data: membership, error: membershipError } = await supabase
+  // Keep membership lookup consistent with the dashboard. The dashboard already
+  // confirms this signed-in user has an active clinic membership.
+  const { data: memberships, error: membershipError } = await supabase
     .from("practice_members")
     .select("practice_id, role")
     .eq("user_id", user.id)
     .eq("is_active", true)
-    .limit(1)
-    .maybeSingle();
+    .limit(1);
 
-  if (membershipError || !membership) redirect("/setup/clinic");
+  if (membershipError || !memberships?.length) redirect("/setup/clinic");
+  const membership = memberships[0];
 
-  const [{ data: practice }, { data: branches }, params] = await Promise.all([
+  const [{ data: practice, error: practiceError }, { data: branches }, params] = await Promise.all([
     supabase.from("practices").select("id, name").eq("id", membership.practice_id).maybeSingle(),
     supabase.from("branches").select("id, name, address, phone, is_active, created_at").eq("practice_id", membership.practice_id).order("created_at"),
     searchParams
   ]);
 
-  if (!practice) redirect("/setup/clinic");
+  // A failed clinic-profile read must not send an existing member into the
+  // clinic-onboarding redirect loop. Keep Settings reachable and explain the
+  // profile-read problem in the page instead.
   const canManage = ["owner", "admin"].includes(membership.role);
 
   return (
@@ -44,15 +48,16 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
       </header>
 
       {params.saved && <div className="settings-success" role="status">{params.saved === "clinic" ? "Clinic profile saved successfully." : "New branch added successfully."}</div>}
+      {practiceError || !practice ? <div className="settings-empty" role="status">Your clinic membership is active, but the clinic profile could not be loaded. Settings is available; clinic profile editing is temporarily unavailable. Please contact support if this message remains.</div> : null}
 
-      <section className="settings-card">
+      {practice && <section className="settings-card">
         <div className="settings-card-heading"><div><h2>Clinic profile</h2><p>Your clinic's name shown across the workspace.</p></div><span className="settings-symbol">✚</span></div>
         <form action={updateClinicName} className="settings-form">
           <label htmlFor="clinic-name">Clinic name</label>
           <input id="clinic-name" name="name" defaultValue={practice.name} maxLength={120} required disabled={!canManage}/>
           {canManage ? <button className="settings-primary" type="submit">Save clinic profile</button> : <p className="settings-readonly">Only clinic owners and administrators can edit this profile.</p>}
         </form>
-      </section>
+      </section>}
 
       <section className="settings-card">
         <div className="settings-card-heading"><div><h2>Branches</h2><p>Clinic locations registered under this practice.</p></div><span className="branch-count">{branches?.length ?? 0} locations</span></div>
@@ -66,7 +71,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         </div>
       </section>
 
-      {canManage && <section className="settings-card">
+      {canManage && practice && <section className="settings-card">
         <div className="settings-card-heading"><div><h2>Add a branch</h2><p>Register another clinic location. You can add details now or later.</p></div></div>
         <form action={addBranch} className="settings-form branch-form">
           <div><label htmlFor="branch-name">Branch name *</label><input id="branch-name" name="name" placeholder="e.g. Main clinic" maxLength={100} required/></div>
