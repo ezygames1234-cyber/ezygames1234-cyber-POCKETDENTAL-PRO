@@ -131,7 +131,7 @@ export async function saveToothSurfaceItem(formData: FormData) {
   const rows = toothCodes.map(fdi_code => ({
     practice_id:member.practice_id, patient_id:patientId, dentition_type:dentition,
     fdi_code, surface_code:surface, finding_code:finding, lifecycle_state:lifecycle,
-    notes, created_by:user.id, updated_at:new Date().toISOString()
+    notes, created_by:user.id, updated_by:user.id, updated_at:new Date().toISOString()
   }));
   const { error } = await supabase.from("tooth_surface_items").upsert(rows, {
     onConflict:"patient_id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state"
