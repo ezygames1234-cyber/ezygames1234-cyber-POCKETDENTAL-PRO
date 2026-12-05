@@ -445,3 +445,14 @@ Verified directly against GitHub during the current session:
 - PR #4 remains open and unmerged. Staging migration application, staging acceptance tests, Cloudflare preview deployment, and production deployment have not been performed.
 - Remaining multi-clinic limitation: patient list and registration still choose the first active practice membership. Patient-specific workspace and chart/radiograph actions resolve the patient's actual practice, but an explicit clinic selector for list/register workflows is not yet implemented.
 - 3D model limitation remains: whole-tooth highlighting only; no validated per-surface segmentation. Do not simulate or claim anatomical surface localization in 3D.
+
+## 16. Current development continuation — 2026-12-06
+
+- Latest completed validation before the newest radiograph change: GitHub Actions run #211, ID `47583612328`, passed all eight steps on commit `83aa7f92ce9e5c129ed0826b59700aeeec6a04b6`: dependency install, report-only dependency audit, TypeScript typecheck, Next.js production build, and Cloudflare OpenNext build.
+- During review of the patient explanation modal, confirmed the intended precision boundary is explicitly shown in the UI: the 2D FDI chart supplies the exact surface; the 3D educational model highlights the whole tooth only. The viewer caption states this limitation and the model disclaimer says it is not a diagnostic image.
+- Confirmed radiograph selection in the patient workspace is scoped to both patient ID and practice ID; the explanation component then filters only the selected patient's radiographs to the same FDI code. It supports selecting among multiple matching images and presents a no-match message otherwise.
+- Found a reliability defect: signed-URL creation errors were silently converted to null entries, which could make an existing but inaccessible X-ray appear to be “no X-ray tagged”. Fixed in commit `02d6cf812989b61a2993160a50e6a1f8c9b6562a`: failed signing now logs patient/radiograph context and fails the image list closed with an explicit error rather than silently dropping the image.
+- CI for commit `02d6cf812989b61a2993160a50e6a1f8c9b6562a` must complete before that fix is considered validated.
+- PR #4 description now records run #211 as passed and the radiograph signing change as pending CI. PR remains open and unmerged.
+- Remaining concerns: patient workspace currently signs all loaded radiographs in one request batch after paging through the entire patient history; for patients with very large image histories, consider a server-paginated viewer and per-tooth lookup rather than signing every image at once. Preserve same-patient and same-practice authorization when redesigning this.
+- No migrations have been applied to staging or production. No preview deployment or production deployment has been performed. E: drive has not been modified by remote GitHub changes.
