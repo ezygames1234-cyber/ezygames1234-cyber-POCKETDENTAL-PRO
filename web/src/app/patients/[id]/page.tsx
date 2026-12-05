@@ -74,8 +74,17 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   }
 
   const signedRadiographs = await Promise.all((radiographs ?? []).map(async item => {
-    const {data} = await supabase.storage.from("pocketdental-rvg").createSignedUrl(item.storage_path,3600);
-    return data?.signedUrl ? {...item,signed_url:data.signedUrl} : null;
+    const {data, error} = await supabase.storage.from("pocketdental-rvg").createSignedUrl(item.storage_path,3600);
+    if (error || !data?.signedUrl) {
+      console.error("[PatientWorkspace] Radiograph signing failed", {
+        patientId: id,
+        radiographId: item.id,
+        code: error?.name,
+        message: error?.message ?? "No signed URL returned",
+      });
+      throw new Error("A patient radiograph could not be securely opened. The image list is unavailable until storage access is restored.");
+    }
+    return {...item,signed_url:data.signedUrl};
   }));
   const canEditChart=["owner","admin","dentist"].includes(member.role);
   const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
