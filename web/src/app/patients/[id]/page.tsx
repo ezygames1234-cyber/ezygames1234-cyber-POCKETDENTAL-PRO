@@ -28,7 +28,8 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200)
   ]);
   if(!patient) notFound();
-  const canEditChart=["owner","admin","dentist"].includes(member.role);\n  const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
+  const canEditChart=["owner","admin","dentist"].includes(member.role);
+  const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
   const canAddNote=["owner","admin","dentist","assistant"].includes(member.role);
   return <main className="patients-shell">
     <header className="patients-header"><div><Link href="/patients" className="patients-back">← Back to patients</Link><p className="patients-eyebrow">CLINICAL WORKSPACE</p><h1>{patient.full_name}</h1><p className="patients-subtitle">{patient.patient_code ?? "Patient"} · {patient.phone ?? "No mobile recorded"}</p></div></header>
