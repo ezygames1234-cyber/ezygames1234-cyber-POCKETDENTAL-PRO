@@ -29,3 +29,9 @@ credentials/
 # OS
 .DS_Store
 Thumbs.db
+
+# Cloudflare / OpenNext generated output and local secrets
+web/.open-next/
+web/.wrangler/
+web/.dev.vars*
+!web/.dev.vars.example
