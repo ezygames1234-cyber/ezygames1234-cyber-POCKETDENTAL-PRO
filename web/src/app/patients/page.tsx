@@ -10,7 +10,8 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const { data: memberships, error: membershipsError } = await supabase.from("practice_members")
     .select("practice_id, role").eq("user_id", user.id).eq("is_active", true).order("created_at");
-  if (membershipsError || !memberships?.length) redirect("/setup/clinic");
+  if (membershipsError) throw new Error("Could not verify your clinic access. Please retry.");
+  if (!memberships?.length) redirect("/setup/clinic");
   const { data: practices, error: practicesError } = await supabase.from("practices")
     .select("id, name").in("id", memberships.map(m => m.practice_id)).order("name");
   if (practicesError || !practices?.length) throw new Error("Could not load your clinic list. Please retry.");
@@ -19,11 +20,15 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const member = memberships.find(m => m.practice_id === selectedPracticeId)!;
   const selectedPractice = practices.find(practice => practice.id === selectedPracticeId);
   if (!selectedPractice) throw new Error("The selected clinic is unavailable.");
-  const [{ data: patients }, { data: branches }] = await Promise.all([
-supabase.from("patients").select("id, patient_code, full_name, phone, date_of_birth, medical_alerts, created_at")
+  const [patientsResult, branchesResult] = await Promise.all([
+    supabase.from("patients").select("id, patient_code, full_name, phone, date_of_birth, medical_alerts, created_at")
       .eq("practice_id", selectedPracticeId).is("archived_at", null).order("created_at", {ascending:false}).limit(100),
     supabase.from("branches").select("id, name").eq("practice_id", selectedPracticeId).eq("is_active", true).order("created_at"),
   ]);
+  if (patientsResult.error) throw new Error("Could not load patients for this clinic. Please retry.");
+  if (branchesResult.error) throw new Error("Could not load clinic branches. Please retry.");
+  const patients = patientsResult.data;
+  const branches = branchesResult.data;
   const canRegister = ["owner","admin","dentist","assistant","receptionist"].includes(member.role);
   return <main className="patients-shell">
     <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC WORKSPACE</p><h1>Patients</h1><p className="patients-subtitle">Patient registration and clinic records.</p><p className="patients-subtitle">Active clinic: <strong>{selectedPractice.name}</strong></p></div><div><Link href="/treatment-plans" className="patients-back">Open Treatment Plans →</Link><span className="patients-count">{patients?.length ?? 0} recent records</span></div></header>
