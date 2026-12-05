@@ -150,6 +150,15 @@
 
 /* FDI surface-level chart */
 .fdi-surface-workspace{display:grid;gap:16px}
+.patient-chart-rvg-card>.patients-card-head{margin-bottom:16px}
+.patient-chart-rvg-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:16px;align-items:start}
+.patient-chart-rvg-pane{min-width:0;border:1px solid #e9edf2;border-radius:10px;background:#fff;padding:14px}
+.patient-chart-rvg-pane>.patients-card-head{margin-bottom:13px}
+.patient-chart-rvg-pane>.patients-card-head h3{font:800 12px Manrope,sans-serif;margin:0 0 4px;color:#344258}
+.patient-chart-rvg-pane>.patients-card-head p{font-size:10px;color:#8995a4;margin:0}
+.patient-chart-rvg-card>.fdi-history{margin-top:18px}
+@media(max-width:1100px){.patient-chart-rvg-layout{grid-template-columns:minmax(0,1fr)}}
+
 .fdi-chart-toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 .fdi-chart-toolbar h3{font:800 15px Manrope,sans-serif;margin:0 0 5px;color:#26364a}
 .fdi-chart-toolbar p{font-size:11px;color:#8995a4;margin:0;line-height:1.5}
