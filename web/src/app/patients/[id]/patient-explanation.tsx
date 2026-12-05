@@ -15,7 +15,7 @@ type ExplanationImage = {
 const MODEL_VIEWER_SCRIPT = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
 const MODELS = {
   molar: "https://cdn.mint.gg/owned-artifacts/dc283d10f225286ff4da0f85c9dc19dc19d9dc46a9088d85359c1846d9b45271",
-  premolar: "https://cdn.mint.gg/owned-artifacts/REPLACE_PREMOLAR_ASSET",
+  premolar: "https://cdn.mint.gg/owned-artifacts/09fb254d66348129813583a76aa8d3f44009cd2c74d090fef8c1addaa1716307",
   anterior: "https://cdn.mint.gg/owned-artifacts/55c08f2f63e65ded5148c909cffe416b875707cf07ea421a48e426ec64838ae6",
   caries: "https://cdn.mint.gg/owned-artifacts/6f3ca2e6bec5be82e827d9d35dd67948fadde22a4d9c6fb262e35d69212707ca",
 } as const;
@@ -34,7 +34,7 @@ function modelFor(tooth: string, finding: string) {
   if (finding === "CARIES") return { src: MODELS.caries, label: "Tooth decay cross-section (educational model)" };
   const position = Number(tooth[1]);
   if (position >= 6) return { src: MODELS.molar, label: "Representative molar anatomy" };
-  if (position >= 4) return { src: "https://cdn.mint.gg/owned-artifacts/REPLACE_PREMOLAR_ASSET", label: "Representative premolar anatomy" };
+  if (position >= 4) return { src: "https://cdn.mint.gg/owned-artifacts/09fb254d66348129813583a76aa8d3f44009cd2c74d090fef8c1addaa1716307", label: "Representative premolar anatomy" };
   return { src: MODELS.anterior, label: "Representative tooth anatomy" };
 }
 
