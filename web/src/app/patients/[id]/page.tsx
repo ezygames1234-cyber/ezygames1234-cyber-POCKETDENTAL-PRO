@@ -18,7 +18,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const {data:member,error:memberError} = await supabase.from("practice_members").select("practice_id,role")
     .eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
   if(memberError || !member) redirect("/setup/clinic");
-  const [{data:patient},{data:teeth},{data:notes},{data:surfaceItems},{data:radiographs}] = await Promise.all([
+  const [{data:patient},{data:teeth},{data:notes},{data:surfaceItems},{data:radiographs},{data:nextAppointment}] = await Promise.all([
     supabase.from("patients").select("id,patient_code,full_name,phone,date_of_birth,gender,address,emergency_contact,medical_alerts,created_at")
       .eq("id",id).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle(),
     supabase.from("tooth_states").select("dentition_type,fdi_code,condition_code,surface_notes,updated_at")
@@ -28,11 +28,13 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     supabase.from("tooth_surface_items").select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200),
     supabase.from("patient_radiographs").select("id,storage_path,original_file_name,mime_type,file_size_bytes,fdi_code,notes,created_at")
-      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(100)
+      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(100),
+    supabase.from("appointments").select("starts_at,reason").eq("patient_id",id).eq("practice_id",member.practice_id)
+      .in("status",["scheduled","arrived"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(1).maybeSingle()
   ]);
   if(!patient) notFound();
   const signedRadiographs = await Promise.all((radiographs ?? []).map(async item => {
-    const {data} = await supabase.storage.from("pocketdental-rvg").createSignedUrl(item.storage_path,300);
+    const {data} = await supabase.storage.from("pocketdental-rvg").createSignedUrl(item.storage_path,3600);
     return data?.signedUrl ? {...item,signed_url:data.signedUrl} : null;
   }));
   const canEditChart=["owner","admin","dentist"].includes(member.role);
@@ -40,8 +42,9 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const canAddNote=["owner","admin","dentist","assistant"].includes(member.role);
   const canUploadRadiographs=["owner","admin","dentist","assistant"].includes(member.role);
   const phoneDigits=(patient.phone??"").replace(/[^0-9]/g,"");
-  const whatsappNumber=phoneDigits.length===10?"91"+phoneDigits:phoneDigits;
-  const whatsappMessage="Hello "+patient.full_name+", this is a reminder from your dental clinic. Please contact us to confirm your appointment or arrange your next visit. Thank you.";
+  const whatsappNumber=phoneDigits.length===10?"91"+phoneDigits:phoneDigits.length===11&&phoneDigits.startsWith("0")?"91"+phoneDigits.slice(1):phoneDigits;
+  const appointmentWhen=nextAppointment?.starts_at?new Date(nextAppointment.starts_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}):"";
+  const whatsappMessage="Hello "+patient.full_name+", this is a reminder from your dental clinic."+(appointmentWhen?" Your dental appointment is scheduled for "+appointmentWhen+".":" Please contact us to arrange your next visit.")+" Please reply to confirm or contact us if you need to reschedule. Thank you.";
   const whatsappHref=whatsappNumber.length>=10&&whatsappNumber.length<=15?"https://wa.me/"+whatsappNumber+"?text="+encodeURIComponent(whatsappMessage):"";
   return <main className="patients-shell">
     <header className="patients-header"><div><Link href="/patients" className="patients-back">← Back to patients</Link><p className="patients-eyebrow">CLINICAL WORKSPACE</p><h1>{patient.full_name}</h1><p className="patients-subtitle">{patient.patient_code ?? "Patient"} · {patient.phone ?? "No mobile recorded"}</p></div>{whatsappHref&&<a className="patient-whatsapp-link" href={whatsappHref} target="_blank" rel="noreferrer">Message / reminder on WhatsApp ↗</a>}</header>
