@@ -8,14 +8,16 @@ type Radiograph = {
   fdi_code:string; notes:string; created_at:string; signed_url:string;
 };
 
-export default function PatientRadiographs({patientId,items,canUpload}:{
-  patientId:string;items:Radiograph[];canUpload:boolean;
+export default function PatientRadiographs({patientId,items,canUpload,initialToothFilter}:{
+  patientId:string;items:Radiograph[];canUpload:boolean;initialToothFilter:string;
 }) {
   const [brightness,setBrightness]=useState(100);
   const [contrast,setContrast]=useState(100);
   const [invert,setInvert]=useState(false);
-  const [active,setActive]=useState<string|null>(items[0]?.id??null);
-  const selected=items.find(item=>item.id===active)??items[0];
+  const [toothFilter,setToothFilter]=useState(initialToothFilter);
+  const visibleItems=toothFilter?items.filter(item=>item.fdi_code===toothFilter):items;
+  const [active,setActive]=useState<string|null>(items.find(item=>item.fdi_code===initialToothFilter)?.id??items[0]?.id??null);
+  const selected=visibleItems.find(item=>item.id===active)??visibleItems[0];
   const filter="brightness("+brightness+"%) contrast("+contrast+"%) "+(invert?"invert(1)":"");
   return <section className="rvg-workspace">
     {canUpload&&<form action={uploadPatientRadiograph} className="rvg-upload-form">
@@ -27,10 +29,13 @@ export default function PatientRadiographs({patientId,items,canUpload}:{
       <small>JPEG, PNG or WebP · Maximum 20 MB · Private clinic storage</small>
     </form>}
     {items.length===0?<p className="patient-empty">No X-ray images uploaded for this patient yet.</p>:<div className="rvg-viewer-layout">
-      <aside className="rvg-image-list"><h3>Patient images ({items.length})</h3>
-        {items.map(item=><button type="button" key={item.id} className={selected?.id===item.id?"active":""} onClick={()=>{setActive(item.id);setBrightness(100);setContrast(100);setInvert(false);}}>
+      <aside className="rvg-image-list"><h3>Patient images ({visibleItems.length})</h3>
+        <label className="rvg-tooth-filter">Filter by FDI tooth<input value={toothFilter} maxLength={2} inputMode="numeric" placeholder="All teeth" onChange={e=>{const value=e.target.value.replace(/[^0-9]/g,"").slice(0,2);setToothFilter(value);setActive(items.find(item=>item.fdi_code===value)?.id??null);}}/></label>
+        {toothFilter&&<button type="button" className="rvg-clear-filter" onClick={()=>{setToothFilter("");setActive(items[0]?.id??null);}}>Show all images</button>}
+        {visibleItems.map(item=><button type="button" key={item.id} className={selected?.id===item.id?"active":""} onClick={()=>{setActive(item.id);setBrightness(100);setContrast(100);setInvert(false);}}>
           <b>{item.fdi_code?"FDI "+item.fdi_code:"Unassigned tooth"}</b><span>{item.original_file_name}</span><small>{new Date(item.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}</small>
         </button>)}
+        {visibleItems.length===0&&<p className="patient-empty">No images tagged to this FDI tooth.</p>}
       </aside>
       {selected&&<div className="rvg-image-stage">
         <div className="rvg-image-tools">
