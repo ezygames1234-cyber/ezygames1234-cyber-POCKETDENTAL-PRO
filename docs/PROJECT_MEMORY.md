@@ -340,3 +340,33 @@ At the end of each meaningful development session, update this document with:
 - Whether PR is still open and whether production is untouched.
 
 Never store credentials, private keys, patient-identifying data, or real patient images in this memory file.
+
+
+## 13. Live repository audit — 2026-12-06
+
+Verified directly against GitHub during the current session:
+
+- PR #4 is open, not merged, and mergeable according to the GitHub PR snapshot. Current head is `9d0f0e52e48d3495f43f8287b64415d116064d08` after adding this project memory; branch compare reports 13 commits ahead of `main`, 0 behind.
+- GitHub Actions run #131, ID `47573784192`, for the project-memory commit completed successfully. This validates the documentation-only commit against the repository workflow; it does not validate staging database migrations or Cloudflare preview deployment.
+- The PR's last Cloudflare Workers build comment reported failure for commit `db27955`, with deployment state `Not deployed`. The reported cause in the earlier investigation was the missing Wrangler previews configuration. Production deployment has not been confirmed or performed by this session.
+- The PR description was found stale: actual feature-branch source contains `tooth-3d-viewer.tsx`, Three.js, GLTFLoader, OrbitControls, and the licensed `teeth.glb` asset. The viewer supports rotation/zoom and highlights a whole tooth. It does NOT provide separately segmented surface highlighting. The 2D chart still supplies the surface designation.
+- `web/src/app/patients/[id]/page.tsx` currently queries patient radiographs with `.limit(30)`, signs URLs for those returned records, and passes them to both the chart explanation and radiograph workspace. This can omit older matching images. The actual radiograph component supports switching among matching records that were loaded, but does not implement server pagination yet.
+- `web/src/app/patients/[id]/radiograph-actions.ts` writes an audit log after successful upload but does not inspect the audit insert error. `web/src/app/patients/[id]/actions.ts` similarly logs some audit failures only to console or ignores them for some clinical actions. These require a deliberate audit reliability design; do not make chart writes appear to fail after a successful clinical write without a reconciliation strategy.
+- Migration 0024 adds a unique partial index for one treatment plan and one invoice per source surface item. This behavior needs product confirmation before changing it; do not remove the uniqueness constraint casually.
+- The current PR body was identified as inaccurate and should be corrected to describe the interactive 3D viewer and explicit limitations, including the older-X-ray retrieval limit and failed Cloudflare preview.
+
+### Current exact blockers
+
+1. Local machine reconciliation output is still outstanding. No claim is made that the E: drive memory copy, local checkout, or local Supabase CLI setup has been completed.
+2. Staging project `fhbhmozmjqtqkvaoflgy` was previously reported empty. No migrations are confirmed applied.
+3. Cloudflare preview deployment remains unresolved. Do not add an incomplete Wrangler preview-only block; implement and validate the correct Next.js Workers adapter with staging-only bindings.
+4. Older radiograph pagination and complete audit event history remain open work.
+5. PR #4 remains open; production remains protected from this feature branch.
+
+### Next exact actions
+
+- Correct PR #4 description to match the actual 3D implementation and limitations.
+- Design proper radiograph pagination so the clinician can reach older images and the explanation modal can reliably find all same-patient/same-FDI matches, rather than increasing the arbitrary query limit.
+- Design a robust audit strategy and append-only chart event history migration 0027 before editing clinical lifecycle semantics.
+- Continue Supabase staging setup only after the user returns local reconciliation output and CLI dry-run is verified against the staging project.
+- Continue OpenNext/Cloudflare adapter implementation after inspecting all runtime bindings and package configuration.
