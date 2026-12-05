@@ -25,7 +25,8 @@ const states = [["BASELINE","Existing / baseline"],["PLANNED","Recommended / pla
 const findingLabel = Object.fromEntries(findings) as Record<string,string>;
 const stateLabel = Object.fromEntries(states) as Record<string,string>;
 
-export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit, canBill }: {\n  patientId: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean;
+export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit, canBill }: {
+  patientId: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean;
 }) {
   const [dentitionView,setDentitionView] = useState<"ADULT"|"PRIMARY"|"MIXED">("ADULT");
   const [selected,setSelected] = useState<string[]>([]);
@@ -33,7 +34,9 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
   const [surface,setSurface] = useState("O");
   const [finding,setFinding] = useState("CARIES");
   const [lifecycle,setLifecycle] = useState("PLANNED");
-  const [notes,setNotes] = useState("");\n  const [explanationItem,setExplanationItem] = useState<SurfaceItem|null>(null);\n  const [activeXrayId,setActiveXrayId] = useState<string|null>(null);
+  const [notes,setNotes] = useState("");
+  const [explanationItem,setExplanationItem] = useState<SurfaceItem|null>(null);
+  const [activeXrayId,setActiveXrayId] = useState<string|null>(null);
   const selectedSet = useMemo(()=>new Set(selected),[selected]);
   const visible = dentitionView === "ADULT" ? [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower}]
     : dentitionView === "PRIMARY" ? [{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}]
@@ -127,7 +130,8 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
         <b>#{item.fdi_code} · {item.surface_code==="WHOLE"?"Whole tooth":item.surface_code}</b>
         <span>{findingLabel[item.finding_code]??item.finding_code}</span>
         <em data-state={item.lifecycle_state}>{stateLabel[item.lifecycle_state]??item.lifecycle_state}</em>
-        {item.notes&&<small>{item.notes}</small>}\n        <button type="button" className="fdi-handoff-link" onClick={()=>{setExplanationItem(item);setActiveXrayId(radiographs.find(image=>image.fdi_code===item.fdi_code)?.id??null);}}>Explain to patient · 2D + X-ray</button>
+        {item.notes&&<small>{item.notes}</small>}
+        <button type="button" className="fdi-handoff-link" onClick={()=>{setExplanationItem(item);setActiveXrayId(radiographs.find(image=>image.fdi_code===item.fdi_code)?.id??null);}}>Explain to patient · 2D + X-ray</button>
         {canEdit&&item.lifecycle_state==="PLANNED"&&<Link className="fdi-handoff-link" href={`/treatment-plans?patient=${patientId}&tooth=${item.fdi_code}&procedure=${encodeURIComponent(findingLabel[item.finding_code]??item.finding_code)}&source=${item.id}`}>Create treatment estimate →</Link>}
         {canBill&&item.lifecycle_state==="COMPLETED"&&<Link className="fdi-handoff-link" href={`/billing?patient=${patientId}&description=${encodeURIComponent((findingLabel[item.finding_code]??item.finding_code)+" · FDI "+item.fdi_code)}&source=${item.id}`}>Prepare invoice →</Link>}
       </article>)}</div> : <p className="patient-empty">No surface-level findings recorded yet.</p>}
