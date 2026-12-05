@@ -33,8 +33,26 @@ create policy "clinical team read tooth surface item history"
   for select to authenticated
   using (public.has_practice_role(practice_id, array['owner','admin','dentist','assistant']));
 
-revoke all on public.tooth_surface_item_events from anon, authenticated;
+revoke all on public.tooth_surface_item_events from public, anon, authenticated, service_role;
 grant select on public.tooth_surface_item_events to authenticated;
+
+-- Defense in depth: reject mutation attempts even if a privileged application
+-- role is accidentally granted table DML in a later permission change.
+create or replace function public.reject_tooth_surface_event_mutation()
+returns trigger
+language plpgsql
+set search_path = public
+as $func$
+begin
+  raise exception 'Tooth surface history is append-only; UPDATE and DELETE are prohibited.';
+end;
+$func$;
+
+revoke all on function public.reject_tooth_surface_event_mutation() from public, anon, authenticated, service_role;
+drop trigger if exists tooth_surface_item_events_immutable on public.tooth_surface_item_events;
+create trigger tooth_surface_item_events_immutable
+before update or delete on public.tooth_surface_item_events
+for each row execute function public.reject_tooth_surface_event_mutation();
 
 -- Completed work cannot be silently moved backwards. A future correction flow
 -- must create an explicit, separately authorized correction event.
