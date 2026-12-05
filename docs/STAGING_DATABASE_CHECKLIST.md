@@ -1,0 +1,73 @@
+# POCKETDENTAL PRO — staging database gate
+
+This checklist is for the isolated Supabase staging project only.
+
+- Staging project: `pocketdental-pro-staging`
+- Staging ref: `fhbhmozmjqtqkvaoflgy`
+- Production project ref is intentionally not recorded in this document.
+- The staging project must contain synthetic patients and synthetic radiographs only.
+
+## 1. Verify the target
+
+Run from `web/`:
+
+```powershell
+npx --yes supabase@latest --version
+npx --yes supabase@latest projects list
+npx --yes supabase@latest link --project-ref fhbhmozmjqtqkvaoflgy
+```
+
+Confirm the displayed project name/ref is `pocketdental-pro-staging / fhbhmozmjqtqkvaoflgy` before continuing. The local link state is ignored by Git.
+
+## 2. Review migrations without applying them
+
+```powershell
+npx --yes supabase@latest migration list --remote=fhbhmozmjqtqkvaoflgy
+npx --yes supabase@latest db push --dry-run --remote=fhbhmozmjqtqkvaoflgy
+```
+
+The dry-run must list the expected pending migrations in order and must not show unrelated destructive operations. Review the SQL for every pending migration, especially:
+
+- `0023_tooth_surface_items.sql`
+- `0024_chart_billing_handoff.sql`
+- `0025_patient_radiographs.sql`
+- `0026_billing_chart_validation.sql`
+- `0027_tooth_surface_item_event_history.sql`
+
+Do not run `db reset`. Do not omit `--remote=fhbhmozmjqtqkvaoflgy`. Do not use a generic linked target.
+
+## 3. Apply only after review
+
+A staging migration application is a separate approval gate. First record the dry-run output and confirm the target ref again. Only then run:
+
+```powershell
+npx --yes supabase@latest db push --remote=fhbhmozmjqtqkvaoflgy
+```
+
+Never apply this branch's migrations to production as part of staging validation.
+
+## 4. Clinical acceptance checks
+
+Use synthetic patient identities and synthetic X-rays:
+
+1. Same patient + same FDI tooth: the matching radiograph is selectable and shown with its date.
+2. Same patient + different FDI tooth: it is not presented as a matching image.
+3. Different patient: no image can be selected or surfaced in the explanation.
+4. Multiple matching radiographs: date selection is explicit.
+5. No match: a clear no-match state is shown; the 2D chart remains usable.
+6. Adult and primary FDI ranges: unsupported 3D teeth fall back to the 2D chart without blocking charting.
+7. Surface selection, treatment-plan handoff, estimate and invoice preserve the exact FDI surface context.
+8. Role checks and practice isolation: staff cannot read or edit another clinic's records.
+9. More than 30 radiographs: pagination/order remains stable and no records disappear.
+10. Event history: insert and update create append-only records with old/new FDI identity, lifecycle and notes; UPDATE, DELETE and TRUNCATE are rejected.
+11. Lifecycle: completed work cannot silently revert; correction workflow remains a separate future requirement.
+12. Patient archive/deletion: archived patients remain queryable under clinic policy; immutable event snapshots are not cascade-deleted.
+
+## 5. Preview release gate
+
+Only after staging migration and synthetic acceptance tests pass:
+
+- Configure the Cloudflare preview Worker with staging Supabase URL and staging publishable key only.
+- Enable Cloudflare Access before sharing the preview.
+- Verify no production Supabase secrets or patient data are present.
+- Do not merge PR #4 or deploy production until clinical acceptance is signed off.
