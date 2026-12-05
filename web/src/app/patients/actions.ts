@@ -42,8 +42,9 @@ export async function registerPatient(formData: FormData) {
   if (duplicate) redirect(`/patients?practice_id=${encodeURIComponent(member.practice_id)}&duplicate=1`);
   let validBranch: string | null = null;
   if (branchId) {
-    const { data: branch } = await supabase.from("branches").select("id")
+    const { data: branch, error: branchError } = await supabase.from("branches").select("id")
       .eq("id", branchId).eq("practice_id", member.practice_id).eq("is_active", true).maybeSingle();
+    if (branchError) throw new Error("Could not verify the selected clinic branch. Please retry.");
     if (!branch) throw new Error("Choose an active branch in this clinic.");
     validBranch = branch.id;
   }
@@ -53,10 +54,18 @@ export async function registerPatient(formData: FormData) {
     phone_relation_label: relation || "Self", medical_alerts: alerts
   }).select("id, patient_code").single();
   if (error || !patient) throw new Error("Patient registration failed. Confirm migration 0004 has been applied.");
-  await supabase.from("audit_logs").insert({
+  const { error: auditError } = await supabase.from("audit_logs").insert({
     practice_id: member.practice_id, actor_user_id: user.id, action: "patient_registered",
     entity_type: "patient", entity_id: patient.id, details: { patient_code: patient.patient_code }
   });
+  if (auditError) {
+    console.error("Patient registration audit insert failed", {
+      practiceId: member.practice_id,
+      patientId: patient.id,
+      actorUserId: user.id,
+      error: auditError.message,
+    });
+  }
   revalidatePath("/");
   revalidatePath("/patients");
   redirect(`/patients?practice_id=${encodeURIComponent(member.practice_id)}&created=1`);
