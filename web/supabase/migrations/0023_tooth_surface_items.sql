@@ -35,14 +35,14 @@ create policy "dentists add tooth surface items" on public.tooth_surface_items
   with check (created_by = auth.uid() and public.has_practice_role(practice_id, array['owner','admin','dentist']));
 create or replace function public.preserve_tooth_surface_creator()
 returns trigger language plpgsql set search_path = public
-as $
+as $func$
 begin
   new.created_by := old.created_by;
   new.updated_by := auth.uid();
   new.updated_at := now();
   return new;
 end;
-$;
+$func$;
 create trigger tooth_surface_items_preserve_creator
 before update on public.tooth_surface_items
 for each row execute function public.preserve_tooth_surface_creator();
