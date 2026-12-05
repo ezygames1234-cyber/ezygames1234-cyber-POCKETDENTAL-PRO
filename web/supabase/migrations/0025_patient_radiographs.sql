@@ -36,30 +36,35 @@ values ('pocketdental-rvg', 'pocketdental-rvg', false, 20971520, array['image/jp
 on conflict (id) do update set public=false, file_size_limit=20971520,
   allowed_mime_types=array['image/jpeg','image/png','image/webp'];
 
+-- Storage RLS calls a SECURITY DEFINER helper so storage.objects policies do not
+-- depend on end-user SELECT grants for the private clinic membership/patient tables.
+create or replace function public.can_access_patient_radiograph_path(object_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select exists (
+    select 1
+    from public.practice_members pm
+    join public.patients p
+      on p.id::text = split_part(object_path, '/', 2)
+     and p.practice_id = pm.practice_id
+    where pm.practice_id::text = split_part(object_path, '/', 1)
+      and pm.user_id = auth.uid()
+      and pm.is_active = true
+      and pm.role in ('owner','admin','dentist','assistant')
+      and split_part(object_path, '/', 3) <> ''
+  );
+$;
+revoke all on function public.can_access_patient_radiograph_path(text) from public;
+grant execute on function public.can_access_patient_radiograph_path(text) to authenticated;
+
 create policy "clinical team read private radiograph objects"
 on storage.objects for select to authenticated
-using (
-  bucket_id = 'pocketdental-rvg'
-  and exists (
-    select 1 from public.practice_members pm
-    join public.patients p on p.id::text = split_part(storage.objects.name, '/', 2)
-      and p.practice_id = pm.practice_id
-    where pm.practice_id::text = split_part(storage.objects.name, '/', 1)
-      and pm.user_id = auth.uid() and pm.is_active = true
-      and pm.role in ('owner','admin','dentist','assistant')
-  )
-);
+using (bucket_id = 'pocketdental-rvg' and public.can_access_patient_radiograph_path(name));
 
 create policy "clinical team upload private radiograph objects"
 on storage.objects for insert to authenticated
-with check (
-  bucket_id = 'pocketdental-rvg'
-  and exists (
-    select 1 from public.practice_members pm
-    join public.patients p on p.id::text = split_part(storage.objects.name, '/', 2)
-      and p.practice_id = pm.practice_id
-    where pm.practice_id::text = split_part(storage.objects.name, '/', 1)
-      and pm.user_id = auth.uid() and pm.is_active = true
-      and pm.role in ('owner','admin','dentist','assistant')
-  )
-);
+with check (bucket_id = 'pocketdental-rvg' and public.can_access_patient_radiograph_path(name));
