@@ -42,10 +42,10 @@ const findingNames: Record<string, string> = {
   EXTRACTION: "Extraction", IMPLANT: "Implant", OTHER: "Other finding",
 };
 
-function modelFor(tooth: string, finding: string) {
+function modelFor(tooth: string, finding: string, dentitionType: string) {
   if (finding === "CARIES") return { src: MODELS.caries, label: "Tooth decay cross-section (educational model)", sourceUrl: "https://mint.gg/free-3d-models/tooth-decay-model" };
   const position = Number(tooth[1]);
-  if (position >= 6) return { src: MODELS.molar, label: "Representative molar anatomy", sourceUrl: "https://mint.gg/free-3d-models/human-molar-tooth" };
+  if (position >= 6 || (dentitionType === "PRIMARY" && position >= 4)) return { src: MODELS.molar, label: "Representative molar anatomy", sourceUrl: "https://mint.gg/free-3d-models/human-molar-tooth" };
   if (position >= 4) return { src: MODELS.premolar, label: "Representative premolar anatomy", sourceUrl: "https://mint.gg/free-3d-models/human-premolar-tooth" };
   return { src: MODELS.anterior, label: "Representative tooth anatomy", sourceUrl: "https://mint.gg/free-3d-models/cartoon-tooth" };
 }
@@ -64,11 +64,12 @@ function SurfaceDiagram({ surface }: { surface: string }) {
 }
 
 export default function PatientExplanation({
-  patientId, sourceItemId, toothCode, surfaceCode, findingCode, lifecycleState, notes, radiographs,
+  patientId, sourceItemId, toothCode, dentitionType, surfaceCode, findingCode, lifecycleState, notes, radiographs,
 }: {
   patientId: string;
   sourceItemId: string;
   toothCode: string;
+  dentitionType: string;
   surfaceCode: string;
   findingCode: string;
   lifecycleState: string;
@@ -81,7 +82,7 @@ export default function PatientExplanation({
   const matchingImages = useMemo(() => radiographs.filter(image => image.fdi_code === toothCode), [radiographs, toothCode]);
   const [activeImageId, setActiveImageId] = useState<string | null>(null);
   const activeImage = matchingImages.find(image => image.id === activeImageId) ?? matchingImages[0] ?? null;
-  const model = modelFor(toothCode, findingCode);
+  const model = modelFor(toothCode, findingCode, dentitionType);
 
   useEffect(() => {
     if (!open) return;
