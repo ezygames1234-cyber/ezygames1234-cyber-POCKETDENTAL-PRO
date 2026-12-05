@@ -23,7 +23,7 @@ export default function PatientRadiographs({patientId,items,canUpload,initialToo
     {canUpload&&<form action={uploadPatientRadiograph} className="rvg-upload-form">
       <input type="hidden" name="patient_id" value={patientId}/>
       <label>RVG / X-ray image <input type="file" name="radiograph" accept="image/jpeg,image/png,image/webp" required/></label>
-      <label>FDI tooth (optional) <input name="fdi_code" inputMode="numeric" maxLength={2} placeholder="e.g. 36"/></label>
+      <label>FDI tooth (optional) <input name="fdi_code" inputMode="numeric" maxLength={2} value={toothFilter} onChange={e=>setToothFilter(e.target.value.replace(/[^0-9]/g,"").slice(0,2))} placeholder="e.g. 36"/></label>
       <label>Clinical note <input name="notes" maxLength={1000} placeholder="e.g. Pre-operative periapical view"/></label>
       <button className="patient-submit" type="submit">Upload private image</button>
       <small>JPEG, PNG or WebP · Maximum 20 MB · Private clinic storage</small>
