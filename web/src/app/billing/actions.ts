@@ -43,11 +43,13 @@ export async function createInvoice(formData: FormData) {
     .select("id, branch_id").eq("id", patientId).eq("practice_id", member.practice_id).is("archived_at", null).maybeSingle();
   if (patientError || !patient) throw new Error("Select an active patient from this clinic.");
   if (sourceSurfaceItemId) {
-    const { data: source, error: sourceError } = await supabase.from("tooth_surface_items")
-      .select("id,patient_id,lifecycle_state").eq("id",sourceSurfaceItemId)
-      .eq("practice_id",member.practice_id).eq("patient_id",patientId).maybeSingle();
-    if (sourceError || !source || source.lifecycle_state !== "COMPLETED") {
-      throw new Error("The linked FDI chart entry is not a completed procedure for this patient.");
+    const { data: allowed, error: sourceError } = await supabase.rpc("can_invoice_completed_surface_item", {
+      target_item_id: sourceSurfaceItemId,
+      target_patient_id: patientId,
+      target_practice_id: member.practice_id
+    });
+    if (sourceError || allowed !== true) {
+      throw new Error("The linked FDI chart entry is not a completed procedure for this patient or your billing role cannot access it.");
     }
   }
   const invoiceNumber = `INV-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().slice(0, 6).toUpperCase()}`;
