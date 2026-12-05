@@ -101,7 +101,9 @@ export default function PatientExplanation({
       document.head.appendChild(script);
     }
     const ready = () => setViewerReady(true);
+    const failed = () => setViewerFailed(true);
     script.addEventListener("load", ready);
+    script.addEventListener("error", failed);
     if (customElements.get("model-viewer")) setViewerReady(true);
     return () => { script?.removeEventListener("load", ready); script?.removeEventListener("error", failed); };
   }, [open]);
