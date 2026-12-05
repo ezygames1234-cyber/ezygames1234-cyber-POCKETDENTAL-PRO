@@ -79,7 +79,7 @@ export default function FdiSurfaceChart({ patientId, items, canEdit, canBill }: 
             <b>{code}</b>
             <svg viewBox="0 0 40 46" role="group" aria-label={`Tooth ${code} surfaces`}>
               {shape.map(([surfaceCode,points])=><polygon key={surfaceCode} points={points}
-                className={surface===surfaceCode && active?"surface-active":""}
+                className={[surface===surfaceCode && active?"surface-active":"",items.find(item=>item.dentition_type===arch.type && item.fdi_code===code && item.surface_code===surfaceCode)?.lifecycle_state.toLowerCase()??""].filter(Boolean).join(" ")}
                 role="button" tabIndex={0} aria-label={`Tooth ${code}, surface ${surfaceCode}`}
                 onClick={()=>toggle(arch.type,code,surfaceCode)}
                 onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggle(arch.type,code,surfaceCode);}}}/>)}
@@ -124,7 +124,7 @@ export default function FdiSurfaceChart({ patientId, items, canEdit, canBill }: 
         <span>{findingLabel[item.finding_code]??item.finding_code}</span>
         <em data-state={item.lifecycle_state}>{stateLabel[item.lifecycle_state]??item.lifecycle_state}</em>
         {item.notes&&<small>{item.notes}</small>}
-        {item.lifecycle_state==="PLANNED"&&<Link className="fdi-handoff-link" href={`/treatment-plans?patient=${patientId}&tooth=${item.fdi_code}&procedure=${encodeURIComponent(findingLabel[item.finding_code]??item.finding_code)}&source=${item.id}`}>Create treatment estimate →</Link>}
+        {canEdit&&item.lifecycle_state==="PLANNED"&&<Link className="fdi-handoff-link" href={`/treatment-plans?patient=${patientId}&tooth=${item.fdi_code}&procedure=${encodeURIComponent(findingLabel[item.finding_code]??item.finding_code)}&source=${item.id}`}>Create treatment estimate →</Link>}
         {canBill&&item.lifecycle_state==="COMPLETED"&&<Link className="fdi-handoff-link" href={`/billing?patient=${patientId}&description=${encodeURIComponent((findingLabel[item.finding_code]??item.finding_code)+" · FDI "+item.fdi_code)}&source=${item.id}`}>Prepare invoice →</Link>}
       </article>)}</div> : <p className="patient-empty">No surface-level findings recorded yet.</p>}
     </div>
