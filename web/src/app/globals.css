@@ -147,3 +147,42 @@
 .clinical-readonly-detail{font-size:12px;color:#566577}
 .clinical-readonly-detail p{margin:6px 0 0;color:#82909e}
 @media(max-width:760px){.clinical-tooth-arch{grid-template-columns:repeat(8,minmax(38px,1fr));overflow-x:visible}.clinical-tooth-arch[data-count="10"]{grid-template-columns:repeat(5,minmax(42px,1fr))}.clinical-tooth-form{grid-template-columns:1fr}.clinical-tooth-form .patient-submit{width:100%}.clinical-tooth{min-height:58px}}
+
+/* FDI surface-level chart */
+.fdi-surface-workspace{display:grid;gap:16px}
+.fdi-chart-toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.fdi-chart-toolbar h3{font:800 15px Manrope,sans-serif;margin:0 0 5px;color:#26364a}
+.fdi-chart-toolbar p{font-size:11px;color:#8995a4;margin:0;line-height:1.5}
+.fdi-view-switch{display:flex;gap:4px;padding:4px;background:#f3f6f7;border-radius:9px}
+.fdi-view-switch button{border:0;background:transparent;color:#718096;border-radius:6px;padding:7px 10px;font-size:10px;font-weight:700}
+.fdi-view-switch button.is-active{background:#fff;color:#176b62;box-shadow:0 1px 4px #1b314015}
+.fdi-status-legend{display:flex;flex-wrap:wrap;gap:12px;color:#718096;font-size:10px}
+.fdi-status-legend span{display:inline-flex;align-items:center;gap:6px}
+.fdi-dot{height:9px;width:9px;border-radius:3px;display:inline-block}
+.fdi-dot.baseline{background:#a9c5e8}.fdi-dot.planned{background:#f1c5c2}.fdi-dot.completed{background:#a8d8bd}.fdi-dot.recorded{background:#dce8e5}
+.fdi-arch{padding:13px;border:1px solid #edf0f3;border-radius:10px;background:#fcfdfd}
+.fdi-arch>p{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#8793a2;font-weight:800;margin:0 0 9px}
+.fdi-tooth-grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px}
+.fdi-tooth-grid[data-count="10"]{grid-template-columns:repeat(10,minmax(0,1fr))}
+.fdi-tooth{min-width:0;min-height:51px;border:1px solid #dfe8e5;border-radius:7px;background:#f2f8f5;color:#315e55;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.fdi-tooth b{font:800 11px Manrope,sans-serif}.fdi-tooth small{font-size:8px;color:#81918b}
+.fdi-tooth.has-records{background:#eaf2ff;border-color:#c8d8f0;color:#3d5d86}
+.fdi-tooth.selected{outline:2px solid #176b62;outline-offset:1px;background:#dff0e9;color:#176b62}
+.fdi-selection-summary{display:flex;align-items:center;justify-content:space-between;color:#536477;font-size:11px;font-weight:700}
+.fdi-selection-summary button{border:0;background:none;color:#176b62;font-size:10px;font-weight:700}.fdi-selection-summary button:disabled{opacity:.4}
+.fdi-entry-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;padding:14px;border:1px solid #dce9e5;background:#fbfdfc;border-radius:10px}
+.fdi-entry-form label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:700;color:#455368;min-width:0}
+.fdi-entry-form select,.fdi-entry-form textarea{width:100%;min-width:0;border:1px solid #dfe5eb;border-radius:7px;background:#fff;padding:9px;color:#24334a;font:11px 'DM Sans',sans-serif}
+.fdi-notes-field{grid-column:1/-1}
+.fdi-entry-form .patient-submit{align-self:end;min-height:36px;width:max-content}
+.fdi-entry-form .patient-submit:disabled{opacity:.45;cursor:not-allowed}
+.fdi-history h4{font:700 12px Manrope,sans-serif;margin:0 0 9px}
+.fdi-history-list{display:grid;gap:7px}
+.fdi-history-list article{display:grid;grid-template-columns:minmax(90px,auto) minmax(100px,1fr) auto;gap:7px 12px;align-items:center;padding:10px;border:1px solid #edf0f3;border-radius:8px;font-size:10px}
+.fdi-history-list article>b{color:#344258}.fdi-history-list article>span{color:#68778a}
+.fdi-history-list article>em{font-style:normal;font-size:9px;font-weight:700;border-radius:20px;padding:4px 7px;background:#edf2f7;color:#526174}
+.fdi-history-list article>em[data-state="BASELINE"]{background:#eaf2ff;color:#315e9b}
+.fdi-history-list article>em[data-state="PLANNED"]{background:#fff0ef;color:#a34f4a}
+.fdi-history-list article>em[data-state="COMPLETED"]{background:#eaf6f1;color:#20785f}
+.fdi-history-list article>small{grid-column:1/-1;color:#8995a4;line-height:1.5}
+@media(max-width:760px){.fdi-tooth-grid{grid-template-columns:repeat(8,minmax(34px,1fr));overflow-x:auto}.fdi-tooth-grid[data-count="10"]{grid-template-columns:repeat(5,minmax(38px,1fr))}.fdi-entry-form{grid-template-columns:1fr}.fdi-notes-field{grid-column:auto}.fdi-entry-form .patient-submit{width:100%}.fdi-history-list article{grid-template-columns:1fr auto}.fdi-history-list article>span{grid-column:1}.fdi-history-list article>em{grid-column:2;grid-row:1/3}}
