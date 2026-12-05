@@ -28,10 +28,15 @@ export async function uploadPatientRadiograph(formData:FormData) {
     .eq("id",patientId).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle();
   if(patientError||!patient) throw new Error("Patient not found in this clinic.");
   const extension=allowedMime.get(file.type)!;
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  const isJpeg=file.type==="image/jpeg"&&bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
+  const isPng=file.type==="image/png"&&bytes.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
+  const isWebp=file.type==="image/webp"&&bytes.length>=12&&String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP";
+  if(!isJpeg&&!isPng&&!isWebp) throw new Error("The selected file does not match its image format.");
   const path=`${member.practice_id}/${patientId}/${crypto.randomUUID()}.${extension}`;
   const safeName=file.name.replace(/[^a-zA-Z0-9._ ()-]/g,"_").slice(0,200)||`radiograph.${extension}`;
   const {error:uploadError}=await supabase.storage.from("pocketdental-rvg")
-    .upload(path,new Uint8Array(await file.arrayBuffer()),{contentType:file.type,upsert:false});
+    .upload(path,bytes,{contentType:file.type,upsert:false});
   if(uploadError) throw new Error("Radiograph upload failed: "+uploadError.message);
   const {error:recordError}=await supabase.from("patient_radiographs").insert({
     practice_id:member.practice_id,patient_id:patientId,storage_path:path,
