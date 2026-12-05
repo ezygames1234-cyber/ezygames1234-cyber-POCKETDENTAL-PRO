@@ -9,8 +9,8 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "cf:build": "opennextjs-cloudflare build",
-    "cf:preview": "opennextjs-cloudflare build && wrangler dev --config wrangler.preview.jsonc",
-    "cf:deploy-preview": "opennextjs-cloudflare build && wrangler deploy --config wrangler.preview.jsonc"
+    "cf:preview": "opennextjs-cloudflare build && wrangler dev --config wrangler.jsonc",
+    "cf:deploy-preview": "opennextjs-cloudflare build && wrangler deploy --config wrangler.jsonc"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
