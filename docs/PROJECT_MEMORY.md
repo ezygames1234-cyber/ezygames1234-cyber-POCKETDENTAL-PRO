@@ -414,3 +414,9 @@ Verified directly against GitHub during the current session:
 - Migration 0027's history table has no direct write grants for authenticated users; event creation occurs through a SECURITY DEFINER trigger. Review owner/RLS behavior and consider explicit protection against UPDATE/DELETE if append-only enforcement is required for privileged roles.
 - Explicit clinical correction/reversal workflow remains unimplemented; the lifecycle guard should not be mistaken for a complete correction process.
 - Staging remains the only permitted target for migration dry-runs and application. Production must remain untouched until all release gates pass.
+### Follow-up validation update
+
+- Both GitHub Actions runs for `b6d4784cb625e3ee095f66350813450806a25ced` completed successfully: push run `47577474755` and pull-request run `47577478788`. Dependency installation, TypeScript validation, and Next.js production build all passed on that source snapshot.
+- Subsequent documentation-only commit: `fd1f8a469e02e011118898f422fcb4acf743e5e4`.
+- Migration 0027 was further hardened in commit `9e75aeb3f179521fc7325a1829b4602124daf2a2`: service-role table DML is explicitly revoked and UPDATE/DELETE attempts are rejected by a database trigger. This migration change has not yet been applied or validated against staging.
+- Because migration 0027 changed after the successful CI run, a fresh CI run for the latest feature-branch commit is required before considering the current branch green.
