@@ -115,10 +115,21 @@ export async function saveToothSurfaceItem(formData: FormData) {
   const validCode = (code: string) => dentition === "ADULT"
     ? /^(1[1-8]|2[1-8]|3[1-8]|4[1-8])$/.test(code)
     : dentition === "PRIMARY" && /^(5[1-5]|6[1-5]|7[1-5]|8[1-5])$/.test(code);
+  const surfaceAppliesToTooth = (code: string) => {
+    if (surface === "WHOLE" || surface === "M" || surface === "D") return true;
+    const anterior = Number(code[1]) <= 3;
+    const upperArch = ["1","2","5","6"].includes(code[0]);
+    if (surface === "I" || surface === "F") return anterior;
+    if (surface === "O" || surface === "B") return !anterior;
+    if (surface === "P") return upperArch;
+    if (surface === "L") return !upperArch;
+    return false;
+  };
   if (!toothCodes.every(validCode) || !surfaceCodes.includes(surface as typeof surfaceCodes[number]) ||
+      !toothCodes.every(surfaceAppliesToTooth) ||
       !findingCodes.includes(finding as typeof findingCodes[number]) ||
       !lifecycleStates.includes(lifecycle as typeof lifecycleStates[number]) || notes.length > 1500) {
-    throw new Error("Check the FDI tooth, surface, finding and lifecycle details.");
+    throw new Error("Check the FDI tooth, anatomically valid surface, finding and lifecycle details.");
   }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
