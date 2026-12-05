@@ -128,9 +128,23 @@ export async function saveToothSurfaceItem(formData: FormData) {
   const { data: patient, error: patientError } = await supabase.from("patients").select("id")
     .eq("id",patientId).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle();
   if (patientError || !patient) throw new Error("Patient not found in this clinic.");
-  const {data:previousRows}=await supabase.from("tooth_surface_items")
+  const {data:previousRows,error:previousError}=await supabase.from("tooth_surface_items")
     .select("fdi_code,lifecycle_state").eq("practice_id",member.practice_id).eq("patient_id",patientId)
     .eq("dentition_type",dentition).in("fdi_code",toothCodes).eq("surface_code",surface).eq("finding_code",finding);
+  if(previousError) {
+    console.error("[DentalChart] existing lifecycle lookup failed", {
+      patientId, code:previousError.code, message:previousError.message
+    });
+    throw new Error("Could not verify the existing treatment status. No chart changes were saved; please retry.");
+  }
+  for(const previous of previousRows??[]) {
+    if(previous.lifecycle_state==="COMPLETED" && lifecycle!=="COMPLETED") {
+      throw new Error("Tooth "+previous.fdi_code+" is marked completed. Use an authorized correction workflow instead of moving it backwards.");
+    }
+    if(previous.lifecycle_state==="PLANNED" && lifecycle==="BASELINE") {
+      throw new Error("Tooth "+previous.fdi_code+" is already planned. Change it to completed when treatment is finished; do not reset it to baseline.");
+    }
+  }
   const rows = toothCodes.map(fdi_code => ({
     practice_id:member.practice_id, patient_id:patientId, dentition_type:dentition,
     fdi_code, surface_code:surface, finding_code:finding, lifecycle_state:lifecycle,
@@ -140,11 +154,17 @@ export async function saveToothSurfaceItem(formData: FormData) {
     onConflict:"patient_id,dentition_type,fdi_code,surface_code,finding_code"
   });
   if (error) throw new Error("Could not save FDI surface findings. " + error.message);
-  await supabase.from("audit_logs").insert({
+  const {error:auditError}=await supabase.from("audit_logs").insert({
     practice_id:member.practice_id, actor_user_id:user.id, action:"tooth_surface_items_saved",
     entity_type:"patient", entity_id:patientId,
     details:{fdi_codes:toothCodes,surface_code:surface,finding_code:finding,lifecycle_state:lifecycle,previous_states:previousRows??[]}
   });
+  if(auditError) {
+    console.error("[DentalChart] surface chart saved but audit log insert failed", {
+      patientId, fdiCodes:toothCodes, surface, finding, lifecycle,
+      code:auditError.code, message:auditError.message
+    });
+  }
   revalidatePath("/patients/" + patientId);
   redirect("/patients/" + patientId + "?surface=1");
 }
