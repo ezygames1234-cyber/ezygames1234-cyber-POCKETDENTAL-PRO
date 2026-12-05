@@ -27,7 +27,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
     supabase.from("tooth_surface_items").select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200),
-    supabase.from("tooth_surface_item_events").select("id,event_type,fdi_code,surface_code,finding_code,old_lifecycle_state,new_lifecycle_state,old_notes,new_notes,occurred_at")
+    supabase.from("tooth_surface_item_events").select("id,event_type,new_fdi_code,new_surface_code,new_finding_code,old_lifecycle_state,new_lifecycle_state,old_notes,new_notes,occurred_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("occurred_at",{ascending:false}).order("id",{ascending:false}).limit(100),
     supabase.from("appointments").select("starts_at,reason").eq("patient_id",id).eq("practice_id",member.practice_id)
       .in("status",["scheduled","arrived"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(1).maybeSingle()
@@ -82,8 +82,8 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       <FdiSurfaceChart patientId={id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} radiographs={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill}/>
       <div className="fdi-history"><h4>FDI chart change history</h4>
         {(chartEvents??[]).length?<div className="fdi-history-list">{(chartEvents??[]).map(event=><article key={event.id}>
-          <b>#{event.fdi_code} · {event.surface_code==="WHOLE"?"Whole tooth":event.surface_code}</b>
-          <span>{event.event_type==="CREATED"?"Finding recorded":"Finding updated"} · {event.finding_code.replaceAll("_"," ")}</span>
+          <b>#{event.new_fdi_code} · {event.new_surface_code==="WHOLE"?"Whole tooth":event.new_surface_code}</b>
+          <span>{event.event_type==="CREATED"?"Finding recorded":"Finding updated"} · {event.new_finding_code.replaceAll("_"," ")}</span>
           <em data-state={event.new_lifecycle_state}>{event.old_lifecycle_state?event.old_lifecycle_state+" → ":""}{event.new_lifecycle_state}</em>
           {event.new_notes&&<small>{event.new_notes}</small>}
           <small>{new Date(event.occurred_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · Clinician action</small>
