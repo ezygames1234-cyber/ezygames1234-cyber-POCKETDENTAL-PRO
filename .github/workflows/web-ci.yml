@@ -29,3 +29,5 @@ jobs:
         run: npm run typecheck
       - name: Build
         run: npm run build
+      - name: Cloudflare OpenNext build
+        run: npm run cf:build
