@@ -88,3 +88,60 @@ export async function addClinicalNote(formData: FormData) {
   revalidatePath("/patients/" + patientId);
   redirect("/patients/" + patientId + "?note=1");
 }
+
+
+const surfaceCodes = ["M","D","O","I","B","F","L","P","WHOLE"] as const;
+const findingCodes = ["CARIES","RESTORATION","FRACTURE","SEALANT","RCT","CROWN","EXTRACTION","IMPLANT","OTHER"] as const;
+const lifecycleStates = ["BASELINE","PLANNED","COMPLETED"] as const;
+
+export async function saveToothSurfaceItem(formData: FormData) {
+  const patientId = String(formData.get("patient_id") ?? "").trim();
+  const dentition = String(formData.get("dentition_type") ?? "").trim();
+  const surface = String(formData.get("surface_code") ?? "").trim();
+  const finding = String(formData.get("finding_code") ?? "").trim();
+  const lifecycle = String(formData.get("lifecycle_state") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+  let toothCodes: string[] = [];
+  try {
+    const parsed = JSON.parse(String(formData.get("fdi_codes") ?? "[]"));
+    if (Array.isArray(parsed)) toothCodes = parsed.filter((x): x is string => typeof x === "string");
+  } catch { throw new Error("Select one or more valid FDI teeth."); }
+  if (!toothCodes.length || toothCodes.length > 32 || new Set(toothCodes).size !== toothCodes.length) {
+    throw new Error("Select between 1 and 32 teeth.");
+  }
+  const validCode = (code: string) => dentition === "ADULT"
+    ? /^(1[1-8]|2[1-8]|3[1-8]|4[1-8])$/.test(code)
+    : dentition === "PRIMARY" && /^(5[1-5]|6[1-5]|7[1-5]|8[1-5])$/.test(code);
+  if (!toothCodes.every(validCode) || !surfaceCodes.includes(surface as typeof surfaceCodes[number]) ||
+      !findingCodes.includes(finding as typeof findingCodes[number]) ||
+      !lifecycleStates.includes(lifecycle as typeof lifecycleStates[number]) || notes.length > 1500) {
+    throw new Error("Check the FDI tooth, surface, finding and lifecycle details.");
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: member, error: memberError } = await supabase.from("practice_members")
+    .select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
+  if (memberError || !member || !["owner","admin","dentist"].includes(member.role)) {
+    throw new Error("Your clinic role cannot edit the FDI surface chart.");
+  }
+  const { data: patient, error: patientError } = await supabase.from("patients").select("id")
+    .eq("id",patientId).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle();
+  if (patientError || !patient) throw new Error("Patient not found in this clinic.");
+  const rows = toothCodes.map(fdi_code => ({
+    practice_id:member.practice_id, patient_id:patientId, dentition_type:dentition,
+    fdi_code, surface_code:surface, finding_code:finding, lifecycle_state:lifecycle,
+    notes, created_by:user.id, updated_at:new Date().toISOString()
+  }));
+  const { error } = await supabase.from("tooth_surface_items").upsert(rows, {
+    onConflict:"patient_id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state"
+  });
+  if (error) throw new Error("Could not save FDI surface findings. " + error.message);
+  await supabase.from("audit_logs").insert({
+    practice_id:member.practice_id, actor_user_id:user.id, action:"tooth_surface_items_saved",
+    entity_type:"patient", entity_id:patientId,
+    details:{fdi_codes:toothCodes,surface_code:surface,finding_code:finding,lifecycle_state:lifecycle}
+  });
+  revalidatePath("/patients/" + patientId);
+  redirect("/patients/" + patientId + "?surface=1");
+}
