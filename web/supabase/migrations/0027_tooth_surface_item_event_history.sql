@@ -3,7 +3,9 @@
 
 create table if not exists public.tooth_surface_item_events (
   id uuid primary key default gen_random_uuid(),
-  practice_id uuid not null references public.practices(id) on delete cascade,
+  -- Snapshot identifiers intentionally have no cascading foreign keys: deleting or archiving
+  -- a patient/practice must never silently erase or be blocked by immutable clinical history.
+  practice_id uuid not null,
   patient_id uuid not null,
   surface_item_id uuid not null,
   actor_user_id uuid references auth.users(id),
@@ -17,9 +19,6 @@ create table if not exists public.tooth_surface_item_events (
   old_notes text,
   new_notes text not null,
   occurred_at timestamptz not null default now(),
-  constraint tooth_surface_item_events_patient_same_practice_fk
-    foreign key (patient_id, practice_id)
-    references public.patients(id, practice_id) on delete cascade
 );
 
 create index if not exists tooth_surface_item_events_patient_time_idx
