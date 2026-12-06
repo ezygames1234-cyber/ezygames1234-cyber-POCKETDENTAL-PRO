@@ -113,3 +113,6 @@ Only after staging migration and synthetic acceptance tests pass:
 
 
 30. Primary dentition comparison alignment: when the previous examination contains primary-tooth findings and the current examination contains none, verify both side-by-side mini FDI charts still render the primary upper and lower arches. The current side must show empty primary teeth rather than hiding the entire dentition; reverse the scenario as well.
+
+
+31. Whole-tooth and surface-specific comparison ordering: create a whole-tooth finding and a surface-specific finding with equal `updated_at` timestamps. The mini-chart must consistently display the surface-specific state for that surface. Then vary timestamps: the later update must win regardless of whether it is whole-tooth or surface-specific. Repeat with multiple surface-specific findings sharing timestamps and confirm stable rendering after refresh.
