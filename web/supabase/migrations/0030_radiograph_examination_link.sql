@@ -29,7 +29,8 @@ begin
   from public.tooth_chart_sessions
   where id=new.tooth_chart_session_id
     and practice_id=new.practice_id
-    and patient_id=new.patient_id;
+    and patient_id=new.patient_id
+  for share;
 
   if v_status is distinct from 'OPEN' then
     raise exception 'A radiograph can only be linked to an open examination belonging to this patient.';
