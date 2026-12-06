@@ -92,3 +92,4 @@ Only after staging migration and synthetic acceptance tests pass:
 22. Retention integrity: after creating chart events, test the approved patient retention/deletion path. Immutable event snapshots must not be deleted or block patient deletion solely because of a session foreign key; radiograph retention remains governed separately by migration 0028 and its explicit cleanup policy.
 
 23. Archived patient sign-off: call the signing RPC for an examination whose patient is archived; it must reject the request and leave the examination unchanged.
+24. Archived patient radiograph association: attempt to insert or link a radiograph to an OPEN examination after its patient is archived; the database trigger must reject the association. Existing unassigned legacy radiographs must remain unaffected.
