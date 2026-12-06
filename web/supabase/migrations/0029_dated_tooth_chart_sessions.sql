@@ -204,3 +204,30 @@ grant execute on function public.create_tooth_chart_session(uuid,date,text,uuid)
 revoke insert,update,delete on public.tooth_chart_sessions from authenticated;
 -- Existing item writes are temporarily constrained by session_id and the immutable-session
 -- trigger. The application action is updated in the companion code change before rollout.
+
+-- Clinician sign-off freezes the examination. Corrections require a separate
+-- auditable workflow; ordinary chart edits cannot reopen a signed session.
+create or replace function public.sign_tooth_chart_session(target_session uuid)
+returns void
+language plpgsql security definer set search_path=public
+as $func$
+declare v_practice uuid; v_patient uuid; v_status text; v_user uuid:=auth.uid();
+begin
+  if v_user is null then raise exception 'Authentication is required.'; end if;
+  select practice_id,patient_id,status into v_practice,v_patient,v_status
+  from public.tooth_chart_sessions where id=target_session for update;
+  if not found or not public.has_practice_role(v_practice,array['owner','admin','dentist']) then
+    raise exception 'You are not authorized to sign this examination.';
+  end if;
+  if v_status<>'OPEN' then raise exception 'Only an open examination can be signed.'; end if;
+  update public.tooth_chart_sessions
+    set status='SIGNED',signed_by=v_user,signed_at=now()
+    where id=target_session and status='OPEN';
+  if not found then raise exception 'The examination changed while signing. Refresh and retry.'; end if;
+  insert into public.audit_logs(practice_id,actor_user_id,action,entity_type,entity_id,details)
+  values(v_practice,v_user,'tooth_chart_session_signed','patient',v_patient,
+    jsonb_build_object('session_id',target_session));
+end;
+$func$;
+revoke all on function public.sign_tooth_chart_session(uuid) from public,anon;
+grant execute on function public.sign_tooth_chart_session(uuid) to authenticated;
