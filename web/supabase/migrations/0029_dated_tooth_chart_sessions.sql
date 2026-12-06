@@ -226,8 +226,10 @@ as $func$
 declare v_practice uuid; v_patient uuid; v_status text; v_user uuid:=auth.uid();
 begin
   if v_user is null then raise exception 'Authentication is required.'; end if;
-  select practice_id,patient_id,status into v_practice,v_patient,v_status
-  from public.tooth_chart_sessions where id=target_session for update;
+  select s.practice_id,s.patient_id,s.status into v_practice,v_patient,v_status
+  from public.tooth_chart_sessions s
+  join public.patients p on p.id=s.patient_id and p.practice_id=s.practice_id and p.archived_at is null
+  where s.id=target_session for update of s;
   if not found or not public.has_practice_role(v_practice,array['owner','admin','dentist']) then
     raise exception 'You are not authorized to sign this examination.';
   end if;
