@@ -627,3 +627,9 @@ Verified directly against GitHub during the current session:
 - Updated the radiograph association query to use `FOR SHARE OF s, p`, locking both the open examination and its patient while validating the active-patient condition. This serializes association with a concurrent patient-row update/archive.
 - Expanded staging acceptance case 24 to exercise the race, not only the already-archived case.
 - Commit `a2ac8f47c6bfbd24835abcee1fb77ae79f9a9fa5`. Migration remains unapplied; static review only. No staging or production database was changed.
+## 38. De-duplicated acceptance checks and patient-archive locking (2026-12-06)
+
+- Reviewed the staging checklist for overlapping confirmations. The separate whole-tooth accessibility case #37 repeated the same whole-tooth/surface override and keyboard checks already covered by #32. Removed #37 and folded its accessibility assertions into #32, keeping one end-to-end test for that behavior. Test #31 remains separate because it covers dated comparison ordering, while #32 covers the live interactive chart.
+- Static review of migration `0029_dated_tooth_chart_sessions.sql` found that session creation and sign-off checked an active patient but did not lock the patient row. A concurrent archival could race those checks. Session creation now takes `FOR SHARE OF p`; sign-off locks the session `FOR UPDATE` and patient `FOR SHARE` in the same statement.
+- Expanded existing staging case #23 to cover archived-patient session creation and sign-off, including races against archival. No new duplicate test was added.
+- Commits: migration `564d758ff538aeadb28fe5228a755d5d597d74ea`; checklist deduplication `c2517d2c46a3a9ccb988390a92a4d79bafb0671e`. These SQL changes remain unapplied. No staging or production database changes or deployment.
