@@ -34,6 +34,8 @@ The dry-run must list the expected pending migrations in order and must not show
 - `0026_billing_chart_validation.sql`
 - `0027_tooth_surface_item_event_history.sql`
 - `0028_preserve_radiographs_on_patient_delete.sql`
+- `0029_dated_tooth_chart_sessions.sql`
+- `0030_radiograph_examination_link.sql`
 
 Do not run `db reset`. Do not omit `--remote=fhbhmozmjqtqkvaoflgy`. Do not use a generic linked target.
 
