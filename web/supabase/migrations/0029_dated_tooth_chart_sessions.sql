@@ -88,10 +88,20 @@ returns trigger language plpgsql set search_path=public
 as $func$
 declare v_status text;
 begin
+  if tg_op='INSERT' then
+    select status into v_status from public.tooth_chart_sessions
+    where id=new.session_id and practice_id=new.practice_id and patient_id=new.patient_id;
+    if v_status is distinct from 'OPEN' then
+      raise exception 'New findings can only be added to an open examination session.';
+    end if;
+    return new;
+  end if;
+
   if new.session_id is distinct from old.session_id then
     raise exception 'A chart finding cannot be moved between examination sessions.';
   end if;
-  select status into v_status from public.tooth_chart_sessions where id=old.session_id;
+  select status into v_status from public.tooth_chart_sessions
+  where id=old.session_id and practice_id=old.practice_id and patient_id=old.patient_id;
   if v_status is distinct from 'OPEN' then
     raise exception 'Signed or unavailable examination sessions are read-only.';
   end if;
