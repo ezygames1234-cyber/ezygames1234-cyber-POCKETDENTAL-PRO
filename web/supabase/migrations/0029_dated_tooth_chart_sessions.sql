@@ -179,7 +179,7 @@ begin
   if source_session is not null then
     select * into v_source from public.tooth_chart_sessions
     where id=source_session and patient_id=target_patient and practice_id=v_practice
-    for share;
+    for update;
     if not found then raise exception 'The selected source examination does not belong to this patient.'; end if;
   end if;
 
