@@ -14,6 +14,9 @@ create index patient_radiographs_chart_session_idx
 
 -- A radiograph may be attached only while its examination is open.
 -- Existing unassigned radiographs remain valid; signed examinations stay frozen.
+-- Protect both sides of a radiograph association. Once an image belongs to a
+-- signed examination, its metadata/link cannot be changed or deleted through
+-- ordinary client writes. Unassigned legacy images remain unaffected.
 create or replace function public.guard_patient_radiograph_chart_session()
 returns trigger
 language plpgsql
@@ -21,19 +24,30 @@ set search_path=public
 as $func$
 declare v_status text;
 begin
-  if new.tooth_chart_session_id is null then
-    return new;
+  if tg_op='UPDATE' or tg_op='DELETE' then
+    if old.tooth_chart_session_id is not null then
+      select status into v_status
+      from public.tooth_chart_sessions
+      where id=old.tooth_chart_session_id
+        and practice_id=old.practice_id
+        and patient_id=old.patient_id
+      for share;
+      if v_status is distinct from 'OPEN' then
+        raise exception 'A radiograph attached to a signed or unavailable examination is immutable.';
+      end if;
+    end if;
   end if;
-
-  select status into v_status
-  from public.tooth_chart_sessions
-  where id=new.tooth_chart_session_id
-    and practice_id=new.practice_id
-    and patient_id=new.patient_id
-  for share;
-
-  if v_status is distinct from 'OPEN' then
-    raise exception 'A radiograph can only be linked to an open examination belonging to this patient.';
+  if tg_op='DELETE' then return old; end if;
+  if new.tooth_chart_session_id is not null then
+    select status into v_status
+    from public.tooth_chart_sessions
+    where id=new.tooth_chart_session_id
+      and practice_id=new.practice_id
+      and patient_id=new.patient_id
+    for share;
+    if v_status is distinct from 'OPEN' then
+      raise exception 'A radiograph can only be linked to an open examination belonging to this patient.';
+    end if;
   end if;
   return new;
 end;
@@ -42,5 +56,5 @@ $func$;
 revoke all on function public.guard_patient_radiograph_chart_session() from public,anon,authenticated;
 drop trigger if exists patient_radiographs_chart_session_guard on public.patient_radiographs;
 create trigger patient_radiographs_chart_session_guard
-before insert or update on public.patient_radiographs
+before insert or update or delete on public.patient_radiographs
 for each row execute function public.guard_patient_radiograph_chart_session();
