@@ -22,14 +22,32 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   if(patientError || !patient) notFound();
   const member=memberships.find(candidate=>candidate.practice_id===patient.practice_id);
   if(!member) notFound();
-  const [notesResult,chartEventsResult,appointmentResult] = await Promise.all([
+  const [notesResult,appointmentResult] = await Promise.all([
     supabase.from("clinical_notes").select("id,subjective,objective,assessment,plan_text,prescription_summary,signed,created_at,author_user_id")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
-    supabase.from("tooth_surface_item_events").select("id,event_type,new_fdi_code,new_surface_code,new_finding_code,old_lifecycle_state,new_lifecycle_state,old_notes,new_notes,occurred_at")
-      .eq("patient_id",id).eq("practice_id",member.practice_id).order("occurred_at",{ascending:false}).order("id",{ascending:false}).limit(100),
     supabase.from("appointments").select("starts_at,reason").eq("patient_id",id).eq("practice_id",member.practice_id)
       .in("status",["scheduled","arrived"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(1).maybeSingle()
   ]);
+  // Keep the full append-only examination audit visible for long-term patients.
+  const chartEvents: Array<{
+    id:string; event_type:string; new_fdi_code:string; new_surface_code:string;
+    new_finding_code:string; old_lifecycle_state:string|null; new_lifecycle_state:string;
+    old_notes:string|null; new_notes:string; occurred_at:string;
+  }> = [];
+  const chartEventPageSize=200;
+  for(let from=0;;from+=chartEventPageSize){
+    const {data:page,error:eventError}=await supabase.from("tooth_surface_item_events")
+      .select("id,event_type,new_fdi_code,new_surface_code,new_finding_code,old_lifecycle_state,new_lifecycle_state,old_notes,new_notes,occurred_at")
+      .eq("patient_id",id).eq("practice_id",member.practice_id)
+      .order("occurred_at",{ascending:false}).order("id",{ascending:false})
+      .range(from,from+chartEventPageSize-1);
+    if(eventError){
+      console.error("[PatientWorkspace] FDI chart history could not be loaded",{patientId:id,code:eventError.code,message:eventError.message});
+      throw new Error("The FDI chart history is unavailable. Please verify the clinical history migration and clinic access.");
+    }
+    chartEvents.push(...(page??[]));
+    if(!page||page.length<chartEventPageSize)break;
+  }
   // Page through the complete current-state chart. A fixed latest-200 limit can
   // hide older teeth/findings for long-term patients.
   const surfaceItems: Array<{
@@ -52,14 +70,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     surfaceItems.push(...(page??[]));
     if(!page || page.length<surfacePageSize) break;
   }
-  if(chartEventsResult.error) {
-    console.error("[PatientWorkspace] FDI chart history could not be loaded", {
-      patientId:id, code:chartEventsResult.error.code, message:chartEventsResult.error.message
-    });
-    throw new Error("The FDI chart history is unavailable. Please verify the clinical history migration and clinic access.");
-  }
   const notes=notesResult.data;
-  const chartEvents=chartEventsResult.data;
   const nextAppointment=appointmentResult.data;
 
   // Load every radiograph in stable pages so an older same-tooth image is not
