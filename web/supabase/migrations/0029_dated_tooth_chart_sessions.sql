@@ -115,6 +115,13 @@ begin
 end;
 $func$;
 
+-- The prior migration attached this guard to UPDATE only. Rebind it for INSERT too,
+-- otherwise a direct authenticated insert could bypass the signed-session check.
+drop trigger if exists tooth_surface_items_guard_lifecycle on public.tooth_surface_items;
+create trigger tooth_surface_items_guard_lifecycle
+before insert or update on public.tooth_surface_items
+for each row execute function public.guard_tooth_surface_lifecycle();
+
 create or replace function public.record_tooth_surface_item_event()
 returns trigger language plpgsql security definer set search_path=public
 as $func$
