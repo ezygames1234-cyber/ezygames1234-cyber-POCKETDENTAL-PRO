@@ -9,7 +9,7 @@ type Dentition = "ADULT" | "PRIMARY";
 type PatientRadiograph = { id:string; original_file_name:string; fdi_code:string; notes:string; created_at:string; signed_url:string; };
 type SurfaceItem = {
   id: string; dentition_type: string; fdi_code: string; surface_code: string;
-  finding_code: string; lifecycle_state: string; notes: string | null; created_at: string;
+  finding_code: string; lifecycle_state: string; notes: string | null; created_at: string; updated_at?: string;
 };
 
 const adultUpper = ["18","17","16","15","14","13","12","11","21","22","23","24","25","26","27","28"];
@@ -128,7 +128,14 @@ export default function FdiSurfaceChart({ patientId, sessionId, items, radiograp
                 // Show the latest lifecycle state on the surface while exposing
                 // every recorded finding to keyboard and pointer users.
                 const surfaceItems=toothItems.filter(item=>item.surface_code===surfaceCode);
-                const latestSurfaceItem=surfaceItems[0];
+                const wholeToothItems=toothItems.filter(item=>item.surface_code==="WHOLE");
+                // A whole-tooth finding applies to every displayed surface unless
+                // a newer surface-specific entry supersedes it.
+                const latestSurfaceItem=[...surfaceItems,...wholeToothItems].sort((a,b)=>
+                  (b.updated_at??b.created_at).localeCompare(a.updated_at??a.created_at) ||
+                  Number(a.surface_code==="WHOLE")-Number(b.surface_code==="WHOLE") ||
+                  a.id.localeCompare(b.id)
+                )[0];
                 return <polygon key={surfaceCode} points={points}
                   className={[surface===surfaceCode && active?"surface-active":"",latestSurfaceItem?.lifecycle_state.toLowerCase()??""].filter(Boolean).join(" ")}
                   role="button" tabIndex={0}
