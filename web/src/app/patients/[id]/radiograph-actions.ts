@@ -77,5 +77,5 @@ export async function uploadPatientRadiograph(formData:FormData) {
     });
   }
   revalidatePath("/patients/"+patientId);
-  redirect("/patients/"+patientId+"?rvg=1");
+  redirect("/patients/"+patientId+(chartSessionId?"?session="+chartSessionId+"&rvg=1":"?rvg=1"));
 }
