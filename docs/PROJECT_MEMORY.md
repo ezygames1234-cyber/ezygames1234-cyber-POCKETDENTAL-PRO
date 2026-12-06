@@ -645,3 +645,11 @@ Verified directly against GitHub during the current session:
 - Comparison chart captions and both X-ray column headers now show the examination date, optional session title, and session creation time formatted in Asia/Kolkata. No clinical data or session selection logic changed.
 - Expanded existing acceptance check #31 rather than adding a duplicate comparison test.
 - Commit: `474895839b9d31126bb0d7583b8128dba4eab8d1`. No database or deployment changes.
+
+## 41. Consolidated dental-chart static review (2026-12-06)
+
+- Completed a connected static review of the live FDI surface chart, patient explanation modal, 3D viewer lifecycle, radiograph upload/association flow, dated 2D comparison, same-patient examination-linked X-ray comparison, patient page data loading, chart save/sign/session actions, and migrations 0029–0034.
+- Confirmed the 2D FDI chart remains the editable clinical source; the 3D model is explanatory whole-tooth highlighting only. The explanation modal deliberately offers same-patient/same-FDI images across the patient's history with dates, while the before/after comparison includes only images explicitly linked to each examination. Unassigned legacy radiographs are not assigned invented examination dates.
+- Confirmed chart writes and sign-off serialize through the examination-session row lock; radiograph association also checks and locks the active patient and open session. Invoice and treatment-plan source guards validate the linked chart item at the database boundary. Migration 0034's initial invoice balance guard is consistent with the non-null invoice columns and existing receipt trigger.
+- Confirmed the repository migration sequence is present continuously from 0001 through 0034. Corrected the staging checklist's migration-review list to include migration 0034, which was covered by acceptance case #35 but omitted from the list of migrations called out for explicit SQL review.
+- No additional clinical-code change or duplicate acceptance test was warranted by this static pass. CI on the current PR head `b6f48725a5bdd3763b1e3aebe1939a085d12c256` passed. All migrations remain unapplied; staging, production, deployment, PR merge, and the user's E-drive checkout remain unchanged.
