@@ -7,7 +7,7 @@ type Item = {
 type Session = {id:string;examination_date:string;title:string;status:string};
 type Entry = {key:string;tooth:string;surface:string;finding:string;before?:Item;after?:Item;kind:"NEW"|"NOT_RECORDED"|"CHANGED"|"UNCHANGED"};
 
-const label=(value:string)=>value.replaceAll("_"," ").toLowerCase().replace(/\\b\\w/g,c=>c.toUpperCase());
+const label=(value:string)=>value.replaceAll("_"," ").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 const keyOf=(item:Item)=>[item.dentition_type,item.fdi_code,item.surface_code,item.finding_code].join("|");
 
 export default function FdiChartComparison({current,previous,currentItems,previousItems}:{
