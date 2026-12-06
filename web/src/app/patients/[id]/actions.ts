@@ -213,3 +213,16 @@ export async function createToothChartSession(formData: FormData) {
   revalidatePath("/patients/"+patientId);
   redirect("/patients/"+patientId+"?session="+sessionId);
 }
+
+export async function signToothChartSession(formData: FormData) {
+  const patientId=String(formData.get("patient_id")??"").trim();
+  const sessionId=String(formData.get("session_id")??"").trim();
+  if(!/^[0-9a-f-]{36}$/i.test(patientId)||!/^[0-9a-f-]{36}$/i.test(sessionId)) {
+    throw new Error("A valid patient and examination are required.");
+  }
+  const {supabase}=await clinicContext(patientId,["owner","admin","dentist"]);
+  const {error}=await supabase.rpc("sign_tooth_chart_session",{target_session:sessionId});
+  if(error) throw new Error("Could not sign the examination. "+error.message);
+  revalidatePath("/patients/"+patientId);
+  redirect("/patients/"+patientId+"?session="+sessionId);
+}
