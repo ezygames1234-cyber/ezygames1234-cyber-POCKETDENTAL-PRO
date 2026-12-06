@@ -42,8 +42,8 @@ const patientStatusMeaning: Record<string,string> = {
   COMPLETED: "This is recorded as completed in the dental chart. Your dentist can confirm the result and any follow-up schedule."
 };
 
-export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit, canBill, initialToothFilter = "" }: {
-  patientId: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean; initialToothFilter?: string;
+export default function FdiSurfaceChart({ patientId, sessionId, items, radiographs, canEdit, canBill, initialToothFilter = "" }: {
+  patientId: string; sessionId: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean; initialToothFilter?: string;
 }) {
   const initialIsPrimary = primaryUpper.concat(primaryLower).includes(initialToothFilter);
   const initialIsAdult = adultUpper.concat(adultLower).includes(initialToothFilter);
@@ -164,6 +164,7 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
     </section>}
     {canEdit ? <form action={saveToothSurfaceItem} className="fdi-entry-form">
       <input type="hidden" name="patient_id" value={patientId}/>
+      <input type="hidden" name="session_id" value={sessionId}/>
       <input type="hidden" name="dentition_type" value={selectedType}/>
       <input type="hidden" name="fdi_codes" value={JSON.stringify(selected)}/>
       <label>Surface
