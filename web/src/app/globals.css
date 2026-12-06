@@ -298,3 +298,24 @@
 
 /* Keep long patient chart histories complete while the page remains usable. */
 .fdi-history-list{max-height:460px;overflow:auto;padding-right:3px;overscroll-behavior:contain}
+
+/* Dated FDI comparison: paired read-only findings with a stacked mobile layout. */
+.fdi-compare-counts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.fdi-compare-counts span{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #e5ebef;border-radius:8px;background:#fff;color:#64748b;font-size:10px}
+.fdi-compare-counts b{font:800 14px Manrope,sans-serif;color:#26364a}
+.fdi-compare-head,.fdi-compare-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.fdi-compare-head>div{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:8px;background:#edf4f2;color:#344258;font-size:11px}
+.fdi-compare-head>div span{font-size:10px;color:#69788a}
+.fdi-compare-list{display:grid;gap:8px;margin-top:10px;max-height:560px;overflow:auto}
+.fdi-compare-list article{border:1px solid #e5ebef;border-radius:9px;padding:10px;background:#fff}
+.fdi-compare-list article>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.fdi-compare-list article>header>b{font-size:10px;color:#344258}
+.fdi-compare-list article>header>em{font-style:normal;font-size:8px;font-weight:800;padding:4px 7px;border-radius:20px;background:#eef2f6;color:#526174;white-space:nowrap}
+.fdi-compare-list article>header>em[data-state="NEW"]{background:#e8f5ef;color:#20785f}
+.fdi-compare-list article>header>em[data-state="CHANGED"]{background:#fff4df;color:#94631c}
+.fdi-compare-list article>header>em[data-state="NOT_RECORDED"]{background:#fff0ef;color:#a34f4a}
+.fdi-compare-columns>div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:9px;border-radius:7px;background:#f8fafb;font-size:10px;color:#526174;overflow-wrap:anywhere}
+.fdi-compare-columns>div strong{color:#344258}
+.fdi-compare-columns>div small{color:#718096;line-height:1.45}
+.fdi-compare-absent{color:#8b98a7;font-style:italic}
+@media(max-width:640px){.fdi-compare-head,.fdi-compare-columns{grid-template-columns:1fr}.fdi-compare-list article>header{align-items:flex-start;flex-direction:column}.fdi-compare-head>div{padding:9px}}
