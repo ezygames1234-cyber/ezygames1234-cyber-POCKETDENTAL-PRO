@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 164" role="img" aria-labelledby="title desc">
+<title id="title">SVANAM SOFTS</title><desc id="desc">Technology that moves business forward.</desc>
+<defs><linearGradient id="blue" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00a9f4"/><stop offset="1" stop-color="#0875e8"/></linearGradient></defs>
+<rect width="900" height="164" fill="none"/>
+<text x="16" y="88" font-family="Arial, Helvetica, sans-serif" font-size="91" font-weight="900" letter-spacing="-5" fill="#071b3c">SVANAM</text>
+<text x="438" y="88" font-family="Arial, Helvetica, sans-serif" font-size="91" font-weight="900" letter-spacing="-5" fill="url(#blue)">SOFTS</text>
+<path d="M150 92 Q192 40 245 62 Q202 65 175 102Z" fill="#00a5ee"/>
+<path d="M18 126 H118 M782 126 H882" stroke="#8c9caf" stroke-width="2"/>
+<text x="450" y="145" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="26" letter-spacing="3.1" fill="#1a2b45">Technology that moves business forward.</text>
+</svg>
