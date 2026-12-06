@@ -28,6 +28,14 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     supabase.from("appointments").select("starts_at,reason").eq("patient_id",id).eq("practice_id",member.practice_id)
       .in("status",["scheduled","arrived"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(1).maybeSingle()
   ]);
+  if(notesResult.error){
+    console.error("[PatientWorkspace] Clinical notes could not be loaded",{patientId:id,code:notesResult.error.code,message:notesResult.error.message});
+    throw new Error("Clinical notes could not be loaded safely. Please retry; no missing notes are being assumed.");
+  }
+  if(appointmentResult.error){
+    console.error("[PatientWorkspace] Next appointment could not be loaded",{patientId:id,code:appointmentResult.error.code,message:appointmentResult.error.message});
+    throw new Error("The next appointment status could not be verified. Please retry.");
+  }
   // Keep the full append-only examination audit visible for long-term patients.
   const chartEvents: Array<{
     id:string; event_type:string; old_fdi_code:string|null; new_fdi_code:string;
