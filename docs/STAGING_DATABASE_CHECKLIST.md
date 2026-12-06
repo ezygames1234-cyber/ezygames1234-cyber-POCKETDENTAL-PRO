@@ -104,3 +104,6 @@ Only after staging migration and synthetic acceptance tests pass:
 
 
 27. Treatment-plan FDI source guard: create a plan linked to a PLANNED finding for the same active patient/practice and verify success. Attempt BASELINE and COMPLETED source states, a source from another patient/practice, and a source belonging to an archived patient; all must be rejected by the database trigger even when the application action is bypassed. Race plan creation against a source lifecycle update and patient archive; row locking must produce a consistent result. Attempt to remove or replace a plan's existing source and verify rejection. Confirm unlinked treatment plans still work.
+
+
+28. Nullable legacy chart notes: create or retain a chart item whose notes field is NULL, then update its lifecycle/details in an OPEN examination. The chart write and append-only event trigger must succeed; the event snapshot should store an empty string for the missing note without losing any non-empty note text. Confirm event history remains append-only and signed-session protections still apply.
