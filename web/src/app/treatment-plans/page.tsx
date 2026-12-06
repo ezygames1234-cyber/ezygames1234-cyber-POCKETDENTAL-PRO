@@ -8,11 +8,28 @@ const labels:Record<string,string>={PROPOSED:"Proposed estimate",ACTIVE:"Active"
 export default async function TreatmentPlansPage({searchParams}:{searchParams:Promise<{created?:string;updated?:string;duplicate?:string;patient?:string;tooth?:string;procedure?:string;surface?:string;source?:string}>}){
  const supabase=await createClient();const {data:{user},error:ae}=await supabase.auth.getUser();if(ae||!user)redirect("/login");
  const {data:m,error:me}=await supabase.from("practice_members").select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();if(me||!m)redirect("/setup/clinic");
- const [{data:patients},{data:plans},q]=await Promise.all([supabase.from("patients").select("id,full_name,patient_code").eq("practice_id",m.practice_id).is("archived_at",null).order("full_name"),supabase.from("treatment_plans").select("id,patient_id,title,fdi_code,procedure_name,doctor_name,unit_fee_paise,gst_bps,sittings_planned,sittings_completed,status,consent_signed_by,source_surface_item_id,created_at").eq("practice_id",m.practice_id).order("created_at",{ascending:false}).limit(100),searchParams]);
- const names=new Map((patients??[]).map(p=>[p.id,p.full_name]));
+ const [patientsResult,plansResult,q]=await Promise.all([
+  supabase.from("patients").select("id,full_name,patient_code").eq("practice_id",m.practice_id).is("archived_at",null).order("full_name"),
+  supabase.from("treatment_plans").select("id,patient_id,title,fdi_code,procedure_name,doctor_name,unit_fee_paise,gst_bps,sittings_planned,sittings_completed,status,consent_signed_by,source_surface_item_id,created_at").eq("practice_id",m.practice_id).order("created_at",{ascending:false}).limit(100),
+  searchParams
+ ]);
+ if(patientsResult.error){
+  console.error("[TreatmentPlans] Patient list could not be loaded",{code:patientsResult.error.code,message:patientsResult.error.message});
+  throw new Error("Patient list could not be loaded safely. Please retry before creating a treatment plan.");
+ }
+ if(plansResult.error){
+  console.error("[TreatmentPlans] Treatment plans could not be loaded",{code:plansResult.error.code,message:plansResult.error.message});
+  throw new Error("Treatment plan history could not be loaded safely. Please retry; no missing plans are being assumed.");
+ }
+ const patients=patientsResult.data??[],plans=plansResult.data??[];
+ const names=new Map(patients.map(p=>[p.id,p.full_name]));
  const sourceIds=[...new Set((plans??[]).map(p=>p.source_surface_item_id).filter((id):id is string=>Boolean(id)))];
- const {data:sourceItems}=sourceIds.length?await supabase.from("tooth_surface_items").select("id,surface_code,finding_code").eq("practice_id",m.practice_id).in("id",sourceIds):{data:[]};
- const sourceById=new Map((sourceItems??[]).map(item=>[item.id,item]));
+ const sourceResult=sourceIds.length?await supabase.from("tooth_surface_items").select("id,surface_code,finding_code").eq("practice_id",m.practice_id).in("id",sourceIds):{data:[],error:null};
+ if(sourceResult.error){
+  console.error("[TreatmentPlans] Linked chart entries could not be loaded",{code:sourceResult.error.code,message:sourceResult.error.message});
+  throw new Error("Linked FDI chart details could not be verified. Please retry before reviewing treatment plans.");
+ }
+ const sourceById=new Map((sourceResult.data??[]).map(item=>[item.id,item]));
  const canManage=["owner","admin","dentist"].includes(m.role);
  return <main className="patients-shell"><header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Treatment plans</h1><p className="patients-subtitle">Estimates, consent and treatment sitting progress.</p></div><span className="patients-count">{plans?.length??0} plans</span></header>
  {q.created&&<div className="patients-success" role="status">Treatment plan created successfully.</div>}{q.updated&&<div className="patients-success" role="status">Treatment progress updated.</div>}{q.duplicate&&<div className="patients-success" role="status">This form was already submitted. No additional treatment plan was created.</div>}
