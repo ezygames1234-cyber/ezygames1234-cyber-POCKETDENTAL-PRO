@@ -40,7 +40,7 @@ grant select on public.tooth_chart_sessions to authenticated;
 -- The date records the migration/import date, not a claimed historical examination date.
 insert into public.tooth_chart_sessions
   (practice_id,patient_id,examination_date,title,status,created_by)
-select practice_id,patient_id,current_date,'Legacy chart import — original examination date unavailable','OPEN',
+select practice_id,patient_id,(now() at time zone 'Asia/Kolkata')::date,'Legacy chart import — original examination date unavailable','OPEN',
        (array_agg(created_by order by created_at,id))[1]
 from public.tooth_surface_items
 group by practice_id,patient_id;
