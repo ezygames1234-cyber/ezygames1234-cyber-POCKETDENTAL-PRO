@@ -4,7 +4,7 @@ type Item = {
   id:string; dentition_type:string; fdi_code:string; surface_code:string;
   finding_code:string; lifecycle_state:string; notes:string|null; updated_at?:string;
 };
-type Session = {id:string;examination_date:string;title:string;status:string};
+type Session = {id:string;examination_date:string;title:string;status:string;created_at:string};
 type Radiograph = {id:string;fdi_code:string;original_file_name:string;created_at:string;signed_url:string};
 
 const adultUpper=["18","17","16","15","14","13","12","11","21","22","23","24","25","26","27","28"];
@@ -53,6 +53,11 @@ type Entry = {key:string;tooth:string;surface:string;finding:string;before?:Item
 
 const label=(value:string)=>value.replaceAll("_"," ").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 const keyOf=(item:Item)=>[item.dentition_type,item.fdi_code,item.surface_code,item.finding_code].join("|");
+const sessionLabel=(session:Session)=>{
+  const date=new Date(session.examination_date+"T00:00:00").toLocaleDateString("en-IN");
+  const time=new Date(session.created_at).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"});
+  return [date,session.title?.trim(),time].filter(Boolean).join(" · ");
+};
 
 export default function FdiChartComparison({current,previous,currentItems,previousItems,currentRadiographs,previousRadiographs}:{
   current:Session;previous:Session|null;currentItems:Item[];previousItems:Item[];
@@ -85,17 +90,17 @@ export default function FdiChartComparison({current,previous,currentItems,previo
       <div><b>Current examination</b><span>{new Date(current.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {current.title||current.status}</span></div>
     </div>
     <div className="fdi-compare-visual" aria-label="Visual FDI chart comparison">
-      <MiniFdiChart items={previousItems} includePrimary={includePrimary} caption={"Previous · "+new Date(previous.examination_date+"T00:00:00").toLocaleDateString("en-IN")}/>
-      <MiniFdiChart items={currentItems} includePrimary={includePrimary} caption={"Current · "+new Date(current.examination_date+"T00:00:00").toLocaleDateString("en-IN")}/>
+      <MiniFdiChart items={previousItems} includePrimary={includePrimary} caption={"Previous · "+sessionLabel(previous)}/>
+      <MiniFdiChart items={currentItems} includePrimary={includePrimary} caption={"Current · "+sessionLabel(current)}/>
     </div>
     <section className="fdi-radiograph-comparison" aria-label="Dated radiograph comparison">
       <h4>Same-patient X-ray comparison</h4>
       <p className="patients-footnote">Only images explicitly linked to each examination appear here. Earlier uploads are left unassigned rather than given an assumed examination date.</p>
       {previousRadiographs.length||currentRadiographs.length?<div className="fdi-rvg-compare-columns">
-        <div><b>Previous examination · {previousRadiographs.length} image(s)</b>
+        <div><b>Previous · {sessionLabel(previous)} · {previousRadiographs.length} image(s)</b>
           {previousRadiographs.length?previousRadiographs.map(image=><figure key={image.id}><img src={image.signed_url} alt={"Previous examination radiograph "+(image.fdi_code||"unassigned tooth")}/><figcaption>{image.fdi_code?"FDI "+image.fdi_code:"Unassigned tooth"} · {image.original_file_name} · {new Date(image.created_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})}</figcaption></figure>):<p className="patient-empty">No X-ray linked to the previous examination.</p>}
         </div>
-        <div><b>Current examination · {currentRadiographs.length} image(s)</b>
+        <div><b>Current · {sessionLabel(current)} · {currentRadiographs.length} image(s)</b>
           {currentRadiographs.length?currentRadiographs.map(image=><figure key={image.id}><img src={image.signed_url} alt={"Current examination radiograph "+(image.fdi_code||"unassigned tooth")}/><figcaption>{image.fdi_code?"FDI "+image.fdi_code:"Unassigned tooth"} · {image.original_file_name} · {new Date(image.created_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})}</figcaption></figure>):<p className="patient-empty">No X-ray linked to the current examination.</p>}
         </div>
       </div>:<p className="patient-empty">No radiographs have been linked to these two dated examinations yet. When uploading an X-ray, keep the selected examination active to attach it.</p>}
