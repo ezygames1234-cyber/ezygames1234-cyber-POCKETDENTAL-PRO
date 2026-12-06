@@ -541,3 +541,11 @@ Verified directly against GitHub during the current session:
 - The page now loads active patients and treatment plans across the user's active practices, limits the patient picker to clinics where the user's role can create plans, resolves linked chart/examination context across those practices, and shows progress controls only for plans in practices where the user is owner/admin/dentist.
 - RLS remains the read boundary; server actions independently enforce role checks against the exact plan/patient practice.
 - No database migrations, staging changes, production changes, or deployment were performed. CI run #295 was started on the documentation commit after the prior code commit; latest head may queue a newer run.
+
+
+## 25. 3D viewer late-load resource cleanup (2026-12-06)
+- Commit `d319015ccdd17b69b5f93802641c709c217e5cb6` updates `web/src/app/patients/[id]/tooth-3d-viewer.tsx`.
+- If the patient explanation popup was closed or navigated away while the GLB was still loading, the loader callback previously returned without disposing the late-arriving model. Models without a matching FDI structure also returned without releasing loaded geometry/material resources.
+- Added a shared cleanup helper for model geometries, materials and textures. It is called for late callbacks, unsupported model structures, and normal component teardown.
+- The 3D viewer remains educational whole-tooth highlighting only; 2D FDI surface selection remains the clinical source of truth.
+- No clinical records, database, staging, production or deployment settings were changed.
