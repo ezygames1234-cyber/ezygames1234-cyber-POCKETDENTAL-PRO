@@ -111,7 +111,8 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
       <div className="fdi-tooth-grid" data-count={arch.codes.length}>
         {arch.codes.map(code=>{
           const active=selectedSet.has(code);
-          const has=statusFor(arch.type,code);
+          const toothItems=items.filter(item=>item.dentition_type===arch.type && item.fdi_code===code);
+          const has=toothItems.length>0;
           const anterior=Number(code[1])<=3;
           const upper=["1","2","5","6"].includes(code[0]);
           const mesialLeft=["2","3","6","7"].includes(code[0]);
@@ -124,14 +125,23 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
           return <div key={code} className={["fdi-tooth",active?"selected":"",has?"has-records":""].filter(Boolean).join(" ")}>
             <b>{code}</b>
             <svg viewBox="0 0 40 46" role="group" aria-label={`Tooth ${code} surfaces`}>
-              {shape.map(([surfaceCode,points])=><polygon key={surfaceCode} points={points}
-                className={[surface===surfaceCode && active?"surface-active":"",items.find(item=>item.dentition_type===arch.type && item.fdi_code===code && item.surface_code===surfaceCode)?.lifecycle_state.toLowerCase()??""].filter(Boolean).join(" ")}
-                role="button" tabIndex={0} aria-label={`Tooth ${code}, surface ${surfaceCode}`}
-                onClick={()=>toggle(arch.type,code,surfaceCode)}
-                onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggle(arch.type,code,surfaceCode);}}}/>)}
+              {shape.map(([surfaceCode,points])=>{
+                // Show the latest lifecycle state on the surface while exposing
+                // every recorded finding to keyboard and pointer users.
+                const surfaceItems=toothItems.filter(item=>item.surface_code===surfaceCode);
+                const latestSurfaceItem=surfaceItems[0];
+                return <polygon key={surfaceCode} points={points}
+                  className={[surface===surfaceCode && active?"surface-active":"",latestSurfaceItem?.lifecycle_state.toLowerCase()??""].filter(Boolean).join(" ")}
+                  role="button" tabIndex={0}
+                  aria-label={`Tooth ${code}, surface ${surfaceCode}, ${surfaceItems.length} recorded finding(s)`}
+                  onClick={()=>toggle(arch.type,code,surfaceCode)}
+                  onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggle(arch.type,code,surfaceCode);}}}>
+                  <title>{surfaceItems.length ? surfaceItems.map(item=>`${findingLabel[item.finding_code]??item.finding_code} · ${stateLabel[item.lifecycle_state]??item.lifecycle_state}`).join("; ") : `Tooth ${code} · ${surfaceCode}`}</title>
+                </polygon>;
+              })}
             </svg>
             <button type="button" className={surface==="WHOLE"&&active?"fdi-whole-tooth is-active":"fdi-whole-tooth"} onClick={()=>toggle(arch.type,code,"WHOLE")} aria-pressed={surface==="WHOLE"&&active}>Whole tooth</button>
-            <small>{has?"Recorded":"Select a surface"}</small>
+            <small>{has?`${toothItems.length} entr${toothItems.length===1?"y":"ies"}`:"Select a surface"}</small>
           </div>;
         })}
       </div>
