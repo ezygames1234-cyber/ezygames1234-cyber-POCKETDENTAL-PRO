@@ -494,3 +494,14 @@ Verified directly against GitHub during the current session:
 - Added staging acceptance case 24 for attempting to associate a radiograph with an OPEN examination after the patient is archived. Existing unassigned legacy radiographs remain unaffected.
 - The archived-patient guard and checklist edits are newer than CI #280. Run a fresh CI check on the latest feature-branch head before considering it validated.
 - No staging or production migrations have been applied; no preview or production deployment has occurred. PR #4 remains open and unmerged. Remote GitHub changes do not modify the user's E: drive checkout.
+
+
+## 20. Invoice clinical source traceability — 2026-12-06
+
+- CI run #283 (ID `47622786314`) passed completely on feature head `2247ad00da7dd42b6d8e37848c4a550c7d536010`: dependency install, report-only security audit, TypeScript, Next.js build, and Cloudflare OpenNext build.
+- Billing review found that invoices stored `source_surface_item_id` and creation validated a completed item, but the billing list did not show the clinical context. Billing roles intentionally lack general read access to `tooth_surface_items`.
+- Added migration `0031_invoice_chart_context.sql` with a SECURITY DEFINER, practice-scoped RPC that returns only the clinical source fields attached to the supplied invoice IDs. It checks owner/admin/receptionist/accountant role and does not grant general chart-table access.
+- Billing page now calls that RPC for the latest listed invoices and displays FDI tooth, surface, finding, and examination date/title. If the linked source cannot be resolved, the invoice explicitly shows that chart details are unavailable rather than implying no source exists. Unlinked invoices remain unchanged.
+- Added staging acceptance case 25 covering billing-role access, tenant isolation, linked and unlinked invoices, and legacy chart items without examination dates.
+- Migration `0031` is not applied to staging or production. Validate the SQL and app behavior through CI and staging only after explicit approval.
+- No staging/production database changes, deployments, or PR merge were performed. Remote branch changes do not modify the user's E: drive checkout.
