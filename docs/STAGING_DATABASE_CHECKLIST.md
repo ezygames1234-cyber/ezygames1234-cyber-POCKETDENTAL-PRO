@@ -107,3 +107,6 @@ Only after staging migration and synthetic acceptance tests pass:
 
 
 28. Nullable legacy chart notes: create or retain a chart item whose notes field is NULL, then update its lifecycle/details in an OPEN examination. The chart write and append-only event trigger must succeed; the event snapshot should store an empty string for the missing note without losing any non-empty note text. Confirm event history remains append-only and signed-session protections still apply.
+
+
+29. Treatment-plan tooth identity: attempt to attach a PLANNED chart finding for FDI tooth 36 to a treatment plan whose `fdi_code` is 46. The database trigger must reject the mismatch, even when inserting directly and bypassing the server action. A matching source tooth and plan tooth must continue to succeed.
