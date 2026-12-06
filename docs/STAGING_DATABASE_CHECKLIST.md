@@ -83,3 +83,5 @@ Only after staging migration and synthetic acceptance tests pass:
 - Migration `0025` currently grants clinical users SELECT/INSERT on radiograph metadata and has no ordinary-user DELETE policy. Keep this intentional until an authorized, audited cleanup workflow exists; do not add broad delete permissions as a quick fix.
 - The 3D model currently highlights the whole tooth, not an independently segmented surface. Surface-level clinical selection remains in the 2D FDI chart and must remain the source of truth.
 
+18. Concurrency: race a chart save and radiograph link against signing the same examination. Sign-off must wait for in-flight writes or cause later writes to fail; no item or image may be attached after SIGNED status commits.
+19. Date boundary: verify an India-local examination date around midnight Asia/Kolkata is accepted for the local current date and future dates are rejected server-side.
