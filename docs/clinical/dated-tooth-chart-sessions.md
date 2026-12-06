@@ -20,6 +20,22 @@ A "new examination" action must therefore not upsert into the existing patient-l
 8. Do not automatically mark linked treatment plans, invoices, or radiographs complete/changed when a chart session is copied. Those are separate clinical and financial records.
 9. Keep RVG images patient-scoped initially. A later explicit image-to-session association may be added without changing the patient's existing radiograph records.
 
+## Patient explanation and chart comparison scope
+
+The existing patient explanation modal is already implemented in the FDI finding history:
+- The clinician opens it with **Explain to patient · 2D + X-ray**.
+- It presents plain-language meaning and lifecycle status, an interactive rotatable/zoomable 3D tooth model, and a same-patient radiograph selector filtered to the same FDI tooth.
+- The model is educational and currently highlights the whole tooth only. It does not provide independently segmented surfaces, automated image interpretation, or primary/third-molar coverage. Keep the 2D FDI chart authoritative.
+- Follow-up UI work should make this explanation action discoverable directly from a selected tooth/finding, retain the same-patient/same-FDI image guard, and keep the modal usable on narrow screens. Do not imply that the 3D model diagnoses disease.
+
+A separate **examination-to-examination chart comparison** is still outstanding and must be built on dated sessions, not inferred from the edit-event log. Once sessions exist:
+1. Let an authorized clinician choose two sessions for the same patient; default to the selected session and its immediately preceding session.
+2. Render two read-only 2D FDI charts side by side on wide screens and stacked on mobile, with examination dates and signed/open status visible.
+3. Provide a synchronized difference layer and concise counts for new, changed, completed, removed/corrected, and unchanged findings. Match by dentition, FDI tooth, surface, and finding; do not treat a missing entry as clinically resolved unless the session snapshot explicitly records that state.
+4. Selecting a difference must show both prior and current details, including lifecycle and notes. Preserve the original chart records; comparison is read-only.
+5. Provide an accessible list/table equivalent to the visual chart so differences are not conveyed by colour alone.
+6. Keep radiograph comparison separate and same-patient only. Where two dated images are available, allow the clinician to open them side by side; never auto-interpret them.
+
 ## Migration and rollout sequence
 
 - Add the session table and indexes.
