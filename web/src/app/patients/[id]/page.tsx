@@ -120,13 +120,13 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const radiographs: Array<{
     id: string; storage_path: string; original_file_name: string;
     mime_type: string; file_size_bytes: number; fdi_code: string;
-    notes: string | null; created_at: string;
+    notes: string | null; created_at: string; tooth_chart_session_id: string | null;
   }> = [];
   const radiographPageSize = 100;
   for (let from = 0; ; from += radiographPageSize) {
     const { data: page, error: radiographError } = await supabase
       .from("patient_radiographs")
-      .select("id,storage_path,original_file_name,mime_type,file_size_bytes,fdi_code,notes,created_at")
+      .select("id,storage_path,original_file_name,mime_type,file_size_bytes,fdi_code,notes,created_at,tooth_chart_session_id")
       .eq("patient_id", id)
       .eq("practice_id", member.practice_id)
       .order("created_at", { ascending: false })
@@ -202,10 +202,10 @@ export default async function PatientWorkspace({ params, searchParams }: {params
         </section>
         <section className="patient-chart-rvg-pane" id="rvg-images">
           <div className="patients-card-head"><div><h3>RVG and dental imaging</h3><p>Same-patient private X-rays · FDI tooth tagging · Image adjustments.</p></div></div>
-          <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""}/>
+          <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""} activeSessionId={activeSession?.id??""}/>
         </section>
       </div>
-      {activeSession&&<FdiChartComparison current={activeSession} previous={previousSession} currentItems={surfaceItems} previousItems={previousSurfaceItems}/>}
+      {activeSession&&<FdiChartComparison current={activeSession} previous={previousSession} currentItems={surfaceItems} previousItems={previousSurfaceItems} currentRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===activeSession.id)} previousRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===previousSession?.id)}/>}
       <div className="fdi-history"><h4>FDI chart change history</h4>
         {(chartEvents??[]).length?<div className="fdi-history-list">{(chartEvents??[]).map(event=><article key={event.id}>
           <b>#{event.new_fdi_code} · {event.new_surface_code==="WHOLE"?"Whole tooth":event.new_surface_code}</b>
