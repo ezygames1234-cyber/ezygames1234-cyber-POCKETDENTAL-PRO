@@ -36,10 +36,17 @@ export async function advanceTreatmentSitting(fd:FormData){
  const {data:p,error:re}=await supabase.from("treatment_plans").select("id,sittings_planned,sittings_completed,status,consent_signed_by").eq("id",id).eq("practice_id",member.practice_id).maybeSingle();
  if(re||!p)throw new Error("Treatment plan was not found in this clinic.");if(p.status==="COMPLETED")throw new Error("This treatment plan is already completed.");
  if(!p.consent_signed_by){if(!signer||signer.length>120)throw new Error("Record the patient or guardian consent signer before starting treatment.");const now=new Date().toISOString();const {data:activated,error:activationError}=await supabase.from("treatment_plans").update({consent_signed_by:signer,consent_signed_at:now,status:"ACTIVE",updated_at:now}).eq("id",id).eq("practice_id",member.practice_id).is("consent_signed_at",null).select("id");if(activationError||!activated?.length)throw new Error("Consent could not be recorded. Refresh and try again.");await supabase.from("audit_logs").insert({practice_id:member.practice_id,actor_user_id:user.id,action:"treatment_consent_recorded",entity_type:"treatment_plan",entity_id:id,details:{consent_signed_by:signer}});revalidatePath("/treatment-plans");redirect("/treatment-plans?updated=1");}
+ if(p.status!=="ACTIVE"||!p.consent_signed_by)throw new Error("This plan is not active with recorded consent. Refresh and verify the treatment status before recording a sitting.");
  const completed=Math.min(p.sittings_planned,p.sittings_completed+1),status=completed>=p.sittings_planned?"COMPLETED":"ACTIVE";
  const update:Record<string,unknown>={sittings_completed:completed,status,updated_at:new Date().toISOString()};
- const {data:changed,error}=await supabase.from("treatment_plans").update(update).eq("id",id).eq("practice_id",member.practice_id).eq("sittings_completed",p.sittings_completed).select("id");
- if(error||!changed?.length)throw new Error("Progress changed elsewhere or could not be saved. Refresh and try again.");
+ // Compare-and-set every state that authorizes progress. This prevents a stale
+ // form from advancing a plan after another clinician changes its status/consent.
+ const {data:changed,error}=await supabase.from("treatment_plans").update(update)
+  .eq("id",id).eq("practice_id",member.practice_id)
+  .eq("status","ACTIVE").eq("sittings_completed",p.sittings_completed)
+  .eq("consent_signed_by",p.consent_signed_by).not("consent_signed_at","is",null)
+  .select("id");
+ if(error||!changed?.length)throw new Error("Treatment status, consent or sitting count changed elsewhere. Refresh and verify the plan before retrying.");
  await supabase.from("audit_logs").insert({practice_id:member.practice_id,actor_user_id:user.id,action:"treatment_sitting_completed",entity_type:"treatment_plan",entity_id:id,details:{sittings_completed:completed,status}});
  revalidatePath("/treatment-plans");redirect("/treatment-plans?updated=1");
 }
