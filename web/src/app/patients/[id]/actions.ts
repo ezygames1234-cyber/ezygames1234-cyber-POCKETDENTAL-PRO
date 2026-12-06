@@ -181,7 +181,7 @@ export async function saveToothSurfaceItem(formData: FormData) {
   const {error:auditError}=await supabase.from("audit_logs").insert({
     practice_id:member.practice_id, actor_user_id:user.id, action:"tooth_surface_items_saved",
     entity_type:"patient", entity_id:patientId,
-    details:{fdi_codes:toothCodes,surface_code:surface,finding_code:finding,lifecycle_state:lifecycle,previous_states:previousRows??[]}
+    details:{session_id:sessionId,fdi_codes:toothCodes,surface_code:surface,finding_code:finding,lifecycle_state:lifecycle,previous_states:previousRows??[]}
   });
   if(auditError) {
     console.error("[DentalChart] surface chart saved but audit log insert failed", {
@@ -190,7 +190,7 @@ export async function saveToothSurfaceItem(formData: FormData) {
     });
   }
   revalidatePath("/patients/" + patientId);
-  redirect("/patients/" + patientId + "?surface=1");
+  redirect("/patients/" + patientId + "?session=" + sessionId + "&surface=1");
 }
 
 
