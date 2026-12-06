@@ -100,6 +100,10 @@ export default function Tooth3DViewer({ fdiCode, surfaceCode }: Props) {
             return material;
           });
           node.material = Array.isArray(node.material) ? cloned : cloned[0];
+          // The cloned materials share texture maps with the GLTF source
+          // materials. Dispose only the replaced source materials here; keep
+          // shared textures alive until the model itself is torn down.
+          sourceMaterials.forEach((source) => source.dispose());
         });
         if (!found) { disposeDentalModel(model); model = null; setStatus("error"); return; }
         scene.add(model);
