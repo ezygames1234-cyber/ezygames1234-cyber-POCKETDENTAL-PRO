@@ -613,3 +613,10 @@ Verified directly against GitHub during the current session:
 - An explicitly requested clinic must match an active membership; otherwise the page redirects to the first accessible clinic rather than silently treating the untrusted ID as the selected clinic. Server actions independently continue to validate exact clinic membership and billing role for invoice creation and payment recording.
 - Commit `0ad124a472f40bb380a8c374e6902c99a762268a` updates `web/src/app/billing/page.tsx`. Added staging acceptance case 36 for two-clinic selector names, patient/source prefill isolation, forged clinic IDs, and role enforcement.
 - CI run #322 passed on the previous billing-context commit; a new pull-request run is in progress for this commit. No database migrations, staging or production changes, deployment, PR merge, or E-drive checkout changes were made.
+
+## 36. Whole-tooth finding accessibility in the live FDI chart (2026-12-06)
+
+- Review found a mismatch between the live 2D chart's visual state and its accessible/hover history: whole-tooth findings correctly coloured all five polygons, but each polygon's label and title counted/listed only surface-specific findings.
+- Updated `web/src/app/patients/[id]/fdi-surface-chart.tsx` so each polygon's accessible label and title include both applicable surface-specific findings and whole-tooth findings, and announce the effective latest lifecycle state. Existing ordering remains newest update first, with surface-specific entries winning exact timestamp ties.
+- Added staging acceptance case 37 to verify whole-tooth accessibility, later surface-specific overrides, and keyboard selection.
+- Commit `84382b0cb290ab15aee5c889d03ce30ab18cf9e4`. No database changes or deployment.
