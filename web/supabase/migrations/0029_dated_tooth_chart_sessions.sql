@@ -90,7 +90,8 @@ declare v_status text;
 begin
   if tg_op='INSERT' then
     select status into v_status from public.tooth_chart_sessions
-    where id=new.session_id and practice_id=new.practice_id and patient_id=new.patient_id;
+    where id=new.session_id and practice_id=new.practice_id and patient_id=new.patient_id
+    for share;
     if v_status is distinct from 'OPEN' then
       raise exception 'New findings can only be added to an open examination session.';
     end if;
@@ -101,7 +102,8 @@ begin
     raise exception 'A chart finding cannot be moved between examination sessions.';
   end if;
   select status into v_status from public.tooth_chart_sessions
-  where id=old.session_id and practice_id=old.practice_id and patient_id=old.patient_id;
+  where id=old.session_id and practice_id=old.practice_id and patient_id=old.patient_id
+  for share;
   if v_status is distinct from 'OPEN' then
     raise exception 'Signed or unavailable examination sessions are read-only.';
   end if;
@@ -162,7 +164,7 @@ declare
   v_source public.tooth_chart_sessions%rowtype;
 begin
   if v_user is null then raise exception 'Authentication is required.'; end if;
-  if target_examination_date is null or target_examination_date>current_date then
+  if target_examination_date is null or target_examination_date>(now() at time zone 'Asia/Kolkata')::date then
     raise exception 'Enter a valid examination date that is not in the future.';
   end if;
   if char_length(coalesce(target_title,''))>160 then raise exception 'Session title is too long.'; end if;
@@ -176,7 +178,8 @@ begin
 
   if source_session is not null then
     select * into v_source from public.tooth_chart_sessions
-    where id=source_session and patient_id=target_patient and practice_id=v_practice;
+    where id=source_session and patient_id=target_patient and practice_id=v_practice
+    for share;
     if not found then raise exception 'The selected source examination does not belong to this patient.'; end if;
   end if;
 
