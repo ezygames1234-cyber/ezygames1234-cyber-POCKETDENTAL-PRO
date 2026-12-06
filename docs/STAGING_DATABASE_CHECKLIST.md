@@ -37,6 +37,7 @@ The dry-run must list the expected pending migrations in order and must not show
 - `0029_dated_tooth_chart_sessions.sql`
 - `0030_radiograph_examination_link.sql`
 - `0031_invoice_chart_context.sql`
+- `0032_invoice_chart_source_guard.sql`
 
 Do not run `db reset`. Do not omit `--remote=fhbhmozmjqtqkvaoflgy`. Do not use a generic linked target.
 
@@ -96,3 +97,6 @@ Only after staging migration and synthetic acceptance tests pass:
 24. Archived patient radiograph association: attempt to insert or link a radiograph to an OPEN examination after its patient is archived; the database trigger must reject the association. Existing unassigned legacy radiographs must remain unaffected.
 
 25. Invoice clinical traceability: create an invoice linked to a completed chart item and verify authorized billing roles see only that invoice's patient, FDI tooth, surface, finding and dated examination context. Verify the RPC rejects unauthorized roles and never returns records from another practice. Confirm invoices without a linked chart item continue to display normally, and legacy linked items clearly show that the examination date is unavailable.
+
+
+26. Invoice source database guard: attempt to insert an invoice linked to a BASELINE or PLANNED chart item; the database must reject it even if the application validation RPC is bypassed. Verify a completed item from another patient or practice is rejected. Race invoice creation against a chart-item lifecycle update and confirm the row lock yields a consistent result. After invoice issue, attempt to remove or replace its source item; the trigger must reject the change. Confirm unlinked invoices remain allowed and the trigger does not grant billing roles general chart-table read access.
