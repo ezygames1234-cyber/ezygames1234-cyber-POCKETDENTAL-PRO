@@ -85,3 +85,6 @@ Only after staging migration and synthetic acceptance tests pass:
 
 18. Concurrency: race a chart save and radiograph link against signing the same examination. Sign-off must wait for in-flight writes or cause later writes to fail; no item or image may be attached after SIGNED status commits.
 19. Date boundary: verify an India-local examination date around midnight Asia/Kolkata is accepted for the local current date and future dates are rejected server-side.
+
+20. Signed radiograph immutability: after sign-off, attempt to unlink, replace, edit, or delete a radiograph associated with that examination; all ordinary client writes must fail. Unassigned legacy radiographs must remain visible and unchanged.
+21. Legacy import date: verify the generated label uses the Asia/Kolkata calendar date and clearly states that the original clinical examination date is unavailable.
