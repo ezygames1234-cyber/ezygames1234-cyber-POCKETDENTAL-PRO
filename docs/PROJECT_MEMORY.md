@@ -580,3 +580,9 @@ Verified directly against GitHub during the current session:
 - The FDI entry action accepts one dentition type per save. In Mixed view, switching from an adult tooth to a primary tooth intentionally starts a separate selection; the toolbar previously did not explain this and could make the selection reset look unexpected.
 - Commit `7488136eaa4a962f3c21e0aa6ea91f3a15674f0e` updates the chart instructions to state that multi-tooth batches must use one dentition at a time and that switching dentition starts a separate selection. This clarifies existing behavior without changing clinical data handling or save semantics.
 - UI-only copy change. CI validation pending; no database, deployment, staging, production or E-drive changes.
+
+
+## 31. Whole-tooth findings now render across the 2D surface diagram (2026-12-06)
+- Focused review of the interactive FDI chart found that a finding recorded with surface code `WHOLE` appeared in the history list but did not color or otherwise mark the five visible tooth-surface polygons. The mini comparison chart already treated whole-tooth findings as a fallback, but the live chart did not.
+- Commit `cf365855ab66b31b72a9ab2d8fd6f64fa5b028d6` now considers both the matching surface entry and whole-tooth entries for each polygon. The most recently updated entry controls the visible lifecycle; on equal timestamps a surface-specific entry takes precedence. This makes a whole-tooth finding visible across the diagram while preserving a newer, more specific surface status.
+- No database or stored clinical data changes. CI validation pending; no staging, production, deployment or E-drive changes.
