@@ -2,10 +2,52 @@
 
 type Item = {
   id:string; dentition_type:string; fdi_code:string; surface_code:string;
-  finding_code:string; lifecycle_state:string; notes:string|null;
+  finding_code:string; lifecycle_state:string; notes:string|null; updated_at?:string;
 };
 type Session = {id:string;examination_date:string;title:string;status:string};
 type Radiograph = {id:string;fdi_code:string;original_file_name:string;created_at:string;signed_url:string};
+
+const adultUpper=["18","17","16","15","14","13","12","11","21","22","23","24","25","26","27","28"];
+const adultLower=["48","47","46","45","44","43","42","41","31","32","33","34","35","36","37","38"];
+const primaryUpper=["55","54","53","52","51","61","62","63","64","65"];
+const primaryLower=["85","84","83","82","81","71","72","73","74","75"];
+
+function MiniFdiChart({items,caption}:{items:Item[];caption:string}) {
+  const primary=items.some(item=>item.dentition_type==="PRIMARY");
+  const arches=[{name:"Adult upper",codes:adultUpper,dentition:"ADULT"},{name:"Adult lower",codes:adultLower,dentition:"ADULT"},
+    ...(primary?[{name:"Primary upper",codes:primaryUpper,dentition:"PRIMARY"},{name:"Primary lower",codes:primaryLower,dentition:"PRIMARY"}]:[])];
+  return <div className="fdi-mini-chart">
+    <h5>{caption}</h5>
+    <div className="fdi-mini-legend"><span><i className="baseline"/>Existing</span><span><i className="planned"/>Planned</span><span><i className="completed"/>Completed</span><span><i className="empty"/>No entry</span></div>
+    {arches.map(arch=><section className="fdi-mini-arch" key={arch.name}>
+      <b>{arch.name}</b><div className="fdi-mini-grid" data-count={arch.codes.length}>
+        {arch.codes.map(code=>{
+          const toothItems=items.filter(item=>item.dentition_type===arch.dentition&&item.fdi_code===code);
+          const anterior=Number(code[1])<=3;
+          const upper=["1","2","5","6"].includes(code[0]);
+          const mesialLeft=["2","3","6","7"].includes(code[0]);
+          const buccal=anterior?"F":"B",center=anterior?"I":"O",lingual=upper?"P":"L";
+          const mesial=mesialLeft?"4,11 13,11 13,35 4,35":"27,11 36,11 36,35 27,35";
+          const distal=mesialLeft?"27,11 36,11 36,35 27,35":"4,11 13,11 13,35 4,35";
+          const shapes:[[string,string],[string,string],[string,string],[string,string],[string,string]]=[
+            [buccal,"8,3 32,3 36,11 4,11"],["M",mesial],[center,"13,11 27,11 27,35 13,35"],["D",distal],[lingual,"4,35 36,35 32,43 8,43"]];
+          const whole=toothItems.filter(item=>item.surface_code==="WHOLE");
+          return <div className="fdi-mini-tooth" key={code} title={toothItems.length?toothItems.map(item=>item.finding_code+" · "+item.surface_code+" · "+item.lifecycle_state).join("; "):"No chart entry"}>
+            <b>{code}</b><svg viewBox="0 0 40 46" role="img" aria-label={"FDI tooth "+code}>
+              {shapes.map(([surface,points])=>{
+                const found=toothItems.filter(item=>item.surface_code===surface).sort((a,b)=>(b.updated_at??"").localeCompare(a.updated_at??""));
+                const latest=found[0];
+                return <polygon key={surface} points={points} className={latest?latest.lifecycle_state.toLowerCase():""}><title>{surface}: {found.length?found.map(item=>item.finding_code+" · "+item.lifecycle_state).join(", "):"No entry"}</title></polygon>;
+              })}
+            </svg>
+            <small>{toothItems.length?toothItems.length+" item(s)":"—"}{whole.length?" · Whole ×"+whole.length:""}</small>
+          </div>;
+        })}
+      </div>
+    </section>)}
+  </div>;
+}
+
 type Entry = {key:string;tooth:string;surface:string;finding:string;before?:Item;after?:Item;kind:"NEW"|"NOT_RECORDED"|"CHANGED"|"UNCHANGED"};
 
 const label=(value:string)=>value.replaceAll("_"," ").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
@@ -39,6 +81,10 @@ export default function FdiChartComparison({current,previous,currentItems,previo
     <div className="fdi-compare-head">
       <div><b>Previous examination</b><span>{new Date(previous.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {previous.title||previous.status}</span></div>
       <div><b>Current examination</b><span>{new Date(current.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {current.title||current.status}</span></div>
+    </div>
+    <div className="fdi-compare-visual" aria-label="Visual FDI chart comparison">
+      <MiniFdiChart items={previousItems} caption={"Previous · "+new Date(previous.examination_date+"T00:00:00").toLocaleDateString("en-IN")}/>
+      <MiniFdiChart items={currentItems} caption={"Current · "+new Date(current.examination_date+"T00:00:00").toLocaleDateString("en-IN")}/>
     </div>
     <section className="fdi-radiograph-comparison" aria-label="Dated radiograph comparison">
       <h4>Same-patient X-ray comparison</h4>
