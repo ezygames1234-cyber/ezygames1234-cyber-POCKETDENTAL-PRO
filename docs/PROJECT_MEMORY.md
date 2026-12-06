@@ -574,3 +574,9 @@ Verified directly against GitHub during the current session:
 - Review of the examination mini-chart found that its sort comparator did not define a consistent ordering when two surface-specific findings shared the same `updated_at` timestamp. Equal timestamps can occur in batch writes. An inconsistent comparator could make the visual lifecycle chosen for a tooth surface vary with row order.
 - Commit `1d80040ad73d4a47260e1d6426032a3cca1e22fd` now orders by newest update first, then prefers a surface-specific finding over a whole-tooth fallback on an exact timestamp tie, then uses stable row ID ordering. A genuinely newer whole-tooth entry still overrides an older surface-specific entry; a newer surface-specific entry still overrides an older whole-tooth entry.
 - UI-only determinism fix. CI validation pending. No clinical data, database, deployment, staging, production or E-drive changes.
+
+
+## 30. Clarified same-dentition multi-tooth chart selection (2026-12-06)
+- The FDI entry action accepts one dentition type per save. In Mixed view, switching from an adult tooth to a primary tooth intentionally starts a separate selection; the toolbar previously did not explain this and could make the selection reset look unexpected.
+- Commit `7488136eaa4a962f3c21e0aa6ea91f3a15674f0e` updates the chart instructions to state that multi-tooth batches must use one dentition at a time and that switching dentition starts a separate selection. This clarifies existing behavior without changing clinical data handling or save semantics.
+- UI-only copy change. CI validation pending; no database, deployment, staging, production or E-drive changes.
