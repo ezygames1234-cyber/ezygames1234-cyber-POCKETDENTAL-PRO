@@ -197,7 +197,9 @@ export async function saveToothSurfaceItem(formData: FormData) {
 export async function createToothChartSession(formData: FormData) {
   const patientId=String(formData.get("patient_id")??"").trim();
   const examinationDate=String(formData.get("examination_date")??"").trim();
-  const title=String(formData.get("title")??"").trim();
+  const selectedTitle=String(formData.get("title")??"").trim();
+  const customTitle=String(formData.get("custom_title")??"").trim();
+  const title=selectedTitle==="Other"?(customTitle||"Other"):selectedTitle;
   const sourceValue=String(formData.get("source_session_id")??"").trim();
   const sourceSessionId=sourceValue || null;
   if(!/^[0-9a-f-]{36}$/i.test(patientId) || !/^\d{4}-\d{2}-\d{2}$/.test(examinationDate) || title.length>160 ||
