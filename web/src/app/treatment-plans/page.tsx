@@ -24,12 +24,19 @@ export default async function TreatmentPlansPage({searchParams}:{searchParams:Pr
  const patients=patientsResult.data??[],plans=plansResult.data??[];
  const names=new Map(patients.map(p=>[p.id,p.full_name]));
  const sourceIds=[...new Set((plans??[]).map(p=>p.source_surface_item_id).filter((id):id is string=>Boolean(id)))];
- const sourceResult=sourceIds.length?await supabase.from("tooth_surface_items").select("id,surface_code,finding_code").eq("practice_id",m.practice_id).in("id",sourceIds):{data:[],error:null};
+ const sourceResult=sourceIds.length?await supabase.from("tooth_surface_items").select("id,surface_code,finding_code,session_id").eq("practice_id",m.practice_id).in("id",sourceIds):{data:[],error:null};
  if(sourceResult.error){
   console.error("[TreatmentPlans] Linked chart entries could not be loaded",{code:sourceResult.error.code,message:sourceResult.error.message});
   throw new Error("Linked FDI chart details could not be verified. Please retry before reviewing treatment plans.");
  }
+ const sourceSessionIds=[...new Set((sourceResult.data??[]).map(item=>item.session_id).filter((id):id is string=>Boolean(id)))];
+ const sourceSessionsResult=sourceSessionIds.length?await supabase.from("tooth_chart_sessions").select("id,examination_date,title").eq("practice_id",m.practice_id).in("id",sourceSessionIds):{data:[],error:null};
+ if(sourceSessionsResult.error){
+  console.error("[TreatmentPlans] Linked examination dates could not be loaded",{code:sourceSessionsResult.error.code,message:sourceSessionsResult.error.message});
+  throw new Error("Linked examination dates could not be verified. Please retry before reviewing treatment plans.");
+ }
  const sourceById=new Map((sourceResult.data??[]).map(item=>[item.id,item]));
+ const sourceSessionById=new Map((sourceSessionsResult.data??[]).map(session=>[session.id,session]));
  const canManage=["owner","admin","dentist"].includes(m.role);
  return <main className="patients-shell"><header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Treatment plans</h1><p className="patients-subtitle">Estimates, consent and treatment sitting progress.</p></div><span className="patients-count">{plans?.length??0} plans</span></header>
  {q.created&&<div className="patients-success" role="status">Treatment plan created successfully.</div>}{q.updated&&<div className="patients-success" role="status">Treatment progress updated.</div>}{q.duplicate&&<div className="patients-success" role="status">This form was already submitted. No additional treatment plan was created.</div>}
@@ -47,7 +54,7 @@ export default async function TreatmentPlansPage({searchParams}:{searchParams:Pr
  <div className="patient-form-wide"><button className="patient-submit" type="submit">Save treatment plan</button></div></form></section>}
  <section className="patients-card"><div className="patients-card-head"><div><h2>Clinic treatment plans</h2><p>Latest 100 plans · Consent and sitting status</p></div></div>
  {(plans??[]).length?<div className="clinical-note-list">{(plans??[]).map(p=>{const gst=Math.round(p.unit_fee_paise*p.gst_bps/10000);return <article className="clinical-note" key={p.id}><div><strong>{p.title}</strong><span>{labels[p.status]??p.status}</span></div>
- <p><b>Patient:</b> {names.get(p.patient_id)??"Patient record"} · <b>Tooth:</b> {p.fdi_code||"Not specified"} · <b>Surface:</b> {p.source_surface_item_id?(sourceById.get(p.source_surface_item_id)?.surface_code==="WHOLE"?"Whole tooth":sourceById.get(p.source_surface_item_id)?.surface_code??"Linked chart item"):"Not linked"}</p><p><b>Procedure:</b> {p.procedure_name} · <b>Doctor:</b> {p.doctor_name||"Not specified"}</p>
+ <p><b>Patient:</b> {names.get(p.patient_id)??"Patient record"} · <b>Tooth:</b> {p.fdi_code||"Not specified"} · <b>Surface:</b> {p.source_surface_item_id?(sourceById.get(p.source_surface_item_id)?.surface_code==="WHOLE"?"Whole tooth":sourceById.get(p.source_surface_item_id)?.surface_code??"Linked chart item"):"Not linked"}</p>{p.source_surface_item_id&&sourceById.get(p.source_surface_item_id)&&<p><b>Linked finding:</b> {sourceById.get(p.source_surface_item_id)?.finding_code.replaceAll("_"," ")} · <b>Examination:</b> {(()=>{const session=sourceSessionById.get(sourceById.get(p.source_surface_item_id)!.session_id);return session?new Date(session.examination_date+"T00:00:00").toLocaleDateString("en-IN")+" · "+(session.title||"Dated chart"):"Legacy / unavailable"})()}</p>}<p><b>Procedure:</b> {p.procedure_name} · <b>Doctor:</b> {p.doctor_name||"Not specified"}</p>
  <p><b>Fee:</b> {money(p.unit_fee_paise)} · <b>GST:</b> {p.gst_bps/100}% ({money(gst)}) · <b>Total:</b> {money(p.unit_fee_paise+gst)}</p><p><b>Sittings:</b> {p.sittings_completed} / {p.sittings_planned} · <b>Consent:</b> {p.consent_signed_by||"Not recorded"}</p>
  {canManage&&p.status!=="COMPLETED"&&<form action={advanceTreatmentSitting} className="clinical-form"><input type="hidden" name="plan_id" value={p.id}/>{!p.consent_signed_by&&<label>Consent signer *<input name="consent_signed_by" maxLength={120} placeholder="Patient / guardian name" required/></label>}<button className="patient-submit" type="submit">{p.consent_signed_by?"Record next sitting":"Record consent & activate"}</button></form>}
  </article>})}</div>:<p className="patient-empty">No treatment plans yet. Create the first plan above.</p>}</section>
