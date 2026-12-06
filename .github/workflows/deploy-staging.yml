@@ -35,6 +35,10 @@ jobs:
           test -n "$NEXT_PUBLIC_SUPABASE_URL"
           test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           test -n "$NEXT_PUBLIC_SITE_URL"
+          test "$NEXT_PUBLIC_SITE_URL" = "https://pocketdental-pro-preview.ezygames1234.workers.dev" || {
+            echo "::error::STAGING_SITE_URL must match the current staging Worker hostname."
+            exit 1
+          }
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
