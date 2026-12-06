@@ -11,3 +11,35 @@ alter table public.patient_radiographs
 create index patient_radiographs_chart_session_idx
   on public.patient_radiographs(practice_id,patient_id,tooth_chart_session_id,created_at desc)
   where tooth_chart_session_id is not null;
+
+-- A radiograph may be attached only while its examination is open.
+-- Existing unassigned radiographs remain valid; signed examinations stay frozen.
+create or replace function public.guard_patient_radiograph_chart_session()
+returns trigger
+language plpgsql
+set search_path=public
+as $func$
+declare v_status text;
+begin
+  if new.tooth_chart_session_id is null then
+    return new;
+  end if;
+
+  select status into v_status
+  from public.tooth_chart_sessions
+  where id=new.tooth_chart_session_id
+    and practice_id=new.practice_id
+    and patient_id=new.patient_id;
+
+  if v_status is distinct from 'OPEN' then
+    raise exception 'A radiograph can only be linked to an open examination belonging to this patient.';
+  end if;
+  return new;
+end;
+$func$;
+
+revoke all on function public.guard_patient_radiograph_chart_session() from public,anon,authenticated;
+drop trigger if exists patient_radiographs_chart_session_guard on public.patient_radiographs;
+create trigger patient_radiographs_chart_session_guard
+before insert or update on public.patient_radiographs
+for each row execute function public.guard_patient_radiograph_chart_session();
