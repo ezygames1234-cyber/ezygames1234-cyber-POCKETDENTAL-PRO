@@ -456,3 +456,16 @@ Verified directly against GitHub during the current session:
 - PR #4 description now records run #211 as passed and the radiograph signing change as pending CI. PR remains open and unmerged.
 - Remaining concerns: patient workspace currently signs all loaded radiographs in one request batch after paging through the entire patient history; for patients with very large image histories, consider a server-paginated viewer and per-tooth lookup rather than signing every image at once. Preserve same-patient and same-practice authorization when redesigning this.
 - No migrations have been applied to staging or production. No preview deployment or production deployment has been performed. E: drive has not been modified by remote GitHub changes.
+
+## 17. Dated FDI examinations and paired radiographs — 2026-12-06
+
+- Added migration `0029_dated_tooth_chart_sessions.sql` on the active feature branch. It creates patient/practice-scoped dated examination sessions, backfills existing surface findings into an explicitly labelled legacy-import session (the original examination date is stated as unavailable), adds session-scoped finding uniqueness, and provides authorized create/copy-forward and sign-and-lock RPCs. Signed sessions are read-only for ordinary chart changes.
+- Added dated examination navigation, blank/copy-forward creation, sign-off, and previous-versus-current 2D chart comparison. Comparison reports NEW, CHANGED, NOT RECORDED, and UNCHANGED entries; absence from the current chart is deliberately not labelled as resolved.
+- Fixed two escaping defects discovered in review: the examination date regex now accepts YYYY-MM-DD, and finding labels now capitalize words correctly.
+- Added migration `0030_radiograph_examination_link.sql`. Newly uploaded radiographs can be associated with the selected dated examination; the patient comparison shows previous/current examination images side by side. Existing radiographs remain unassigned because their historical examination association cannot safely be inferred.
+- Updated the staging database checklist with migration 0029/0030 and synthetic acceptance checks.
+- Latest known passing CI before these follow-up edits: run #252, ID `47620100019`, passed on commit `30dfd20f908a1326154283414b237ba9551259c2`.
+- CI run #259, ID `47620697258`, is the latest run observed for commit `1ee9047e6eb627409622d202597bc50b729f96e5`; it was still in progress at last check (dependency installation running). Do not claim the current head passes until the latest run completes.
+- Current branch contains additional commits after the dated session implementation; confirm the live head and CI before further writes.
+- No migration has been applied to staging or production. No Cloudflare preview or production deployment has been performed. PR #4 remains open and unmerged. Remote GitHub edits do not modify the user's E: drive checkout.
+- Next: wait for CI #259, fix any type/build failures, review SQL/RLS and session sign-off behavior, then extend the staging acceptance test matrix. Do not merge, apply migrations, or deploy without the user's explicit approval.
