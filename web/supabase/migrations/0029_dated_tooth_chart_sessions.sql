@@ -144,7 +144,7 @@ begin
     case when tg_op='UPDATE' then old.surface_code else null end,new.surface_code,
     case when tg_op='UPDATE' then old.finding_code else null end,new.finding_code,
     case when tg_op='UPDATE' then old.lifecycle_state else null end,new.lifecycle_state,
-    case when tg_op='UPDATE' then old.notes else null end,new.notes
+    case when tg_op='UPDATE' then old.notes else null end,coalesce(new.notes,'')
   );
   return new;
 end;
