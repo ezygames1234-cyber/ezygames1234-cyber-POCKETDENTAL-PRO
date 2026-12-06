@@ -424,3 +424,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .primary-btn,.auth-submit,.patient-submit,.nav-item,.fdi-handoff-link{transition:transform .16s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
   .primary-btn:hover,.auth-submit:hover,.patient-submit:hover{box-shadow:0 5px 16px #007BFF35}
 }
+
+/* Searchable dental catalogue controls and consistent clinical blue theme */
+.search-picker{display:flex;flex-direction:column;gap:6px;min-width:0;position:relative}
+.search-picker>label,.examination-title-field>label{font-size:11px;font-weight:800;color:#0B1F44}
+.search-picker-control{position:relative;min-width:0}
+.search-picker-control>input{width:100%;height:42px;padding:0 12px;border:1px solid #b8d7f5;border-radius:8px;background:#fff;color:#0B1F44;font:600 12px "DM Sans",sans-serif}
+.search-picker-control>input:focus,.examination-title-field input:focus,.examination-title-field select:focus{outline:2px solid #00C6FF;outline-offset:1px;border-color:#007BFF}
+.search-picker-options{position:absolute;z-index:80;top:calc(100% + 4px);left:0;right:0;max-height:230px;overflow:auto;background:#fff;border:1px solid #b8d7f5;border-radius:9px;box-shadow:0 12px 30px #0B1F4420;padding:5px}
+.search-picker-options button{display:block;width:100%;padding:9px 10px;text-align:left;border:0;border-radius:6px;background:#fff;color:#0B1F44;font-size:12px}
+.search-picker-options button:hover,.search-picker-options button:focus{background:#eaf3ff;color:#005dcc}
+.search-picker-options .search-picker-custom{color:#0067d8;font-weight:800;border-top:1px solid #e2e8f0}
+.search-picker-empty{display:block;padding:10px;color:#64748b;font-size:11px}
+.search-picker-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.search-picker-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:20px;background:#eaf3ff;color:#0B1F44;font-size:10px;font-weight:700}
+.search-picker-chip button{border:0;background:transparent;color:#007BFF;font-size:15px;line-height:1;padding:0}
+.clinical-form .examination-title-field{display:flex;flex-direction:column;gap:7px}
+.clinical-form .examination-title-field input,.clinical-form .examination-title-field select{margin:0}
+.clinical-form .examination-title-field input{height:42px;padding:0 11px;border:1px solid #007BFF;border-radius:8px;background:#fff;color:#0B1F44}
+.patients-header .patients-back,.patients-header .patients-count{color:#007BFF}
+.patients-card{border-color:#dceaff}
+.patient-form label{color:#0B1F44}
+.patient-form input:focus,.patient-form select:focus{border-color:#007BFF;box-shadow:0 0 0 3px #007BFF20}
+.patient-form input,.patient-form select{border-color:#cbdcf0;color:#0B1F44}
+.patient-submit{background:#007BFF}
+@media(max-width:650px){.search-picker-options{max-height:190px}}
