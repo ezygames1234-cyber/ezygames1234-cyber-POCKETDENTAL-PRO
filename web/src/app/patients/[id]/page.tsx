@@ -57,6 +57,16 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     chartEvents.push(...(page??[]));
     if(!page||page.length<chartEventPageSize)break;
   }
+  const {data:chartSessions,error:sessionListError}=await supabase.from("tooth_chart_sessions")
+    .select("id,examination_date,title,status,created_at,copied_from_session_id")
+    .eq("patient_id",id).eq("practice_id",member.practice_id)
+    .order("examination_date",{ascending:false}).order("created_at",{ascending:false});
+  if(sessionListError) {
+    console.error("[PatientWorkspace] Dated chart sessions could not be loaded",{patientId:id,code:sessionListError.code,message:sessionListError.message});
+    throw new Error("Dated dental examinations could not be loaded safely. Please verify migration 0029 and clinic access.");
+  }
+  const activeSession=(chartSessions??[]).find(session=>session.id===query.session)??chartSessions?.[0]??null;
+
   // Page through the complete current-state chart. A fixed latest-200 limit can
   // hide older teeth/findings for long-term patients.
   const surfaceItems: Array<{
@@ -120,15 +130,6 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     }
     return {...item,signed_url:data.signedUrl};
   }));
-  const {data:chartSessions,error:sessionListError}=await supabase.from("tooth_chart_sessions")
-    .select("id,examination_date,title,status,created_at,copied_from_session_id")
-    .eq("patient_id",id).eq("practice_id",member.practice_id)
-    .order("examination_date",{ascending:false}).order("created_at",{ascending:false});
-  if(sessionListError) {
-    console.error("[PatientWorkspace] Dated chart sessions could not be loaded",{patientId:id,code:sessionListError.code,message:sessionListError.message});
-    throw new Error("Dated dental examinations could not be loaded safely. Please verify migration 0029 and clinic access.");
-  }
-  const activeSession=(chartSessions??[]).find(session=>session.id===query.session)??chartSessions?.[0]??null;
   const canEditChart=["owner","admin","dentist"].includes(member.role);
   const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
   const canAddNote=["owner","admin","dentist","assistant"].includes(member.role);
