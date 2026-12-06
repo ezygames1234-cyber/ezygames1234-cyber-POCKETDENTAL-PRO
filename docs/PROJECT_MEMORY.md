@@ -620,3 +620,10 @@ Verified directly against GitHub during the current session:
 - Updated `web/src/app/patients/[id]/fdi-surface-chart.tsx` so each polygon's accessible label and title include both applicable surface-specific findings and whole-tooth findings, and announce the effective latest lifecycle state. Existing ordering remains newest update first, with surface-specific entries winning exact timestamp ties.
 - Added staging acceptance case 37 to verify whole-tooth accessibility, later surface-specific overrides, and keyboard selection.
 - Commit `84382b0cb290ab15aee5c889d03ce30ab18cf9e4`. No database changes or deployment.
+
+## 37. Radiograph link serialization against patient archival (2026-12-06)
+
+- Static review of migration `0030_radiograph_examination_link.sql` found that its active-patient check joined the patient row but locked only the examination session. A concurrent patient archival could therefore race the association check.
+- Updated the radiograph association query to use `FOR SHARE OF s, p`, locking both the open examination and its patient while validating the active-patient condition. This serializes association with a concurrent patient-row update/archive.
+- Expanded staging acceptance case 24 to exercise the race, not only the already-archived case.
+- Commit `a2ac8f47c6bfbd24835abcee1fb77ae79f9a9fa5`. Migration remains unapplied; static review only. No staging or production database was changed.
