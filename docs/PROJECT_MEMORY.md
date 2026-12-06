@@ -505,3 +505,13 @@ Verified directly against GitHub during the current session:
 - Added staging acceptance case 25 covering billing-role access, tenant isolation, linked and unlinked invoices, and legacy chart items without examination dates.
 - Migration `0031` is not applied to staging or production. Validate the SQL and app behavior through CI and staging only after explicit approval.
 - No staging/production database changes, deployments, or PR merge were performed. Remote branch changes do not modify the user's E: drive checkout.
+
+
+## 21. Invoice source integrity and payment concurrency review — 2026-12-06
+
+- CI run #287 failed at TypeScript only: the invoice chart-context map inferred an empty object type. Added an explicit `InvoiceChartContext` type and map generic in commit `03eb4a782a4919cc0121b60d63ef4785bae46195`; CI run #288 is validating this fix.
+- Reviewed billing role semantics: `has_practice_role(uuid,text[])` checks the authenticated user's active membership and exact practice, matching the role gate in migration `0031`.
+- Reviewed duplicate invoice and payment concurrency controls: migration `0024` has a unique partial index on non-null `source_surface_item_id`, preventing a second invoice for the same chart item. Migration `0009` locks the invoice row in the payment trigger and rejects receipts exceeding the current balance, so concurrent payments cannot over-collect even if the page's pre-check is stale.
+- Found a remaining gap: completed-item validation in the action RPC and invoice insert were separate statements. Added migration `0032_invoice_chart_source_guard.sql` with a SECURITY DEFINER trigger that locks and validates the same-practice, same-patient chart item at invoice insert/update time. It rejects non-completed sources and prevents an issued invoice source from being removed or replaced. It grants no general chart-table access.
+- Migration `0032` is code-only and unapplied. Add staging acceptance for incomplete source rejection, cross-patient/practice rejection, concurrent completion/update serialization, and immutable invoice source. Recheck CI #288 and then the new migration through static review; staging validation still requires explicit approval.
+- No staging or production database changes, deployments, or PR merge were performed. Remote GitHub changes do not modify the user's E: drive checkout.
