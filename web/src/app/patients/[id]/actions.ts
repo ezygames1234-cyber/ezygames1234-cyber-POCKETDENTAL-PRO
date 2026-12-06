@@ -200,7 +200,7 @@ export async function createToothChartSession(formData: FormData) {
   const title=String(formData.get("title")??"").trim();
   const sourceValue=String(formData.get("source_session_id")??"").trim();
   const sourceSessionId=sourceValue || null;
-  if(!/^[0-9a-f-]{36}$/i.test(patientId) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(examinationDate) || title.length>160 ||
+  if(!/^[0-9a-f-]{36}$/i.test(patientId) || !/^\d{4}-\d{2}-\d{2}$/.test(examinationDate) || title.length>160 ||
     (sourceSessionId && !/^[0-9a-f-]{36}$/i.test(sourceSessionId))) {
     throw new Error("Enter a valid examination date and title.");
   }
