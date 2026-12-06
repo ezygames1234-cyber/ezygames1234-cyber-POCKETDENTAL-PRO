@@ -34,8 +34,9 @@ export async function uploadPatientRadiograph(formData:FormData) {
   }
   if(chartSessionId) {
     const {data:session,error:sessionError}=await supabase.from("tooth_chart_sessions")
-      .select("id").eq("id",chartSessionId).eq("practice_id",member.practice_id).eq("patient_id",patientId).maybeSingle();
+      .select("id,status").eq("id",chartSessionId).eq("practice_id",member.practice_id).eq("patient_id",patientId).maybeSingle();
     if(sessionError||!session) throw new Error("The selected examination does not belong to this patient.");
+    if(session.status!=="OPEN") throw new Error("This examination is signed and locked. Upload the image without linking it, or select an open examination.");
   }
   const extension=allowedMime.get(file.type)!;
   const bytes=new Uint8Array(await file.arrayBuffer());
