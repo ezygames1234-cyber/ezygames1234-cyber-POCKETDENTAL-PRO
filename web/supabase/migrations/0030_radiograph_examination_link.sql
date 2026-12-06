@@ -39,14 +39,18 @@ begin
   end if;
   if tg_op='DELETE' then return old; end if;
   if new.tooth_chart_session_id is not null then
-    select status into v_status
-    from public.tooth_chart_sessions
-    where id=new.tooth_chart_session_id
-      and practice_id=new.practice_id
-      and patient_id=new.patient_id
-    for share;
+    select s.status into v_status
+    from public.tooth_chart_sessions s
+    join public.patients p
+      on p.id=s.patient_id
+     and p.practice_id=s.practice_id
+    where s.id=new.tooth_chart_session_id
+      and s.practice_id=new.practice_id
+      and s.patient_id=new.patient_id
+      and p.archived_at is null
+    for share of s;
     if v_status is distinct from 'OPEN' then
-      raise exception 'A radiograph can only be linked to an open examination belonging to this patient.';
+      raise exception 'A radiograph can only be linked to an open examination for an active patient in this clinic.';
     end if;
   end if;
   return new;
