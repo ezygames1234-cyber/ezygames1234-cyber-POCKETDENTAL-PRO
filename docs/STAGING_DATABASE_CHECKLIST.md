@@ -122,3 +122,6 @@ Only after staging migration and synthetic acceptance tests pass:
 
 
 33. Radiograph date timezone consistency: upload or link a radiograph with a timestamp near UTC midnight and open it from the patient image list, the 2D+X-ray explanation modal and previous/current examination comparison. Confirm all three show the same calendar date in Asia/Kolkata, including when the browser device timezone is configured outside India.
+
+
+34. Archived-patient invoice source guard: attempt to insert a new invoice linked to a COMPLETED chart item after the patient has been archived. The database trigger must reject the new source link and leave existing invoices unchanged. Confirm the same completed source for an active patient remains valid, unlinked invoices remain supported, and patient/item row locking produces a consistent result when invoice creation races patient archival.
