@@ -376,8 +376,8 @@
 }
 body{background:#F5F7FA;color:#0B1F44}
 .sidebar{background:#0B1F44;border-right-color:#19345f;color:#fff}
-.brand strong,.brand span{color:#fff}
-.brand span{opacity:.78}
+.brand strong{color:#fff}
+.brand span{color:#007BFF;opacity:1}
 .brand-mark,.clinic-avatar,.profile-avatar{background:#173866;color:#00C6FF}
 .clinic-switch{background:#102b55;border-color:#29466f;color:#fff}
 .clinic-copy span,.profile-row span{color:#b8c8df}
