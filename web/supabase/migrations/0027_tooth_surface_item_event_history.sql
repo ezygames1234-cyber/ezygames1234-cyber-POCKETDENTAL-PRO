@@ -120,7 +120,7 @@ begin
     case when tg_op = 'UPDATE' then old.lifecycle_state else null end,
     new.lifecycle_state,
     case when tg_op = 'UPDATE' then old.notes else null end,
-    new.notes
+    coalesce(new.notes,'')
   );
   return new;
 end;
