@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addClinicalNote, createToothChartSession, signToothChartSession } from "./actions";
 import FdiSurfaceChart from "./fdi-surface-chart";
 import PatientRadiographs from "./radiographs";
+import FdiChartComparison from "./fdi-chart-comparison";
 
 
 export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string}>}) {
@@ -66,6 +67,8 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     throw new Error("Dated dental examinations could not be loaded safely. Please verify migration 0029 and clinic access.");
   }
   const activeSession=(chartSessions??[]).find(session=>session.id===query.session)??chartSessions?.[0]??null;
+  const activeSessionIndex=activeSession?(chartSessions??[]).findIndex(session=>session.id===activeSession.id):-1;
+  const previousSession=activeSessionIndex>=0?(chartSessions??[])[activeSessionIndex+1]??null:null;
 
   // Page through the complete current-state chart. A fixed latest-200 limit can
   // hide older teeth/findings for long-term patients.
@@ -89,6 +92,25 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     }
     surfaceItems.push(...(page??[]));
     if(!page || page.length<surfacePageSize) break;
+  }
+  const previousSurfaceItems: Array<{
+    id:string; dentition_type:string; fdi_code:string; surface_code:string;
+    finding_code:string; lifecycle_state:string; notes:string|null;
+  }> = [];
+  if(previousSession) {
+    for(let from=0;;from+=surfacePageSize) {
+      const {data:page,error:previousSurfaceError}=await supabase.from("tooth_surface_items")
+        .select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes")
+        .eq("patient_id",id).eq("practice_id",member.practice_id).eq("session_id",previousSession.id)
+        .order("fdi_code",{ascending:true}).order("id",{ascending:true})
+        .range(from,from+surfacePageSize-1);
+      if(previousSurfaceError) {
+        console.error("[PatientWorkspace] Previous FDI examination could not be loaded",{patientId:id,sessionId:previousSession.id,code:previousSurfaceError.code,message:previousSurfaceError.message});
+        throw new Error("The previous dental examination could not be loaded safely. Comparison is unavailable.");
+      }
+      previousSurfaceItems.push(...(page??[]));
+      if(!page||page.length<surfacePageSize)break;
+    }
   }
   const notes=notesResult.data;
   const nextAppointment=appointmentResult.data;
@@ -183,6 +205,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
           <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""}/>
         </section>
       </div>
+      {activeSession&&<FdiChartComparison current={activeSession} previous={previousSession} currentItems={surfaceItems} previousItems={previousSurfaceItems}/>}
       <div className="fdi-history"><h4>FDI chart change history</h4>
         {(chartEvents??[]).length?<div className="fdi-history-list">{(chartEvents??[]).map(event=><article key={event.id}>
           <b>#{event.new_fdi_code} · {event.new_surface_code==="WHOLE"?"Whole tooth":event.new_surface_code}</b>
