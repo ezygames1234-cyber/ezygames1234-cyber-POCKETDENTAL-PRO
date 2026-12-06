@@ -5,15 +5,18 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-async function getBillingContext() {
+async function getBillingContext(practiceId: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: member, error } = await supabase.from("practice_members")
-    .select("practice_id, role").eq("user_id", user.id).eq("is_active", true).limit(1).maybeSingle();
-  if (error || !member) redirect("/setup/clinic");
+  if (!practiceId) throw new Error("Select a clinic before continuing.");
+  const { data: memberships, error } = await supabase.from("practice_members")
+    .select("practice_id, role").eq("user_id", user.id).eq("is_active", true).limit(100);
+  if (error || !memberships?.length) redirect("/setup/clinic");
+  const member = memberships.find(candidate => candidate.practice_id === practiceId);
+  if (!member) throw new Error("The selected clinic is not available to this account.");
   if (!["owner", "admin", "receptionist", "accountant"].includes(member.role)) {
-    throw new Error("Your clinic role cannot manage billing.");
+    throw new Error("Your role in this clinic cannot manage billing.");
   }
   return { supabase, user, member };
 }
@@ -29,7 +32,8 @@ function toPaise(value: string) {
 }
 
 export async function createInvoice(formData: FormData) {
-  const { supabase, user, member } = await getBillingContext();
+  const practiceId = String(formData.get("practice_id") ?? "").trim();
+  const { supabase, user, member } = await getBillingContext(practiceId);
   const patientId = String(formData.get("patient_id") ?? "").trim();
   const sourceSurfaceItemId = String(formData.get("source_surface_item_id") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -59,18 +63,19 @@ export async function createInvoice(formData: FormData) {
     gst_bps: Math.round(gst * 100), due_date: dueDate || null, created_by: user.id,
     source_surface_item_id: sourceSurfaceItemId || null
   }).select("id").single();
-  if (error?.code === "23505" && sourceSurfaceItemId) redirect("/billing?duplicate=1");
+  if (error?.code === "23505" && sourceSurfaceItemId) redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&duplicate=1`);
   if (error || !invoice) throw new Error("Invoice could not be saved. " + (error?.message ?? ""));
   await supabase.from("audit_logs").insert({
     practice_id: member.practice_id, actor_user_id: user.id, action: "invoice_created",
     entity_type: "invoice", entity_id: invoice.id, details: { invoice_number: invoiceNumber, total_paise: subtotal + Math.round(subtotal * gst / 100) }
   });
   revalidatePath("/billing");
-  redirect("/billing?created=1");
+  redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&created=1`);
 }
 
 export async function recordInvoicePayment(formData: FormData) {
-  const { supabase, user, member } = await getBillingContext();
+  const practiceId = String(formData.get("practice_id") ?? "").trim();
+  const { supabase, user, member } = await getBillingContext(practiceId);
   const invoiceId = String(formData.get("invoice_id") ?? "").trim();
   const amount = toPaise(String(formData.get("amount_rupees") ?? ""));
   const method = String(formData.get("method") ?? "");
@@ -94,5 +99,5 @@ export async function recordInvoicePayment(formData: FormData) {
     entity_type: "invoice", entity_id: invoiceId, details: { payment_id: payment.id, amount_paise: amount, method }
   });
   revalidatePath("/billing");
-  redirect("/billing?payment=1");
+  redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&payment=1`);
 }
