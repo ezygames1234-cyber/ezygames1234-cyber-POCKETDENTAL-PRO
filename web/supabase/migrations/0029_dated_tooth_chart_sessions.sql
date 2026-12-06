@@ -175,7 +175,8 @@ begin
   from public.patients p
   where p.id=target_patient and p.archived_at is null
     and public.has_practice_role(p.practice_id,array['owner','admin','dentist'])
-  limit 1;
+  limit 1
+  for share of p;
   if v_practice is null then raise exception 'You are not authorized to create an examination for this patient.'; end if;
 
   if source_session is not null then
@@ -229,7 +230,9 @@ begin
   select s.practice_id,s.patient_id,s.status into v_practice,v_patient,v_status
   from public.tooth_chart_sessions s
   join public.patients p on p.id=s.patient_id and p.practice_id=s.practice_id and p.archived_at is null
-  where s.id=target_session for update of s;
+  where s.id=target_session
+  for update of s
+  for share of p;
   if not found or not public.has_practice_role(v_practice,array['owner','admin','dentist']) then
     raise exception 'You are not authorized to sign this examination.';
   end if;
