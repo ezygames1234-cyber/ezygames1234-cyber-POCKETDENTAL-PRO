@@ -188,7 +188,7 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
     </form> : <p className="patients-footnote">Your role has read-only access to surface-level charting.</p>}
     <div className="fdi-history">
       <h4>Recorded surface findings</h4>
-      {items.length ? <div className="fdi-history-list">{items.slice(0,100).map(item=><article key={item.id}>
+      {items.length ? <div className="fdi-history-list">{items.map(item=><article key={item.id}>
         <b>#{item.fdi_code} · {item.surface_code==="WHOLE"?"Whole tooth":item.surface_code}</b>
         <span>{findingLabel[item.finding_code]??item.finding_code}</span>
         <em data-state={item.lifecycle_state}>{stateLabel[item.lifecycle_state]??item.lifecycle_state}</em>
