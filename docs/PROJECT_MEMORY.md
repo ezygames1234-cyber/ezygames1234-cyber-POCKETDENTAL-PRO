@@ -479,3 +479,6 @@ Verified directly against GitHub during the current session:
 - These hardening commits are newer than CI #262. Wait for the latest CI run on the current branch head before calling it validated.
 - No migrations applied to staging or production; no preview or production deployment. PR #4 remains open/unmerged. Remote GitHub changes do not modify the E: drive checkout.
 - Next: confirm latest CI; review staging SQL behavior with ordinary authenticated roles; execute synthetic migration acceptance tests; then continue chart comparison and patient-presentation polish. Do not merge, apply migrations, or deploy without explicit user approval.
+
+- Additional integrity review: migration 0030 now rejects changes/deletion of a radiograph already attached to a signed examination, not just new links to signed sessions. Migration 0029 legacy-import session date now uses Asia/Kolkata local calendar date. The visual comparison now applies whole-tooth lifecycle status across all displayed surfaces, while a more recent surface-specific status takes precedence.
+- Added staging acceptance cases for signed radiograph immutability and India-local legacy import date. These are code-level changes only; staging integration tests are still outstanding.
