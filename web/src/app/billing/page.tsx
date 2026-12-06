@@ -7,6 +7,18 @@ const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "curren
 const statusLabels: Record<string, string> = { ISSUED: "Issued", PARTIALLY_PAID: "Partially paid", PAID: "Paid", VOID: "Void" };
 const todayIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
+type InvoiceChartContext = {
+  invoice_id: string;
+  source_surface_item_id: string;
+  patient_id: string;
+  dentition_type: string;
+  fdi_code: string;
+  surface_code: string;
+  finding_code: string;
+  examination_date: string | null;
+  examination_title: string | null;
+};
+
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ created?: string; payment?: string; patient?: string; description?: string; source?: string; duplicate?: string }> }) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -33,12 +45,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     });
     throw new Error("Linked FDI chart context could not be verified. Please retry before reviewing invoices.");
   }
-  const chartContextByInvoice = new Map(
-    (chartContextResult.data ?? []).map((context: {
-      invoice_id: string; source_surface_item_id: string; patient_id: string;
-      dentition_type: string; fdi_code: string; surface_code: string; finding_code: string;
-      examination_date: string | null; examination_title: string | null;
-    }) => [context.invoice_id, context])
+  const chartContextByInvoice = new Map<string, InvoiceChartContext>(
+    ((chartContextResult.data ?? []) as InvoiceChartContext[]).map(context => [context.invoice_id, context])
   );
   const patientNames = new Map((patients ?? []).map(patient => [patient.id, patient.full_name]));
   const paymentsByInvoice = new Map<string, typeof payments>();
