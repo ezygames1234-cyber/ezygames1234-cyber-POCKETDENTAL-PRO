@@ -556,3 +556,9 @@ Verified directly against GitHub during the current session:
 - The event trigger previously copied `new.notes` directly. Updating a legacy chart row whose notes value is NULL could therefore fail at the history trigger and block an otherwise valid clinical chart update.
 - Commits `a211e854e3c51c70f4837e0c1869746fd9817055` and `08dce50fa58c743730c416a41f34ffaf20963e1b` now store `coalesce(new.notes,'')` in the event snapshot in migrations 0027 and 0029. The snapshot retains the note text when present and uses an empty string when the source is NULL.
 - This is a static code correction only. CI must validate the latest feature head; SQL behavior still requires staging integration tests before migration approval. No staging/production migration, deployment, or PR merge was performed. Remote GitHub commits do not update the user's E: drive checkout.
+
+
+## 27. Treatment-plan source FDI identity integrity (2026-12-06)
+- Further static review of migration 0033 found that the database guard verified the source finding's patient, clinic and PLANNED state, but did not independently compare the source finding's FDI tooth number with the treatment plan's FDI tooth number.
+- Commit `48f5336436898c6c6e5982cb5209d59461d64e6a` extends the trigger to require `item.fdi_code IS NOT DISTINCT FROM new.fdi_code`. This prevents a direct database insert from attaching a valid planned finding for one tooth to a treatment plan labelled for another tooth. The application action already performed this comparison; the database now enforces it too.
+- This is an unapplied SQL migration edit. CI does not execute Postgres migrations; staging acceptance remains required. No staging/production database changes, deployment, or PR merge were performed.
