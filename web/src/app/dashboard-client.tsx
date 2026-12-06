@@ -124,14 +124,14 @@ export default function Dashboard({
         <div className="sidebar-bottom">
           <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><p>Product guidance and module walkthroughs are being prepared.</p><button onClick={() => setToast("The product guide is not connected yet.")}>Help centre <ArrowUpRight size={13}/></button></div>
           <div className="profile-row"><div className="profile-avatar">{(userEmail.slice(0,2) || "U").toUpperCase()}</div><div className="profile-identity"><strong>{userEmail}</strong><span>{titleCase(role)}</span></div><button className="profile-signout" title="Sign out" aria-label="Sign out" disabled={signingOut} onClick={signOut}><LogOut size={16}/></button></div>
-          <div className="powered">A product by <b>SVANAM SOFTS</b></div>
+          <div className="powered">Product of <a href="https://www.svanamsofts.com" target="_blank" rel="noopener noreferrer">www.svanamsofts.com</a></div>
         </div>
       </aside>
 
       <section className="main-area">
         <header className="topbar">
           <div className="top-left"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open navigation"><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div></div>
-          <div className="top-brand"><img src="/svanam-softs-logo.svg" alt="SVANAM SOFTS — Technology that moves business forward" /></div>
+          <a className="top-brand" href="https://www.svanamsofts.com" target="_blank" rel="noopener noreferrer" aria-label="Visit SVANAM SOFTS website"><img src="/svanam-softs-logo.svg" alt="SVANAM SOFTS — Technology that moves business forward" /></a>
           <div className="top-actions">
             <label className="global-search"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search patients, appointments..." /><kbd>⌘ K</kbd></label>
             <button className="icon-btn notification" aria-label="Notifications" onClick={() => setToast("There are no notifications to show.")}><Bell size={19}/></button>
@@ -181,7 +181,7 @@ export default function Dashboard({
               <div className="health-row"><span className="health-symbol green"><Wallet size={17}/></span><div><b>Billing module</b><small>Not enabled in this release</small></div><span className="safe-label">Pending</span></div>
             </section>
           </div>
-          <footer className="page-footer"><span>© 2026 POCKETDENTAL PRO</span><span>Designed for better clinic care <span className="footer-heart">♥</span></span></footer>
+          <footer className="page-footer"><span>Product of <a href="https://www.svanamsofts.com" target="_blank" rel="noopener noreferrer">www.svanamsofts.com</a> · © 2026 POCKETDENTAL PRO</span><span>Designed for better clinic care <span className="footer-heart">♥</span></span></footer>
         </div>
       </section>
       {toast && <div className="toast" role="status">{toast}<button onClick={() => setToast("")} aria-label="Dismiss"><X size={15}/></button></div>}
