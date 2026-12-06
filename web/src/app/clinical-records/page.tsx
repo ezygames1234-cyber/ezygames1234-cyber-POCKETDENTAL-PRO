@@ -57,7 +57,7 @@ export default async function ClinicalRecordsPage() {
     : { data: [], error: null };
 
   if (patientsError) throw new Error("Patient details for clinical records could not be verified.");
-  const patientById = new Map((patients ?? []).map(patient => [patient.id, patient]));
+  const patientById = new Map((patients ?? []).map(patient => [patient.id, patient] as const));
 
   return <main className="patients-shell">
     <header className="patients-header">
