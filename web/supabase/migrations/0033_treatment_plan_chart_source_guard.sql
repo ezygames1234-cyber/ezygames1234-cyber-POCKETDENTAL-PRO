@@ -11,6 +11,7 @@ set search_path = public
 as $func$
 declare
   v_lifecycle_state text;
+  v_source_fdi_code text;
 begin
   if new.source_surface_item_id is null then
     if tg_op = 'UPDATE'
@@ -27,8 +28,8 @@ begin
     raise exception 'A treatment plan clinical source cannot be replaced.';
   end if;
 
-  select item.lifecycle_state
-    into v_lifecycle_state
+  select item.lifecycle_state, item.fdi_code
+    into v_lifecycle_state, v_source_fdi_code
     from public.tooth_surface_items item
     join public.patients patient
       on patient.id = item.patient_id
@@ -39,8 +40,8 @@ begin
      and patient.archived_at is null
    for share of item, patient;
 
-  if not found or v_lifecycle_state <> 'PLANNED' then
-    raise exception 'A treatment plan can only reference a planned FDI finding for the same active patient and clinic.';
+  if not found or v_lifecycle_state <> 'PLANNED' or v_source_fdi_code is distinct from new.fdi_code then
+    raise exception 'A treatment plan can only reference a planned FDI finding for the same active patient, clinic and FDI tooth.';
   end if;
 
   return new;
