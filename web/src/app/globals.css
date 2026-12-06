@@ -471,3 +471,10 @@ body{background:#eaf0f8}
  .crumb{display:none}
 }
 @media(max-width:390px){.top-brand img{width:132px}}
+
+
+/* SVANAM SOFTS linked brand lockup and product attribution */
+.top-brand{text-decoration:none;cursor:pointer}
+.top-brand:focus-visible,.powered a:focus-visible,.page-footer a:focus-visible{outline:2px solid #007BFF;outline-offset:3px;border-radius:4px}
+.powered a,.page-footer a{color:#007BFF;text-decoration:none;font-weight:700}
+.powered a:hover,.page-footer a:hover{text-decoration:underline}
