@@ -524,3 +524,12 @@ Verified directly against GitHub during the current session:
 - Added migration `0033_treatment_plan_chart_source_guard.sql`. The database trigger validates a PLANNED source item for the same patient/practice and requires the patient to remain active. It takes shared locks on the source chart item and patient to serialize against concurrent chart changes/archive. It prevents an existing treatment plan source from being removed or replaced. Unlinked treatment plans remain supported.
 - Migration `0033` is code-only and unapplied. Added staging acceptance coverage for unplanned source rejection, cross-patient/practice rejection, archived patient rejection, concurrent source-state changes, immutable source linkage, and unlinked plans.
 - No staging/production database changes, deployments, or PR merge were performed. Remote GitHub changes do not modify the user's E: drive checkout.
+
+
+## 23. Multi-clinic treatment-plan authorization correction (2026-12-06)
+- Commit `396ff0259c418dec72c5c8b0c919db4590c75557` updates `web/src/app/treatment-plans/actions.ts`.
+- The previous action helper selected only the first active clinic membership (`limit(1)`). In accounts belonging to multiple clinics, a patient or treatment plan from another valid clinic could be incorrectly rejected or evaluated against the wrong clinic.
+- The helper now loads the user's active memberships (up to 100), resolves the target patient's clinic before authorizing plan creation, and checks the user's role in that exact clinic.
+- Treatment sitting updates now resolve the treatment plan within all of the user's active clinic memberships, then authorize owner/admin/dentist against the plan's actual clinic.
+- Patient lookup for plan creation excludes archived patients and is scoped to the user's active clinic memberships.
+- No database schema, migration, staging, production, or deployment changes were made. GitHub Actions run #294 is validating this commit.
