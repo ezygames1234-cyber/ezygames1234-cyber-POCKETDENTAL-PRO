@@ -562,3 +562,9 @@ Verified directly against GitHub during the current session:
 - Further static review of migration 0033 found that the database guard verified the source finding's patient, clinic and PLANNED state, but did not independently compare the source finding's FDI tooth number with the treatment plan's FDI tooth number.
 - Commit `48f5336436898c6c6e5982cb5209d59461d64e6a` extends the trigger to require `item.fdi_code IS NOT DISTINCT FROM new.fdi_code`. This prevents a direct database insert from attaching a valid planned finding for one tooth to a treatment plan labelled for another tooth. The application action already performed this comparison; the database now enforces it too.
 - This is an unapplied SQL migration edit. CI does not execute Postgres migrations; staging acceptance remains required. No staging/production database changes, deployment, or PR merge were performed.
+
+
+## 28. Consistent primary-dentition display in examination comparison (2026-12-06)
+- Review of the 2D comparison found that each mini-chart independently decided whether to render primary arches based only on that session's findings. If primary findings existed in the previous examination but none were entered in the current one, the current mini-chart hid the primary arches entirely, making the two charts structurally inconsistent.
+- Commit `ec4099a0b875d35abc4ed2a86251fe35eff1a54a` derives primary-dentition visibility from both comparison sessions and passes the same setting to both mini-charts. Empty primary arches now remain visible on either side when the other session contains primary findings.
+- UI-only change; no clinical data, schema, staging, production, deployment, or PR merge changes. CI run is required for the latest feature head. E-drive checkout remains unchanged.
