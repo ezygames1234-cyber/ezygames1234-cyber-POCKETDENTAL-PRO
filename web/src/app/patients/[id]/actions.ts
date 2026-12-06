@@ -99,6 +99,7 @@ const lifecycleStates = ["BASELINE","PLANNED","COMPLETED"] as const;
 
 export async function saveToothSurfaceItem(formData: FormData) {
   const patientId = String(formData.get("patient_id") ?? "").trim();
+  const sessionId = String(formData.get("session_id") ?? "").trim();
   const dentition = String(formData.get("dentition_type") ?? "").trim();
   const surface = String(formData.get("surface_code") ?? "").trim();
   const finding = String(formData.get("finding_code") ?? "").trim();
@@ -109,6 +110,7 @@ export async function saveToothSurfaceItem(formData: FormData) {
     const parsed = JSON.parse(String(formData.get("fdi_codes") ?? "[]"));
     if (Array.isArray(parsed)) toothCodes = parsed.filter((x): x is string => typeof x === "string");
   } catch { throw new Error("Select one or more valid FDI teeth."); }
+  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) throw new Error("Choose a valid dated examination before saving chart findings.");
   if (!toothCodes.length || toothCodes.length > 32 || new Set(toothCodes).size !== toothCodes.length) {
     throw new Error("Select between 1 and 32 teeth.");
   }
@@ -145,9 +147,14 @@ export async function saveToothSurfaceItem(formData: FormData) {
   if (!member || !["owner","admin","dentist"].includes(member.role)) {
     throw new Error("Your role in this patient's clinic cannot edit the FDI surface chart.");
   }
+  const {data:session,error:sessionError}=await supabase.from("tooth_chart_sessions")
+    .select("id,status").eq("id",sessionId).eq("practice_id",member.practice_id).eq("patient_id",patientId).maybeSingle();
+  if(sessionError || !session || session.status!=="OPEN") {
+    throw new Error("The selected examination is unavailable or signed. Refresh and choose an open examination.");
+  }
   const {data:previousRows,error:previousError}=await supabase.from("tooth_surface_items")
     .select("fdi_code,lifecycle_state").eq("practice_id",member.practice_id).eq("patient_id",patientId)
-    .eq("dentition_type",dentition).in("fdi_code",toothCodes).eq("surface_code",surface).eq("finding_code",finding);
+    .eq("session_id",sessionId).eq("dentition_type",dentition).in("fdi_code",toothCodes).eq("surface_code",surface).eq("finding_code",finding);
   if(previousError) {
     console.error("[DentalChart] existing lifecycle lookup failed", {
       patientId, code:previousError.code, message:previousError.message
@@ -163,12 +170,12 @@ export async function saveToothSurfaceItem(formData: FormData) {
     }
   }
   const rows = toothCodes.map(fdi_code => ({
-    practice_id:member.practice_id, patient_id:patientId, dentition_type:dentition,
+    practice_id:member.practice_id, patient_id:patientId, session_id:sessionId, dentition_type:dentition,
     fdi_code, surface_code:surface, finding_code:finding, lifecycle_state:lifecycle,
     notes, created_by:user.id, updated_by:user.id, updated_at:new Date().toISOString()
   }));
   const { error } = await supabase.from("tooth_surface_items").upsert(rows, {
-    onConflict:"patient_id,dentition_type,fdi_code,surface_code,finding_code"
+    onConflict:"session_id,dentition_type,fdi_code,surface_code,finding_code"
   });
   if (error) throw new Error("Could not save FDI surface findings. " + error.message);
   const {error:auditError}=await supabase.from("audit_logs").insert({
@@ -184,4 +191,25 @@ export async function saveToothSurfaceItem(formData: FormData) {
   }
   revalidatePath("/patients/" + patientId);
   redirect("/patients/" + patientId + "?surface=1");
+}
+
+
+export async function createToothChartSession(formData: FormData) {
+  const patientId=String(formData.get("patient_id")??"").trim();
+  const examinationDate=String(formData.get("examination_date")??"").trim();
+  const title=String(formData.get("title")??"").trim();
+  const sourceValue=String(formData.get("source_session_id")??"").trim();
+  const sourceSessionId=sourceValue || null;
+  if(!/^[0-9a-f-]{36}$/i.test(patientId) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(examinationDate) || title.length>160 ||
+    (sourceSessionId && !/^[0-9a-f-]{36}$/i.test(sourceSessionId))) {
+    throw new Error("Enter a valid examination date and title.");
+  }
+  const {supabase}=await clinicContext(patientId,["owner","admin","dentist"]);
+  const {data:sessionId,error}=await supabase.rpc("create_tooth_chart_session",{
+    target_patient:patientId,target_examination_date:examinationDate,
+    target_title:title,source_session:sourceSessionId
+  });
+  if(error || !sessionId) throw new Error("Could not create the dated examination. "+(error?.message??"No session ID returned."));
+  revalidatePath("/patients/"+patientId);
+  redirect("/patients/"+patientId+"?session="+sessionId);
 }
