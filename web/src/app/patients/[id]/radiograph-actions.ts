@@ -11,6 +11,8 @@ export async function uploadPatientRadiograph(formData:FormData) {
   const patientId=String(formData.get("patient_id")??"").trim();
   const fdiCode=String(formData.get("fdi_code")??"").trim();
   const notes=String(formData.get("notes")??"").trim();
+  const chartSessionId=String(formData.get("tooth_chart_session_id")??"").trim();
+  if(chartSessionId && !/^[0-9a-f-]{36}$/i.test(chartSessionId)) throw new Error("Choose a valid examination for this radiograph.");
   const file=formData.get("radiograph");
   if (!(file instanceof File) || file.size<1 || file.size>20*1024*1024 || !allowedMime.has(file.type)) {
     throw new Error("Choose a JPEG, PNG or WebP image up to 20 MB.");
@@ -30,6 +32,11 @@ export async function uploadPatientRadiograph(formData:FormData) {
   if(!member||!["owner","admin","dentist","assistant"].includes(member.role)) {
     throw new Error("Your role in this patient's clinic cannot upload radiographs.");
   }
+  if(chartSessionId) {
+    const {data:session,error:sessionError}=await supabase.from("tooth_chart_sessions")
+      .select("id").eq("id",chartSessionId).eq("practice_id",member.practice_id).eq("patient_id",patientId).maybeSingle();
+    if(sessionError||!session) throw new Error("The selected examination does not belong to this patient.");
+  }
   const extension=allowedMime.get(file.type)!;
   const bytes=new Uint8Array(await file.arrayBuffer());
   const isJpeg=file.type==="image/jpeg"&&bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
@@ -44,7 +51,7 @@ export async function uploadPatientRadiograph(formData:FormData) {
   const {error:recordError}=await supabase.from("patient_radiographs").insert({
     practice_id:member.practice_id,patient_id:patientId,storage_path:path,
     original_file_name:safeName,mime_type:file.type,file_size_bytes:file.size,
-    fdi_code:fdiCode,notes,uploaded_by:user.id
+    fdi_code:fdiCode,notes,tooth_chart_session_id:chartSessionId||null,uploaded_by:user.id
   });
   if(recordError) {
     const {error:cleanupError}=await supabase.storage.from("pocketdental-rvg").remove([path]);
@@ -61,7 +68,7 @@ export async function uploadPatientRadiograph(formData:FormData) {
   }
   const {error:auditError}=await supabase.from("audit_logs").insert({
     practice_id:member.practice_id,actor_user_id:user.id,action:"patient_radiograph_uploaded",
-    entity_type:"patient",entity_id:patientId,details:{radiograph_file:safeName,fdi_code:fdiCode,mime_type:file.type}
+    entity_type:"patient",entity_id:patientId,details:{radiograph_file:safeName,fdi_code:fdiCode,mime_type:file.type,tooth_chart_session_id:chartSessionId||null}
   });
   if(auditError) {
     console.error("[Radiograph] upload succeeded but audit log insert failed", {
