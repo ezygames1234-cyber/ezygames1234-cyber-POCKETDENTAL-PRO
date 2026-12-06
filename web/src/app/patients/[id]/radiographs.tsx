@@ -8,8 +8,8 @@ type Radiograph = {
   fdi_code:string; notes:string; created_at:string; signed_url:string;
 };
 
-export default function PatientRadiographs({patientId,items,canUpload,initialToothFilter}:{
-  patientId:string;items:Radiograph[];canUpload:boolean;initialToothFilter:string;
+export default function PatientRadiographs({patientId,items,canUpload,initialToothFilter,activeSessionId}:{
+  patientId:string;items:Radiograph[];canUpload:boolean;initialToothFilter:string;activeSessionId:string;
 }) {
   const [brightness,setBrightness]=useState(100);
   const [contrast,setContrast]=useState(100);
@@ -22,11 +22,12 @@ export default function PatientRadiographs({patientId,items,canUpload,initialToo
   return <section className="rvg-workspace">
     {canUpload&&<form action={uploadPatientRadiograph} className="rvg-upload-form">
       <input type="hidden" name="patient_id" value={patientId}/>
+      {activeSessionId&&<input type="hidden" name="tooth_chart_session_id" value={activeSessionId}/>}
       <label>RVG / X-ray image <input type="file" name="radiograph" accept="image/jpeg,image/png,image/webp" required/></label>
       <label>FDI tooth (optional) <input name="fdi_code" inputMode="numeric" maxLength={2} value={toothFilter} onChange={e=>setToothFilter(e.target.value.replace(/[^0-9]/g,"").slice(0,2))} placeholder="e.g. 36"/></label>
       <label>Clinical note <input name="notes" maxLength={1000} placeholder="e.g. Pre-operative periapical view"/></label>
       <button className="patient-submit" type="submit">Upload private image</button>
-      <small>JPEG, PNG or WebP · Maximum 20 MB · Private clinic storage</small>
+      <small>JPEG, PNG or WebP · Maximum 20 MB · Private clinic storage{activeSessionId?" · Linked to the selected examination":" · Not linked to a dated examination"}</small>
     </form>}
     {items.length===0?<p className="patient-empty">No X-ray images uploaded for this patient yet.</p>:<div className="rvg-viewer-layout">
       <aside className="rvg-image-list"><h3>Patient images ({visibleItems.length})</h3>

@@ -1,36 +1,159 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { addClinicalNote } from "./actions";
+import { addClinicalNote, createToothChartSession, signToothChartSession } from "./actions";
 import FdiSurfaceChart from "./fdi-surface-chart";
 import PatientRadiographs from "./radiographs";
+import FdiChartComparison from "./fdi-chart-comparison";
+import ExaminationTitleField from "../../components/ExaminationTitleField";
 
 
-export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string}>}) {
+export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string}>}) {
   const {id} = await params;
   const query = await searchParams;
   const supabase = await createClient();
   const {data:{user},error:authError} = await supabase.auth.getUser();
   if(authError || !user) redirect("/login");
-  const {data:member,error:memberError} = await supabase.from("practice_members").select("practice_id,role")
-    .eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
-  if(memberError || !member) redirect("/setup/clinic");
-  const [{data:patient},{data:notes},{data:surfaceItems},{data:radiographs},{data:nextAppointment}] = await Promise.all([
-    supabase.from("patients").select("id,patient_code,full_name,phone,date_of_birth,gender,address,emergency_contact,medical_alerts,created_at")
-      .eq("id",id).eq("practice_id",member.practice_id).is("archived_at",null).maybeSingle(),
+  const {data:memberships,error:memberError} = await supabase.from("practice_members").select("practice_id,role")
+    .eq("user_id",user.id).eq("is_active",true).limit(100);
+  if(memberError || !memberships?.length) redirect("/setup/clinic");
+  const {data:patient,error:patientError} = await supabase.from("patients")
+    .select("id,practice_id,patient_code,full_name,phone,date_of_birth,gender,address,emergency_contact,medical_alerts,created_at")
+    .eq("id",id).in("practice_id",memberships.map(candidate=>candidate.practice_id))
+    .is("archived_at",null).maybeSingle();
+  if(patientError || !patient) notFound();
+  const member=memberships.find(candidate=>candidate.practice_id===patient.practice_id);
+  if(!member) notFound();
+  const [notesResult,appointmentResult] = await Promise.all([
     supabase.from("clinical_notes").select("id,subjective,objective,assessment,plan_text,prescription_summary,signed,created_at,author_user_id")
-      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
-    supabase.from("tooth_surface_items").select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
-      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200),
-    supabase.from("patient_radiographs").select("id,storage_path,original_file_name,mime_type,file_size_bytes,fdi_code,notes,created_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
     supabase.from("appointments").select("starts_at,reason").eq("patient_id",id).eq("practice_id",member.practice_id)
       .in("status",["scheduled","arrived"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(1).maybeSingle()
   ]);
-  if(!patient) notFound();
+  if(notesResult.error){
+    console.error("[PatientWorkspace] Clinical notes could not be loaded",{patientId:id,code:notesResult.error.code,message:notesResult.error.message});
+    throw new Error("Clinical notes could not be loaded safely. Please retry; no missing notes are being assumed.");
+  }
+  if(appointmentResult.error){
+    console.error("[PatientWorkspace] Next appointment could not be loaded",{patientId:id,code:appointmentResult.error.code,message:appointmentResult.error.message});
+    throw new Error("The next appointment status could not be verified. Please retry.");
+  }
+  // Keep the full append-only examination audit visible for long-term patients.
+  const chartEvents: Array<{
+    id:string; session_id:string; event_type:string; old_fdi_code:string|null; new_fdi_code:string;
+    old_surface_code:string|null; new_surface_code:string; old_finding_code:string|null; new_finding_code:string;
+    old_lifecycle_state:string|null; new_lifecycle_state:string;
+    old_notes:string|null; new_notes:string; occurred_at:string;
+  }> = [];
+  const chartEventPageSize=200;
+  for(let from=0;;from+=chartEventPageSize){
+    const {data:page,error:eventError}=await supabase.from("tooth_surface_item_events")
+      .select("id,session_id,event_type,old_fdi_code,new_fdi_code,old_surface_code,new_surface_code,old_finding_code,new_finding_code,old_lifecycle_state,new_lifecycle_state,old_notes,new_notes,occurred_at")
+      .eq("patient_id",id).eq("practice_id",member.practice_id)
+      .order("occurred_at",{ascending:false}).order("id",{ascending:false})
+      .range(from,from+chartEventPageSize-1);
+    if(eventError){
+      console.error("[PatientWorkspace] FDI chart history could not be loaded",{patientId:id,code:eventError.code,message:eventError.message});
+      throw new Error("The FDI chart history is unavailable. Please verify the clinical history migration and clinic access.");
+    }
+    chartEvents.push(...(page??[]));
+    if(!page||page.length<chartEventPageSize)break;
+  }
+  const {data:chartSessions,error:sessionListError}=await supabase.from("tooth_chart_sessions")
+    .select("id,examination_date,title,status,created_at,copied_from_session_id")
+    .eq("patient_id",id).eq("practice_id",member.practice_id)
+    .order("examination_date",{ascending:false}).order("created_at",{ascending:false});
+  if(sessionListError) {
+    console.error("[PatientWorkspace] Dated chart sessions could not be loaded",{patientId:id,code:sessionListError.code,message:sessionListError.message});
+    throw new Error("Dated dental examinations could not be loaded safely. Please verify migration 0029 and clinic access.");
+  }
+  // Patient-wide events must be resolved to their owning dated examination.
+  const chartSessionById=new Map((chartSessions??[]).map(session=>[session.id,session]));
+  const activeSession=(chartSessions??[]).find(session=>session.id===query.session)??chartSessions?.[0]??null;
+  const activeSessionIndex=activeSession?(chartSessions??[]).findIndex(session=>session.id===activeSession.id):-1;
+  const previousSession=activeSessionIndex>=0?(chartSessions??[])[activeSessionIndex+1]??null:null;
+
+  // Page through the complete current-state chart. A fixed latest-200 limit can
+  // hide older teeth/findings for long-term patients.
+  const surfaceItems: Array<{
+    id:string; dentition_type:string; fdi_code:string; surface_code:string;
+    finding_code:string; lifecycle_state:string; notes:string|null; created_at:string; updated_at:string;
+  }> = [];
+  const surfacePageSize = 200;
+  for (let from = 0; ; from += surfacePageSize) {
+    const {data:page,error:surfaceError} = await supabase.from("tooth_surface_items")
+      .select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at,updated_at")
+      .eq("patient_id",id).eq("practice_id",member.practice_id)
+      .eq("session_id",activeSession?.id??"00000000-0000-0000-0000-000000000000")
+      .order("updated_at",{ascending:false}).order("id",{ascending:false})
+      .range(from,from+surfacePageSize-1);
+    if(surfaceError) {
+      console.error("[PatientWorkspace] FDI surface chart could not be loaded", {
+        patientId:id, code:surfaceError.code, message:surfaceError.message
+      });
+      throw new Error("The FDI surface chart could not be loaded safely. No chart entries are being assumed absent.");
+    }
+    surfaceItems.push(...(page??[]));
+    if(!page || page.length<surfacePageSize) break;
+  }
+  const previousSurfaceItems: Array<{
+    id:string; dentition_type:string; fdi_code:string; surface_code:string;
+    finding_code:string; lifecycle_state:string; notes:string|null; updated_at:string;
+  }> = [];
+  if(previousSession) {
+    for(let from=0;;from+=surfacePageSize) {
+      const {data:page,error:previousSurfaceError}=await supabase.from("tooth_surface_items")
+        .select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,updated_at")
+        .eq("patient_id",id).eq("practice_id",member.practice_id).eq("session_id",previousSession.id)
+        .order("fdi_code",{ascending:true}).order("id",{ascending:true})
+        .range(from,from+surfacePageSize-1);
+      if(previousSurfaceError) {
+        console.error("[PatientWorkspace] Previous FDI examination could not be loaded",{patientId:id,sessionId:previousSession.id,code:previousSurfaceError.code,message:previousSurfaceError.message});
+        throw new Error("The previous dental examination could not be loaded safely. Comparison is unavailable.");
+      }
+      previousSurfaceItems.push(...(page??[]));
+      if(!page||page.length<surfacePageSize)break;
+    }
+  }
+  const notes=notesResult.data;
+  const nextAppointment=appointmentResult.data;
+
+  // Load every radiograph in stable pages so an older same-tooth image is not
+  // silently omitted by a fixed latest-30 limit.
+  const radiographs: Array<{
+    id: string; storage_path: string; original_file_name: string;
+    mime_type: string; file_size_bytes: number; fdi_code: string;
+    notes: string | null; created_at: string; tooth_chart_session_id: string | null;
+  }> = [];
+  const radiographPageSize = 100;
+  for (let from = 0; ; from += radiographPageSize) {
+    const { data: page, error: radiographError } = await supabase
+      .from("patient_radiographs")
+      .select("id,storage_path,original_file_name,mime_type,file_size_bytes,fdi_code,notes,created_at,tooth_chart_session_id")
+      .eq("patient_id", id)
+      .eq("practice_id", member.practice_id)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, from + radiographPageSize - 1);
+    if (radiographError) {
+      throw new Error("Unable to load this patient's radiographs safely.");
+    }
+    radiographs.push(...(page ?? []));
+    if (!page || page.length < radiographPageSize) break;
+  }
+
   const signedRadiographs = await Promise.all((radiographs ?? []).map(async item => {
-    const {data} = await supabase.storage.from("pocketdental-rvg").createSignedUrl(item.storage_path,3600);
-    return data?.signedUrl ? {...item,signed_url:data.signedUrl} : null;
+    const {data, error} = await supabase.storage.from("pocketdental-rvg").createSignedUrl(item.storage_path,3600);
+    if (error || !data?.signedUrl) {
+      console.error("[PatientWorkspace] Radiograph signing failed", {
+        patientId: id,
+        radiographId: item.id,
+        code: error?.name,
+        message: error?.message ?? "No signed URL returned",
+      });
+      throw new Error("A patient radiograph could not be securely opened. The image list is unavailable until storage access is restored.");
+    }
+    return {...item,signed_url:data.signedUrl};
   }));
   const canEditChart=["owner","admin","dentist"].includes(member.role);
   const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
@@ -49,11 +172,57 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     <section className="patients-card"><div className="patients-card-head"><div><h2>Patient overview</h2><p>{patient.gender ?? "Gender not recorded"}{patient.date_of_birth ? " · DOB "+patient.date_of_birth : ""}</p></div></div>
       <div className="clinical-overview"><div><b>Address</b><span>{patient.address || "Not recorded"}</span></div><div><b>Emergency contact</b><span>{patient.emergency_contact || "Not recorded"}</span></div><div><b>Medical alerts</b><span>{patient.medical_alerts?.length ? patient.medical_alerts.join(", ") : "None recorded"}</span></div></div>
     </section>
-    <section className="patients-card"><div className="patients-card-head"><div><h2>Surface-level findings and treatment status</h2><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
-      <FdiSurfaceChart patientId={id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill}/>
-    </section>
-    <section className="patients-card" id="rvg-images"><div className="patients-card-head"><div><h2>RVG and dental imaging</h2><p>Private patient-linked X-rays · FDI tooth tagging · Image adjustments.</p></div></div>
-      <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null)} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""}/>
+    <section className="patients-card patient-chart-rvg-card">
+      <div className="patients-card-head"><div><h2>Dental chart and patient imaging</h2><p>Review the same patient's 2D FDI chart and tagged RVG images together.</p></div></div>
+      <section className="fdi-history" aria-label="Dated examinations">
+        <h4>Dated dental examinations</h4>
+        {activeSession ? <div className="fdi-history-list">
+          <article><b>{new Date(activeSession.examination_date+"T00:00:00").toLocaleDateString("en-IN",{dateStyle:"long"})} · {activeSession.title||"Dental examination"}</b>
+            <em data-state={activeSession.status}>{activeSession.status==="SIGNED"?"Signed":"Open · editable"}</em>
+            {activeSession.title.startsWith("Legacy chart import")&&<small>Imported existing chart. Original examination date was not available; this date is the import date, not a historical clinical date.</small>}
+          </article>
+        </div> : <p className="patient-empty">No dated examination exists yet. Create the first examination to begin session-based charting.</p>}
+        {(chartSessions??[]).length>1&&<div className="fdi-session-links">{chartSessions!.map(session=><Link key={session.id} href={`/patients/${id}?session=${session.id}`} className={session.id===activeSession?.id?"fdi-handoff-link is-active":"fdi-handoff-link"}>{new Date(session.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {session.title||session.status}</Link>)}</div>}
+        {canEditChart&&activeSession?.status==="OPEN"&&<form action={signToothChartSession} className="clinical-form">
+          <input type="hidden" name="patient_id" value={id}/>
+          <input type="hidden" name="session_id" value={activeSession.id}/>
+          <p className="patients-footnote">Signing freezes this examination. Review the copied findings and notes before signing; ordinary edits will no longer be allowed.</p>
+          <button className="patient-submit" type="submit">Sign and lock this examination</button>
+        </form>}
+        {canEditChart&&<form action={createToothChartSession} className="clinical-form">
+          <input type="hidden" name="patient_id" value={id}/>
+          <label>New examination date<input name="examination_date" type="date" required max={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})} defaultValue={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})}/></label>
+          <ExaminationTitleField />
+          <label>Copy forward from<select name="source_session_id" defaultValue={activeSession?.id??""}><option value="">Start with a blank chart</option>{(chartSessions??[]).map(session=><option key={session.id} value={session.id}>{new Date(session.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {session.title||session.status}</option>)}</select></label>
+          <button className="patient-submit" type="submit">Create new examination</button>
+          <p className="patients-footnote">Copy-forward creates new findings in this examination. Earlier examinations are not overwritten. Review copied findings before signing.</p>
+        </form>}
+      </section>
+      <div className="patient-chart-rvg-layout">
+        <section className="patient-chart-rvg-pane">
+          <div className="patients-card-head"><div><h3>Surface-level findings and treatment status</h3><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
+          {activeSession ? <FdiSurfaceChart patientId={id} sessionId={activeSession.id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} radiographs={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill} initialToothFilter={query.rvgTooth??""}/> : <p className="patient-empty">Create a dated examination to display the FDI chart.</p>}
+        </section>
+        <section className="patient-chart-rvg-pane" id="rvg-images">
+          <div className="patients-card-head"><div><h3>RVG and dental imaging</h3><p>Same-patient private X-rays · FDI tooth tagging · Image adjustments.</p></div></div>
+          <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""} activeSessionId={activeSession?.status==="OPEN"?activeSession.id:""}/>
+        </section>
+      </div>
+      {activeSession&&<FdiChartComparison current={activeSession} previous={previousSession} currentItems={surfaceItems} previousItems={previousSurfaceItems} currentRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===activeSession.id)} previousRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===previousSession?.id)}/>}
+      <div className="fdi-history"><h4>FDI chart change history · all examinations</h4>
+        <p className="patients-footnote">Patient-wide audit history. Each event identifies its dated examination; the chart and comparison above show only the selected examination.</p>
+        {(chartEvents??[]).length?<div className="fdi-history-list">{(chartEvents??[]).map(event=>{ const owningSession=chartSessionById.get(event.session_id); return <article key={event.id}>
+          <b>#{event.new_fdi_code} · {event.new_surface_code==="WHOLE"?"Whole tooth":event.new_surface_code}</b>
+          <span>{event.event_type==="CREATED"?"Finding recorded":"Finding updated"} · {event.new_finding_code.replaceAll("_"," ")}</span>
+          <small>Examination: {owningSession?`${new Date(owningSession.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · ${owningSession.title||"Dental examination"}`:"Session details unavailable"}</small>
+          {owningSession&&<Link className="fdi-handoff-link" href={`/patients/${id}?session=${owningSession.id}`}>Open this examination chart →</Link>}
+          {event.event_type==="UPDATED"&&(event.old_fdi_code!==event.new_fdi_code||event.old_surface_code!==event.new_surface_code||event.old_finding_code!==event.new_finding_code)&&<small>Previous entry: #{event.old_fdi_code??event.new_fdi_code} · {event.old_surface_code==="WHOLE"?"Whole tooth":event.old_surface_code??event.new_surface_code} · {(event.old_finding_code??event.new_finding_code).replaceAll("_"," ")}</small>}
+          <em data-state={event.new_lifecycle_state}>{event.old_lifecycle_state?event.old_lifecycle_state+" → ":""}{event.new_lifecycle_state}</em>
+          {event.event_type==="UPDATED"&&event.old_notes!==null&&event.old_notes!==event.new_notes&&<small>Previous note: {event.old_notes||"No note"}</small>}
+          {event.new_notes&&<small>Current note: {event.new_notes}</small>}
+          <small>{new Date(event.occurred_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · Clinician action</small>
+        </article>; })}</div>:<p className="patient-empty">No chart history events recorded yet. New surface-chart saves will appear here after the history migration is applied.</p>}
+      </div>
     </section>
     {canAddNote && <section className="patients-card"><div className="patients-card-head"><div><h2>Add clinical note</h2><p>New notes are saved as unsigned entries. Existing notes are not overwritten.</p></div></div>
       <form action={addClinicalNote} className="clinical-form"><input type="hidden" name="patient_id" value={id}/>

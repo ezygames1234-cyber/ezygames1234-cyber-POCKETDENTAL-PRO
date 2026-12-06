@@ -14,12 +14,25 @@ export default function LoginPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true); setError("");
-    const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (signInError) { setError("Unable to sign in. Check your email and password, then try again."); setBusy(false); return; }
-    router.replace("/");
-    router.refresh();
+    setBusy(true);
+    setError("");
+    try {
+      const supabase = createClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (signInError) {
+        setError(`Sign-in failed: ${signInError.message}`);
+        setBusy(false);
+        return;
+      }
+      router.replace("/");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to connect to the authentication service. Please try again.");
+      setBusy(false);
+    }
   }
 
   return <main className="auth-shell"><section className="auth-card">

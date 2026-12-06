@@ -29,3 +29,16 @@ credentials/
 # OS
 .DS_Store
 Thumbs.db
+
+# Cloudflare / OpenNext generated output and local secrets
+web/.open-next/
+web/.wrangler/
+web/.dev.vars*
+!web/.dev.vars.example
+
+# Supabase local state and project secrets
+web/supabase/.temp/
+web/supabase/.branches/
+web/supabase/.env
+web/supabase/.env.*
+!web/supabase/.env.example

@@ -3,25 +3,40 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { registerPatient } from "./actions";
 
-export default async function PatientsPage({ searchParams }: { searchParams: Promise<{created?: string; duplicate?: string}> }) {
+export default async function PatientsPage({ searchParams }: { searchParams: Promise<{created?: string; duplicate?: string; practice_id?: string}> }) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
-  const { data: member, error: memberError } = await supabase.from("practice_members")
-    .select("practice_id, role").eq("user_id", user.id).eq("is_active", true).limit(1).maybeSingle();
-  if (memberError || !member) redirect("/setup/clinic");
-  const [{ data: patients }, { data: branches }, params] = await Promise.all([
+  const params = await searchParams;
+  const { data: memberships, error: membershipsError } = await supabase.from("practice_members")
+    .select("practice_id, role").eq("user_id", user.id).eq("is_active", true).order("created_at");
+  if (membershipsError) throw new Error("Could not verify your clinic access. Please retry.");
+  if (!memberships?.length) redirect("/setup/clinic");
+  const { data: practices, error: practicesError } = await supabase.from("practices")
+    .select("id, name").in("id", memberships.map(m => m.practice_id)).order("name");
+  if (practicesError || !practices?.length) throw new Error("Could not load your clinic list. Please retry.");
+  const selectedPracticeId = memberships.some(m => m.practice_id === params.practice_id)
+    ? params.practice_id! : memberships[0].practice_id;
+  const member = memberships.find(m => m.practice_id === selectedPracticeId)!;
+  const selectedPractice = practices.find(practice => practice.id === selectedPracticeId);
+  if (!selectedPractice) throw new Error("The selected clinic is unavailable.");
+  const [patientsResult, branchesResult] = await Promise.all([
     supabase.from("patients").select("id, patient_code, full_name, phone, date_of_birth, medical_alerts, created_at")
-      .eq("practice_id", member.practice_id).is("archived_at", null).order("created_at", {ascending:false}).limit(100),
-    supabase.from("branches").select("id, name").eq("practice_id", member.practice_id).eq("is_active", true).order("created_at"),
-    searchParams
+      .eq("practice_id", selectedPracticeId).is("archived_at", null).order("created_at", {ascending:false}).limit(100),
+    supabase.from("branches").select("id, name").eq("practice_id", selectedPracticeId).eq("is_active", true).order("created_at"),
   ]);
+  if (patientsResult.error) throw new Error("Could not load patients for this clinic. Please retry.");
+  if (branchesResult.error) throw new Error("Could not load clinic branches. Please retry.");
+  const patients = patientsResult.data;
+  const branches = branchesResult.data;
   const canRegister = ["owner","admin","dentist","assistant","receptionist"].includes(member.role);
   return <main className="patients-shell">
-    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC WORKSPACE</p><h1>Patients</h1><p className="patients-subtitle">Patient registration and clinic records.</p></div><div><Link href="/treatment-plans" className="patients-back">Open Treatment Plans →</Link><span className="patients-count">{patients?.length ?? 0} recent records</span></div></header>
+    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC WORKSPACE</p><h1>Patients</h1><p className="patients-subtitle">Patient registration and clinic records.</p><p className="patients-subtitle">Active clinic: <strong>{selectedPractice.name}</strong></p></div><div><Link href="/treatment-plans" className="patients-back">Open Treatment Plans →</Link><span className="patients-count">{patients?.length ?? 0} recent records</span></div></header>
+    {memberships.length > 1 && <section className="patients-card"><form method="get" className="patient-form"><div><label htmlFor="patient-practice">Switch clinic</label><select id="patient-practice" name="practice_id" defaultValue={selectedPracticeId}>{practices.filter(practice => memberships.some(m => m.practice_id === practice.id)).map(practice => <option key={practice.id} value={practice.id}>{practice.name}</option>)}</select></div><button className="patient-submit" type="submit">Open selected clinic</button></form></section>}
     {params.created && <div className="patients-success" role="status">Patient registered successfully.</div>}{params.duplicate && <div className="patients-warning" role="status">This patient name and mobile number are already registered. Open the existing record instead of creating another entry.</div>}
     {canRegister && <section className="patients-card"><div className="patients-card-head"><div><h2>Register a patient</h2><p>Create a patient record in this clinic.</p></div></div>
       <form action={registerPatient} className="patient-form">
+        <input type="hidden" name="practice_id" value={selectedPracticeId}/>
         <div><label htmlFor="p-name">Full name *</label><input id="p-name" name="full_name" placeholder="Patient full name" maxLength={120} required/></div>
         <div><label htmlFor="p-phone">Mobile number *</label><input id="p-phone" name="phone" type="tel" inputMode="numeric" placeholder="10-digit mobile number" maxLength={13} required/></div>
         <div><label htmlFor="p-dob">Date of birth</label><input id="p-dob" name="date_of_birth" type="date"/></div>
@@ -40,6 +55,6 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
         {!patients?.length && <tr><td colSpan={4} className="patient-empty">No patients registered yet. Use the form above to create the first record.</td></tr>}
       </tbody></table></div>
     </section>
-    <p className="patients-footnote">Patient records are scoped to the signed-in clinic and controlled by clinic role.</p>
+    <p className="patients-footnote">Patient records are scoped to the selected clinic and controlled by your role in that clinic.</p>
   </main>;
 }

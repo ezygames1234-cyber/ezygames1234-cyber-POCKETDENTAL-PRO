@@ -30,7 +30,7 @@ export async function createLabOrder(fd:FormData){
  const due_date=String(fd.get("due_date")??"").trim()||null;
  const notes=String(fd.get("notes")??"").trim();
  const cost=String(fd.get("cost_rupees")??"0").trim().replace(/[₹,\s]/g,"");
- if(!patient_id||lab_name.length<2||lab_name.length>120||work_type.length<2||work_type.length>120||
+ if(!patient_id||lab_name.length<2||lab_name.length>120||work_type.length<2||work_type.length>500||
   tooth_code.length>12||shade.length>40||notes.length>1000||
   (due_date&&!/^\d{4}-\d{2}-\d{2}$/.test(due_date))||
   !/^\d{1,8}(\.\d{1,2})?$/.test(cost)) throw new Error("Check the laboratory order details.");
