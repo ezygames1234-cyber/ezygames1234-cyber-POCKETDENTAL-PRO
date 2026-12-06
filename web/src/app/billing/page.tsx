@@ -32,13 +32,21 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const patientPractice = params.patient
     ? await supabase.from("patients").select("practice_id").eq("id", params.patient).in("practice_id", practiceIds).is("archived_at", null).maybeSingle()
     : { data: null, error: null };
+  if (patientPractice.error) {
+    console.error("[Billing] Patient clinic prefill lookup failed", {
+      code: patientPractice.error.code, message: patientPractice.error.message
+    });
+    throw new Error("Patient clinic could not be verified. Please reopen billing and select the clinic.");
+  }
   const requestedPractice = params.practice || patientPractice.data?.practice_id || memberships[0].practice_id;
-  const member = memberships.find(item => item.practice_id === requestedPractice) ?? memberships[0];
-  const [{ data: patients }, { data: invoices }, { data: payments }, { data: practice },] = await Promise.all([
+  const member = memberships.find(item => item.practice_id === requestedPractice);
+  if (!member) redirect(`/billing?practice=${encodeURIComponent(memberships[0].practice_id)}`);
+  const prefilledPatientId = patientPractice.data?.practice_id === member.practice_id ? params.patient : undefined;
+  const [{ data: patients }, { data: invoices }, { data: payments }, { data: practices }] = await Promise.all([
     supabase.from("patients").select("id, full_name, patient_code").eq("practice_id", member.practice_id).is("archived_at", null).order("full_name"),
     supabase.from("invoices").select("id, patient_id, source_surface_item_id, invoice_number, description, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(100),
     supabase.from("invoice_payments").select("id, invoice_id, amount_paise, method, reference, received_at").eq("practice_id", member.practice_id).order("received_at", { ascending: false }).limit(300),
-    supabase.from("practices").select("name").eq("id", member.practice_id).maybeSingle()
+    supabase.from("practices").select("id, name").in("id", practiceIds)
   ]);
   const invoiceIds = (invoices ?? []).map(invoice => invoice.id);
   const chartContextResult = invoiceIds.length
@@ -57,6 +65,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     ((chartContextResult.data ?? []) as InvoiceChartContext[]).map(context => [context.invoice_id, context])
   );
   const patientNames = new Map((patients ?? []).map(patient => [patient.id, patient.full_name]));
+  const practiceNames = new Map((practices ?? []).map(practice => [practice.id, practice.name]));
   const paymentsByInvoice = new Map<string, typeof payments>();
   for (const payment of payments ?? []) paymentsByInvoice.set(payment.invoice_id, [...(paymentsByInvoice.get(payment.invoice_id) ?? []), payment]);
   const canManage = ["owner", "admin", "receptionist", "accountant"].includes(member.role);
@@ -64,7 +73,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const totalCollected = (invoices ?? []).reduce((sum, i) => sum + i.paid_paise, 0);
 
   return <main className="patients-shell">
-    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p><form method="get" className="billing-clinic-switch"><label>Clinic<select name="practice" defaultValue={member.practice_id} onChange={undefined}>{memberships.map(item => <option key={item.practice_id} value={item.practice_id}>{item.practice_id === member.practice_id ? (practice?.name ?? "Selected clinic") : item.practice_id.slice(0, 8)}</option>)}</select></label><button type="submit" className="patient-submit">Open clinic</button></form></div><span className="patients-count">{invoices?.length ?? 0} invoices</span></header>
+    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p><form method="get" className="billing-clinic-switch"><label>Clinic<select name="practice" defaultValue={member.practice_id}>{memberships.map(item => <option key={item.practice_id} value={item.practice_id}>{practiceNames.get(item.practice_id) ?? "Clinic"}</option>)}</select></label><button type="submit" className="patient-submit">Open clinic</button></form></div><span className="patients-count">{invoices?.length ?? 0} invoices</span></header>
     {params.created && <div className="patients-success" role="status">Invoice issued successfully.</div>}
     {params.payment && <div className="patients-success" role="status">Payment recorded and invoice balance updated.</div>}
     {params.duplicate && <div className="patients-success" role="status">An invoice has already been created for this completed FDI chart item. Check the invoice list below.</div>}
@@ -75,8 +84,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     </div>
     {canManage && <section className="patients-card"><div className="patients-card-head"><div><h2>Create invoice</h2><p>Issue an invoice to an existing patient. Amounts are stored in paise.</p>{params.source && <p className="patients-success">Prefilled from a completed FDI chart procedure. Confirm the amount before issuing.</p>}</div></div>
       <form action={createInvoice} className="patient-form"><input type="hidden" name="practice_id" value={member.practice_id}/>
-        <input type="hidden" name="source_surface_item_id" value={params.source ?? ""}/>
-        <div><label>Patient *</label><select name="patient_id" required defaultValue={params.patient ?? ""}><option value="" disabled>Select patient</option>{(patients ?? []).map(p => <option key={p.id} value={p.id}>{p.full_name} · {p.patient_code ?? "No code"}</option>)}</select></div>
+        <input type="hidden" name="source_surface_item_id" value={prefilledPatientId ? (params.source ?? "") : ""}/>
+        <div><label>Patient *</label><select name="patient_id" required defaultValue={prefilledPatientId ?? ""}><option value="" disabled>Select patient</option>{(patients ?? []).map(p => <option key={p.id} value={p.id}>{p.full_name} · {p.patient_code ?? "No code"}</option>)}</select></div>
         <div><label>Invoice description *</label><input name="description" maxLength={300} defaultValue={params.description ?? ""} placeholder="e.g. Root canal treatment – tooth 46" required/></div>
         <div><label>Amount before GST (₹) *</label><input name="subtotal_rupees" inputMode="decimal" placeholder="e.g. 5000.00" required/></div>
         <div><label>GST (%)</label><input name="gst_percent" type="number" min="0" max="28" step="0.01" defaultValue="0" required/></div>
