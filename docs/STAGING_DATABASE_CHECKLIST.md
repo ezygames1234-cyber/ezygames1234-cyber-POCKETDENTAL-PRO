@@ -36,6 +36,7 @@ The dry-run must list the expected pending migrations in order and must not show
 - `0028_preserve_radiographs_on_patient_delete.sql`
 - `0029_dated_tooth_chart_sessions.sql`
 - `0030_radiograph_examination_link.sql`
+- `0031_invoice_chart_context.sql`
 
 Do not run `db reset`. Do not omit `--remote=fhbhmozmjqtqkvaoflgy`. Do not use a generic linked target.
 
@@ -93,3 +94,5 @@ Only after staging migration and synthetic acceptance tests pass:
 
 23. Archived patient sign-off: call the signing RPC for an examination whose patient is archived; it must reject the request and leave the examination unchanged.
 24. Archived patient radiograph association: attempt to insert or link a radiograph to an OPEN examination after its patient is archived; the database trigger must reject the association. Existing unassigned legacy radiographs must remain unaffected.
+
+25. Invoice clinical traceability: create an invoice linked to a completed chart item and verify authorized billing roles see only that invoice's patient, FDI tooth, surface, finding and dated examination context. Verify the RPC rejects unauthorized roles and never returns records from another practice. Confirm invoices without a linked chart item continue to display normally, and legacy linked items clearly show that the examination date is unavailable.
