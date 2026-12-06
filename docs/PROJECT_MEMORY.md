@@ -586,3 +586,9 @@ Verified directly against GitHub during the current session:
 - Focused review of the interactive FDI chart found that a finding recorded with surface code `WHOLE` appeared in the history list but did not color or otherwise mark the five visible tooth-surface polygons. The mini comparison chart already treated whole-tooth findings as a fallback, but the live chart did not.
 - Commit `cf365855ab66b31b72a9ab2d8fd6f64fa5b028d6` now considers both the matching surface entry and whole-tooth entries for each polygon. The most recently updated entry controls the visible lifecycle; on equal timestamps a surface-specific entry takes precedence. This makes a whole-tooth finding visible across the diagram while preserving a newer, more specific surface status.
 - No database or stored clinical data changes. CI validation pending; no staging, production, deployment or E-drive changes.
+
+
+## 32. Radiograph timestamps display in India local time (2026-12-06)
+- The patient chart's 2D+X-ray explanation modal and dated comparison previously formatted radiograph `created_at` values using the browser's default timezone. A clinician travelling or using a device configured to another timezone could see a different calendar date for the same stored image.
+- Commits `3f82ee08fb06e5dfd2785756ae9ad0dd62a0894c` and `2ce6c33030516888b823de0fef30d222921dcf1e` explicitly format these radiograph dates in `Asia/Kolkata`, consistent with the product's India-local examination date handling and the main image list.
+- Display-only change. CI validation pending; no stored timestamps, database, staging, production, deployment or E-drive changes.
