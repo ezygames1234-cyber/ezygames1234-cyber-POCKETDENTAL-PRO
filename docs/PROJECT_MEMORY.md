@@ -469,3 +469,13 @@ Verified directly against GitHub during the current session:
 - Current branch contains additional commits after the dated session implementation; confirm the live head and CI before further writes.
 - No migration has been applied to staging or production. No Cloudflare preview or production deployment has been performed. PR #4 remains open and unmerged. Remote GitHub edits do not modify the user's E: drive checkout.
 - Next: wait for CI #259, fix any type/build failures, review SQL/RLS and session sign-off behavior, then extend the staging acceptance test matrix. Do not merge, apply migrations, or deploy without the user's explicit approval.
+
+## 18. Follow-up integrity review — 2026-12-06
+
+- CI run #262 (ID `47620888684`) completed successfully on commit `803be4744e8629690d23669d8aec7e3cd320943c`; dependency install, security-audit step, TypeScript typecheck, Next.js build, and Cloudflare OpenNext build all passed.
+- Subsequent hardening added a database trigger preventing radiographs from being linked to a signed examination. Existing radiographs remain unassigned; new uploads can link only to an OPEN session. The upload action now rejects a signed session and the UI does not preselect a signed session.
+- Hardened sign-off concurrency: chart-item and radiograph-link triggers take a shared lock on the session row while validating OPEN status; signing takes an exclusive row lock. Copy-forward also locks its source session while copying, preventing races with edits/sign-off.
+- Server-side examination-date validation now uses the same Asia/Kolkata calendar date as the patient-facing form, avoiding a UTC/India date-boundary mismatch.
+- These hardening commits are newer than CI #262. Wait for the latest CI run on the current branch head before calling it validated.
+- No migrations applied to staging or production; no preview or production deployment. PR #4 remains open/unmerged. Remote GitHub changes do not modify the E: drive checkout.
+- Next: confirm latest CI; review staging SQL behavior with ordinary authenticated roles; execute synthetic migration acceptance tests; then continue chart comparison and patient-presentation polish. Do not merge, apply migrations, or deploy without explicit user approval.
