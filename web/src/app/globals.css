@@ -449,3 +449,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .patient-form input,.patient-form select{border-color:#cbdcf0;color:#0B1F44}
 .patient-submit{background:#007BFF}
 @media(max-width:650px){.search-picker-options{max-height:190px}}
+
+
+/* Final clinical workspace canvas: a light navy-tinted surface keeps white cards crisp. */
+:root{--page:#eaf0f8}
+body{background:#eaf0f8}
+.main-area,.page-content{background:#eaf0f8}
+.page-content{min-height:calc(100vh - 64px)}
