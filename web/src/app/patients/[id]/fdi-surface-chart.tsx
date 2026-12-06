@@ -81,7 +81,6 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
   const visible = dentitionView === "ADULT" ? [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower}]
     : dentitionView === "PRIMARY" ? [{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}]
     : [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower},{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}];
-  const statusFor = (type:string,code:string) => items.some(item=>item.dentition_type===type && item.fdi_code===code);
   const toggle = (type:Dentition,code:string,surfaceCode?:string) => {
     if (surfaceCode && surfaceCode !== surface) {
       setSurface(surfaceCode);
