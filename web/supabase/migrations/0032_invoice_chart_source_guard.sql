@@ -30,13 +30,17 @@ begin
   select item.lifecycle_state
     into v_lifecycle_state
     from public.tooth_surface_items item
+    join public.patients patient
+      on patient.id = item.patient_id
+     and patient.practice_id = item.practice_id
    where item.id = new.source_surface_item_id
      and item.patient_id = new.patient_id
      and item.practice_id = new.practice_id
-   for share;
+     and patient.archived_at is null
+   for share of item, patient;
 
   if not found or v_lifecycle_state <> 'COMPLETED' then
-    raise exception 'An invoice can only reference a completed FDI chart procedure for the same patient and clinic.';
+    raise exception 'An invoice can only reference a completed FDI chart procedure for the same active patient and clinic.';
   end if;
 
   return new;
