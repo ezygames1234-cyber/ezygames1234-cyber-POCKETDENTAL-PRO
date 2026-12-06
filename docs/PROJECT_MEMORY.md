@@ -633,3 +633,9 @@ Verified directly against GitHub during the current session:
 - Static review of migration `0029_dated_tooth_chart_sessions.sql` found that session creation and sign-off checked an active patient but did not lock the patient row. A concurrent archival could race those checks. Session creation now takes `FOR SHARE OF p`; sign-off locks the session `FOR UPDATE` and patient `FOR SHARE` in the same statement.
 - Expanded existing staging case #23 to cover archived-patient session creation and sign-off, including races against archival. No new duplicate test was added.
 - Commits: migration `564d758ff538aeadb28fe5228a755d5d597d74ea`; checklist deduplication `c2517d2c46a3a9ccb988390a92a4d79bafb0671e`. These SQL changes remain unapplied. No staging or production database changes or deployment.
+## 39. 3D viewer material resource cleanup (2026-12-06)
+
+- Continued static review of the patient-facing 3D tooth viewer. Each GLTF mesh replaces its source material(s) with cloned highlight/fade materials. The teardown helper already disposes the cloned materials, geometry and shared textures, including late-loaded models after unmount; however, the replaced source material objects were no longer attached to the meshes and were not explicitly disposed.
+- The loader now disposes each replaced source material immediately after installing its clones. It deliberately does not dispose texture maps at that point because the clones still reference those shared textures; the existing model teardown remains responsible for texture disposal.
+- Added a distinct staging acceptance case #38 for repeated open/close, closing during load, unsupported/error fallback, and resource lifecycle. This does not duplicate the existing clinical radiograph matching or chart comparison checks.
+- Commit: `b43e5ee56e684622e80a969a4d2b64c0ce702034`. No database, staging, production, deployment, or E-drive changes.
