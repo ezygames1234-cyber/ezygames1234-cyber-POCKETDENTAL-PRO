@@ -34,14 +34,14 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   // hide older teeth/findings for long-term patients.
   const surfaceItems: Array<{
     id:string; dentition_type:string; fdi_code:string; surface_code:string;
-    finding_code:string; lifecycle_state:string; notes:string|null; created_at:string;
+    finding_code:string; lifecycle_state:string; notes:string|null; created_at:string; updated_at:string;
   }> = [];
   const surfacePageSize = 200;
   for (let from = 0; ; from += surfacePageSize) {
     const {data:page,error:surfaceError} = await supabase.from("tooth_surface_items")
-      .select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
+      .select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at,updated_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id)
-      .order("created_at",{ascending:false}).order("id",{ascending:false})
+      .order("updated_at",{ascending:false}).order("id",{ascending:false})
       .range(from,from+surfacePageSize-1);
     if(surfaceError) {
       console.error("[PatientWorkspace] FDI surface chart could not be loaded", {
