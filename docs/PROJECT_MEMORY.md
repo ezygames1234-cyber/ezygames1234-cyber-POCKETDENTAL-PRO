@@ -568,3 +568,9 @@ Verified directly against GitHub during the current session:
 - Review of the 2D comparison found that each mini-chart independently decided whether to render primary arches based only on that session's findings. If primary findings existed in the previous examination but none were entered in the current one, the current mini-chart hid the primary arches entirely, making the two charts structurally inconsistent.
 - Commit `ec4099a0b875d35abc4ed2a86251fe35eff1a54a` derives primary-dentition visibility from both comparison sessions and passes the same setting to both mini-charts. Empty primary arches now remain visible on either side when the other session contains primary findings.
 - UI-only change; no clinical data, schema, staging, production, deployment, or PR merge changes. CI run is required for the latest feature head. E-drive checkout remains unchanged.
+
+
+## 29. Deterministic whole-tooth versus surface lifecycle rendering (2026-12-06)
+- Review of the examination mini-chart found that its sort comparator did not define a consistent ordering when two surface-specific findings shared the same `updated_at` timestamp. Equal timestamps can occur in batch writes. An inconsistent comparator could make the visual lifecycle chosen for a tooth surface vary with row order.
+- Commit `1d80040ad73d4a47260e1d6426032a3cca1e22fd` now orders by newest update first, then prefers a surface-specific finding over a whole-tooth fallback on an exact timestamp tie, then uses stable row ID ordering. A genuinely newer whole-tooth entry still overrides an older surface-specific entry; a newer surface-specific entry still overrides an older whole-tooth entry.
+- UI-only determinism fix. CI validation pending. No clinical data, database, deployment, staging, production or E-drive changes.
