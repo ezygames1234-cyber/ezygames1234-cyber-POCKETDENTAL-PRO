@@ -639,3 +639,9 @@ Verified directly against GitHub during the current session:
 - The loader now disposes each replaced source material immediately after installing its clones. It deliberately does not dispose texture maps at that point because the clones still reference those shared textures; the existing model teardown remains responsible for texture disposal.
 - Added a distinct staging acceptance case #38 for repeated open/close, closing during load, unsupported/error fallback, and resource lifecycle. This does not duplicate the existing clinical radiograph matching or chart comparison checks.
 - Commit: `b43e5ee56e684622e80a969a4d2b64c0ce702034`. No database, staging, production, deployment, or E-drive changes.
+## 40. Unambiguous examination comparison labels (2026-12-06)
+
+- Review found that the before/after chart captions showed only examination dates and the X-ray columns showed only Previous/Current. Clinics can create multiple dated sessions on the same day, so those labels could make the compared clinical records ambiguous.
+- Comparison chart captions and both X-ray column headers now show the examination date, optional session title, and session creation time formatted in Asia/Kolkata. No clinical data or session selection logic changed.
+- Expanded existing acceptance check #31 rather than adding a duplicate comparison test.
+- Commit: `474895839b9d31126bb0d7583b8128dba4eab8d1`. No database or deployment changes.
