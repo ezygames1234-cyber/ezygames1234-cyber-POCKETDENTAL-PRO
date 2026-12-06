@@ -484,3 +484,13 @@ Verified directly against GitHub during the current session:
 - Added staging acceptance cases for signed radiograph immutability and India-local legacy import date. These are code-level changes only; staging integration tests are still outstanding.
 - Retention correction: removed the new session foreign key from immutable tooth chart event snapshots. The event table retains a nullable session UUID plus a partial lookup index, preserving the existing design that event snapshots do not block patient/session retention operations. Added a staging retention-integrity test. Migration 0029 remains unapplied.
 - Sign-off authorization additionally joins the live patient row and rejects signing when the patient is archived; the new behavior is included in staging acceptance checks.
+
+
+## 19. Treatment-plan traceability and archived-patient radiograph guard — 2026-12-06
+
+- CI run #280 (ID `47622400378`) passed on commit `34c2b733634ebab4a695149c17b6ecb67cd1e144`: dependency install, report-only security audit, TypeScript typecheck, Next.js production build, and Cloudflare OpenNext build all succeeded.
+- Treatment-plan listing now resolves each linked source chart finding and its dated examination, displaying the finding, surface, and examination date/title. Query failures fail closed rather than silently presenting incomplete clinical context.
+- Follow-up database review found that migration 0030's radiograph association trigger verified OPEN examination status and patient/practice identity but did not independently reject an archived patient. Hardened the new-association check to join the patient row and require `archived_at IS NULL`, while retaining the session shared lock used to serialize against sign-off.
+- Added staging acceptance case 24 for attempting to associate a radiograph with an OPEN examination after the patient is archived. Existing unassigned legacy radiographs remain unaffected.
+- The archived-patient guard and checklist edits are newer than CI #280. Run a fresh CI check on the latest feature-branch head before considering it validated.
+- No staging or production migrations have been applied; no preview or production deployment has occurred. PR #4 remains open and unmerged. Remote GitHub changes do not modify the user's E: drive checkout.
