@@ -22,21 +22,35 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   if(patientError || !patient) notFound();
   const member=memberships.find(candidate=>candidate.practice_id===patient.practice_id);
   if(!member) notFound();
-  const [notesResult,surfaceItemsResult,chartEventsResult,appointmentResult] = await Promise.all([
+  const [notesResult,chartEventsResult,appointmentResult] = await Promise.all([
     supabase.from("clinical_notes").select("id,subjective,objective,assessment,plan_text,prescription_summary,signed,created_at,author_user_id")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
-    supabase.from("tooth_surface_items").select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
-      .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(200),
     supabase.from("tooth_surface_item_events").select("id,event_type,new_fdi_code,new_surface_code,new_finding_code,old_lifecycle_state,new_lifecycle_state,old_notes,new_notes,occurred_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("occurred_at",{ascending:false}).order("id",{ascending:false}).limit(100),
     supabase.from("appointments").select("starts_at,reason").eq("patient_id",id).eq("practice_id",member.practice_id)
       .in("status",["scheduled","arrived"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(1).maybeSingle()
   ]);
-  if(surfaceItemsResult.error) {
-    console.error("[PatientWorkspace] FDI surface chart could not be loaded", {
-      patientId:id, code:surfaceItemsResult.error.code, message:surfaceItemsResult.error.message
-    });
-    throw new Error("The FDI surface chart could not be loaded safely. No chart entries are being assumed absent.");
+  // Page through the complete current-state chart. A fixed latest-200 limit can
+  // hide older teeth/findings for long-term patients.
+  const surfaceItems: Array<{
+    id:string; dentition_type:string; fdi_code:string; surface_code:string;
+    finding_code:string; lifecycle_state:string; notes:string|null; created_at:string;
+  }> = [];
+  const surfacePageSize = 200;
+  for (let from = 0; ; from += surfacePageSize) {
+    const {data:page,error:surfaceError} = await supabase.from("tooth_surface_items")
+      .select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at")
+      .eq("patient_id",id).eq("practice_id",member.practice_id)
+      .order("created_at",{ascending:false}).order("id",{ascending:false})
+      .range(from,from+surfacePageSize-1);
+    if(surfaceError) {
+      console.error("[PatientWorkspace] FDI surface chart could not be loaded", {
+        patientId:id, code:surfaceError.code, message:surfaceError.message
+      });
+      throw new Error("The FDI surface chart could not be loaded safely. No chart entries are being assumed absent.");
+    }
+    surfaceItems.push(...(page??[]));
+    if(!page || page.length<surfacePageSize) break;
   }
   if(chartEventsResult.error) {
     console.error("[PatientWorkspace] FDI chart history could not be loaded", {
@@ -45,7 +59,6 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     throw new Error("The FDI chart history is unavailable. Please verify the clinical history migration and clinic access.");
   }
   const notes=notesResult.data;
-  const surfaceItems=surfaceItemsResult.data;
   const chartEvents=chartEventsResult.data;
   const nextAppointment=appointmentResult.data;
 
