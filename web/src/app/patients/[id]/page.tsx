@@ -95,12 +95,12 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   }
   const previousSurfaceItems: Array<{
     id:string; dentition_type:string; fdi_code:string; surface_code:string;
-    finding_code:string; lifecycle_state:string; notes:string|null;
+    finding_code:string; lifecycle_state:string; notes:string|null; updated_at:string;
   }> = [];
   if(previousSession) {
     for(let from=0;;from+=surfacePageSize) {
       const {data:page,error:previousSurfaceError}=await supabase.from("tooth_surface_items")
-        .select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes")
+        .select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,updated_at")
         .eq("patient_id",id).eq("practice_id",member.practice_id).eq("session_id",previousSession.id)
         .order("fdi_code",{ascending:true}).order("id",{ascending:true})
         .range(from,from+surfacePageSize-1);
