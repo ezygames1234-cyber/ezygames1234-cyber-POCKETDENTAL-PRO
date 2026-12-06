@@ -78,10 +78,12 @@ create index tooth_surface_items_session_idx
 -- Existing event snapshots remain untouched and unassigned. New events record their session.
 alter table public.tooth_surface_item_events
   add column session_id uuid;
-alter table public.tooth_surface_item_events
-  add constraint tooth_surface_item_events_session_same_patient_fk
-  foreign key (session_id,practice_id,patient_id)
-  references public.tooth_chart_sessions(id,practice_id,patient_id);
+-- Event rows are immutable snapshots and deliberately remain independent of
+-- patient/session foreign keys so retention or patient deletion does not erase
+-- history or become unexpectedly blocked by a session relationship.
+create index tooth_surface_item_events_session_idx
+  on public.tooth_surface_item_events(practice_id,patient_id,session_id,occurred_at desc)
+  where session_id is not null;
 
 create or replace function public.guard_tooth_surface_lifecycle()
 returns trigger language plpgsql set search_path=public
