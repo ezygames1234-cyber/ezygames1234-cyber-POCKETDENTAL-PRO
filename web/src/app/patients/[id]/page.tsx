@@ -202,7 +202,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
         </section>
         <section className="patient-chart-rvg-pane" id="rvg-images">
           <div className="patients-card-head"><div><h3>RVG and dental imaging</h3><p>Same-patient private X-rays · FDI tooth tagging · Image adjustments.</p></div></div>
-          <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""} activeSessionId={activeSession?.id??""}/>
+          <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""} activeSessionId={activeSession?.status==="OPEN"?activeSession.id:""}/>
         </section>
       </div>
       {activeSession&&<FdiChartComparison current={activeSession} previous={previousSession} currentItems={surfaceItems} previousItems={previousSurfaceItems} currentRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===activeSession.id)} previousRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===previousSession?.id)}/>}
