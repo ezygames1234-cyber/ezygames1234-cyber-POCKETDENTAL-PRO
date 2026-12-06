@@ -119,3 +119,6 @@ Only after staging migration and synthetic acceptance tests pass:
 
 
 32. Whole-tooth surface visualization: save a `WHOLE` finding for an FDI tooth and verify all five visible surface polygons reflect its lifecycle state. Then add a newer surface-specific finding and verify only that surface displays the newer state while the remaining surfaces retain the whole-tooth state. Repeat with the whole-tooth update newer than the surface-specific entry and verify the whole-tooth state takes precedence on all surfaces. Check equal timestamps: surface-specific state wins on its matching surface.
+
+
+33. Radiograph date timezone consistency: upload or link a radiograph with a timestamp near UTC midnight and open it from the patient image list, the 2D+X-ray explanation modal and previous/current examination comparison. Confirm all three show the same calendar date in Asia/Kolkata, including when the browser device timezone is configured outside India.
