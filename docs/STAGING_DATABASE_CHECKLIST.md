@@ -88,3 +88,5 @@ Only after staging migration and synthetic acceptance tests pass:
 
 20. Signed radiograph immutability: after sign-off, attempt to unlink, replace, edit, or delete a radiograph associated with that examination; all ordinary client writes must fail. Unassigned legacy radiographs must remain visible and unchanged.
 21. Legacy import date: verify the generated label uses the Asia/Kolkata calendar date and clearly states that the original clinical examination date is unavailable.
+
+22. Retention integrity: after creating chart events, test the approved patient retention/deletion path. Immutable event snapshots must not be deleted or block patient deletion solely because of a session foreign key; radiograph retention remains governed separately by migration 0028 and its explicit cleanup policy.
