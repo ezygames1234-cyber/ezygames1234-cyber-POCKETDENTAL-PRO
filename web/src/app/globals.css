@@ -354,3 +354,8 @@
 .fdi-mini-tooth polygon.completed{fill:#a8d8bd;stroke:#5d9b7b}
 .fdi-mini-tooth>small{display:block;color:#81918b;font-size:6px;line-height:1.15;overflow-wrap:anywhere}
 @media(max-width:760px){.fdi-compare-visual{grid-template-columns:1fr}.fdi-mini-chart{overflow:hidden}.fdi-mini-grid{grid-template-columns:repeat(16,minmax(17px,1fr))}.fdi-mini-grid[data-count="10"]{grid-template-columns:repeat(10,minmax(22px,1fr))}}
+
+/* Make the currently opened dated examination unmistakable in the session switcher. */
+.fdi-session-links .fdi-handoff-link{display:inline-flex;align-items:center;width:fit-content;max-width:100%;padding:7px 10px;border:1px solid #dce5ee;border-radius:8px;background:#f7f9fc;color:#40536b;line-height:1.4}
+.fdi-session-links .fdi-handoff-link.is-active{border-color:#1d4ed8;background:#1d4ed8;color:#fff;box-shadow:0 0 0 2px rgba(29,78,216,.14);font-weight:800}
+.fdi-session-links .fdi-handoff-link:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
