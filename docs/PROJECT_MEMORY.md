@@ -515,3 +515,12 @@ Verified directly against GitHub during the current session:
 - Found a remaining gap: completed-item validation in the action RPC and invoice insert were separate statements. Added migration `0032_invoice_chart_source_guard.sql` with a SECURITY DEFINER trigger that locks and validates the same-practice, same-patient chart item at invoice insert/update time. It rejects non-completed sources and prevents an issued invoice source from being removed or replaced. It grants no general chart-table access.
 - Migration `0032` is code-only and unapplied. Add staging acceptance for incomplete source rejection, cross-patient/practice rejection, concurrent completion/update serialization, and immutable invoice source. Recheck CI #288 and then the new migration through static review; staging validation still requires explicit approval.
 - No staging or production database changes, deployments, or PR merge were performed. Remote GitHub changes do not modify the user's E: drive checkout.
+
+
+## 22. Treatment-plan source integrity — 2026-12-06
+
+- CI run #290 (ID `47624005164`) passed on commit `1ccfc8a97f01f1388e5aba2a1d707c12e2b44857`: dependency installation, report-only dependency audit, TypeScript, Next.js build, and Cloudflare OpenNext build all succeeded.
+- Reviewed the FDI chart-to-treatment-plan handoff. The server action checked that a source item was PLANNED and matched the patient/tooth, but the read and plan insert were separate requests; direct inserts could also bypass that action-level check.
+- Added migration `0033_treatment_plan_chart_source_guard.sql`. The database trigger validates a PLANNED source item for the same patient/practice and requires the patient to remain active. It takes shared locks on the source chart item and patient to serialize against concurrent chart changes/archive. It prevents an existing treatment plan source from being removed or replaced. Unlinked treatment plans remain supported.
+- Migration `0033` is code-only and unapplied. Added staging acceptance coverage for unplanned source rejection, cross-patient/practice rejection, archived patient rejection, concurrent source-state changes, immutable source linkage, and unlinked plans.
+- No staging/production database changes, deployments, or PR merge were performed. Remote GitHub changes do not modify the user's E: drive checkout.
