@@ -533,3 +533,11 @@ Verified directly against GitHub during the current session:
 - Treatment sitting updates now resolve the treatment plan within all of the user's active clinic memberships, then authorize owner/admin/dentist against the plan's actual clinic.
 - Patient lookup for plan creation excludes archived patients and is scoped to the user's active clinic memberships.
 - No database schema, migration, staging, production, or deployment changes were made. GitHub Actions run #294 is validating this commit.
+
+
+## 24. Multi-clinic treatment-plan page alignment (2026-12-06)
+- Commit `931c371260fa6173a6a9632457500cf35d14fdd5` updates `web/src/app/treatment-plans/page.tsx`.
+- The page previously loaded only the first active practice membership, even though server actions now resolve the actual clinic from all active memberships.
+- The page now loads active patients and treatment plans across the user's active practices, limits the patient picker to clinics where the user's role can create plans, resolves linked chart/examination context across those practices, and shows progress controls only for plans in practices where the user is owner/admin/dentist.
+- RLS remains the read boundary; server actions independently enforce role checks against the exact plan/patient practice.
+- No database migrations, staging changes, production changes, or deployment were performed. CI run #295 was started on the documentation commit after the prior code commit; latest head may queue a newer run.
