@@ -16,10 +16,30 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (memberError || !member) redirect("/setup/clinic");
   const [{ data: patients }, { data: invoices }, { data: payments }, params] = await Promise.all([
     supabase.from("patients").select("id, full_name, patient_code").eq("practice_id", member.practice_id).is("archived_at", null).order("full_name"),
-    supabase.from("invoices").select("id, patient_id, invoice_number, description, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(100),
+    supabase.from("invoices").select("id, patient_id, source_surface_item_id, invoice_number, description, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(100),
     supabase.from("invoice_payments").select("id, invoice_id, amount_paise, method, reference, received_at").eq("practice_id", member.practice_id).order("received_at", { ascending: false }).limit(300),
     searchParams
   ]);
+  const invoiceIds = (invoices ?? []).map(invoice => invoice.id);
+  const chartContextResult = invoiceIds.length
+    ? await supabase.rpc("get_invoice_chart_context", {
+        target_invoice_ids: invoiceIds,
+        target_practice_id: member.practice_id
+      })
+    : { data: [], error: null };
+  if (chartContextResult.error) {
+    console.error("[Billing] Invoice chart context could not be loaded", {
+      code: chartContextResult.error.code, message: chartContextResult.error.message
+    });
+    throw new Error("Linked FDI chart context could not be verified. Please retry before reviewing invoices.");
+  }
+  const chartContextByInvoice = new Map(
+    (chartContextResult.data ?? []).map((context: {
+      invoice_id: string; source_surface_item_id: string; patient_id: string;
+      dentition_type: string; fdi_code: string; surface_code: string; finding_code: string;
+      examination_date: string | null; examination_title: string | null;
+    }) => [context.invoice_id, context])
+  );
   const patientNames = new Map((patients ?? []).map(patient => [patient.id, patient.full_name]));
   const paymentsByInvoice = new Map<string, typeof payments>();
   for (const payment of payments ?? []) paymentsByInvoice.set(payment.invoice_id, [...(paymentsByInvoice.get(payment.invoice_id) ?? []), payment]);
@@ -56,6 +76,15 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <div><strong>{invoice.invoice_number}</strong><span>{statusLabels[invoice.status] ?? invoice.status}</span></div>
           <p><b>Patient:</b> {patientNames.get(invoice.patient_id) ?? "Patient record"} · <b>Issued:</b> {invoice.issue_date}</p>
           <p><b>Description:</b> {invoice.description}</p>
+          {invoice.source_surface_item_id && (() => {
+            const context = chartContextByInvoice.get(invoice.id);
+            if (!context) return <p><b>Clinical source:</b> Linked FDI chart details unavailable — verify the original chart record.</p>;
+            const surface = context.surface_code === "WHOLE" ? "Whole tooth" : context.surface_code;
+            const examination = context.examination_date
+              ? new Date(context.examination_date + "T00:00:00").toLocaleDateString("en-IN") + (context.examination_title ? " · " + context.examination_title : "")
+              : "Legacy / examination date unavailable";
+            return <p><b>Clinical source:</b> FDI {context.fdi_code} · {surface} · {context.finding_code.replaceAll("_", " ")} · {examination}</p>;
+          })()}
           <p><b>Subtotal:</b> {money(invoice.subtotal_paise)} · <b>GST:</b> {money(invoice.tax_paise)} · <b>Total:</b> {money(invoice.total_paise)}</p>
           <p><b>Paid:</b> {money(invoice.paid_paise)} · <b>Balance:</b> {money(outstanding)}{invoice.due_date ? ` · Due: ${invoice.due_date}` : ""}</p>
           {invoicePayments.length > 0 && <div className="billing-receipts"><b>Receipts</b>{invoicePayments.map(payment => <p key={payment.id}>{money(payment.amount_paise)} · {payment.method.replaceAll("_", " ")} · {new Date(payment.received_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}{payment.reference ? ` · Ref: ${payment.reference}` : ""}</p>)}</div>}
