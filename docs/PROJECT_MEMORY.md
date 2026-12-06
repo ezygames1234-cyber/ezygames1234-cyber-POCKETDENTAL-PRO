@@ -592,3 +592,9 @@ Verified directly against GitHub during the current session:
 - The patient chart's 2D+X-ray explanation modal and dated comparison previously formatted radiograph `created_at` values using the browser's default timezone. A clinician travelling or using a device configured to another timezone could see a different calendar date for the same stored image.
 - Commits `3f82ee08fb06e5dfd2785756ae9ad0dd62a0894c` and `2ce6c33030516888b823de0fef30d222921dcf1e` explicitly format these radiograph dates in `Asia/Kolkata`, consistent with the product's India-local examination date handling and the main image list.
 - Display-only change. CI validation pending; no stored timestamps, database, staging, production, deployment or E-drive changes.
+
+
+## 33. Archived-patient invoice source guard (2026-12-06)
+- Static review found migration 0032 validated that an invoice source was a COMPLETED chart finding for the same patient and clinic, but did not independently reject a source belonging to an archived patient.
+- Migration 0032 now joins and share-locks the matching patient row as well as the chart item, requires `patient.archived_at IS NULL`, and rejects the new invoice source link for archived patients. This serializes invoice creation against concurrent patient archival.
+- Existing invoices are not modified; unlinked invoices remain supported. This is an unapplied SQL migration edit only. Staging acceptance test #34 covers archived-patient rejection. No staging/production migration, deployment, or PR merge was performed; remote GitHub commits do not update the E-drive checkout.
