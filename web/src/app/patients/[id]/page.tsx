@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { addClinicalNote, createToothChartSession } from "./actions";
+import { addClinicalNote, createToothChartSession, signToothChartSession } from "./actions";
 import FdiSurfaceChart from "./fdi-surface-chart";
 import PatientRadiographs from "./radiographs";
 
@@ -158,6 +158,12 @@ export default async function PatientWorkspace({ params, searchParams }: {params
           </article>
         </div> : <p className="patient-empty">No dated examination exists yet. Create the first examination to begin session-based charting.</p>}
         {(chartSessions??[]).length>1&&<div className="fdi-session-links">{chartSessions!.map(session=><Link key={session.id} href={`/patients/${id}?session=${session.id}`} className={session.id===activeSession?.id?"fdi-handoff-link is-active":"fdi-handoff-link"}>{new Date(session.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {session.title||session.status}</Link>)}</div>}
+        {canEditChart&&activeSession?.status==="OPEN"&&<form action={signToothChartSession} className="clinical-form">
+          <input type="hidden" name="patient_id" value={id}/>
+          <input type="hidden" name="session_id" value={activeSession.id}/>
+          <p className="patients-footnote">Signing freezes this examination. Review the copied findings and notes before signing; ordinary edits will no longer be allowed.</p>
+          <button className="patient-submit" type="submit">Sign and lock this examination</button>
+        </form>}
         {canEditChart&&<form action={createToothChartSession} className="clinical-form">
           <input type="hidden" name="patient_id" value={id}/>
           <label>New examination date<input name="examination_date" type="date" required max={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})} defaultValue={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})}/></label>
