@@ -30,14 +30,15 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   ]);
   // Keep the full append-only examination audit visible for long-term patients.
   const chartEvents: Array<{
-    id:string; event_type:string; new_fdi_code:string; new_surface_code:string;
-    new_finding_code:string; old_lifecycle_state:string|null; new_lifecycle_state:string;
+    id:string; event_type:string; old_fdi_code:string|null; new_fdi_code:string;
+    old_surface_code:string|null; new_surface_code:string; old_finding_code:string|null; new_finding_code:string;
+    old_lifecycle_state:string|null; new_lifecycle_state:string;
     old_notes:string|null; new_notes:string; occurred_at:string;
   }> = [];
   const chartEventPageSize=200;
   for(let from=0;;from+=chartEventPageSize){
     const {data:page,error:eventError}=await supabase.from("tooth_surface_item_events")
-      .select("id,event_type,new_fdi_code,new_surface_code,new_finding_code,old_lifecycle_state,new_lifecycle_state,old_notes,new_notes,occurred_at")
+      .select("id,event_type,old_fdi_code,new_fdi_code,old_surface_code,new_surface_code,old_finding_code,new_finding_code,old_lifecycle_state,new_lifecycle_state,old_notes,new_notes,occurred_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id)
       .order("occurred_at",{ascending:false}).order("id",{ascending:false})
       .range(from,from+chartEventPageSize-1);
@@ -143,8 +144,10 @@ export default async function PatientWorkspace({ params, searchParams }: {params
         {(chartEvents??[]).length?<div className="fdi-history-list">{(chartEvents??[]).map(event=><article key={event.id}>
           <b>#{event.new_fdi_code} · {event.new_surface_code==="WHOLE"?"Whole tooth":event.new_surface_code}</b>
           <span>{event.event_type==="CREATED"?"Finding recorded":"Finding updated"} · {event.new_finding_code.replaceAll("_"," ")}</span>
+          {event.event_type==="UPDATED"&&(event.old_fdi_code!==event.new_fdi_code||event.old_surface_code!==event.new_surface_code||event.old_finding_code!==event.new_finding_code)&&<small>Previous entry: #{event.old_fdi_code??event.new_fdi_code} · {event.old_surface_code==="WHOLE"?"Whole tooth":event.old_surface_code??event.new_surface_code} · {(event.old_finding_code??event.new_finding_code).replaceAll("_"," ")}</small>}
           <em data-state={event.new_lifecycle_state}>{event.old_lifecycle_state?event.old_lifecycle_state+" → ":""}{event.new_lifecycle_state}</em>
-          {event.new_notes&&<small>{event.new_notes}</small>}
+          {event.event_type==="UPDATED"&&event.old_notes!==null&&event.old_notes!==event.new_notes&&<small>Previous note: {event.old_notes||"No note"}</small>}
+          {event.new_notes&&<small>Current note: {event.new_notes}</small>}
           <small>{new Date(event.occurred_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · Clinician action</small>
         </article>)}</div>:<p className="patient-empty">No chart history events recorded yet. New surface-chart saves will appear here after the history migration is applied.</p>}
       </div>
