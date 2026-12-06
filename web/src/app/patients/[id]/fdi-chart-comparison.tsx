@@ -31,13 +31,15 @@ function MiniFdiChart({items,caption}:{items:Item[];caption:string}) {
           const distal=mesialLeft?"27,11 36,11 36,35 27,35":"4,11 13,11 13,35 4,35";
           const shapes:[[string,string],[string,string],[string,string],[string,string],[string,string]]=[
             [buccal,"8,3 32,3 36,11 4,11"],["M",mesial],[center,"13,11 27,11 27,35 13,35"],["D",distal],[lingual,"4,35 36,35 32,43 8,43"]];
-          const whole=toothItems.filter(item=>item.surface_code==="WHOLE");
+          const whole=toothItems.filter(item=>item.surface_code==="WHOLE").sort((a,b)=>(b.updated_at??"").localeCompare(a.updated_at??""));
           return <div className="fdi-mini-tooth" key={code} title={toothItems.length?toothItems.map(item=>item.finding_code+" · "+item.surface_code+" · "+item.lifecycle_state).join("; "):"No chart entry"}>
             <b>{code}</b><svg viewBox="0 0 40 46" role="img" aria-label={"FDI tooth "+code}>
               {shapes.map(([surface,points])=>{
-                const found=toothItems.filter(item=>item.surface_code===surface).sort((a,b)=>(b.updated_at??"").localeCompare(a.updated_at??""));
-                const latest=found[0];
-                return <polygon key={surface} points={points} className={latest?latest.lifecycle_state.toLowerCase():""}><title>{surface}: {found.length?found.map(item=>item.finding_code+" · "+item.lifecycle_state).join(", "):"No entry"}</title></polygon>;
+                const found=toothItems.filter(item=>item.surface_code===surface);
+                const candidates=[...found,...whole].sort((a,b)=>(b.updated_at??"").localeCompare(a.updated_at??"")||(a.surface_code==="WHOLE"?1:-1));
+                const latest=candidates[0];
+                const source=latest?.surface_code==="WHOLE"?"Whole tooth":surface;
+                return <polygon key={surface} points={points} className={latest?latest.lifecycle_state.toLowerCase():""}><title>{source}: {latest?latest.finding_code+" · "+latest.lifecycle_state:"No entry"}{found.length>1?" · "+found.length+" surface findings":""}</title></polygon>;
               })}
             </svg>
             <small>{toothItems.length?toothItems.length+" item(s)":"—"}{whole.length?" · Whole ×"+whole.length:""}</small>
