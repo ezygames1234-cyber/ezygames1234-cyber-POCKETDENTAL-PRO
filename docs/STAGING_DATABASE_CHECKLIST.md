@@ -116,3 +116,6 @@ Only after staging migration and synthetic acceptance tests pass:
 
 
 31. Whole-tooth and surface-specific comparison ordering: create a whole-tooth finding and a surface-specific finding with equal `updated_at` timestamps. The mini-chart must consistently display the surface-specific state for that surface. Then vary timestamps: the later update must win regardless of whether it is whole-tooth or surface-specific. Repeat with multiple surface-specific findings sharing timestamps and confirm stable rendering after refresh.
+
+
+32. Whole-tooth surface visualization: save a `WHOLE` finding for an FDI tooth and verify all five visible surface polygons reflect its lifecycle state. Then add a newer surface-specific finding and verify only that surface displays the newer state while the remaining surfaces retain the whole-tooth state. Repeat with the whole-tooth update newer than the surface-specific entry and verify the whole-tooth state takes precedence on all surfaces. Check equal timestamps: surface-specific state wins on its matching surface.
