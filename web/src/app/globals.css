@@ -359,3 +359,65 @@
 .fdi-session-links .fdi-handoff-link{display:inline-flex;align-items:center;width:fit-content;max-width:100%;padding:7px 10px;border:1px solid #dce5ee;border-radius:8px;background:#f7f9fc;color:#40536b;line-height:1.4}
 .fdi-session-links .fdi-handoff-link.is-active{border-color:#1d4ed8;background:#1d4ed8;color:#fff;box-shadow:0 0 0 2px rgba(29,78,216,.14);font-weight:800}
 .fdi-session-links .fdi-handoff-link:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+
+
+/* POCKETDENTAL PRO visual identity — Deep Navy / SOFTS Blue / Sky Blue */
+:root{
+  color-scheme:light;
+  --ink:#0B1F44;
+  --muted:#64748b;
+  --line:#e2e8f0;
+  --brand:#007BFF;
+  --brand-dark:#0B1F44;
+  --brand-soft:#eaf3ff;
+  --sky:#00C6FF;
+  --surface:#ffffff;
+  --page:#F5F7FA;
+}
+body{background:#F5F7FA;color:#0B1F44}
+.sidebar{background:#0B1F44;border-right-color:#19345f;color:#fff}
+.brand strong,.brand span{color:#fff}
+.brand span{opacity:.78}
+.brand-mark,.clinic-avatar,.profile-avatar{background:#173866;color:#00C6FF}
+.clinic-switch{background:#102b55;border-color:#29466f;color:#fff}
+.clinic-copy span,.profile-row span{color:#b8c8df}
+.nav-label{color:#9db2d0}
+.nav-item{color:#c5d3e6}
+.nav-item small{background:#193866;color:#d9e7fa}
+.nav-item:hover,.nav-active{background:#173866;color:#fff}
+.nav-active{box-shadow:inset 3px 0 #00C6FF}
+.help-card{background:#102b55;border-color:#29466f}
+.help-card strong,.help-card p{color:#e5eefb}
+.help-icon,.help-card button{color:#00C6FF}
+.profile-row{border-top-color:#29466f}
+.profile-row>svg{color:#b8c8df}
+.powered{color:#9db2d0}.powered b{color:#fff}
+.topbar{background:#fff}
+.crumb b,.welcome-row h1,.panel-head h2,.stat-value{color:#0B1F44}
+.welcome-row h1 span{color:#007BFF}
+.primary-btn,.auth-submit,.patient-submit{background:#007BFF;border-color:#007BFF;color:#fff}
+.primary-btn:hover,.auth-submit:hover,.patient-submit:hover{background:#0067d8;border-color:#0067d8}
+.nav-item:hover,.nav-active,.text-btn,.stat-link,.schedule-footer,.help-card button{transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #00C6FF;outline-offset:2px}
+.live-dot,.legend-dot{background:#00C6FF}
+.teal,.q-teal,.activity-icon,.health-symbol{background:#eaf3ff;color:#007BFF}
+.blue,.q-blue{background:#e7f8ff;color:#007BFF}
+.patient-chart-rvg-card,.patients-card,.panel,.stat-card{border-color:#e2e8f0}
+.auth-shell{background:radial-gradient(ellipse at 50% 0%,#e7f8ff 0%,#F5F7FA 52%,#F5F7FA 100%)}
+.auth-mark{background:#eaf3ff;color:#007BFF}
+.auth-eyebrow,.auth-links a,.setup-link{color:#007BFF}
+.auth-form input:focus{border-color:#007BFF;box-shadow:0 0 0 3px #007BFF18}
+.auth-submit:disabled{opacity:.65}
+.patients-shell{background:#F5F7FA;color:#0B1F44}
+.patients-header h1,.patients-card h2,.patients-card h3,.patients-card h4{color:#0B1F44}
+.patients-back,.patient-whatsapp-link{color:#007BFF}
+.patients-card{background:#fff;border-color:#e2e8f0}
+.patient-submit{box-shadow:0 3px 10px #007BFF24}
+.fdi-session-links .fdi-handoff-link{transition:background-color .18s ease,border-color .18s ease,color .18s ease}
+.fdi-session-links .fdi-handoff-link.is-active{background:#007BFF;border-color:#007BFF;color:#fff;box-shadow:0 0 0 2px #00C6FF35}
+.status-1{background:#e7f8ff;color:#0067d8}
+.toast{background:#0B1F44;border-left:3px solid #00C6FF}
+@media(prefers-reduced-motion:no-preference){
+  .primary-btn,.auth-submit,.patient-submit,.nav-item,.fdi-handoff-link{transition:transform .16s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+  .primary-btn:hover,.auth-submit:hover,.patient-submit:hover{box-shadow:0 5px 16px #007BFF35}
+}
