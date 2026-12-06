@@ -38,6 +38,7 @@ The dry-run must list the expected pending migrations in order and must not show
 - `0030_radiograph_examination_link.sql`
 - `0031_invoice_chart_context.sql`
 - `0032_invoice_chart_source_guard.sql`
+- `0033_treatment_plan_chart_source_guard.sql`
 
 Do not run `db reset`. Do not omit `--remote=fhbhmozmjqtqkvaoflgy`. Do not use a generic linked target.
 
@@ -100,3 +101,6 @@ Only after staging migration and synthetic acceptance tests pass:
 
 
 26. Invoice source database guard: attempt to insert an invoice linked to a BASELINE or PLANNED chart item; the database must reject it even if the application validation RPC is bypassed. Verify a completed item from another patient or practice is rejected. Race invoice creation against a chart-item lifecycle update and confirm the row lock yields a consistent result. After invoice issue, attempt to remove or replace its source item; the trigger must reject the change. Confirm unlinked invoices remain allowed and the trigger does not grant billing roles general chart-table read access.
+
+
+27. Treatment-plan FDI source guard: create a plan linked to a PLANNED finding for the same active patient/practice and verify success. Attempt BASELINE and COMPLETED source states, a source from another patient/practice, and a source belonging to an archived patient; all must be rejected by the database trigger even when the application action is bypassed. Race plan creation against a source lifecycle update and patient archive; row locking must produce a consistent result. Attempt to remove or replace a plan's existing source and verify rejection. Confirm unlinked treatment plans still work.
