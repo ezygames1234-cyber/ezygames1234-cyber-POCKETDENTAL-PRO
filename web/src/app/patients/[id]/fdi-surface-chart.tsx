@@ -151,6 +151,17 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
       <button type="button" onClick={()=>setSelected([])} disabled={!selected.length}>Clear selection</button>
       {selected.length===1&&<Link className="fdi-handoff-link" href={`/patients/${patientId}?rvgTooth=${selected[0]}#rvg-images`}>View X-rays for tooth #{selected[0]} →</Link>}
     </div>
+    {selected.length>0&&<section className="fdi-selected-findings" aria-live="polite" aria-label="Findings for selected teeth">
+      <h4>Selected teeth · recorded findings</h4>
+      {items.filter(item=>selected.includes(item.fdi_code)&&item.dentition_type===selectedType).length
+        ? <ul>{items.filter(item=>selected.includes(item.fdi_code)&&item.dentition_type===selectedType).map(item=><li key={item.id}>
+          <b>#{item.fdi_code} · {item.surface_code==="WHOLE"?"Whole tooth":item.surface_code}</b>
+          <span>{findingLabel[item.finding_code]??item.finding_code}</span>
+          <em data-state={item.lifecycle_state}>{stateLabel[item.lifecycle_state]??item.lifecycle_state}</em>
+          {item.notes&&<small>{item.notes}</small>}
+        </li>)}</ul>
+        : <p>No findings recorded for the selected teeth yet.</p>}
+    </section>}
     {canEdit ? <form action={saveToothSurfaceItem} className="fdi-entry-form">
       <input type="hidden" name="patient_id" value={patientId}/>
       <input type="hidden" name="dentition_type" value={selectedType}/>
