@@ -94,7 +94,7 @@ export default function FdiSurfaceChart({ patientId, sessionId, items, radiograp
   };
   return <section className="fdi-surface-workspace">
     <div className="fdi-chart-toolbar">
-      <div><h3>FDI surface chart</h3><p>Choose one or more teeth, then record a surface finding and its treatment state.</p></div>
+      <div><h3>FDI surface chart</h3><p>Choose one or more teeth from the same dentition (adult or primary), then record a surface finding and its treatment state. In Mixed view, switch dentition to start a separate selection.</p></div>
       <div className="fdi-view-switch" role="group" aria-label="Dentition view">
         {(["ADULT","PRIMARY","MIXED"] as const).map(view=><button type="button" key={view} className={dentitionView===view?"is-active":""} onClick={()=>{setDentitionView(view);setSelected([]);setSelectedType(view==="PRIMARY"?"PRIMARY":"ADULT");}}>{view==="MIXED"?"Mixed":view==="PRIMARY"?"Pediatric":"Adult"}</button>)}
       </div>
