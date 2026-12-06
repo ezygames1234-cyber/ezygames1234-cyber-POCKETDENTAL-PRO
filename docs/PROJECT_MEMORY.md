@@ -549,3 +549,10 @@ Verified directly against GitHub during the current session:
 - Added a shared cleanup helper for model geometries, materials and textures. It is called for late callbacks, unsupported model structures, and normal component teardown.
 - The 3D viewer remains educational whole-tooth highlighting only; 2D FDI surface selection remains the clinical source of truth.
 - No clinical records, database, staging, production or deployment settings were changed.
+
+
+## 26. Nullable chart notes in immutable event history (2026-12-06)
+- During focused review of the dental chart write path, confirmed that chart-item notes are nullable in the application model, while the append-only event table requires `new_notes` to be non-null.
+- The event trigger previously copied `new.notes` directly. Updating a legacy chart row whose notes value is NULL could therefore fail at the history trigger and block an otherwise valid clinical chart update.
+- Commits `a211e854e3c51c70f4837e0c1869746fd9817055` and `08dce50fa58c743730c416a41f34ffaf20963e1b` now store `coalesce(new.notes,'')` in the event snapshot in migrations 0027 and 0029. The snapshot retains the note text when present and uses an empty string when the source is NULL.
+- This is a static code correction only. CI must validate the latest feature head; SQL behavior still requires staging integration tests before migration approval. No staging/production migration, deployment, or PR merge was performed. Remote GitHub commits do not update the user's E: drive checkout.
