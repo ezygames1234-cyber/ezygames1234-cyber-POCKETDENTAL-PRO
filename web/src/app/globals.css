@@ -361,6 +361,9 @@
 .fdi-session-links .fdi-handoff-link:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
 
 
+/* POCKETDENTAL PRO form visibility and Indian dental catalogue helpers */
+.field-hint{display:block;margin-top:3px;color:#64748b;font-size:10px;line-height:1.45}.patient-form datalist{color:#0B1F44}.clinical-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;border:1px solid #cfe7ff;border-radius:12px;background:#f4faff}.clinical-form>label{display:flex;flex-direction:column;gap:7px;color:#0B1F44;font-size:11px;font-weight:800}.clinical-form input,.clinical-form select{min-width:0;width:100%;height:42px;padding:0 11px;border:1px solid #b8d7f5;border-radius:8px;background:#fff;color:#0B1F44;font:600 12px "DM Sans",sans-serif}.clinical-form .examination-title-field{padding:10px;border:1px solid #8fc9ff;border-radius:10px;background:#eaf5ff}.clinical-form .examination-title-field select{border:2px solid #007BFF;background:#fff;font-weight:800}.clinical-form .examination-title-field input{margin-top:5px}.clinical-form .patient-submit,.clinical-form .patients-footnote{grid-column:1/-1}@media(max-width:650px){.clinical-form{grid-template-columns:1fr}}
+
 /* POCKETDENTAL PRO visual identity — Deep Navy / SOFTS Blue / Sky Blue */
 :root{
   color-scheme:light;
