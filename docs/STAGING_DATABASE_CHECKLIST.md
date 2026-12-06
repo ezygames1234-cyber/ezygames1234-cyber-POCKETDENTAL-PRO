@@ -110,3 +110,6 @@ Only after staging migration and synthetic acceptance tests pass:
 
 
 29. Treatment-plan tooth identity: attempt to attach a PLANNED chart finding for FDI tooth 36 to a treatment plan whose `fdi_code` is 46. The database trigger must reject the mismatch, even when inserting directly and bypassing the server action. A matching source tooth and plan tooth must continue to succeed.
+
+
+30. Primary dentition comparison alignment: when the previous examination contains primary-tooth findings and the current examination contains none, verify both side-by-side mini FDI charts still render the primary upper and lower arches. The current side must show empty primary teeth rather than hiding the entire dentition; reverse the scenario as well.
