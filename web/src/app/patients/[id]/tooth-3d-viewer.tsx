@@ -6,6 +6,26 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 type Props = { fdiCode: string; surfaceCode: string };
+function disposeDentalModel(root: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    geometries.add(node.geometry);
+    const list = Array.isArray(node.material) ? node.material : [node.material];
+    list.forEach((material) => {
+      materials.add(material);
+      Object.values(material).forEach((value) => {
+        if (value instanceof THREE.Texture) textures.add(value);
+      });
+    });
+  });
+  geometries.forEach((geometry) => geometry.dispose());
+  materials.forEach((material) => material.dispose());
+  textures.forEach((texture) => texture.dispose());
+}
+
 
 function structureForFdi(code: string) {
   if (!/^[1-4][1-8]$/.test(code)) return null;
@@ -56,7 +76,7 @@ export default function Tooth3DViewer({ fdiCode, surfaceCode }: Props) {
       controls.maxDistance = 14;
       controls.target.set(0, 0, 0);
       new GLTFLoader().load("/models/teeth.glb", (gltf) => {
-        if (disposed || !scene) return;
+        if (disposed || !scene) { disposeDentalModel(gltf.scene); return; }
         model = gltf.scene;
         let found = false;
         model.traverse((node) => {
@@ -81,7 +101,7 @@ export default function Tooth3DViewer({ fdiCode, surfaceCode }: Props) {
           });
           node.material = Array.isArray(node.material) ? cloned : cloned[0];
         });
-        if (!found) { setStatus("error"); return; }
+        if (!found) { disposeDentalModel(model); model = null; setStatus("error"); return; }
         scene.add(model);
         const bounds = new THREE.Box3().setFromObject(model);
         const center = bounds.getCenter(new THREE.Vector3());
@@ -112,13 +132,7 @@ export default function Tooth3DViewer({ fdiCode, surfaceCode }: Props) {
       cancelAnimationFrame(frame);
       observer?.disconnect();
       controls?.dispose();
-      if (model) model.traverse((node) => {
-        if (node instanceof THREE.Mesh) {
-          node.geometry.dispose();
-          const materials = Array.isArray(node.material) ? node.material : [node.material];
-          materials.forEach((material) => material.dispose());
-        }
-      });
+      if (model) disposeDentalModel(model);
       renderer?.dispose();
       element.replaceChildren();
     };
