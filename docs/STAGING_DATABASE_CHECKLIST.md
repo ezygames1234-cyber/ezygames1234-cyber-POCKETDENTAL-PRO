@@ -125,3 +125,6 @@ Only after staging migration and synthetic acceptance tests pass:
 
 
 34. Archived-patient invoice source guard: attempt to insert a new invoice linked to a COMPLETED chart item after the patient has been archived. The database trigger must reject the new source link and leave existing invoices unchanged. Confirm the same completed source for an active patient remains valid, unlinked invoices remain supported, and patient/item row locking produces a consistent result when invoice creation races patient archival.
+
+
+35. Invoice initial balance guard: attempt to insert a new invoice with `paid_paise > 0`, `status = 'PAID'`, or any non-`ISSUED` status. The database trigger must reject each attempt. Confirm a normal new invoice with zero paid balance and `ISSUED` status succeeds, and a separately inserted valid receipt still updates the balance/status through the existing payment trigger. Confirm unlinked invoices remain supported.
