@@ -132,6 +132,7 @@ export default function FdiSurfaceChart({ patientId, items, radiographs, canEdit
                 return <polygon key={surfaceCode} points={points}
                   className={[surface===surfaceCode && active?"surface-active":"",latestSurfaceItem?.lifecycle_state.toLowerCase()??""].filter(Boolean).join(" ")}
                   role="button" tabIndex={0}
+                  aria-pressed={active && surface===surfaceCode}
                   aria-label={`Tooth ${code}, surface ${surfaceCode}, ${surfaceItems.length} recorded finding(s)`}
                   onClick={()=>toggle(arch.type,code,surfaceCode)}
                   onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggle(arch.type,code,surfaceCode);}}}>
