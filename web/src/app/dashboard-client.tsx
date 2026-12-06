@@ -75,6 +75,7 @@ export default function Dashboard({
   function choose(name: string) {
     setActive(name);
     setMenuOpen(false);
+    if (name === "Clinical records") { router.push("/clinical-records"); return; }
     if (name === "Settings") { router.push("/settings"); return; }
     if (name === "Patients") { router.push("/patients"); return; }
     if (name === "Appointments") { router.push("/appointments"); return; }
