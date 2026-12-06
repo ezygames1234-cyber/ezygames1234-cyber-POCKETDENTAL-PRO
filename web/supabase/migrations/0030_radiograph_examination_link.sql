@@ -48,7 +48,7 @@ begin
       and s.practice_id=new.practice_id
       and s.patient_id=new.patient_id
       and p.archived_at is null
-    for share of s;
+    for share of s, p;
     if v_status is distinct from 'OPEN' then
       raise exception 'A radiograph can only be linked to an open examination for an active patient in this clinic.';
     end if;
