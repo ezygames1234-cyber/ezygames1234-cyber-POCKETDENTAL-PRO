@@ -39,6 +39,7 @@ The dry-run must list the expected pending migrations in order and must not show
 - `0031_invoice_chart_context.sql`
 - `0032_invoice_chart_source_guard.sql`
 - `0033_treatment_plan_chart_source_guard.sql`
+- `0034_invoice_initial_balance_guard.sql`
 
 Do not run `db reset`. Do not omit `--remote=fhbhmozmjqtqkvaoflgy`. Do not use a generic linked target.
 
