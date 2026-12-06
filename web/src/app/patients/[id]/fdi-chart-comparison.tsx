@@ -12,10 +12,9 @@ const adultLower=["48","47","46","45","44","43","42","41","31","32","33","34","3
 const primaryUpper=["55","54","53","52","51","61","62","63","64","65"];
 const primaryLower=["85","84","83","82","81","71","72","73","74","75"];
 
-function MiniFdiChart({items,caption}:{items:Item[];caption:string}) {
-  const primary=items.some(item=>item.dentition_type==="PRIMARY");
+function MiniFdiChart({items,caption,includePrimary}:{items:Item[];caption:string;includePrimary:boolean}) {
   const arches=[{name:"Adult upper",codes:adultUpper,dentition:"ADULT"},{name:"Adult lower",codes:adultLower,dentition:"ADULT"},
-    ...(primary?[{name:"Primary upper",codes:primaryUpper,dentition:"PRIMARY"},{name:"Primary lower",codes:primaryLower,dentition:"PRIMARY"}]:[])];
+    ...(includePrimary?[{name:"Primary upper",codes:primaryUpper,dentition:"PRIMARY"},{name:"Primary lower",codes:primaryLower,dentition:"PRIMARY"}]:[])];
   return <div className="fdi-mini-chart">
     <h5>{caption}</h5>
     <div className="fdi-mini-legend"><span><i className="baseline"/>Existing</span><span><i className="planned"/>Planned</span><span><i className="completed"/>Completed</span><span><i className="empty"/>No entry</span></div>
@@ -60,6 +59,7 @@ export default function FdiChartComparison({current,previous,currentItems,previo
   currentRadiographs:Radiograph[];previousRadiographs:Radiograph[];
 }) {
   if(!previous) return <section className="fdi-history"><h4>Examination comparison</h4><p className="patient-empty">There is no earlier dated examination to compare. Create another examination after this one to enable before-and-after comparison.</p></section>;
+  const includePrimary=[...currentItems,...previousItems].some(item=>item.dentition_type==="PRIMARY");
   const before=new Map(previousItems.map(item=>[keyOf(item),item]));
   const after=new Map(currentItems.map(item=>[keyOf(item),item]));
   const keys=[...new Set([...before.keys(),...after.keys()])];
@@ -85,8 +85,8 @@ export default function FdiChartComparison({current,previous,currentItems,previo
       <div><b>Current examination</b><span>{new Date(current.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {current.title||current.status}</span></div>
     </div>
     <div className="fdi-compare-visual" aria-label="Visual FDI chart comparison">
-      <MiniFdiChart items={previousItems} caption={"Previous · "+new Date(previous.examination_date+"T00:00:00").toLocaleDateString("en-IN")}/>
-      <MiniFdiChart items={currentItems} caption={"Current · "+new Date(current.examination_date+"T00:00:00").toLocaleDateString("en-IN")}/>
+      <MiniFdiChart items={previousItems} includePrimary={includePrimary} caption={"Previous · "+new Date(previous.examination_date+"T00:00:00").toLocaleDateString("en-IN")}/>
+      <MiniFdiChart items={currentItems} includePrimary={includePrimary} caption={"Current · "+new Date(current.examination_date+"T00:00:00").toLocaleDateString("en-IN")}/>
     </div>
     <section className="fdi-radiograph-comparison" aria-label="Dated radiograph comparison">
       <h4>Same-patient X-ray comparison</h4>
