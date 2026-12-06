@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { addClinicalNote } from "./actions";
+import { addClinicalNote, createToothChartSession } from "./actions";
 import FdiSurfaceChart from "./fdi-surface-chart";
 import PatientRadiographs from "./radiographs";
 
 
-export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string}>}) {
+export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string}>}) {
   const {id} = await params;
   const query = await searchParams;
   const supabase = await createClient();
@@ -68,6 +68,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     const {data:page,error:surfaceError} = await supabase.from("tooth_surface_items")
       .select("id,dentition_type,fdi_code,surface_code,finding_code,lifecycle_state,notes,created_at,updated_at")
       .eq("patient_id",id).eq("practice_id",member.practice_id)
+      .eq("session_id",activeSession?.id??"00000000-0000-0000-0000-000000000000")
       .order("updated_at",{ascending:false}).order("id",{ascending:false})
       .range(from,from+surfacePageSize-1);
     if(surfaceError) {
@@ -119,6 +120,15 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     }
     return {...item,signed_url:data.signedUrl};
   }));
+  const {data:chartSessions,error:sessionListError}=await supabase.from("tooth_chart_sessions")
+    .select("id,examination_date,title,status,created_at,copied_from_session_id")
+    .eq("patient_id",id).eq("practice_id",member.practice_id)
+    .order("examination_date",{ascending:false}).order("created_at",{ascending:false});
+  if(sessionListError) {
+    console.error("[PatientWorkspace] Dated chart sessions could not be loaded",{patientId:id,code:sessionListError.code,message:sessionListError.message});
+    throw new Error("Dated dental examinations could not be loaded safely. Please verify migration 0029 and clinic access.");
+  }
+  const activeSession=(chartSessions??[]).find(session=>session.id===query.session)??chartSessions?.[0]??null;
   const canEditChart=["owner","admin","dentist"].includes(member.role);
   const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
   const canAddNote=["owner","admin","dentist","assistant"].includes(member.role);
@@ -138,10 +148,28 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     </section>
     <section className="patients-card patient-chart-rvg-card">
       <div className="patients-card-head"><div><h2>Dental chart and patient imaging</h2><p>Review the same patient's 2D FDI chart and tagged RVG images together.</p></div></div>
+      <section className="fdi-history" aria-label="Dated examinations">
+        <h4>Dated dental examinations</h4>
+        {activeSession ? <div className="fdi-history-list">
+          <article><b>{new Date(activeSession.examination_date+"T00:00:00").toLocaleDateString("en-IN",{dateStyle:"long"})} · {activeSession.title||"Dental examination"}</b>
+            <em data-state={activeSession.status}>{activeSession.status==="SIGNED"?"Signed":"Open · editable"}</em>
+            {activeSession.title.startsWith("Legacy chart import")&&<small>Imported existing chart. Original examination date was not available; this date is the import date, not a historical clinical date.</small>}
+          </article>
+        </div> : <p className="patient-empty">No dated examination exists yet. Create the first examination to begin session-based charting.</p>}
+        {(chartSessions??[]).length>1&&<div className="fdi-session-links">{chartSessions!.map(session=><Link key={session.id} href={`/patients/${id}?session=${session.id}`} className={session.id===activeSession?.id?"fdi-handoff-link is-active":"fdi-handoff-link"}>{new Date(session.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {session.title||session.status}</Link>)}</div>}
+        {canEditChart&&<form action={createToothChartSession} className="clinical-form">
+          <input type="hidden" name="patient_id" value={id}/>
+          <label>New examination date<input name="examination_date" type="date" required max={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})} defaultValue={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})}/></label>
+          <label>Examination title<input name="title" maxLength={160} placeholder="e.g. Routine review · 6-month follow-up"/></label>
+          <label>Copy forward from<select name="source_session_id" defaultValue={activeSession?.id??""}><option value="">Start with a blank chart</option>{(chartSessions??[]).map(session=><option key={session.id} value={session.id}>{new Date(session.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {session.title||session.status}</option>)}</select></label>
+          <button className="patient-submit" type="submit">Create new examination</button>
+          <p className="patients-footnote">Copy-forward creates new findings in this examination. Earlier examinations are not overwritten. Review copied findings before signing.</p>
+        </form>}
+      </section>
       <div className="patient-chart-rvg-layout">
         <section className="patient-chart-rvg-pane">
           <div className="patients-card-head"><div><h3>Surface-level findings and treatment status</h3><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
-          <FdiSurfaceChart patientId={id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} radiographs={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill} initialToothFilter={query.rvgTooth??""}/>
+          {activeSession ? <FdiSurfaceChart patientId={id} sessionId={activeSession.id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} radiographs={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill} initialToothFilter={query.rvgTooth??""}/> : <p className="patient-empty">Create a dated examination to display the FDI chart.</p>}
         </section>
         <section className="patient-chart-rvg-pane" id="rvg-images">
           <div className="patients-card-head"><div><h3>RVG and dental imaging</h3><p>Same-patient private X-rays · FDI tooth tagging · Image adjustments.</p></div></div>
