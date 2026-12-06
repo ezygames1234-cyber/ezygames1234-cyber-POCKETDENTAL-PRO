@@ -131,6 +131,7 @@ export default function Dashboard({
       <section className="main-area">
         <header className="topbar">
           <div className="top-left"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open navigation"><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div></div>
+          <div className="top-brand"><img src="/svanam-softs-logo.svg" alt="SVANAM SOFTS — Technology that moves business forward" /></div>
           <div className="top-actions">
             <label className="global-search"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search patients, appointments..." /><kbd>⌘ K</kbd></label>
             <button className="icon-btn notification" aria-label="Notifications" onClick={() => setToast("There are no notifications to show.")}><Bell size={19}/></button>
