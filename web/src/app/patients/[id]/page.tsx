@@ -5,6 +5,7 @@ import { addClinicalNote, createToothChartSession, signToothChartSession } from 
 import FdiSurfaceChart from "./fdi-surface-chart";
 import PatientRadiographs from "./radiographs";
 import FdiChartComparison from "./fdi-chart-comparison";
+import ExaminationTitleField from "../../components/ExaminationTitleField";
 
 
 export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string}>}) {
@@ -191,7 +192,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
         {canEditChart&&<form action={createToothChartSession} className="clinical-form">
           <input type="hidden" name="patient_id" value={id}/>
           <label>New examination date<input name="examination_date" type="date" required max={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})} defaultValue={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})}/></label>
-          <label className="examination-title-field">Examination title *<select name="title" defaultValue="Routine Dental Check-up"><option value="Initial Dental Examination">Initial Dental Examination</option><option value="Routine Dental Check-up">Routine Dental Check-up</option><option value="Follow-up Visit">Follow-up Visit</option><option value="Toothache / Emergency Visit">Toothache / Emergency Visit</option><option value="Teeth Cleaning / Scaling">Teeth Cleaning / Scaling</option><option value="Cavity / Caries Assessment">Cavity / Caries Assessment</option><option value="Root Canal Treatment Visit">Root Canal Treatment Visit</option><option value="Crown / Bridge Review">Crown / Bridge Review</option><option value="Tooth Extraction Follow-up">Tooth Extraction Follow-up</option><option value="Denture Review">Denture Review</option><option value="Orthodontic Review">Orthodontic Review</option><option value="Post-Treatment Review">Post-Treatment Review</option><option value="6-Month Recall Visit">6-Month Recall Visit</option><option value="Other">Other / Custom title</option></select><input name="custom_title" maxLength={160} placeholder="If Other, enter your examination title here"/></label>
+          <ExaminationTitleField />
           <label>Copy forward from<select name="source_session_id" defaultValue={activeSession?.id??""}><option value="">Start with a blank chart</option>{(chartSessions??[]).map(session=><option key={session.id} value={session.id}>{new Date(session.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {session.title||session.status}</option>)}</select></label>
           <button className="patient-submit" type="submit">Create new examination</button>
           <p className="patients-footnote">Copy-forward creates new findings in this examination. Earlier examinations are not overwritten. Review copied findings before signing.</p>
