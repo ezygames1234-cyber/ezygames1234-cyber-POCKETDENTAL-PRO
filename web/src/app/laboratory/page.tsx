@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createLabOrder,updateLabOrderStatus } from "./actions";
+import SearchablePicker from "../components/SearchablePicker";
 
 const statusLabel:Record<string,string>={DRAFT:"Draft",SENT:"Sent to lab",RECEIVED:"Received",FITTED:"Fitted",CANCELLED:"Cancelled"};
 const nextStatus:Record<string,string>={DRAFT:"SENT",SENT:"RECEIVED",RECEIVED:"FITTED"};
@@ -42,7 +43,7 @@ export default async function LaboratoryPage({searchParams}:{searchParams:Promis
     <div><label>Patient *</label><select name="patient_id" required defaultValue=""><option value="" disabled>Select patient</option>{(patients??[]).map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.patient_code??"Patient"}</option>)}</select></div>
     <div><label>Branch</label><select name="branch_id" defaultValue=""><option value="">Clinic-wide / not specified</option>{(branches??[]).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
     <div><label>Laboratory / vendor *</label><input name="lab_name" maxLength={120} required placeholder="External dental laboratory"/></div>
-    <div><label>Work type(s) * · multiple allowed</label><input name="work_type" list="dental-lab-work-types" maxLength={120} required placeholder="Select or type multiple, separated by commas"/><datalist id="dental-lab-work-types"><option value="Zirconia Crown"/><option value="PFM Crown"/><option value="E-max Crown"/><option value="Metal Ceramic Crown"/><option value="Full Ceramic Crown"/><option value="Zirconia Bridge"/><option value="PFM Bridge"/><option value="Complete Denture"/><option value="Acrylic Partial Denture"/><option value="Flexible Denture"/><option value="Cast Partial Denture"/><option value="Implant Crown"/><option value="Implant Bridge"/><option value="Veneer"/><option value="Inlay / Onlay"/><option value="Night Guard / Occlusal Splint"/><option value="Orthodontic Retainer"/><option value="Clear Aligner"/><option value="Repair / Relining"/></datalist><small className="field-hint">You can enter more than one work type in this field, separated by commas.</small></div>
+    <SearchablePicker name="work_type" label="Work type(s) *" options={["Zirconia Crown","PFM Crown","E-max Crown","Metal Ceramic Crown","Full Ceramic Crown","Zirconia Bridge","PFM Bridge","Complete Denture","Acrylic Partial Denture","Flexible Denture","Cast Partial Denture","Implant Crown","Implant Bridge","Veneer","Inlay / Onlay","Night Guard / Occlusal Splint","Orthodontic Retainer","Clear Aligner","Repair / Relining"]} multiple placeholder="Search and select work types" hint="Select multiple items; custom work types are supported." />
     <div><label>Tooth number</label><input name="tooth_code" maxLength={12} placeholder="e.g. 16 or 11-13"/></div>
     <div><label>Shade</label><input name="shade" maxLength={40} placeholder="e.g. A2"/></div>
     <div><label>Expected delivery date</label><input name="due_date" type="date"/></div>
