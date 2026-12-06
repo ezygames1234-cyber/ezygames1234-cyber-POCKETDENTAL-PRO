@@ -35,7 +35,7 @@ function MiniFdiChart({items,caption,includePrimary}:{items:Item[];caption:strin
             <b>{code}</b><svg viewBox="0 0 40 46" role="img" aria-label={"FDI tooth "+code}>
               {shapes.map(([surface,points])=>{
                 const found=toothItems.filter(item=>item.surface_code===surface);
-                const candidates=[...found,...whole].sort((a,b)=>(b.updated_at??"").localeCompare(a.updated_at??"")||(a.surface_code==="WHOLE"?1:-1));
+                const candidates=[...found,...whole].sort((a,b)=>(b.updated_at??"").localeCompare(a.updated_at??"")||Number(a.surface_code==="WHOLE")-Number(b.surface_code==="WHOLE")||a.id.localeCompare(b.id));
                 const latest=candidates[0];
                 const source=latest?.surface_code==="WHOLE"?"Whole tooth":surface;
                 return <polygon key={surface} points={points} className={latest?latest.lifecycle_state.toLowerCase():""}><title>{source}: {latest?latest.finding_code+" · "+latest.lifecycle_state:"No entry"}{found.length>1?" · "+found.length+" surface findings":""}</title></polygon>;
