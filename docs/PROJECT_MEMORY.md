@@ -598,3 +598,9 @@ Verified directly against GitHub during the current session:
 - Static review found migration 0032 validated that an invoice source was a COMPLETED chart finding for the same patient and clinic, but did not independently reject a source belonging to an archived patient.
 - Migration 0032 now joins and share-locks the matching patient row as well as the chart item, requires `patient.archived_at IS NULL`, and rejects the new invoice source link for archived patients. This serializes invoice creation against concurrent patient archival.
 - Existing invoices are not modified; unlinked invoices remain supported. This is an unapplied SQL migration edit only. Staging acceptance test #34 covers archived-patient rejection. No staging/production migration, deployment, or PR merge was performed; remote GitHub commits do not update the E-drive checkout.
+
+
+## 34. Invoice initial balance integrity (2026-12-06)
+- Review of migration 0009 and the billing action found that the app's invoice creation action omits paid/status fields (so defaults create an unpaid ISSUED invoice), but the database INSERT policy did not independently enforce those defaults. An authorized direct insert could otherwise supply a fabricated paid balance or PAID status without an append-only receipt.
+- Added migration `0034_invoice_initial_balance_guard.sql`, with a BEFORE INSERT trigger requiring `paid_paise = 0` and `status = 'ISSUED'`. Existing `invoice_payments` insert trigger remains responsible for advancing invoice balance/status after validating and locking the invoice row. The new guard does not interfere with that trigger's subsequent UPDATE.
+- Migration 0034 is code-only and unapplied. Added staging acceptance test #35 for rejected fabricated initial balances/status, valid normal invoice creation, and valid receipt processing. No staging/production database changes, deployment, or PR merge. Remote GitHub changes do not update the E-drive checkout.
