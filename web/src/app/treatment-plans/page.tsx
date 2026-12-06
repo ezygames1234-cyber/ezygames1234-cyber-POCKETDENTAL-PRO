@@ -7,10 +7,13 @@ const money=(p:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency
 const labels:Record<string,string>={PROPOSED:"Proposed estimate",ACTIVE:"Active",COMPLETED:"Completed"};
 export default async function TreatmentPlansPage({searchParams}:{searchParams:Promise<{created?:string;updated?:string;duplicate?:string;patient?:string;tooth?:string;procedure?:string;surface?:string;source?:string}>}){
  const supabase=await createClient();const {data:{user},error:ae}=await supabase.auth.getUser();if(ae||!user)redirect("/login");
- const {data:m,error:me}=await supabase.from("practice_members").select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();if(me||!m)redirect("/setup/clinic");
+ const {data:memberships,error:me}=await supabase.from("practice_members").select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(100);if(me||!memberships?.length)redirect("/setup/clinic");
+ const practiceIds=memberships.map(member=>member.practice_id);
+ const manageablePracticeIds=memberships.filter(member=>["owner","admin","dentist"].includes(member.role)).map(member=>member.practice_id);
+ const roleByPractice=new Map(memberships.map(member=>[member.practice_id,member.role]));
  const [patientsResult,plansResult,q]=await Promise.all([
-  supabase.from("patients").select("id,full_name,patient_code").eq("practice_id",m.practice_id).is("archived_at",null).order("full_name"),
-  supabase.from("treatment_plans").select("id,patient_id,title,fdi_code,procedure_name,doctor_name,unit_fee_paise,gst_bps,sittings_planned,sittings_completed,status,consent_signed_by,source_surface_item_id,created_at").eq("practice_id",m.practice_id).order("created_at",{ascending:false}).limit(100),
+  supabase.from("patients").select("id,practice_id,full_name,patient_code").in("practice_id",practiceIds).is("archived_at",null).order("full_name"),
+  supabase.from("treatment_plans").select("id,practice_id,patient_id,title,fdi_code,procedure_name,doctor_name,unit_fee_paise,gst_bps,sittings_planned,sittings_completed,status,consent_signed_by,source_surface_item_id,created_at").in("practice_id",practiceIds).order("created_at",{ascending:false}).limit(100),
   searchParams
  ]);
  if(patientsResult.error){
@@ -22,27 +25,28 @@ export default async function TreatmentPlansPage({searchParams}:{searchParams:Pr
   throw new Error("Treatment plan history could not be loaded safely. Please retry; no missing plans are being assumed.");
  }
  const patients=patientsResult.data??[],plans=plansResult.data??[];
+ const manageablePatients=patients.filter(patient=>manageablePracticeIds.includes(patient.practice_id));
  const names=new Map(patients.map(p=>[p.id,p.full_name]));
  const sourceIds=[...new Set((plans??[]).map(p=>p.source_surface_item_id).filter((id):id is string=>Boolean(id)))];
- const sourceResult=sourceIds.length?await supabase.from("tooth_surface_items").select("id,surface_code,finding_code,session_id").eq("practice_id",m.practice_id).in("id",sourceIds):{data:[],error:null};
+ const sourceResult=sourceIds.length?await supabase.from("tooth_surface_items").select("id,surface_code,finding_code,session_id").in("practice_id",practiceIds).in("id",sourceIds):{data:[],error:null};
  if(sourceResult.error){
   console.error("[TreatmentPlans] Linked chart entries could not be loaded",{code:sourceResult.error.code,message:sourceResult.error.message});
   throw new Error("Linked FDI chart details could not be verified. Please retry before reviewing treatment plans.");
  }
  const sourceSessionIds=[...new Set((sourceResult.data??[]).map(item=>item.session_id).filter((id):id is string=>Boolean(id)))];
- const sourceSessionsResult=sourceSessionIds.length?await supabase.from("tooth_chart_sessions").select("id,examination_date,title").eq("practice_id",m.practice_id).in("id",sourceSessionIds):{data:[],error:null};
+ const sourceSessionsResult=sourceSessionIds.length?await supabase.from("tooth_chart_sessions").select("id,examination_date,title").in("practice_id",practiceIds).in("id",sourceSessionIds):{data:[],error:null};
  if(sourceSessionsResult.error){
   console.error("[TreatmentPlans] Linked examination dates could not be loaded",{code:sourceSessionsResult.error.code,message:sourceSessionsResult.error.message});
   throw new Error("Linked examination dates could not be verified. Please retry before reviewing treatment plans.");
  }
  const sourceById=new Map((sourceResult.data??[]).map(item=>[item.id,item]));
  const sourceSessionById=new Map((sourceSessionsResult.data??[]).map(session=>[session.id,session]));
- const canManage=["owner","admin","dentist"].includes(m.role);
+ const canManage=manageablePracticeIds.length>0;
  return <main className="patients-shell"><header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Treatment plans</h1><p className="patients-subtitle">Estimates, consent and treatment sitting progress.</p></div><span className="patients-count">{plans?.length??0} plans</span></header>
  {q.created&&<div className="patients-success" role="status">Treatment plan created successfully.</div>}{q.updated&&<div className="patients-success" role="status">Treatment progress updated.</div>}{q.duplicate&&<div className="patients-success" role="status">This form was already submitted. No additional treatment plan was created.</div>}
  {canManage&&<section className="patients-card"><div className="patients-card-head"><div><h2>Create treatment plan</h2><p>Save an estimate. Record consent to activate the plan.</p>{q.source&&<p className="patients-success">Prefilled from FDI {q.tooth??"—"} · {q.surface==="WHOLE"?"Whole tooth":q.surface?`Surface ${q.surface}`:"surface not specified"} · {q.procedure??"Clinical finding"}. Verify before saving.</p>}</div></div><form action={createTreatmentPlan} className="patient-form">
  <input type="hidden" name="submission_key" value={randomUUID()}/><input type="hidden" name="source_surface_item_id" value={q.source??""}/>
- <div><label>Patient *</label><select name="patient_id" required defaultValue={q.patient??""}><option value="" disabled>Select patient</option>{(patients??[]).map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.patient_code??"No code"}</option>)}</select></div>
+ <div><label>Patient *</label><select name="patient_id" required defaultValue={q.patient??""}><option value="" disabled>Select patient</option>{(manageablePatients??[]).map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.patient_code??"No code"}</option>)}</select></div>
  <div><label>Plan title *</label><input name="title" maxLength={160} defaultValue={q.procedure?q.procedure+" · FDI "+(q.tooth??""):""} placeholder="e.g. Root canal and crown" required/></div>
  <div><label>Procedure *</label><input name="procedure_name" maxLength={120} defaultValue={q.procedure?q.procedure:""} placeholder="e.g. Root canal treatment" required/></div>
  <div><label>FDI tooth number</label><input name="fdi_code" maxLength={2} defaultValue={q.tooth??""} placeholder="e.g. 46"/></div>
@@ -53,10 +57,10 @@ export default async function TreatmentPlansPage({searchParams}:{searchParams:Pr
  <div><label>Consent signed by</label><input name="consent_signed_by" maxLength={120} placeholder="Leave blank until signed"/></div>
  <div className="patient-form-wide"><button className="patient-submit" type="submit">Save treatment plan</button></div></form></section>}
  <section className="patients-card"><div className="patients-card-head"><div><h2>Clinic treatment plans</h2><p>Latest 100 plans · Consent and sitting status</p></div></div>
- {(plans??[]).length?<div className="clinical-note-list">{(plans??[]).map(p=>{const gst=Math.round(p.unit_fee_paise*p.gst_bps/10000);return <article className="clinical-note" key={p.id}><div><strong>{p.title}</strong><span>{labels[p.status]??p.status}</span></div>
+ {(plans??[]).length?<div className="clinical-note-list">{(plans??[]).map(p=>{const canManagePlan=["owner","admin","dentist"].includes(roleByPractice.get(p.practice_id)??"");const gst=Math.round(p.unit_fee_paise*p.gst_bps/10000);return <article className="clinical-note" key={p.id}><div><strong>{p.title}</strong><span>{labels[p.status]??p.status}</span></div>
  <p><b>Patient:</b> {names.get(p.patient_id)??"Patient record"} · <b>Tooth:</b> {p.fdi_code||"Not specified"} · <b>Surface:</b> {p.source_surface_item_id?(sourceById.get(p.source_surface_item_id)?.surface_code==="WHOLE"?"Whole tooth":sourceById.get(p.source_surface_item_id)?.surface_code??"Linked chart item"):"Not linked"}</p>{p.source_surface_item_id&&sourceById.get(p.source_surface_item_id)&&<p><b>Linked finding:</b> {sourceById.get(p.source_surface_item_id)?.finding_code.replaceAll("_"," ")} · <b>Examination:</b> {(()=>{const session=sourceSessionById.get(sourceById.get(p.source_surface_item_id)!.session_id);return session?new Date(session.examination_date+"T00:00:00").toLocaleDateString("en-IN")+" · "+(session.title||"Dated chart"):"Legacy / unavailable"})()}</p>}<p><b>Procedure:</b> {p.procedure_name} · <b>Doctor:</b> {p.doctor_name||"Not specified"}</p>
  <p><b>Fee:</b> {money(p.unit_fee_paise)} · <b>GST:</b> {p.gst_bps/100}% ({money(gst)}) · <b>Total:</b> {money(p.unit_fee_paise+gst)}</p><p><b>Sittings:</b> {p.sittings_completed} / {p.sittings_planned} · <b>Consent:</b> {p.consent_signed_by||"Not recorded"}</p>
- {canManage&&p.status!=="COMPLETED"&&<form action={advanceTreatmentSitting} className="clinical-form"><input type="hidden" name="plan_id" value={p.id}/>{!p.consent_signed_by&&<label>Consent signer *<input name="consent_signed_by" maxLength={120} placeholder="Patient / guardian name" required/></label>}<button className="patient-submit" type="submit">{p.consent_signed_by?"Record next sitting":"Record consent & activate"}</button></form>}
+ {canManagePlan&&p.status!=="COMPLETED"&&<form action={advanceTreatmentSitting} className="clinical-form"><input type="hidden" name="plan_id" value={p.id}/>{!p.consent_signed_by&&<label>Consent signer *<input name="consent_signed_by" maxLength={120} placeholder="Patient / guardian name" required/></label>}<button className="patient-submit" type="submit">{p.consent_signed_by?"Record next sitting":"Record consent & activate"}</button></form>}
  </article>})}</div>:<p className="patient-empty">No treatment plans yet. Create the first plan above.</p>}</section>
  <p className="patients-footnote">Treatment estimates are clinic workflow records. Verify applicable GST treatment and obtain documented patient consent under your clinic's approved process.</p></main>;
 }
