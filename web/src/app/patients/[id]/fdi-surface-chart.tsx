@@ -129,21 +129,25 @@ export default function FdiSurfaceChart({ patientId, sessionId, items, radiograp
                 // every recorded finding to keyboard and pointer users.
                 const surfaceItems=toothItems.filter(item=>item.surface_code===surfaceCode);
                 const wholeToothItems=toothItems.filter(item=>item.surface_code==="WHOLE");
+                const applicableItems=[...surfaceItems,...wholeToothItems];
                 // A whole-tooth finding applies to every displayed surface unless
                 // a newer surface-specific entry supersedes it.
-                const latestSurfaceItem=[...surfaceItems,...wholeToothItems].sort((a,b)=>
+                const latestSurfaceItem=applicableItems.sort((a,b)=>
                   (b.updated_at??b.created_at).localeCompare(a.updated_at??a.created_at) ||
                   Number(a.surface_code==="WHOLE")-Number(b.surface_code==="WHOLE") ||
                   a.id.localeCompare(b.id)
                 )[0];
+                const historyLabel=applicableItems.map(item=>
+                  `${item.surface_code==="WHOLE"?"Whole tooth":surfaceCode}: ${findingLabel[item.finding_code]??item.finding_code} · ${stateLabel[item.lifecycle_state]??item.lifecycle_state}`
+                ).join("; ");
                 return <polygon key={surfaceCode} points={points}
                   className={[surface===surfaceCode && active?"surface-active":"",latestSurfaceItem?.lifecycle_state.toLowerCase()??""].filter(Boolean).join(" ")}
                   role="button" tabIndex={0}
                   aria-pressed={active && surface===surfaceCode}
-                  aria-label={`Tooth ${code}, surface ${surfaceCode}, ${surfaceItems.length} recorded finding(s)`}
+                  aria-label={`Tooth ${code}, surface ${surfaceCode}, ${applicableItems.length} applicable finding(s)${latestSurfaceItem?"; latest "+(stateLabel[latestSurfaceItem.lifecycle_state]??latestSurfaceItem.lifecycle_state):""}`}
                   onClick={()=>toggle(arch.type,code,surfaceCode)}
                   onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggle(arch.type,code,surfaceCode);}}}>
-                  <title>{surfaceItems.length ? surfaceItems.map(item=>`${findingLabel[item.finding_code]??item.finding_code} · ${stateLabel[item.lifecycle_state]??item.lifecycle_state}`).join("; ") : `Tooth ${code} · ${surfaceCode}`}</title>
+                  <title>{historyLabel || `Tooth ${code} · ${surfaceCode} · no finding recorded`}</title>
                 </polygon>;
               })}
             </svg>
