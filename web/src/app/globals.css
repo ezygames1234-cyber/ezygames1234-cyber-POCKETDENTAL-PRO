@@ -456,3 +456,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 body{background:#eaf0f8}
 .main-area,.page-content{background:#eaf0f8}
 .page-content{min-height:calc(100vh - 64px)}
+
+
+/* Compact centered SVANAM SOFTS brand lockup in the workspace top bar */
+.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px}
+.top-left{min-width:0}
+.top-brand{display:flex;align-items:center;justify-content:center;min-width:0}
+.top-brand img{display:block;width:clamp(210px,25vw,310px);height:auto;max-height:48px;object-fit:contain}
+.top-actions{justify-self:end;min-width:0}
+@media(max-width:700px){
+ .topbar{grid-template-columns:auto 1fr auto;gap:6px}
+ .top-brand{justify-content:center}
+ .top-brand img{width:clamp(135px,39vw,205px);max-height:36px}
+ .crumb{display:none}
+}
+@media(max-width:390px){.top-brand img{width:132px}}
