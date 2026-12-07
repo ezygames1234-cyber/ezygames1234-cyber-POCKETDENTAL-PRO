@@ -86,6 +86,21 @@ class PlannerTests(unittest.TestCase):
         s["collections"]["appointments"].append({"id":"ab2","_source_id":"ab2","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status"],"patientId":"pat1","_practice_key":"clinic-a","branchId":"indiranagar","startsAtEpochMs":1,"durationMinutes":30,"status":"SCHEDULED"})
         r=plan(s)["records"][-1]
         self.assertNotIn("BRANCH_MAPPING_UNVERIFIED",r["reasons"])
+    def test_appointment_timestamp_must_be_valid(self):
+        r=self.add(snapshot(),"appointments",{"id":"at","_source_id":"at","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status"],"patientId":"pat1","_practice_key":"clinic-a","startsAtEpochMs":0,"durationMinutes":30,"status":"SCHEDULED"})
+        self.assertEqual(r["status"],"REJECTED")
+        self.assertIn("INVALID_TIMESTAMP",r["reasons"])
+    def test_appointment_doctor_name_is_not_a_dentist_identity(self):
+        r=self.add(snapshot(),"appointments",{"id":"ad","_source_id":"ad","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status","doctorName"],"patientId":"pat1","_practice_key":"clinic-a","startsAtEpochMs":1760000000000,"durationMinutes":30,"status":"SCHEDULED","doctorName":"Dr Example"})
+        self.assertEqual(r["status"],"REVIEW_REQUIRED")
+        self.assertIn("DENTIST_IDENTITY_UNVERIFIED",r["reasons"])
+    def test_lab_case_without_order_number_requires_review(self):
+        r=self.add(snapshot(),"labCases",{"id":"lb","_source_id":"lb","_present_fields":["patientId","vendorName","workType","status"],"patientId":"pat1","_practice_key":"clinic-a","vendorName":"Fixture Lab","workType":"Crown","status":"SENT"})
+        self.assertIn("LAB_ORDER_NUMBER_UNAVAILABLE",r["reasons"])
+    def test_negative_inventory_quantity_rejected(self):
+        r=self.add(snapshot(),"inventoryItems",{"id":"iv","_source_id":"iv","_present_fields":["name","currentQty"],"_practice_key":"clinic-a","name":"Fixture item","currentQty":-1})
+        self.assertEqual(r["status"],"REJECTED")
+        self.assertIn("INVALID_INVENTORY_QUANTITY",r["reasons"])
     def test_incomplete_export_is_rejected(self):
         s=snapshot()
         del s["collections"]["auditLogs"]
