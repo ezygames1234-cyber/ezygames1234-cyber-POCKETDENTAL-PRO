@@ -90,3 +90,20 @@ A targeted read of migrations 0001–0004 confirms that the initial SQL schema i
 ### Immediate implementation decision
 
 Do not yet switch Android sign-in or point any native repository at Supabase. The safe next code change is to introduce a backend abstraction and contract tests only after the Android model inventory and Supabase schema/RLS matrix are complete. A partial patient-only implementation would risk splitting clinical data across two backends and bypassing workflow-specific permissions.
+
+
+## Android model-level reconciliation risks
+
+The Android model source `ClinicModels.kt` confirms additional fields that must be treated explicitly in the migration contract:
+
+- `Patient.ageYears` is an integer age, not a date of birth. Do not manufacture a DOB during migration.
+- `Appointment` stores `startsAtEpochMs` plus `durationMinutes`, and includes free-text doctor/chair names. SQL stores start/end timestamps and an optional Supabase dentist UUID; the name-to-user mapping is not automatic.
+- `ToothState` stores FDI code, dentition type, condition code, surface notes and a free-text `updatedBy`. Preserve the exact FDI/condition values and map the author only when a verified staff identity exists.
+- `ClinicalNote` stores subjective/objective/assessment/plan text, prescription summary, signed flag and parent-note link. Preserve note lineage and signing metadata; do not flatten revisions into one note.
+- `PaymentRecord` combines invoice totals, multiple tender amounts, due date and reversal metadata. It must be decomposed into invoice and payment rows with explicit reconciliation of partial payments and reversals.
+- `LabCase` stores vendor/work type/shade and sent/due timestamps; `InventoryItem` stores current quantity and threshold but not a complete stock ledger. Historical movements cannot be reconstructed from a current balance.
+- `PatientFile.localUri` may be a device-local URI rather than a portable cloud object. A file metadata row alone does not migrate the underlying image/document bytes.
+- Several Kotlin model constructor defaults contain sample clinic/doctor names and sample contact/tax values. For absent legacy fields, default deserialization can therefore make records appear to have values that were never explicitly saved. The migration must distinguish absent fields from stored values and must not export constructor defaults as source facts.
+- Android `StaffRole` values (`OWNER`, `RECEPTION`, `DENTIST`, `ASSISTANT`, `ACCOUNTANT`) do not exactly match the PWA role strings (`owner`, `admin`, `dentist`, `receptionist`, `assistant`, `accountant`). A reviewed role mapping is required; in particular, `OWNER` must not silently become an `admin` or vice versa without a policy decision.
+
+These findings reinforce the decision to keep the Android Firestore repository intact while a complete, loss-aware migration contract is built. No Android model or patient data was changed by this audit.
