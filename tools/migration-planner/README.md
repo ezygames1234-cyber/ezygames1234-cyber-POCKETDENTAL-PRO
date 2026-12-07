@@ -78,3 +78,5 @@ Android currently creates anonymous Firebase Auth sessions; the resulting Fireba
 The profile role must be mapped explicitly in role_crosswalk. Each Android role entry must contain supabase_role (one of owner/admin/dentist/receptionist/assistant/accountant) and reviewed=true. OWNER is not automatically treated as owner or admin. This offline marker records an explicit human review; it does not query or prove live Supabase membership or permissions.
 
 Do not put access tokens, passwords, service-role keys, patient data, or personal identifiers into Git. Keep real crosswalk and snapshot files local and access-controlled.
+
+The profile owner userId is subject to the same Firebase UID to Supabase Auth mapping and membership verification as collection records. The planner operates on a defensive copy of identity_crosswalk and must leave the supplied snapshot unchanged.
