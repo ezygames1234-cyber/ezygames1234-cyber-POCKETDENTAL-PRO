@@ -17,6 +17,9 @@ class PlannerTests(unittest.TestCase):
         s=snapshot()
         s["profile"].pop("_present_fields")
         self.assertIn("PROFILE_FIELD_PRESENCE_UNVERIFIED",plan(s)["records"][0]["reasons"])
+    def test_android_role_requires_explicit_sql_role_review(self):
+        r=plan(snapshot())["records"][0]
+        self.assertIn("ROLE_MAPPING_UNCONFIRMED",r["reasons"])
     def test_unmapped_active_role_requires_review(self):
         s=snapshot()
         s["profile"]["activeRole"]="SUPER_ADMIN"
