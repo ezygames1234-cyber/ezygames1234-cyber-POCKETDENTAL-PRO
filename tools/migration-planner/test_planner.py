@@ -38,7 +38,8 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(r["status"],"REVIEW_REQUIRED"); self.assertIn("PRACTICE_SCOPE_UNVERIFIED",r["reasons"])
     def test_partial_tender_sums(self):
         r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I1","subtotalPaise":10000,"discountPaise":0,"gstBps":0,"gstPaise":0,"totalPaise":10000,"cashPaise":4000,"upiPaise":1000,"status":"PARTIAL"})
-        self.assertEqual(r["status"],"READY")
+        self.assertEqual(r["status"],"REVIEW_REQUIRED")
+        self.assertIn("AGGREGATED_TENDER_HISTORY",r["reasons"])
     def test_overpayment_rejected(self):
         r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","invoiceNumber":"I1","totalPaise":1000,"cashPaise":1200})
         self.assertIn("INVALID_TENDER_TOTAL",r["reasons"])
@@ -56,6 +57,13 @@ class PlannerTests(unittest.TestCase):
         r=self.add(snapshot(),"payments",{"id":"ps","_source_id":"ps","_present_fields":["patientId","invoiceNumber","subtotalPaise","discountPaise","gstBps","gstPaise","totalPaise","status"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I4","subtotalPaise":1000,"discountPaise":0,"gstBps":0,"gstPaise":0,"totalPaise":1000,"status":"PAID"})
         self.assertEqual(r["status"],"REJECTED")
         self.assertIn("INVALID_PAYMENT_STATUS",r["reasons"])
+    def test_invalid_invoice_arithmetic_rejected(self):
+        r=self.add(snapshot(),"payments",{"id":"pi","_source_id":"pi","_present_fields":["patientId","invoiceNumber","subtotalPaise","discountPaise","gstBps","gstPaise","totalPaise","status"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I5","subtotalPaise":1000,"discountPaise":0,"gstBps":1800,"gstPaise":0,"totalPaise":1000,"status":"DUE"})
+        self.assertEqual(r["status"],"REJECTED")
+        self.assertIn("INVALID_INVOICE_TOTAL",r["reasons"])
+    def test_gst_rate_above_sql_limit_rejected(self):
+        r=self.add(snapshot(),"payments",{"id":"pg","_source_id":"pg","_present_fields":["patientId","invoiceNumber","subtotalPaise","discountPaise","gstBps","gstPaise","totalPaise","status"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I6","subtotalPaise":1000,"discountPaise":0,"gstBps":3000,"gstPaise":300,"totalPaise":1300,"status":"DUE"})
+        self.assertIn("INVALID_GST_RATE",r["reasons"])
     def test_reversal_rejected(self):
         r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I1","subtotalPaise":1000,"discountPaise":0,"gstBps":0,"gstPaise":0,"totalPaise":1000,"status":"REVERSED","reversed":True})
         self.assertIn("REVERSED_PAYMENT_UNSUPPORTED",r["reasons"])
