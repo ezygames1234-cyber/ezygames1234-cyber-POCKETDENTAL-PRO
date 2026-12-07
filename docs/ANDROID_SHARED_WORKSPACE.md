@@ -36,7 +36,8 @@ Do not point a real-patient build at the synthetic-data staging project. Do not 
 7. Verify role restrictions for patient registration, clinical records, billing, and staff access.
 8. Verify patient-file uploads and PDF handbook opening on Android.
 9. Verify back navigation, session persistence, sign-out, and expired-session handling.
-10. Do not merge or release until production Worker availability, production Supabase schema, and the above acceptance checks are confirmed.
+10. Inventory the retired Firebase workspace and verify whether it contains any user-entered real patient records; back up and reconcile those records before any retirement decision. Do not delete them.
+11. Do not merge or release until production Worker availability, production Supabase schema, and the above acceptance checks are confirmed.
 
 ## Known release gate
 The production Worker previously returned HTTP 500 in the project history. This Git change does not claim that the production Worker or production database migrations are healthy. Restore and verify the production web deployment before distributing a production APK.
