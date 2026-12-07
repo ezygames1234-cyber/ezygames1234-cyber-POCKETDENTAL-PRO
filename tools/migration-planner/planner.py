@@ -13,7 +13,7 @@ VALID_FDI = {str(n) for n in list(range(11,19))+list(range(21,29))+list(range(31
 REQUIRED = {
  "patients":("fullName",),
  "appointments":("patientId","startsAtEpochMs","durationMinutes","status"),
- "toothStates":("patientId","fdiCode","conditionCode"),
+ "toothStates":("patientId","fdiCode","conditionCode","dentitionType"),
  "treatmentPlans":("patientId","title","procedureName","unitFeePaise"),
  "clinicalNotes":("patientId",),
  "payments":("patientId","invoiceNumber","totalPaise"),
