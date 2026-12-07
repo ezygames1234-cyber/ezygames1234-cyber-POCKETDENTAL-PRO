@@ -131,7 +131,15 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
             patient_id=patient.get("_source_id") or patient.get("id")
             if isinstance(patient_id,str) and patient_id.strip():
                 patient_index[patient_id]=patient.get("_practice_key")
-    seen=set(); rows=[]; crosswalk=dict((old_crosswalk or {}).get("crosswalk",{}))
+    seen=set(); rows=[]
+    existing=(old_crosswalk or {}).get("crosswalk",{})
+    if not isinstance(existing,dict): raise ValueError("Crosswalk must contain an object named crosswalk.")
+    crosswalk=dict(existing)
+    reverse={}
+    for source_key,target_id in crosswalk.items():
+        try: normalized=str(uuid.UUID(str(target_id)))
+        except (ValueError,TypeError,AttributeError): continue
+        reverse.setdefault(normalized,[]).append(source_key)
     for collection in COLLECTIONS:
         docs=collections.get(collection,[])
         if not isinstance(docs,list): raise ValueError(f"Collection {collection} must be an array.")
@@ -144,9 +152,21 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
                 if key in seen:
                     row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["DUPLICATE_SOURCE_ID"]))
                 seen.add(key); key_text=f"{collection}/{sid}"; old=crosswalk.get(key_text)
-                if old and old!=row["proposed_uuid"]:
-                    row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["CROSSWALK_UUID_CONFLICT"]))
-                else: crosswalk[key_text]=row["proposed_uuid"]
+                if old:
+                    try:
+                        old_uuid=str(uuid.UUID(str(old)))
+                        if old_uuid in reverse and any(k!=key_text for k in reverse[old_uuid]):
+                            raise ValueError("UUID already assigned to another source key")
+                        row["proposed_uuid"]=old_uuid
+                    except (ValueError,TypeError,AttributeError):
+                        row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["CROSSWALK_UUID_CONFLICT"]))
+                else:
+                    proposed=row["proposed_uuid"]
+                    if proposed in reverse and any(k!=key_text for k in reverse[proposed]):
+                        row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["CROSSWALK_UUID_CONFLICT"]))
+                    else:
+                        crosswalk[key_text]=proposed
+                        reverse.setdefault(proposed,[]).append(key_text)
             rows.append(row)
     counts={c:len(collections.get(c,[])) for c in COLLECTIONS}
     statuses={s:sum(r["status"]==s for r in rows) for s in ("READY","REVIEW_REQUIRED","REJECTED")}
