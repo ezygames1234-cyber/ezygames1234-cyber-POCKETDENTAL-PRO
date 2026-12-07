@@ -1,4 +1,6 @@
 import unittest
+import json
+from pathlib import Path
 from planner import plan, stable_uuid
 
 def snapshot():
@@ -26,6 +28,11 @@ class PlannerTests(unittest.TestCase):
         s["file_bytes_verified_ids"]="f1"
         with self.assertRaisesRegex(ValueError,"must be an array"):
             plan(s)
+    def test_committed_template_is_valid_and_empty(self):
+        template=Path(__file__).with_name("snapshot.template.json")
+        result=plan(json.loads(template.read_text(encoding="utf-8")))
+        self.assertEqual(sum(result["collection_counts"].values()),0)
+        self.assertEqual(result["status_counts"],{"READY":0,"REVIEW_REQUIRED":0,"REJECTED":0})
     def test_uuid_is_deterministic(self): self.assertEqual(stable_uuid("patients","x"),stable_uuid("patients","x"))
     def test_existing_crosswalk_uuid_is_reused(self):
         approved="123e4567-e89b-12d3-a456-426614174000"
