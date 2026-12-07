@@ -43,13 +43,26 @@ def assess(collection: str, doc: dict, patient_index: dict, verified_files: set,
             reasons.append("MISSING_REQUIRED_FIELD:"+field)
     if not practice_ok: reasons.append("PRACTICE_MAPPING_UNCONFIRMED")
     for field in REF_FIELDS.get(collection,()):
-        if not isinstance(doc.get(field),str) or doc[field] not in patient_ids:
+        patient_id=doc.get(field)
+        if not isinstance(patient_id,str) or patient_id not in patient_index:
             reasons.append("BROKEN_PATIENT_REFERENCE:"+field)
-    if collection in ("toothStates","treatmentPlans","labCases"):
+        else:
+            patient_scope=patient_index[patient_id]
+            record_scope=doc.get("_practice_key")
+            if record_scope is None or patient_scope is None:
+                reasons.append("PRACTICE_SCOPE_UNVERIFIED")
+            elif record_scope != patient_scope:
+                reasons.append("CROSS_PRACTICE_REFERENCE:"+field)
+    if collection=="toothStates":
+        fdi=str(doc.get("fdiCode",""))
+        if fdi not in VALID_FDI: reasons.append("INVALID_FDI")
+        dentition=doc.get("dentitionType")
+        if dentition=="ADULT" and fdi and fdi[0] in "5678": reasons.append("INVALID_FDI")
+        if dentition=="PRIMARY" and fdi and fdi[0] in "1234": reasons.append("INVALID_FDI")
+    if collection=="treatmentPlans":
         fdi=doc.get("fdiCode")
-        if fdi == "Full" and collection == "treatmentPlans": reasons.append("FULL_MOUTH_PLAN_REVIEW")
+        if fdi=="Full": reasons.append("FULL_MOUTH_PLAN_REVIEW")
         elif fdi not in (None,"") and str(fdi) not in VALID_FDI: reasons.append("INVALID_FDI")
-    if collection=="toothStates" and doc.get("conditionCode") not in VALID_TOOTH_CONDITIONS: reasons.append("INVALID_CONDITION")
     if collection=="appointments":
         try:
             if int(doc.get("durationMinutes",0))<=0: reasons.append("INVALID_DURATION")
@@ -86,7 +99,12 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
     if not isinstance(collections,dict): raise ValueError("Input must contain a collections object.")
     confirmed=snapshot.get("practice_mapping_confirmed") is True
     verified=set(snapshot.get("file_bytes_verified_ids",[]))
-    patient_index={}\n    for patient in collections.get("patients",[]):\n        if isinstance(patient,dict):\n            patient_id=patient.get("_source_id") or patient.get("id")\n            if isinstance(patient_id,str) and patient_id.strip(): patient_index[patient_id]=patient.get("_practice_key")
+    patient_index={}
+    for patient in collections.get("patients",[]):
+        if isinstance(patient,dict):
+            patient_id=patient.get("_source_id") or patient.get("id")
+            if isinstance(patient_id,str) and patient_id.strip():
+                patient_index[patient_id]=patient.get("_practice_key")
     seen=set(); rows=[]; crosswalk=dict((old_crosswalk or {}).get("crosswalk",{}))
     for collection in COLLECTIONS:
         docs=collections.get(collection,[])
