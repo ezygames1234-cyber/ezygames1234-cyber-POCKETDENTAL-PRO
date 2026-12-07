@@ -1,5 +1,6 @@
 import unittest
 import json
+from copy import deepcopy
 from pathlib import Path
 from planner import plan, stable_uuid
 
@@ -24,6 +25,24 @@ class PlannerTests(unittest.TestCase):
         s=snapshot()
         s["profile"]["activeRole"]="SUPER_ADMIN"
         self.assertIn("UNMAPPED_ROLE",plan(s)["records"][0]["reasons"])
+    def test_planner_does_not_mutate_input_snapshot(self):
+        s=snapshot()
+        s["identity_crosswalk"]={"bad-uid":{"supabase_user_id":"not-a-uuid"}}
+        before=deepcopy(s)
+        plan(s)
+        self.assertEqual(s,before)
+    def test_profile_owner_identity_must_be_mapped(self):
+        s=snapshot()
+        s["profile"]["userId"]="firebase-owner-uid"
+        s["profile"]["_present_fields"].append("userId")
+        r=plan(s)["records"][0]
+        self.assertIn("IDENTITY_MAPPING_UNCONFIRMED:profile.userId",r["reasons"])
+    def test_profile_owner_requires_membership_verification(self):
+        s=snapshot()
+        s["profile"]["userId"]="firebase-owner-uid"
+        s["identity_crosswalk"]["firebase-owner-uid"]={"supabase_user_id":"123e4567-e89b-12d3-a456-426614174003","membership_verified":True}
+        r=plan(s)["records"][0]
+        self.assertIn("IDENTITY_MEMBERSHIP_UNVERIFIED:profile.userId",r["reasons"])
     def test_role_mapping_must_be_explicitly_reviewed(self):
         s=snapshot()
         s["role_crosswalk"]["OWNER"]["reviewed"]=False
