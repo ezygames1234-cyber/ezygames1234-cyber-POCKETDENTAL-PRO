@@ -74,3 +74,19 @@ This table is only a starting point. Full field-by-field mapping requires review
 ## Release gate
 
 PR #8 must remain unmerged and no production deploy or data migration may occur until identity, RLS, schema compatibility, backup/rollback, and bidirectional staging acceptance tests pass. The native Android UI remains the intended app; a WebView replacement is not the selected architecture.
+
+
+## Additional security and Android compatibility findings
+
+A targeted read of migrations 0001–0004 confirms that the initial SQL schema is explicitly described as a fresh-project foundation using synthetic/demo data. It must not be assumed to represent the live clinic database until the deployed Supabase project and applied migration history are verified.
+
+- Migration 0001 creates practice membership and tenant-scoped patient/appointment tables with baseline membership RLS. Its own comments call out remaining production hardening: role-specific policies, immutable audit enforcement, trusted tenant provisioning, backups, and independent security testing.
+- Migration 0002 narrows patient and appointment access by role, keeps membership writes reserved for trusted provisioning, and adds composite foreign keys to prevent cross-practice branch/patient links. It does not grant ordinary authenticated clients the ability to add or change practice memberships.
+- Migration 0004 adds patient registration fields and explicitly grants authenticated select/insert/update on the patients table; the effective policy outcome depends on the complete applied policy set, not grants alone.
+- The current Android module has minSdk = 24. Its active dependencies include Firebase Auth/Firestore and coroutines; the Supabase Kotlin SDK is not currently installed. The version catalog lists OkHttp/Retrofit entries but the app currently comments those dependencies out.
+- Therefore, do not add a Supabase SDK or raise minSdk as an incidental change. First select and test an Android-compatible client/auth approach against API 24, refresh-token persistence, secure token storage, network failure handling, and RLS. If the selected SDK requires a higher API level, document the device impact and obtain approval before changing the minimum.
+- The live staging project URL, schema version, active migration history, and actual RLS behavior have not been inspected through authenticated access. GitHub secret names do not prove which Supabase project is deployed or which migrations have been applied.
+
+### Immediate implementation decision
+
+Do not yet switch Android sign-in or point any native repository at Supabase. The safe next code change is to introduce a backend abstraction and contract tests only after the Android model inventory and Supabase schema/RLS matrix are complete. A partial patient-only implementation would risk splitting clinical data across two backends and bypassing workflow-specific permissions.
