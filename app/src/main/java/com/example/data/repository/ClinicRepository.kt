@@ -129,15 +129,48 @@ class ClinicRepository(
     fun observeAuditLogs(uid: String): Flow<List<AuditLog>> = observeSubcollection(uid, "auditLogs")
 
     /**
-     * The legacy Firebase demo workspace is retired. Android now opens the shared
-     * Supabase-backed POCKETDENTAL PRO workspace. Never seed sample clinic or patient
-     * records into a real user's account.
+     * Initializes an empty clinic workspace for a new Firebase user.
+     * Existing patient and clinical records are never modified or deleted here.
+     * Cross-platform Supabase synchronization is a separate migration project.
      */
-    @Deprecated("Use the shared POCKETDENTAL PRO web workspace.")
-    suspend fun ensureSeededPractice(uid: String): Result<Unit> =
-        Result.failure(IllegalStateException(
-            "The legacy Firebase demo workspace is disabled. Open the shared POCKETDENTAL PRO workspace."
-        ))
+    suspend fun ensureSeededPractice(uid: String): Result<Unit> {
+        val profilePath = "users/$uid"
+        return try {
+            val currentUid = requireUserId()
+            check(currentUid == uid)
+            val snap = userDoc(uid).get().await()
+
+            if (snap.exists()) {
+                if (snap.getBoolean("seeded") != true) {
+                    userDoc(uid).update(
+                        mapOf("seeded" to true, "updatedAt" to FieldValue.serverTimestamp())
+                    ).await()
+                }
+                return Result.success(Unit)
+            }
+
+            val profilePayload = mapOf(
+                "userId" to uid,
+                "clinicName" to "My Dental Clinic",
+                "activeBranchId" to "main",
+                "activeBranchName" to "Main Clinic",
+                "branches" to listOf("Main Clinic"),
+                "activeRole" to StaffRole.OWNER.name,
+                "upiId" to "",
+                "gstin" to "",
+                "seeded" to true,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            userDoc(uid).set(profilePayload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, profilePath)
+            Result.failure(e)
+        }
+    }
 
     suspend fun switchBranchAndRole(
         uid: String,
