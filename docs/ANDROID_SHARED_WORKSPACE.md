@@ -15,7 +15,7 @@
 
 ## Web/PWA data foundation
 - Web patient routes query Supabase using the authenticated user's active practice membership.
-- The checked-in initial Supabase migration is explicitly a development foundation. It does not yet provide the complete native app data model or full role-specific authorization for every clinical/financial module.
+- The repository contains sequential Supabase migrations through `0038_lab_multiple_work_types.sql`, covering the web app's patient, appointment, clinical charting/radiographs, treatment-plan, billing, team, inventory and laboratory features. These schemas are not yet proven to match the Android Firestore model field-for-field. Audit all migrations and role-specific RLS before using them as the shared production contract.
 - Do not put service-role credentials in Android or browser code.
 
 ## Required shared-data project before claiming parity
