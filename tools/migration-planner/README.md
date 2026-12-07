@@ -69,3 +69,12 @@ The snapshot must include all ten collection keys as arrays, even when a collect
 The snapshot also requires a raw profile object and a branch_crosswalk object. Include the profile's exact _present_fields list; a Kotlin PracticeProfile with constructor defaults is not sufficient. Each source branchId used by a record must map to an approved target branch UUID in branch_crosswalk. Android's profile stores branch display names separately from branch IDs, so do not infer this mapping from list order or names. The branch map is a reviewed local input, not proof of live Supabase branch membership.
 
 The Android profile's activeRole is not treated as a verified Supabase membership role. Known Android roles still receive ROLE_MAPPING_UNCONFIRMED until an explicit role crosswalk and authenticated membership review exist; unknown values receive UNMAPPED_ROLE.
+
+
+## Identity and role reconciliation
+
+Android currently creates anonymous Firebase Auth sessions; the resulting Firebase UID is not a Supabase Auth user ID. Never copy it into SQL user UUID columns or assume the two providers share identities. The snapshot may include identity_crosswalk entries keyed by Firebase UID. Each entry must contain a valid supabase_user_id UUID, membership_verified=true, and a non-empty verification_reference identifying the trusted membership check. The same Supabase user UUID must not be assigned to multiple Firebase UIDs. Invalid mappings reject affected records; missing mappings or membership verification remain review-required.
+
+The profile role must be mapped explicitly in role_crosswalk. Each Android role entry must contain supabase_role (one of owner/admin/dentist/receptionist/assistant/accountant) and reviewed=true. OWNER is not automatically treated as owner or admin. This offline marker records an explicit human review; it does not query or prove live Supabase membership or permissions.
+
+Do not put access tokens, passwords, service-role keys, patient data, or personal identifiers into Git. Keep real crosswalk and snapshot files local and access-controlled.
