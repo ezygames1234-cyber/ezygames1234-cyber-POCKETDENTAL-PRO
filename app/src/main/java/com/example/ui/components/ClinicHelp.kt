@@ -114,7 +114,7 @@ fun ClinicHelpDialog(
                         }
                     }
                 }
-                if (!welcome) Text("Use the highlighted area named above as your guide. Screen layouts can vary with your role.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!welcome) Text("Look for the control named by the arrow above. This Android guide currently provides a directional label, not an on-screen spotlight. Screen layouts can vary with your role.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = {
