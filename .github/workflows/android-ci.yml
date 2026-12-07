@@ -2,7 +2,7 @@ name: POCKETDENTAL PRO Android CI
 
 on:
   push:
-    branches: [feature/contextual-in-app-help]
+    branches: [feature/contextual-in-app-help, feature/android-shared-workspace]
     paths:
       - "app/**"
       - "gradle/**"
@@ -11,7 +11,7 @@ on:
       - "gradle.properties"
       - ".github/workflows/android-ci.yml"
   pull_request:
-    branches: [feature/patient-tooth-explanation]
+    branches: [feature/patient-tooth-explanation, feature/visual-clinical-workflow-guide]
     paths:
       - "app/**"
       - "gradle/**"
