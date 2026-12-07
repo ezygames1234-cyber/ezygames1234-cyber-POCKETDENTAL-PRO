@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/contextual-in-app-help
+      - feature/visual-clinical-workflow-guide
     paths:
       - "web/**"
       - ".github/workflows/deploy-staging.yml"
@@ -29,7 +29,7 @@ jobs:
       - name: Checkout approved feature branch
         uses: actions/checkout@v4
         with:
-          ref: feature/contextual-in-app-help
+          ref: feature/visual-clinical-workflow-guide
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
