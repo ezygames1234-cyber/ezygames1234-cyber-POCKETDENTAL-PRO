@@ -47,13 +47,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.auth.attemptAutoSignIn
+import com.example.auth.attemptAnonymousSignIn
 import com.example.auth.signOut
 import com.example.data.model.AppointmentStatus
 import com.example.data.model.LabCaseStatus
@@ -109,18 +108,13 @@ private fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
 
 @Composable
 fun AppContent(auth: FirebaseAuth = Firebase.auth) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember { CredentialManager.create(context) }
 
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
 
     LaunchedEffect(Unit) {
         if (auth.currentUser == null) {
-            attemptAutoSignIn(
-                context = context,
-                credentialManager = credentialManager,
-                onAuthSuccess = {},
+            attemptAnonymousSignIn(
                 onUnauthenticated = {},
                 scope = scope
             )
@@ -135,7 +129,7 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
             ClinicPracticeShell(
                 currentUserId = user.uid,
                 onSignOut = {
-                    signOut(credentialManager = credentialManager, scope = scope)
+                    signOut(scope = scope)
                 }
             )
         }
