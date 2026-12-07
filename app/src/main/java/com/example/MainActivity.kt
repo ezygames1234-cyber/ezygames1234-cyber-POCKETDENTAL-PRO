@@ -1,6 +1,11 @@
 package com.example
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import java.io.File
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -18,6 +23,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,19 +47,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.auth.attemptAutoSignIn
+import com.example.auth.attemptAnonymousSignIn
 import com.example.auth.signOut
 import com.example.data.model.AppointmentStatus
 import com.example.data.model.LabCaseStatus
 import com.example.data.model.PaymentStatus
 import com.example.data.repository.ClinicRepository
 import com.example.ui.components.ClinicBottomNavigationBar
+import com.example.ui.components.ClinicHelpDialog
+import com.example.ui.components.helpGuideFor
 import com.example.ui.components.ClinicNavigationRail
 import com.example.ui.components.ClinicTopHeader
 import com.example.ui.components.GlobalSearchSheet
@@ -98,18 +108,13 @@ private fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
 
 @Composable
 fun AppContent(auth: FirebaseAuth = Firebase.auth) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember { CredentialManager.create(context) }
 
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
 
     LaunchedEffect(Unit) {
         if (auth.currentUser == null) {
-            attemptAutoSignIn(
-                context = context,
-                credentialManager = credentialManager,
-                onAuthSuccess = {},
+            attemptAnonymousSignIn(
                 onUnauthenticated = {},
                 scope = scope
             )
@@ -124,7 +129,7 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
             ClinicPracticeShell(
                 currentUserId = user.uid,
                 onSignOut = {
-                    signOut(credentialManager = credentialManager, scope = scope)
+                    signOut(scope = scope)
                 }
             )
         }
@@ -161,6 +166,14 @@ private fun ClinicPracticeShell(
     var showNewPatientTrigger by remember { mutableStateOf(false) }
     var showBookSlotTrigger by remember { mutableStateOf(false) }
     var patientInitialTab by remember { mutableIntStateOf(0) }
+    var helpOpen by remember { mutableStateOf(false) }
+    var helpWelcome by remember { mutableStateOf(false) }
+    var helpStepIndex by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(currentUserId) {
+        val prefs = context.getSharedPreferences("pocketdental_help", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("welcome_shown", false)) helpWelcome = true
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
@@ -223,6 +236,18 @@ private fun ClinicPracticeShell(
                 Scaffold(
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     snackbarHost = { SnackbarHost(snackbarHostState) },
+                    floatingActionButton = {
+                        FloatingActionButton(
+                            onClick = {
+                                helpWelcome = false
+                                helpStepIndex = 0
+                                helpOpen = true
+                            },
+                            containerColor = MaterialTheme.colorScheme.primary
+                        ) {
+                            Icon(Icons.Filled.HelpOutline, contentDescription = "Help for current screen")
+                        }
+                    },
                     topBar = {
                         ClinicTopHeader(
                             workspace = data,
@@ -495,6 +520,30 @@ private fun ClinicPracticeShell(
                 }
             }
 
+            if (helpOpen || helpWelcome) {
+                val guide = helpGuideFor(selectedModule, selectedPatientId != null)
+                ClinicHelpDialog(
+                    content = guide,
+                    stepIndex = helpStepIndex,
+                    welcome = helpWelcome,
+                    onStepChange = { helpStepIndex = it },
+                    onDismiss = {
+                        helpOpen = false
+                        helpWelcome = false
+                        context.getSharedPreferences("pocketdental_help", Context.MODE_PRIVATE)
+                            .edit().putBoolean("welcome_shown", true).apply()
+                    },
+                    onOpenHandbook = { openProductHandbook(context) },
+                    onStart = {
+                        helpWelcome = false
+                        helpOpen = true
+                        helpStepIndex = 0
+                        context.getSharedPreferences("pocketdental_help", Context.MODE_PRIVATE)
+                            .edit().putBoolean("welcome_shown", true).apply()
+                    }
+                )
+            }
+
             if (isSearchOpen) {
                 GlobalSearchSheet(
                     patients = data.patients,
@@ -581,4 +630,29 @@ private fun rememberConnectivityState(context: Context): Boolean {
         }
     }
     return isConnected
+}
+
+
+private fun openProductHandbook(context: Context) {
+    try {
+        val handbookDir = File(context.cacheDir, "help").apply { mkdirs() }
+        val handbookFile = File(handbookDir, "POCKETDENTAL_PRO_Product_Guidance_and_Module_Walkthrough.pdf")
+        if (!handbookFile.exists() || handbookFile.length() == 0L) {
+            context.assets.open("help/POCKETDENTAL_PRO_Product_Guidance_and_Module_Walkthrough.pdf").use { input ->
+                handbookFile.outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+        val uri: Uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            handbookFile
+        )
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/pdf")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(viewIntent, "Open POCKETDENTAL PRO handbook"))
+    } catch (_: Exception) {
+        Toast.makeText(context, "No PDF viewer found. Please install a PDF reader and try again.", Toast.LENGTH_LONG).show()
+    }
 }

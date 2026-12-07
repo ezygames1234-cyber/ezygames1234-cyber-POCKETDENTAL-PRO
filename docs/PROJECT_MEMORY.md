@@ -653,3 +653,72 @@ Verified directly against GitHub during the current session:
 - Confirmed chart writes and sign-off serialize through the examination-session row lock; radiograph association also checks and locks the active patient and open session. Invoice and treatment-plan source guards validate the linked chart item at the database boundary. Migration 0034's initial invoice balance guard is consistent with the non-null invoice columns and existing receipt trigger.
 - Confirmed the repository migration sequence is present continuously from 0001 through 0034. Corrected the staging checklist's migration-review list to include migration 0034, which was covered by acceptance case #35 but omitted from the list of migrations called out for explicit SQL review.
 - No additional clinical-code change or duplicate acceptance test was warranted by this static pass. CI on the current PR head `b6f48725a5bdd3763b1e3aebe1939a085d12c256` passed. All migrations remain unapplied; staging, production, deployment, PR merge, and the user's E-drive checkout remain unchanged.
+
+
+---
+
+# Chat Continuation Record — 2026-12-07 (UTC)
+
+This section extends the earlier project memory without replacing its prior history. Read the preceding sections first.
+
+## Current branch and PR safeguards
+- Repository: `ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO` (private).
+- Current contextual help PR: [PR #6](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/pull/6), title “Add contextual in-app help and guided walkthroughs”.
+- Head branch: `feature/contextual-in-app-help`; base branch: `feature/patient-tooth-explanation`.
+- Last rechecked status: PR #6 is open, draft, and unmerged. Preserve that state until user explicitly approves merge after validation.
+- PR #4 must remain unmerged and untouched. Do not merge/close/auto-merge either PR.
+- Do not touch production Supabase project `pkvhykmtdqjynyldyrpq`, production database/auth, or production Worker. No production deploys for the contextual-help task.
+- Staging Supabase project: `fhbhmozmjqtqkvaoflgy`, URL `https://fhbhmozmjqtqkvaoflgy.supabase.co`.
+
+## Contextual help implementation inventory
+- `web/src/components/contextual-help.tsx`: route-aware floating Help launcher, first-use welcome, module-specific guided tours, progress, numbered spotlights/arrow marker, responsive popup. Walkthrough coverage includes dashboard, clinic setup, patients, appointments, clinical records, treatment plans, billing, laboratory, inventory, team, settings, reports and patient workspace. Uses sessionStorage for first-use display. Missing selectors show “control not visible”; verify selectors against live DOM.
+- `web/src/app/layout.tsx`: mounts help globally.
+- `web/src/app/globals.css`: launcher, overlay, popup, spotlight and arrow styles.
+- `web/src/app/help/page.tsx`: `/help` handbook viewer page.
+- `web/public/help/README.md`: handbook path note.
+- `app/src/main/java/com/example/ui/components/ClinicHelp.kt`: Compose help dialog; modules TODAY, SCHEDULE, PATIENTS, BILLING, LABS_STOCK, REPORTS_SETTINGS. Patient workspace covers patient confirmation, tabs, dated exam, FDI findings, radiographs/RVG and sign/lock. Arrow/target hints are instructional, not true geometry-based native spotlight. “Open full handbook” action is present.
+- `app/src/main/java/com/example/MainActivity.kt`: Help FAB, SharedPreferences first-run welcome, dialog integration and `openProductHandbook(context)` callback. PDF is copied from assets to cache and opened with Android FileProvider/chooser in an installed PDF reader (not embedded native PDF renderer).
+- `app/src/main/AndroidManifest.xml`: FileProvider authority `${applicationId}.fileprovider`, exported false, URI grants enabled, XML paths metadata.
+- `app/src/main/res/xml/help_file_paths.xml`: cache path `help/`.
+- `.github/workflows/android-ci.yml`: Java 21 / Gradle 9.3.1; Android SDK install; unit test; debug APK assemble; upload artifact with 14-day retention.
+
+## Handbook source and integration
+- User-uploaded 15-page PDF: `POCKETDENTAL_PRO_Product_Guidance_and_Module_Walkthrough(1).pdf`.
+- Web copy: `web/public/help/POCKETDENTAL_PRO_Product_Guidance_and_Module_Walkthrough.pdf`.
+- Android asset: `app/src/main/assets/help/POCKETDENTAL_PRO_Product_Guidance_and_Module_Walkthrough.pdf`.
+- Recorded size 71,727 bytes; blob SHA `b192f951f7b563e6815f61d09d9fa0f1ee5ed9b8`.
+- Guidance captured: patient registration search first/avoid duplicates/correct patient code/verify mobile (p.4); dated dental examinations and FDI findings (p.6); invoices and receipts are separate events (p.8); unsigned clinical notes by default; no unverified clinical findings; protect patient confidentiality; accurately record lab/stock events.
+
+## Android build / Google Sign-In changes
+- Gradle 9.3.1 and Temurin Java 21.
+- Kotlin DSL import fix in `app/build.gradle.kts`: moved `import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy` to file top. Commit `7e5719652a0b1351474a95cd3fd4faa69166397f`.
+- Added empty non-translatable `default_web_client_id` resource to `app/src/main/res/values/strings.xml`. Commit `8352a710fad5935a5c1762cd045a4a5596565bc4`.
+- `GoogleAuthManager.kt` now detects blank client ID: auto sign-in falls back unauthenticated; manual sign-in reports “Google Sign-In is not configured for this build”. Commit `77d0b2a4eea1aaecdad49e2d4c664c62a41640c9`.
+- These are crash/fallback guards only. They do NOT configure Firebase/OAuth and do NOT make Google Sign-In functional. Valid generated client ID, Firebase configuration, matching package/SHA and real-device testing remain required.
+
+## Latest known commits and CI results
+- Workflow automation/test/artifact changes recorded at commit `2e1cd43ef655afb3ede643f4b0b897c57927a90d` (short SHA `2e1cd43`). This commit added Android unit-test step and debug APK upload.
+- Web CI run [47763897754](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/47763897754): completed SUCCESS.
+- Android CI run [47763897760](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/47763897760): completed FAILURE. Java 21, Android SDK packages and Gradle 9.3.1 setup passed. Failure occurred in `gradle :app:testDebugUnitTest --no-daemon`; APK assemble and artifact upload were skipped.
+- Android log: Maven Central returned HTTP 429 Too Many Requests downloading `org.robolectric:nativeruntime-dist-compat:1.0.18`. Gradle also reported configuration-cache serialization failure for task `:app:testDebugUnitTest` involving `DefaultArtifactCollection`. Investigate whether configuration-cache issue is independent; retry/backoff or wait for rate limit to clear, and consider `--no-configuration-cache` for the test command if needed. Do not assert compilation passed.
+- Since APK assembly/upload steps were skipped, no APK artifact is confirmed from that run.
+- Earlier runs on `7e57196`: `47761767759` and `47761762728` failed; exact reasons not preserved here.
+- Earlier Web CI `47757036743` passed; Web CI `47761767670` succeeded.
+
+## Next actions
+1. Work only on `feature/contextual-in-app-help` / PR #6 for this workstream unless user chooses another branch.
+2. Resolve/retry Android test dependency failure, inspect whether Gradle configuration-cache issue requires disabling cache for tests, then rerun unit tests and debug APK assembly.
+3. Verify successful APK artifact exists before reporting it ready.
+4. Validate all web walkthrough target selectors against actual DOM/routes; test each module walkthrough.
+5. Test Android first-run welcome, Help dialog, small-screen layout and PDF FileProvider open on a real device.
+6. Verify web PDF viewer and Android bundled PDF.
+7. Update PR body/validation notes only with verified results. Keep PR #6 draft/open/unmerged and PR #4 unmerged.
+8. No production deployment or production Supabase/Worker changes.
+
+## Local project memory location
+- Existing project memory establishes local Windows checkout as `E:\\POCKETDENTAL_PRO\\source` and the project root as `E:\\POCKETDENTAL_PRO`.
+- Canonical local copy should be `E:\\POCKETDENTAL_PRO\\source\\docs\\PROJECT_MEMORY.md` (same relative path as Git).
+- Keep secrets and credentials out of this file. After pulling the latest branch, this Git-tracked file can be synchronized locally with `git pull`; if the local checkout is not on `feature/contextual-in-app-help`, switch only after preserving any local uncommitted work.
+
+## Status labels for future updates
+Always distinguish: IMPLEMENTED (code exists), CI-VERIFIED (automated check passed), DEVICE-TESTED (verified on actual Android device), and PRODUCTION-DEPLOYED (explicitly approved and verified). Never conflate these states.

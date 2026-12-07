@@ -1,3 +1,5 @@
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+
 val releaseStoreFilePath =
   providers.gradleProperty("POCKETDENTAL_RELEASE_STORE_FILE")
     .orElse(providers.environmentVariable("POCKETDENTAL_RELEASE_STORE_FILE")).orNull
@@ -17,7 +19,6 @@ val releaseSigningReady = listOf(
   releaseKeyAlias,
   releaseKeyPassword
 ).all { !it.isNullOrBlank() }
-import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
 plugins {
   alias(libs.plugins.android.application)
@@ -125,12 +126,8 @@ dependencies {
   // Uncomment to use Firestore:
   implementation(libs.firebase.firestore)
 
-  // Uncomment ALL FOUR of the following dependencies together to use Firebase Auth and Google
-  // Sign-In via Credential Manager:
+  // Firebase Auth is retained for anonymous per-installation sessions (no Google Sign-In).
   implementation(libs.firebase.auth)
-  implementation(libs.androidx.credentials)
-  implementation(libs.androidx.credentials.play.services)
-  implementation(libs.googleid)
   // implementation(libs.firebase.appcheck.recaptcha)
   // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
