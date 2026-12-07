@@ -80,3 +80,12 @@ The profile role must be mapped explicitly in role_crosswalk. Each Android role 
 Do not put access tokens, passwords, service-role keys, patient data, or personal identifiers into Git. Keep real crosswalk and snapshot files local and access-controlled.
 
 The profile owner userId is subject to the same Firebase UID to Supabase Auth mapping and membership verification as collection records. The planner operates on a defensive copy of identity_crosswalk and must leave the supplied snapshot unchanged.
+
+
+## Appointment, laboratory and inventory gates
+
+Appointment start timestamps must be positive and within the supported date range; duration must be 1–1440 minutes and the computed end must remain representable. A display-only doctorName is not a Supabase dentist_user_id; it remains REVIEW_REQUIRED until a verified dentist identity mapping is supplied.
+
+Android lab cases do not carry the SQL lab order number or creator Auth UUID. Those fields are not fabricated; records remain review-required until an order-number and creator reconciliation is completed. Existing Android lab statuses must also be reconciled with the SQL state machine before import.
+
+Android inventory stores only a current quantity. SQL requires inventory item creator identity and immutable inventory_movements for stock changes. The planner validates non-negative quantities and flags missing creator/history; it never creates a synthetic purchase or adjustment movement to force the opening balance to match.
