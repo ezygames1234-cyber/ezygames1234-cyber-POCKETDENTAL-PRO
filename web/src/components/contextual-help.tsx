@@ -42,6 +42,7 @@ export default function ContextualHelp() {
     return match >= 0 ? match : 0;
   }, [pathname, stepIndex]);
   const step = journey[currentIndex];
+  const targetSelector = pathname.startsWith("/patients/") && currentIndex === 2 ? ".patient-chart-rvg-card" : step.selector;
 
   const openGuide = useCallback(() => {
     const match = pathname.startsWith("/patients/") ? 2 : journey.findIndex(item => routeMatches(pathname, item.route));
@@ -60,7 +61,7 @@ export default function ContextualHelp() {
   useEffect(() => {
     if (!open) return;
     document.querySelectorAll(".ai-guide-target").forEach(el => el.classList.remove("ai-guide-target"));
-    const candidates = Array.from(document.querySelectorAll<HTMLElement>(step.selector));
+    const candidates = Array.from(document.querySelectorAll<HTMLElement>(targetSelector));
     const target = step.targetText
       ? candidates.find(el => (el.textContent || "").includes(step.targetText!))
       : candidates[0];
@@ -72,7 +73,7 @@ export default function ContextualHelp() {
       setTargetFound(false);
     }
     return () => target?.classList.remove("ai-guide-target");
-  }, [open, currentIndex, pathname, step]);
+  }, [open, currentIndex, pathname, step, targetSelector]);
 
   useEffect(() => () => {
     document.querySelectorAll(".ai-guide-target").forEach(el => el.classList.remove("ai-guide-target"));
