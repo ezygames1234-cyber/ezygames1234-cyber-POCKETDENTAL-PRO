@@ -17,5 +17,7 @@
     "_source_id": "",
     "_present_fields": []
   },
-  "branch_crosswalk": {}
+  "branch_crosswalk": {},
+  "identity_crosswalk": {},
+  "role_crosswalk": {}
 }
