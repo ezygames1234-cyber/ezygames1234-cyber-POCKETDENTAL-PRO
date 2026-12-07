@@ -60,3 +60,10 @@ jobs:
         run: npm run build
       - name: Cloudflare OpenNext build
         run: npm run cf:build
+      - name: Upload installable PWA build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketdental-pro-pwa-cloudflare-build
+          path: web/.open-next/**
+          if-no-files-found: error
+          retention-days: 14
