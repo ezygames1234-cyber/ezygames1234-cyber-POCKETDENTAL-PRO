@@ -122,7 +122,7 @@ export default function Dashboard({
           </section>)}
         </nav>
         <div className="sidebar-bottom">
-          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><p>Product guidance and module walkthroughs are being prepared.</p><button onClick={() => setToast("The product guide is not connected yet.")}>Help centre <ArrowUpRight size={13}/></button></div>
+          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><p>Get step-by-step guidance for the complete patient journey, with relevant controls highlighted on screen.</p><button onClick={() => window.dispatchEvent(new Event("pocketdental:help"))}>Open guided Help <ArrowUpRight size={13}/></button></div>
           <div className="profile-row"><div className="profile-avatar">{(userEmail.slice(0,2) || "U").toUpperCase()}</div><div className="profile-identity"><strong>{userEmail}</strong><span>{titleCase(role)}</span></div><button className="profile-signout" title="Sign out" aria-label="Sign out" disabled={signingOut} onClick={signOut}><LogOut size={16}/></button></div>
           <div className="powered">Product of <a href="https://www.svanamsofts.com" target="_blank" rel="noopener noreferrer">www.svanamsofts.com</a></div>
         </div>
