@@ -1,3 +1,5 @@
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+
 val releaseStoreFilePath =
   providers.gradleProperty("POCKETDENTAL_RELEASE_STORE_FILE")
     .orElse(providers.environmentVariable("POCKETDENTAL_RELEASE_STORE_FILE")).orNull
@@ -17,7 +19,6 @@ val releaseSigningReady = listOf(
   releaseKeyAlias,
   releaseKeyPassword
 ).all { !it.isNullOrBlank() }
-import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
 plugins {
   alias(libs.plugins.android.application)
