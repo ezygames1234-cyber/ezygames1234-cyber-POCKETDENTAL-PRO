@@ -107,3 +107,76 @@ The Android model source `ClinicModels.kt` confirms additional fields that must 
 - Android `StaffRole` values (`OWNER`, `RECEPTION`, `DENTIST`, `ASSISTANT`, `ACCOUNTANT`) do not exactly match the PWA role strings (`owner`, `admin`, `dentist`, `receptionist`, `assistant`, `accountant`). A reviewed role mapping is required; in particular, `OWNER` must not silently become an `admin` or vice versa without a policy decision.
 
 These findings reinforce the decision to keep the Android Firestore repository intact while a complete, loss-aware migration contract is built. No Android model or patient data was changed by this audit.
+
+
+## Complete SQL migration and permission audit — migrations 0001–0038
+
+All 38 migration files in `web/supabase/migrations/` were read from the PR branch. This is a static source audit, not proof that the same migrations are applied to the deployed staging or production database.
+
+### Schema evolution and field-level implications
+
+| Migration range | SQL objects / changes verified | Android integration and migration consequence |
+|---|---|---|
+| 0001–0005 | `practices`, `practice_members`, `branches`, `patients`, `appointments`, `audit_logs`; membership/role helpers; patient registration/contact fields; branch contact fields | Patient DOB is nullable and is not interchangeable with Android age. Phone/address/emergency/WhatsApp preference require explicit mapping. Clinic/branch IDs are UUIDs and must be resolved, not guessed from Android branch labels. |
+| 0006 | `tooth_states`, `clinical_notes`; FDI and dentition checks; notes append-only at policy level | Map FDI and condition enums exactly. Notes require a Supabase author UUID and preserve SOAP fields, prescription, signed state and timestamps. |
+| 0007–0008 | `treatment_plans`, consent consistency, fees/tax/sittings/status, source submission idempotency key | Keep paise and GST basis points; validate SQL status/consent rules. Preserve submission keys to avoid duplicate plans. |
+| 0009 | `invoices`, `invoice_payments`, payment trigger, generated tax/total values | Invoice totals are database-generated; each receipt is a separate append-only payment row. New invoices must start unpaid. Legacy reversals have no direct matching primitive in this schema and need an explicit reviewed representation. |
+| 0010 | `manage_practice_member` security-definer RPC and audit trail | Staff role changes must use the controlled RPC. Membership provisioning is not a client-side table insert. Owner/admin distinctions are enforced. |
+| 0011 | `inventory_items`, `inventory_suppliers`, `inventory_movements`, stock trigger | Current stock is a projection updated by immutable movement inserts. Android's current quantity alone cannot reconstruct purchase/usage/adjustment history. |
+| 0012–0014 | `lab_orders`, `lab_order_events`, guarded transition RPC, append-only lab event history | Use the transition RPC and valid state progression. Preserve vendor, work types, shade, due date, notes and each event; later migration allows work_type up to 500 characters. |
+| 0015–0018 | Appointment read/write grants, dentist overlap exclusion, booking submission key | Appointment writes must respect RLS, dentist identity, timezone conversion, overlap rules and idempotency. SQL start/end are timezone-aware timestamps. |
+| 0019–0022 | `practice_invitations`, verified-email exact-invitation acceptance, legacy RPC removal, practice read grant | Staff invitation acceptance requires a verified matching Supabase email and invitation UUID. Do not recreate the removed no-argument acceptance RPC or allow Android to self-provision memberships. |
+| 0023–0024 | `tooth_surface_items`, surface/finding/lifecycle enums, event creator preservation, links to treatment plans and invoices | Android whole-tooth state is not equivalent to the richer surface chart. Preserve each surface/finding/lifecycle and its creator/updater. Treatment-plan and invoice links must keep same-practice/patient constraints. |
+| 0025–0028 | Private `patient_radiographs`, Storage bucket `pocketdental-rvg`, Storage path authorization, invoice/chart validation, append-only surface event history, patient-delete restriction when radiographs exist | Local Android URIs are not Storage objects. Upload actual file bytes, preserve MIME/size/name/path and authorization. Surface history is immutable. Patient hard-delete is restricted while radiograph metadata exists. |
+| 0029–0030 | Dated `tooth_chart_sessions`, signed/open lifecycle, copy-forward and sign RPCs, radiograph-to-examination link | Examination date is mandatory for new sessions; historical chart rows are explicitly labelled import-date sessions where original date is unknown. Never invent original examination dates. Signed sessions freeze chart edits; radiograph links must target open sessions. |
+| 0031–0034 | Billing-only invoice chart context RPC, immutable clinical-source guards, invoice initial-balance guard | Billing roles receive limited chart context through RPC rather than general clinical chart access. Invoice source must be a completed finding; treatment plan source must be a planned finding for same patient/practice and matching FDI tooth. |
+| 0035–0038 | Membership read SQL grant; trigger-only SECURITY DEFINER lifecycle/radiograph guards; lab work type length expanded | Membership SELECT still passes RLS. Trigger guards require owner privileges for narrow row locks and are revoked for direct client invocation. |
+
+### Verified authorization model and critical rules
+
+- Practice membership is the tenant boundary. The SQL helper checks `auth.uid()`, active membership and role. Every Android request must use the same Supabase Auth identity as the PWA and the correct `practice_id`.
+- Role values in SQL are lowercase strings: `owner`, `admin`, `dentist`, `receptionist`, `assistant`, `accountant`. Permissions differ by module; for example, accountants can read billing but not general clinical chart rows, and assistants cannot create or sign treatment plans.
+- `practice_members` has no ordinary client insert/update/delete policy. The controlled staff-management function cannot let a user change their own access, cannot change an owner, and restricts admin management to the owner.
+- Clinical notes, invoice payments, inventory movements, lab events and tooth-surface event history are designed as append-only or trigger-maintained records. Do not implement broad generic CRUD that would bypass their invariants.
+- Invoice payment insertion locks the invoice row, rejects void invoices and over-collection, then updates the paid balance/status. Do not write `paid_paise` or invoice status directly as a shortcut.
+- Inventory movement insertion locks the item row, computes the stock delta and rejects negative stock. Do not directly overwrite stock to simulate history.
+- Lab status transitions are constrained to DRAFT → SENT → RECEIVED → FITTED, with cancellation allowed from permitted intermediate states. Use `transition_lab_order` and retain generated events.
+- Dentist appointments have a database exclusion constraint preventing overlapping active appointments for the same dentist/practice. Cancelled and no-show rows do not reserve time.
+- Tooth-surface findings have FDI/surface/finding/lifecycle validation. Completed work cannot be silently moved backwards; signed examination sessions are read-only. Session creation and signing use dedicated RPCs.
+- Radiographs use a private Storage bucket and tenant-scoped Storage policies. A path must resolve to an active patient in the practice and an allowed clinical role. A radiograph attached to a signed/unavailable session is immutable.
+- Invoice and treatment-plan chart links are guarded at the database boundary. A client-side pre-check alone is insufficient.
+- Security-definer functions use a fixed `search_path` in the reviewed definitions; sensitive RPCs revoke public execution and grant only authenticated execution. Trigger-only functions in 0036–0037 explicitly revoke direct client invocation.
+- Migration 0016 can fail if existing overlapping appointments are present; this is a staging migration precondition to verify, not a reason to alter production data blindly.
+- Migration 0029 backfills chart sessions using the migration date while explicitly marking original exam dates unavailable; existing surface event snapshots remain unassigned. The Android migration must preserve this distinction.
+
+### Complete Android model mapping status
+
+The 38 SQL migrations are now reviewed, but the mapping is still **not migration-ready**. The Android model fields have been inventoried at a high level; a generated field-by-field matrix must still be written for every Kotlin data class and Firestore serializer, including nullability, defaults, units, enum translation, IDs, timestamps, author identity, immutable history and file bytes. In particular:
+
+- Patient: `ageYears` cannot populate `date_of_birth`; `balanceDuePaise` must be reconciled against invoices/payments rather than copied as authoritative.
+- Appointment: `doctorName`/chair text must be reconciled to a Supabase dentist UUID and any chair/branch metadata; compute end time from start plus duration using the original timezone semantics.
+- Tooth chart: whole-tooth state and surface-level items are distinct; do not flatten them. Preserve dated sessions and signed state only where source facts support them.
+- Notes: retain note IDs, parent lineage, authorship, signed state and chronology; SQL does not provide an ordinary update/delete path for clinical notes.
+- Treatment plans and invoices: preserve source surface IDs, status/consent, generated tax math and submission idempotency. Do not infer a clinical source link when none was stored.
+- Payments: reconcile every receipt/tender separately, including reversals and partial receipts, before creating invoice payment rows.
+- Lab: preserve order state transitions and event history, not just current status.
+- Inventory: no movement history can be derived from a lone current-stock balance.
+- Patient files: migrate file bytes to private Storage and verify metadata/path access; a local URI is not a cloud file.
+- Audit: do not manufacture Supabase user UUIDs for historical free-text actor names. Retain original actor text/time in a documented legacy metadata field or import report if identity cannot be verified.
+
+### Staging workflow configuration review
+
+The staging workflow on this branch checks that `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_PUBLISHABLE_KEY` and `STAGING_SITE_URL` secrets are present, then injects them into the Next.js preview build. The workflow pins checkout to `feature/visual-clinical-workflow-guide` and deploys the preview Worker. Secret values are not exposed by this source review; their names do not identify the actual Supabase project, and this review does not prove which SQL migrations are applied in that project.
+
+### Audit completion and remaining gates
+
+- [x] Read all 38 SQL migration files from the PR branch.
+- [x] Review table/column additions, checks, composite tenant foreign keys, indexes, triggers, RLS policies, grants, RPCs and private Storage rules present in those migrations.
+- [x] Inspect the staging workflow's secret names and branch/hostname pinning without exposing secret values.
+- [ ] Generate the complete Kotlin property ↔ Firestore field ↔ Supabase column/RPC mapping from all Android model and serialization code.
+- [ ] Verify actual staging Supabase project identity and applied migration history with an authorized non-production account.
+- [ ] Execute RLS/role tests against staging for each module and test API 24-compatible Android authentication/session handling.
+- [ ] Implement a read-only comparison and migration dry-run with stable IDs, row counts, checksums, rejected-row report and rollback.
+- [ ] Run synthetic end-to-end bidirectional tests across patients, appointments, chart sessions, notes, plans, invoices/payments, lab, inventory, radiographs, audit and staff roles.
+
+**Decision:** retain the current Android Firebase/Firestore path and native Compose UI until the remaining mapping, staging authorization and acceptance gates pass. Do not merge PR #8, switch Android auth, run SQL migrations, migrate/delete patient records or deploy production as part of this audit.
