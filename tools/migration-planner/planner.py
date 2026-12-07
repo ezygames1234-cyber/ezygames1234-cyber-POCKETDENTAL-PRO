@@ -121,8 +121,15 @@ def assess(collection: str, doc: dict, patient_index: dict, verified_files: set,
             "status":"REJECTED" if hard else ("REVIEW_REQUIRED" if review else "READY"),"reasons":sorted(set(reasons))}
 
 def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
+    if not isinstance(snapshot,dict): raise ValueError("Snapshot root must be an object.")
     collections=snapshot.get("collections")
     if not isinstance(collections,dict): raise ValueError("Input must contain a collections object.")
+    missing=[name for name in COLLECTIONS if name not in collections]
+    if missing: raise ValueError("Snapshot is incomplete; missing collections: "+", ".join(missing))
+    invalid=[name for name in COLLECTIONS if not isinstance(collections[name],list)]
+    if invalid: raise ValueError("Collections must be arrays: "+", ".join(invalid))
+    file_ids=snapshot.get("file_bytes_verified_ids",[])
+    if not isinstance(file_ids,list): raise ValueError("file_bytes_verified_ids must be an array.")
     confirmed=snapshot.get("practice_mapping_confirmed") is True
     verified=set(snapshot.get("file_bytes_verified_ids",[]))
     patient_index={}
