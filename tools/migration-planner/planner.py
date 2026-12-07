@@ -60,6 +60,7 @@ def assess(collection: str, doc: dict, patient_index: dict, verified_files: set,
         dentition=doc.get("dentitionType")
         if dentition=="ADULT" and fdi and fdi[0] in "5678": reasons.append("INVALID_FDI")
         if dentition=="PRIMARY" and fdi and fdi[0] in "1234": reasons.append("INVALID_FDI")
+        if doc.get("conditionCode") not in VALID_TOOTH_CONDITIONS: reasons.append("INVALID_CONDITION")
     if collection=="treatmentPlans":
         fdi=doc.get("fdiCode")
         if fdi=="Full": reasons.append("FULL_MOUTH_PLAN_REVIEW")
