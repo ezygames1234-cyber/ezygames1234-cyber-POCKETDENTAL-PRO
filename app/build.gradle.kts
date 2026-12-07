@@ -1,13 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
-val pocketDentalWebAppUrl = providers.gradleProperty("POCKETDENTAL_WEB_APP_URL")
-  .orElse(providers.environmentVariable("POCKETDENTAL_WEB_APP_URL"))
-  .orElse("https://ezygames1234-cyber-pocketdental-pro.ezygames1234.workers.dev")
-  .get()
-require(pocketDentalWebAppUrl.startsWith("https://")) {
-  "POCKETDENTAL_WEB_APP_URL must use HTTPS."
-}
-
 val releaseStoreFilePath =
   providers.gradleProperty("POCKETDENTAL_RELEASE_STORE_FILE")
     .orElse(providers.environmentVariable("POCKETDENTAL_RELEASE_STORE_FILE")).orNull
@@ -46,7 +38,6 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
-    buildConfigField("String", "POCKETDENTAL_WEB_APP_URL", "\"$pocketDentalWebAppUrl\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
