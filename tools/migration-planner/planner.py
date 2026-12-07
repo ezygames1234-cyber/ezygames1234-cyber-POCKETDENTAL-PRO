@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Offline, read-only Firestore to Supabase assessment. No network or database clients."""
+from __future__ import annotations
+import argparse, hashlib, json, sys, uuid
+from pathlib import Path
+from typing import Any
+
+NAMESPACE = uuid.UUID("2d3a67b0-11d8-5c9a-9df1-4df3e62d7e81")
+COLLECTIONS = ("patients","appointments","toothStates","treatmentPlans","clinicalNotes","payments","labCases","inventoryItems","patientFiles","auditLogs")
+REF_FIELDS = {"appointments":("patientId",),"toothStates":("patientId",),"treatmentPlans":("patientId",),"clinicalNotes":("patientId",),"payments":("patientId",),"labCases":("patientId",),"patientFiles":("patientId",)}
+VALID_FDI = {str(n) for n in list(range(11,19))+list(range(21,29))+list(range(31,39))+list(range(41,49))+list(range(51,56))+list(range(61,66))+list(range(71,76))+list(range(81,86))}
+REQUIRED = {
+ "patients":("fullName",),
+ "appointments":("patientId","startsAtEpochMs","durationMinutes","status"),
+ "toothStates":("patientId","fdiCode","conditionCode"),
+ "treatmentPlans":("patientId","title","procedureName","unitFeePaise"),
+ "clinicalNotes":("patientId",),
+ "payments":("patientId","invoiceNumber","totalPaise"),
+ "labCases":("patientId","vendorName","workType","status"),
+ "inventoryItems":("name","currentQty"),
+ "patientFiles":("patientId","localUri","fileType"),
+ "auditLogs":("action","entityType"),
+}
+HARD = {"MISSING_SOURCE_ID","DUPLICATE_SOURCE_ID","MISSING_REQUIRED_FIELD","BROKEN_PATIENT_REFERENCE","INVALID_FDI","INVALID_AMOUNT","INVALID_DURATION","INVALID_STATUS","INVALID_TENDER_TOTAL","REVERSED_PAYMENT_UNSUPPORTED"}
+REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS"}
+
+def canonical(value: Any) -> bytes:
+    return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
+def stable_uuid(collection: str, source_id: str) -> str:
+    return str(uuid.uuid5(NAMESPACE,f"{collection}/{source_id}"))
+def has_field(doc: dict, field: str) -> bool:
+    fields=doc.get("_present_fields")
+    return field in fields if isinstance(fields,list) else field in doc
+
+def assess(collection: str, doc: dict, patient_ids: set, verified_files: set, practice_ok: bool) -> dict:
+    reasons=[]
+    sid=doc.get("_source_id") or doc.get("id")
+    if not isinstance(sid,str) or not sid.strip():
+        reasons.append("MISSING_SOURCE_ID"); sid=None
+    for field in REQUIRED.get(collection,()):
+        if not has_field(doc,field) or doc.get(field) is None or doc.get(field)=="":
+            reasons.append("MISSING_REQUIRED_FIELD:"+field)
+    if not practice_ok: reasons.append("PRACTICE_MAPPING_UNCONFIRMED")
+    for field in REF_FIELDS.get(collection,()):
+        if not isinstance(doc.get(field),str) or doc[field] not in patient_ids:
+            reasons.append("BROKEN_PATIENT_REFERENCE:"+field)
+    if collection in ("toothStates","treatmentPlans","labCases"):
+        fdi=doc.get("fdiCode")
+        if fdi not in (None,"","Full") and str(fdi) not in VALID_FDI: reasons.append("INVALID_FDI")
+    if collection=="appointments":
+        try:
+            if int(doc.get("durationMinutes",0))<=0: reasons.append("INVALID_DURATION")
+        except (TypeError,ValueError): reasons.append("INVALID_DURATION")
+        if doc.get("status") not in {"SCHEDULED","ARRIVED","IN_TREATMENT","COMPLETED","NO_SHOW","CANCELLED"}: reasons.append("INVALID_STATUS")
+    if collection=="payments":
+        try:
+            amounts=[int(doc.get(k,0) or 0) for k in ("cashPaise","upiPaise","cardPaise")]
+            if int(doc.get("totalPaise",-1))<0 or any(x<0 for x in amounts): reasons.append("INVALID_AMOUNT")
+            elif sum(amounts)>int(doc.get("totalPaise",0)): reasons.append("INVALID_TENDER_TOTAL")
+        except (TypeError,ValueError): reasons.append("INVALID_AMOUNT")
+        if doc.get("reversed") or doc.get("status")=="REVERSED":
+            reasons.extend(("REVERSED_PAYMENT_UNSUPPORTED","RECEIPT_REVERSAL_SCHEMA_GAP"))
+        if int(doc.get("discountPaise",0) or 0)>0: reasons.append("DISCOUNT_SCHEMA_GAP")
+    if collection=="clinicalNotes" and not doc.get("authorUserId"): reasons.append("MISSING_AUTHOR_IDENTITY")
+    if collection in ("toothStates","auditLogs") and not doc.get("updatedByUserId") and not doc.get("actorUserId"): reasons.append("MISSING_ACTOR_IDENTITY")
+    if collection in ("treatmentPlans","labCases") and not doc.get("createdByUserId"): reasons.append("MISSING_ACTOR_IDENTITY")
+    if collection=="patientFiles":
+        if doc.get("fileType")=="CONSENT": reasons.append("CONSENT_NOT_RADIOGRAPH")
+        if sid and sid not in verified_files: reasons.append("MISSING_FILE_BYTES")
+    if collection=="inventoryItems": reasons.append("INVENTORY_HISTORY_UNAVAILABLE")
+    if any(k in doc for k in ("address","emergencyContact","chairName","parentNoteId","gstin","upiId","whatsappOptOut","discountPaise","reversalReason")):
+        reasons.append("NO_SQL_TARGET_FIELDS")
+    if not isinstance(doc.get("_present_fields"),list): reasons.append("MISSING_FIELD_PRESENCE")
+    hard=any(x.split(":")[0] in HARD for x in reasons)
+    review=any(x.split(":")[0] in REVIEW for x in reasons)
+    return {"collection":collection,"source_id":sid,"proposed_uuid":stable_uuid(collection,sid) if sid else None,
+            "status":"REJECTED" if hard else ("REVIEW_REQUIRED" if review else "READY"),"reasons":sorted(set(reasons))}
+
+def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
+    collections=snapshot.get("collections")
+    if not isinstance(collections,dict): raise ValueError("Input must contain a collections object.")
+    confirmed=snapshot.get("practice_mapping_confirmed") is True
+    verified=set(snapshot.get("file_bytes_verified_ids",[]))
+    patient_ids={d.get("_source_id") or d.get("id") for d in collections.get("patients",[]) if isinstance(d,dict)}
+    seen=set(); rows=[]; crosswalk=dict((old_crosswalk or {}).get("crosswalk",{}))
+    for collection in COLLECTIONS:
+        docs=collections.get(collection,[])
+        if not isinstance(docs,list): raise ValueError(f"Collection {collection} must be an array.")
+        for doc in docs:
+            if not isinstance(doc,dict):
+                rows.append({"collection":collection,"source_id":None,"proposed_uuid":None,"status":"REJECTED","reasons":["INVALID_DOCUMENT_SHAPE"]}); continue
+            row=assess(collection,doc,patient_ids,verified,confirmed); sid=row["source_id"]
+            if sid:
+                key=(collection,sid)
+                if key in seen:
+                    row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["DUPLICATE_SOURCE_ID"]))
+                seen.add(key); key_text=f"{collection}/{sid}"; old=crosswalk.get(key_text)
+                if old and old!=row["proposed_uuid"]:
+                    row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["CROSSWALK_UUID_CONFLICT"]))
+                else: crosswalk[key_text]=row["proposed_uuid"]
+            rows.append(row)
+    counts={c:len(collections.get(c,[])) for c in COLLECTIONS}
+    statuses={s:sum(r["status"]==s for r in rows) for s in ("READY","REVIEW_REQUIRED","REJECTED")}
+    return {"format_version":1,"mode":"OFFLINE_READ_ONLY","source_snapshot_sha256":hashlib.sha256(canonical(snapshot)).hexdigest(),
+      "collection_counts":counts,"status_counts":statuses,"records":rows,"crosswalk":dict(sorted(crosswalk.items())),
+      "safety":{"firebase_writes":False,"supabase_writes":False,"storage_uploads":False,"network_access":False,"source_files_modified":False}}
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--input",required=True,type=Path); p.add_argument("--output",required=True,type=Path)
+    p.add_argument("--crosswalk",type=Path); p.add_argument("--crosswalk-output",type=Path); a=p.parse_args()
+    snapshot=json.loads(a.input.read_text(encoding="utf-8"))
+    old=json.loads(a.crosswalk.read_text(encoding="utf-8")) if a.crosswalk else None
+    result=plan(snapshot,old); a.output.parent.mkdir(parents=True,exist_ok=True)
+    a.output.write_text(json.dumps(result,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+    if a.crosswalk_output:
+        a.crosswalk_output.parent.mkdir(parents=True,exist_ok=True)
+        a.crosswalk_output.write_text(json.dumps({"crosswalk":result["crosswalk"]},indent=2)+"\n",encoding="utf-8")
+    print(json.dumps({"status_counts":result["status_counts"],"report":str(a.output)},indent=2))
+    return 0
+if __name__=="__main__": sys.exit(main())
