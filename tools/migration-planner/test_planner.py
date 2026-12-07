@@ -11,6 +11,21 @@ class PlannerTests(unittest.TestCase):
     def add(self,s,c,d):
         s["collections"][c].append(d)
         return plan(s)["records"][-1]
+    def test_incomplete_export_is_rejected(self):
+        s=snapshot()
+        del s["collections"]["auditLogs"]
+        with self.assertRaisesRegex(ValueError,"missing collections"):
+            plan(s)
+    def test_non_array_collection_is_rejected(self):
+        s=snapshot()
+        s["collections"]["appointments"]=None
+        with self.assertRaisesRegex(ValueError,"must be arrays"):
+            plan(s)
+    def test_invalid_file_verification_list_is_rejected(self):
+        s=snapshot()
+        s["file_bytes_verified_ids"]="f1"
+        with self.assertRaisesRegex(ValueError,"must be an array"):
+            plan(s)
     def test_uuid_is_deterministic(self): self.assertEqual(stable_uuid("patients","x"),stable_uuid("patients","x"))
     def test_existing_crosswalk_uuid_is_reused(self):
         approved="123e4567-e89b-12d3-a456-426614174000"
