@@ -154,6 +154,7 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
     if not isinstance(branch_crosswalk,dict): raise ValueError("branch_crosswalk must be an object.")
     identity_crosswalk=snapshot.get("identity_crosswalk",{})
     if not isinstance(identity_crosswalk,dict): raise ValueError("identity_crosswalk must be an object.")
+    identity_crosswalk=dict(identity_crosswalk)
     profile_issues=[]
     if not isinstance(profile.get("_present_fields"),list): profile_issues.append("PROFILE_FIELD_PRESENCE_UNVERIFIED")
     elif "clinicName" not in profile["_present_fields"]: profile_issues.append("PROFILE_FIELD_PRESENCE_UNVERIFIED")
@@ -176,6 +177,14 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
     for source_uids in identity_targets.values():
         if len(source_uids)>1: invalid_identity_keys.update(source_uids)
     for source_uid in invalid_identity_keys: identity_crosswalk.pop(source_uid,None)
+    profile_uid=profile.get("userId")
+    if profile_uid:
+        if str(profile_uid) in invalid_identity_keys: profile_issues.append("IDENTITY_CROSSWALK_INVALID:profile.userId")
+        elif str(profile_uid) not in identity_crosswalk: profile_issues.append("IDENTITY_MAPPING_UNCONFIRMED:profile.userId")
+        else:
+            owner_entry=identity_crosswalk[str(profile_uid)]
+            if owner_entry.get("membership_verified") is not True or not isinstance(owner_entry.get("verification_reference"),str) or not owner_entry.get("verification_reference").strip():
+                profile_issues.append("IDENTITY_MEMBERSHIP_UNVERIFIED:profile.userId")
     file_ids=snapshot.get("file_bytes_verified_ids",[])
     if not isinstance(file_ids,list): raise ValueError("file_bytes_verified_ids must be an array.")
     confirmed=snapshot.get("practice_mapping_confirmed") is True
