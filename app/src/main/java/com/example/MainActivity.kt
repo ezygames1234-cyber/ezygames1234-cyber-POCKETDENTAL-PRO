@@ -1,6 +1,11 @@
 package com.example
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import java.io.File
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -534,6 +539,7 @@ private fun ClinicPracticeShell(
                         context.getSharedPreferences("pocketdental_help", Context.MODE_PRIVATE)
                             .edit().putBoolean("welcome_shown", true).apply()
                     },
+                    onOpenHandbook = { openProductHandbook(context) },
                     onStart = {
                         helpWelcome = false
                         helpOpen = true
@@ -630,4 +636,29 @@ private fun rememberConnectivityState(context: Context): Boolean {
         }
     }
     return isConnected
+}
+
+
+private fun openProductHandbook(context: Context) {
+    try {
+        val handbookDir = File(context.cacheDir, "help").apply { mkdirs() }
+        val handbookFile = File(handbookDir, "POCKETDENTAL_PRO_Product_Guidance_and_Module_Walkthrough.pdf")
+        if (!handbookFile.exists() || handbookFile.length() == 0L) {
+            context.assets.open("help/POCKETDENTAL_PRO_Product_Guidance_and_Module_Walkthrough.pdf").use { input ->
+                handbookFile.outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+        val uri: Uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            handbookFile
+        )
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/pdf")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(viewIntent, "Open POCKETDENTAL PRO handbook"))
+    } catch (_: Exception) {
+        Toast.makeText(context, "No PDF viewer found. Please install a PDF reader and try again.", Toast.LENGTH_LONG).show()
+    }
 }
