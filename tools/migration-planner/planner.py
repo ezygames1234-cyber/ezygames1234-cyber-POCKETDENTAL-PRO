@@ -23,7 +23,7 @@ REQUIRED = {
  "auditLogs":("action","entityType"),
 }
 HARD = {"MISSING_SOURCE_ID","DUPLICATE_SOURCE_ID","MISSING_REQUIRED_FIELD","BROKEN_PATIENT_REFERENCE","CROSS_PRACTICE_REFERENCE","INVALID_FDI","INVALID_AMOUNT","INVALID_DURATION","INVALID_STATUS","INVALID_TENDER_TOTAL","INVALID_INVOICE_TOTAL","INVALID_GST_RATE","INVALID_PAYMENT_STATUS","REVERSED_PAYMENT_UNSUPPORTED","INVALID_CONDITION"}
-REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","PRACTICE_SCOPE_UNVERIFIED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","AGGREGATED_TENDER_HISTORY","SQL_ROUNDING_DIFFERENCE","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS","FULL_MOUTH_PLAN_REVIEW"}
+REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","PRACTICE_SCOPE_UNVERIFIED","BRANCH_MAPPING_UNVERIFIED","PROFILE_FIELD_PRESENCE_UNVERIFIED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","AGGREGATED_TENDER_HISTORY","SQL_ROUNDING_DIFFERENCE","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS","FULL_MOUTH_PLAN_REVIEW"}
 
 def canonical(value: Any) -> bytes:
     return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
@@ -33,7 +33,7 @@ def has_field(doc: dict, field: str) -> bool:
     fields=doc.get("_present_fields")
     return field in fields if isinstance(fields,list) else field in doc
 
-def assess(collection: str, doc: dict, patient_index: dict, verified_files: set, practice_ok: bool) -> dict:
+def assess(collection: str, doc: dict, patient_index: dict, verified_files: set, practice_ok: bool, branch_crosswalk: dict, profile_issues: list) -> dict:
     reasons=[]
     sid=doc.get("_source_id") or doc.get("id")
     if not isinstance(sid,str) or not sid.strip():
@@ -42,6 +42,12 @@ def assess(collection: str, doc: dict, patient_index: dict, verified_files: set,
         if not has_field(doc,field) or doc.get(field) is None or doc.get(field)=="":
             reasons.append("MISSING_REQUIRED_FIELD:"+field)
     if not practice_ok: reasons.append("PRACTICE_MAPPING_UNCONFIRMED")
+    reasons.extend(profile_issues)
+    branch_id=doc.get("branchId")
+    if branch_id:
+        target_branch=branch_crosswalk.get(str(branch_id))
+        try: uuid.UUID(str(target_branch))
+        except (ValueError,TypeError,AttributeError): reasons.append("BRANCH_MAPPING_UNVERIFIED")
     if not isinstance(doc.get("_practice_key"),str) or not doc.get("_practice_key").strip(): reasons.append("PRACTICE_SCOPE_UNVERIFIED")
     for field in REF_FIELDS.get(collection,()):
         patient_id=doc.get(field)
@@ -128,6 +134,14 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
     if missing: raise ValueError("Snapshot is incomplete; missing collections: "+", ".join(missing))
     invalid=[name for name in COLLECTIONS if not isinstance(collections[name],list)]
     if invalid: raise ValueError("Collections must be arrays: "+", ".join(invalid))
+    profile=snapshot.get("profile")
+    if not isinstance(profile,dict): raise ValueError("Snapshot must include the raw practice profile object.")
+    branch_crosswalk=snapshot.get("branch_crosswalk",{})
+    if not isinstance(branch_crosswalk,dict): raise ValueError("branch_crosswalk must be an object.")
+    profile_issues=[]
+    if not isinstance(profile.get("_present_fields"),list): profile_issues.append("PROFILE_FIELD_PRESENCE_UNVERIFIED")
+    elif "clinicName" not in profile["_present_fields"]: profile_issues.append("PROFILE_FIELD_PRESENCE_UNVERIFIED")
+    if "activeRole" in profile and profile.get("activeRole") not in {"OWNER","RECEPTION","DENTIST","ASSISTANT","ACCOUNTANT"}: profile_issues.append("UNMAPPED_ROLE")
     file_ids=snapshot.get("file_bytes_verified_ids",[])
     if not isinstance(file_ids,list): raise ValueError("file_bytes_verified_ids must be an array.")
     confirmed=snapshot.get("practice_mapping_confirmed") is True
@@ -157,7 +171,7 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
         for doc in docs:
             if not isinstance(doc,dict):
                 rows.append({"collection":collection,"source_id":None,"proposed_uuid":None,"status":"REJECTED","reasons":["INVALID_DOCUMENT_SHAPE"]}); continue
-            row=assess(collection,doc,patient_index,verified,confirmed); sid=row["source_id"]
+            row=assess(collection,doc,patient_index,verified,confirmed,branch_crosswalk,profile_issues); sid=row["source_id"]
             if sid:
                 key=(collection,sid)
                 if key in seen:
