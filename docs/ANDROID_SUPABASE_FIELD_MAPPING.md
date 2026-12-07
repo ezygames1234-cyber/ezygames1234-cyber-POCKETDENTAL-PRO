@@ -287,3 +287,14 @@ Implement a **read-only migration planner** that:
 - Has fixture tests for empty fields, missing fields/defaults, duplicate IDs, cross-practice links, partial payments, reversals, invalid FDI, missing author UUID, and absent file bytes.
 
 Only after the read-only planner is validated should the team design the reviewed schema extensions and authenticated staging writer. No production migration or backend switch is authorized by this document.
+
+
+## Identity, membership and staff attribution reconciliation
+
+The Android application currently uses Firebase anonymous authentication. The Firebase UID on PracticeProfile and the userId fields in Firestore documents are not Supabase auth.users UUIDs. No identity equivalence or cross-provider account linking is assumed.
+
+The offline planner now requires an explicit Firebase UID → Supabase Auth UUID crosswalk for any populated owner/actor field. Each mapping must be a valid UUID, have a trusted membership-verification marker and a non-empty verification reference. Duplicate Supabase UUID assignments are rejected. This is an input review gate only; it does not query Supabase or prove a live membership.
+
+The Android PracticeProfile.activeRole is a UI role string. Supabase practice_members.role is a separate tenant membership authorization. A reviewed explicit role mapping is required; OWNER is not automatically interpreted as SQL owner or admin. Actual membership creation/role management remains subject to trusted provisioning and the controlled SQL/RPC model.
+
+Display labels such as doctorName, authorName, updatedBy and collectedBy are not Auth identities. They cannot populate appointments.dentist_user_id, clinical author IDs, invoice created_by, lab created_by or inventory created_by without a verified identity match. The Android source has no staff membership subcollection in its current model; staff identities and their active membership state therefore remain an explicit migration dependency.
