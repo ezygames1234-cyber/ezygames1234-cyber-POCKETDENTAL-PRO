@@ -112,7 +112,7 @@ def assess(collection: str, doc: dict, patient_index: dict, verified_files: set,
         if doc.get("fileType")=="CONSENT": reasons.append("CONSENT_NOT_RADIOGRAPH")
         if sid and sid not in verified_files: reasons.append("MISSING_FILE_BYTES")
     if collection=="inventoryItems": reasons.append("INVENTORY_HISTORY_UNAVAILABLE")
-    if any(k in doc for k in ("address","emergencyContact","chairName","parentNoteId","gstin","upiId","whatsappOptOut","discountPaise","reversalReason")):
+    if any(k in doc for k in ("address","emergencyContact","chairName","parentNoteId","gstin","upiId","whatsappOptOut","reversalReason")):
         reasons.append("NO_SQL_TARGET_FIELDS")
     if not isinstance(doc.get("_present_fields"),list): reasons.append("MISSING_FIELD_PRESENCE")
     hard=any(x.split(":")[0] in HARD for x in reasons)
