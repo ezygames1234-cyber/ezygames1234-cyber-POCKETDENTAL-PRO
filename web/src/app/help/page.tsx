@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, CheckCircle2, ClipboardList, CreditCard, HeartPulse, Image as ImageIcon, MessageCircle, ShieldCheck, Stethoscope, UserRoundPlus, Wallet } from "lucide-react";
 
 type Step = { title:string; purpose:string; actions:string[]; check:string; route:string; visual:string; caution?:string };
@@ -68,6 +68,12 @@ export default function HelpHandbookPage() {
  const stage=stages[stageIndex];
  const step=stage.steps[stepIndex];
  const overall=useMemo(()=>stages.reduce((n,s)=>n+s.steps.length,0),[]);
+ useEffect(()=>{
+  const from=new URLSearchParams(window.location.search).get("from") || "/";
+  const routeStage:Record<string,number>={"/":0,"/patients":0,"/appointments":1,"/clinical-records":2,"/treatment-plans":3,"/laboratory":3,"/billing":4,"/settings":5,"/reports":6,"/team":6};
+  const key=Object.keys(routeStage).sort((a,b)=>b.length-a.length).find(path=>from===path||from.startsWith(path+"/"));
+  if(key){setStageIndex(routeStage[key]);setStepIndex(0);}
+ },[]);
  const completedBefore=stages.slice(0,stageIndex).reduce((n,s)=>n+s.steps.length,0)+stepIndex;
  function chooseStage(i:number){setStageIndex(i);setStepIndex(0);}
  function next(){if(stepIndex<stage.steps.length-1)setStepIndex(i=>i+1);else if(stageIndex<stages.length-1){setStageIndex(i=>i+1);setStepIndex(0);}}
