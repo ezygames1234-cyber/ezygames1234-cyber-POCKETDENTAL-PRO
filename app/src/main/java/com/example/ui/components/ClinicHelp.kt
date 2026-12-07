@@ -125,7 +125,7 @@ fun ClinicHelpDialog(
             }
         },
         dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (!welcome && stepIndex > 0) OutlinedButton(onClick = { onStepChange(stepIndex - 1) }) {
                     Icon(Icons.Filled.ArrowBack, null); Text("Back")
                 }
