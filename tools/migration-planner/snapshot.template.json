@@ -12,5 +12,10 @@
     "inventoryItems": [],
     "patientFiles": [],
     "auditLogs": []
-  }
+  },
+  "profile": {
+    "_source_id": "",
+    "_present_fields": []
+  },
+  "branch_crosswalk": {}
 }
