@@ -22,8 +22,8 @@ REQUIRED = {
  "patientFiles":("patientId","localUri","fileType"),
  "auditLogs":("action","entityType"),
 }
-HARD = {"MISSING_SOURCE_ID","DUPLICATE_SOURCE_ID","MISSING_REQUIRED_FIELD","BROKEN_PATIENT_REFERENCE","INVALID_FDI","INVALID_AMOUNT","INVALID_DURATION","INVALID_STATUS","INVALID_TENDER_TOTAL","REVERSED_PAYMENT_UNSUPPORTED","INVALID_CONDITION"}
-REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS","FULL_MOUTH_PLAN_REVIEW"}
+HARD = {"MISSING_SOURCE_ID","DUPLICATE_SOURCE_ID","MISSING_REQUIRED_FIELD","BROKEN_PATIENT_REFERENCE","CROSS_PRACTICE_REFERENCE","INVALID_FDI","INVALID_AMOUNT","INVALID_DURATION","INVALID_STATUS","INVALID_TENDER_TOTAL","REVERSED_PAYMENT_UNSUPPORTED","INVALID_CONDITION"}
+REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","PRACTICE_SCOPE_UNVERIFIED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS","FULL_MOUTH_PLAN_REVIEW"}
 
 def canonical(value: Any) -> bytes:
     return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
@@ -33,7 +33,7 @@ def has_field(doc: dict, field: str) -> bool:
     fields=doc.get("_present_fields")
     return field in fields if isinstance(fields,list) else field in doc
 
-def assess(collection: str, doc: dict, patient_ids: set, verified_files: set, practice_ok: bool) -> dict:
+def assess(collection: str, doc: dict, patient_index: dict, verified_files: set, practice_ok: bool) -> dict:
     reasons=[]
     sid=doc.get("_source_id") or doc.get("id")
     if not isinstance(sid,str) or not sid.strip():
@@ -86,7 +86,7 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
     if not isinstance(collections,dict): raise ValueError("Input must contain a collections object.")
     confirmed=snapshot.get("practice_mapping_confirmed") is True
     verified=set(snapshot.get("file_bytes_verified_ids",[]))
-    patient_ids={d.get("_source_id") or d.get("id") for d in collections.get("patients",[]) if isinstance(d,dict)}
+    patient_index={}\n    for patient in collections.get("patients",[]):\n        if isinstance(patient,dict):\n            patient_id=patient.get("_source_id") or patient.get("id")\n            if isinstance(patient_id,str) and patient_id.strip(): patient_index[patient_id]=patient.get("_practice_key")
     seen=set(); rows=[]; crosswalk=dict((old_crosswalk or {}).get("crosswalk",{}))
     for collection in COLLECTIONS:
         docs=collections.get(collection,[])
@@ -94,7 +94,7 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
         for doc in docs:
             if not isinstance(doc,dict):
                 rows.append({"collection":collection,"source_id":None,"proposed_uuid":None,"status":"REJECTED","reasons":["INVALID_DOCUMENT_SHAPE"]}); continue
-            row=assess(collection,doc,patient_ids,verified,confirmed); sid=row["source_id"]
+            row=assess(collection,doc,patient_index,verified,confirmed); sid=row["source_id"]
             if sid:
                 key=(collection,sid)
                 if key in seen:
