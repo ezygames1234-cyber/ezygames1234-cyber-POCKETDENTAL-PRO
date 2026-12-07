@@ -51,9 +51,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import com.example.R
-import com.example.auth.onGoogleSignInClicked
+import com.example.auth.signInAnonymously
 import com.example.ui.theme.AlertRed
 import com.example.ui.theme.AlertRedContainer
 
@@ -61,7 +60,6 @@ import com.example.ui.theme.AlertRedContainer
 fun AuthScreen(onAuthSuccess: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -183,9 +181,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 onClick = {
                     errorMessage = null
                     isLoading = true
-                    onGoogleSignInClicked(
-                        context = context,
-                        credentialManager = credentialManager,
+                    signInAnonymously(
                         onAuthSuccess = {
                             isLoading = false
                             onAuthSuccess()
@@ -194,17 +190,14 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                             isLoading = false
                             errorMessage = msg
                         },
-                        scope = scope,
-                        onAuthCancelled = {
-                            isLoading = false
-                        }
+                        scope = scope
                     )
                 },
                 enabled = !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp)
-                    .testTag("google_sign_in_button"),
+                    .testTag("anonymous_sign_in_button"),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary
@@ -217,7 +210,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         strokeWidth = 2.5.dp
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text("Signing in...", style = MaterialTheme.typography.labelLarge)
+                    Text("Preparing secure session...", style = MaterialTheme.typography.labelLarge)
                 } else {
                     Icon(
                         imageVector = Icons.Filled.VerifiedUser,
@@ -225,12 +218,12 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text("Sign in with Google", style = MaterialTheme.typography.labelLarge)
+                    Text("Continue securely", style = MaterialTheme.typography.labelLarge)
                 }
             }
 
             Text(
-                text = "Your clinic workspace syncs securely across front desk and chairside tablets with offline resilience.",
+                text = "A secure app session is created automatically. Clinic data stays linked to this device session; account recovery and cross-device sign-in are not available in anonymous mode.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp)
