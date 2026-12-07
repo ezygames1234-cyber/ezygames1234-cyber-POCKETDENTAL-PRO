@@ -59,3 +59,6 @@ The SQL invoice schema derives tax using PostgreSQL round(...), not Android inte
 Discounts remain REVIEW_REQUIRED because the reviewed SQL invoice schema has no discount column. Reversed payments are REJECTED pending an approved reversal ledger. Any paid Android record is REVIEW_REQUIRED (AGGREGATED_TENDER_HISTORY): Android stores current cash/UPI/card aggregates on one mutable PaymentRecord, while SQL expects append-only receipt rows with individual timestamps and actors. The planner must not fabricate those historical receipt events.
 
 This is conservative validation only. It does not create invoice rows, payment rows, or receipts.
+
+
+The snapshot must include all ten collection keys as arrays, even when a collection is genuinely empty. Missing collections or malformed collection values stop planning instead of being interpreted as zero records. The file-bytes verification list must also be an array.
