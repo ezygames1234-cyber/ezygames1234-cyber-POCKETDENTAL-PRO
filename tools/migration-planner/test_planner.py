@@ -19,10 +19,10 @@ class PlannerTests(unittest.TestCase):
         s=snapshot(); s["collections"]["patients"].append({"id":"pat1","_source_id":"pat1","_present_fields":["fullName"],"fullName":"dup"})
         self.assertIn("DUPLICATE_SOURCE_ID",plan(s)["records"][1]["reasons"])
     def test_invalid_fdi_rejected(self):
-        r=self.add(snapshot(),"toothStates",{"id":"t","_source_id":"t","_present_fields":["patientId","fdiCode","conditionCode"],"patientId":"pat1","_practice_key":"clinic-a","fdiCode":"99","conditionCode":"CARIES","updatedByUserId":"u"})
+        r=self.add(snapshot(),"toothStates",{"id":"t","_source_id":"t","_present_fields":["patientId","fdiCode","conditionCode","dentitionType"],"patientId":"pat1","_practice_key":"clinic-a","fdiCode":"99","conditionCode":"CARIES","dentitionType":"ADULT","updatedByUserId":"u"})
         self.assertEqual(r["status"],"REJECTED"); self.assertIn("INVALID_FDI",r["reasons"])
     def test_invalid_tooth_condition_rejected(self):
-        r=self.add(snapshot(),"toothStates",{"id":"t2","_source_id":"t2","_present_fields":["patientId","fdiCode","conditionCode"],"patientId":"pat1","_practice_key":"clinic-a","fdiCode":"46","conditionCode":"NOT_A_CONDITION","updatedByUserId":"u"})
+        r=self.add(snapshot(),"toothStates",{"id":"t2","_source_id":"t2","_present_fields":["patientId","fdiCode","conditionCode","dentitionType"],"patientId":"pat1","_practice_key":"clinic-a","fdiCode":"46","conditionCode":"NOT_A_CONDITION","dentitionType":"ADULT","updatedByUserId":"u"})
         self.assertEqual(r["status"],"REJECTED"); self.assertIn("INVALID_CONDITION",r["reasons"])
     def test_full_mouth_plan_requires_review(self):
         r=self.add(snapshot(),"treatmentPlans",{"id":"pl1","_source_id":"pl1","_present_fields":["patientId","title","procedureName","unitFeePaise"],"patientId":"pat1","_practice_key":"clinic-a","title":"Full mouth","procedureName":"Rehab","unitFeePaise":1000,"fdiCode":"Full","createdByUserId":"u"})
