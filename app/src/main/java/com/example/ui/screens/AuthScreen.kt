@@ -139,7 +139,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "Run every chair, chart, and rupee with clarity.",
+                            text = "Welcome to POCKETDENTAL PRO",
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -218,12 +218,12 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text("Continue securely", style = MaterialTheme.typography.labelLarge)
+                    Text("Retry secure connection", style = MaterialTheme.typography.labelLarge)
                 }
             }
 
             Text(
-                text = "A secure app session is created automatically. Clinic data stays linked to this device session; account recovery and cross-device sign-in are not available in anonymous mode.",
+                text = "No Google account or Google login is required. The app creates a secure session automatically. If the connection cannot be created, tap Retry secure connection. This installation keeps its own clinic session.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp)
