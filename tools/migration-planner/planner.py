@@ -23,7 +23,7 @@ REQUIRED = {
  "auditLogs":("action","entityType"),
 }
 HARD = {"MISSING_SOURCE_ID","DUPLICATE_SOURCE_ID","MISSING_REQUIRED_FIELD","BROKEN_PATIENT_REFERENCE","CROSS_PRACTICE_REFERENCE","INVALID_FDI","INVALID_AMOUNT","INVALID_DURATION","INVALID_STATUS","INVALID_TENDER_TOTAL","INVALID_INVOICE_TOTAL","INVALID_GST_RATE","INVALID_PAYMENT_STATUS","REVERSED_PAYMENT_UNSUPPORTED","INVALID_CONDITION"}
-REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","ROLE_MAPPING_UNCONFIRMED","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","PRACTICE_SCOPE_UNVERIFIED","BRANCH_MAPPING_UNVERIFIED","PROFILE_FIELD_PRESENCE_UNVERIFIED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","AGGREGATED_TENDER_HISTORY","SQL_ROUNDING_DIFFERENCE","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS","FULL_MOUTH_PLAN_REVIEW"}
+REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","ROLE_MAPPING_UNCONFIRMED","IDENTITY_MAPPING_UNCONFIRMED","IDENTITY_MEMBERSHIP_UNVERIFIED","IDENTITY_CROSSWALK_INVALID","ROLE_CROSSWALK_UNVERIFIED","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","PRACTICE_SCOPE_UNVERIFIED","BRANCH_MAPPING_UNVERIFIED","PROFILE_FIELD_PRESENCE_UNVERIFIED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","AGGREGATED_TENDER_HISTORY","SQL_ROUNDING_DIFFERENCE","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS","FULL_MOUTH_PLAN_REVIEW"}
 
 def canonical(value: Any) -> bytes:
     return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
@@ -33,7 +33,7 @@ def has_field(doc: dict, field: str) -> bool:
     fields=doc.get("_present_fields")
     return field in fields if isinstance(fields,list) else field in doc
 
-def assess(collection: str, doc: dict, patient_index: dict, verified_files: set, practice_ok: bool, branch_crosswalk: dict, profile_issues: list) -> dict:
+def assess(collection: str, doc: dict, patient_index: dict, verified_files: set, practice_ok: bool, branch_crosswalk: dict, profile_issues: list, identity_crosswalk: dict, identity_issues: list) -> dict:
     reasons=[]
     sid=doc.get("_source_id") or doc.get("id")
     if not isinstance(sid,str) or not sid.strip():
@@ -43,6 +43,18 @@ def assess(collection: str, doc: dict, patient_index: dict, verified_files: set,
             reasons.append("MISSING_REQUIRED_FIELD:"+field)
     if not practice_ok: reasons.append("PRACTICE_MAPPING_UNCONFIRMED")
     reasons.extend(profile_issues)
+    reasons.extend(identity_issues)
+    for identity_field in ("userId","authorUserId","createdByUserId","updatedByUserId","actorUserId"):
+        source_uid=doc.get(identity_field)
+        if source_uid:
+            entry=identity_crosswalk.get(str(source_uid))
+            if not isinstance(entry,dict):
+                reasons.append("IDENTITY_MAPPING_UNCONFIRMED:"+identity_field)
+            else:
+                try: uuid.UUID(str(entry.get("supabase_user_id")))
+                except (ValueError,TypeError,AttributeError): reasons.append("IDENTITY_CROSSWALK_INVALID:"+identity_field)
+                if entry.get("membership_verified") is not True:
+                    reasons.append("IDENTITY_MEMBERSHIP_UNVERIFIED:"+identity_field)
     branch_id=doc.get("branchId")
     if branch_id:
         target_branch=branch_crosswalk.get(str(branch_id))
@@ -138,12 +150,18 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
     if not isinstance(profile,dict): raise ValueError("Snapshot must include the raw practice profile object.")
     branch_crosswalk=snapshot.get("branch_crosswalk",{})
     if not isinstance(branch_crosswalk,dict): raise ValueError("branch_crosswalk must be an object.")
+    identity_crosswalk=snapshot.get("identity_crosswalk",{})
+    if not isinstance(identity_crosswalk,dict): raise ValueError("identity_crosswalk must be an object.")
     profile_issues=[]
     if not isinstance(profile.get("_present_fields"),list): profile_issues.append("PROFILE_FIELD_PRESENCE_UNVERIFIED")
     elif "clinicName" not in profile["_present_fields"]: profile_issues.append("PROFILE_FIELD_PRESENCE_UNVERIFIED")
+    role_crosswalk=snapshot.get("role_crosswalk",{})
+    if not isinstance(role_crosswalk,dict): raise ValueError("role_crosswalk must be an object.")
     if "activeRole" in profile:
-        if profile.get("activeRole") not in {"OWNER","RECEPTION","DENTIST","ASSISTANT","ACCOUNTANT"}: profile_issues.append("UNMAPPED_ROLE")
-        else: profile_issues.append("ROLE_MAPPING_UNCONFIRMED")
+        source_role=profile.get("activeRole")
+        target_role=role_crosswalk.get(str(source_role))
+        if source_role not in {"OWNER","RECEPTION","DENTIST","ASSISTANT","ACCOUNTANT"}: profile_issues.append("UNMAPPED_ROLE")
+        elif target_role not in {"owner","admin","dentist","receptionist","assistant","accountant"}: profile_issues.append("ROLE_CROSSWALK_UNVERIFIED")
     file_ids=snapshot.get("file_bytes_verified_ids",[])
     if not isinstance(file_ids,list): raise ValueError("file_bytes_verified_ids must be an array.")
     confirmed=snapshot.get("practice_mapping_confirmed") is True
@@ -173,7 +191,7 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
         for doc in docs:
             if not isinstance(doc,dict):
                 rows.append({"collection":collection,"source_id":None,"proposed_uuid":None,"status":"REJECTED","reasons":["INVALID_DOCUMENT_SHAPE"]}); continue
-            row=assess(collection,doc,patient_index,verified,confirmed,branch_crosswalk,profile_issues); sid=row["source_id"]
+            row=assess(collection,doc,patient_index,verified,confirmed,branch_crosswalk,profile_issues,identity_crosswalk,[]); sid=row["source_id"]
             if sid:
                 key=(collection,sid)
                 if key in seen:
