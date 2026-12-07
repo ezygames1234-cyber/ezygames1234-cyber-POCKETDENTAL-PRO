@@ -8,6 +8,7 @@ from typing import Any
 NAMESPACE = uuid.UUID("2d3a67b0-11d8-5c9a-9df1-4df3e62d7e81")
 COLLECTIONS = ("patients","appointments","toothStates","treatmentPlans","clinicalNotes","payments","labCases","inventoryItems","patientFiles","auditLogs")
 REF_FIELDS = {"appointments":("patientId",),"toothStates":("patientId",),"treatmentPlans":("patientId",),"clinicalNotes":("patientId",),"payments":("patientId",),"labCases":("patientId",),"patientFiles":("patientId",)}
+VALID_TOOTH_CONDITIONS = {"HEALTHY","CARIES","RCT","CROWN","FILLING","EXTRACTED","IMPLANT","WATCH"}
 VALID_FDI = {str(n) for n in list(range(11,19))+list(range(21,29))+list(range(31,39))+list(range(41,49))+list(range(51,56))+list(range(61,66))+list(range(71,76))+list(range(81,86))}
 REQUIRED = {
  "patients":("fullName",),
@@ -21,8 +22,8 @@ REQUIRED = {
  "patientFiles":("patientId","localUri","fileType"),
  "auditLogs":("action","entityType"),
 }
-HARD = {"MISSING_SOURCE_ID","DUPLICATE_SOURCE_ID","MISSING_REQUIRED_FIELD","BROKEN_PATIENT_REFERENCE","INVALID_FDI","INVALID_AMOUNT","INVALID_DURATION","INVALID_STATUS","INVALID_TENDER_TOTAL","REVERSED_PAYMENT_UNSUPPORTED"}
-REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS"}
+HARD = {"MISSING_SOURCE_ID","DUPLICATE_SOURCE_ID","MISSING_REQUIRED_FIELD","BROKEN_PATIENT_REFERENCE","INVALID_FDI","INVALID_AMOUNT","INVALID_DURATION","INVALID_STATUS","INVALID_TENDER_TOTAL","REVERSED_PAYMENT_UNSUPPORTED","INVALID_CONDITION"}
+REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS","FULL_MOUTH_PLAN_REVIEW"}
 
 def canonical(value: Any) -> bytes:
     return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
@@ -46,7 +47,9 @@ def assess(collection: str, doc: dict, patient_ids: set, verified_files: set, pr
             reasons.append("BROKEN_PATIENT_REFERENCE:"+field)
     if collection in ("toothStates","treatmentPlans","labCases"):
         fdi=doc.get("fdiCode")
-        if fdi not in (None,"","Full") and str(fdi) not in VALID_FDI: reasons.append("INVALID_FDI")
+        if fdi == "Full" and collection == "treatmentPlans": reasons.append("FULL_MOUTH_PLAN_REVIEW")
+        elif fdi not in (None,"") and str(fdi) not in VALID_FDI: reasons.append("INVALID_FDI")
+    if collection=="toothStates" and doc.get("conditionCode") not in VALID_TOOTH_CONDITIONS: reasons.append("INVALID_CONDITION")
     if collection=="appointments":
         try:
             if int(doc.get("durationMinutes",0))<=0: reasons.append("INVALID_DURATION")
@@ -60,7 +63,9 @@ def assess(collection: str, doc: dict, patient_ids: set, verified_files: set, pr
         except (TypeError,ValueError): reasons.append("INVALID_AMOUNT")
         if doc.get("reversed") or doc.get("status")=="REVERSED":
             reasons.extend(("REVERSED_PAYMENT_UNSUPPORTED","RECEIPT_REVERSAL_SCHEMA_GAP"))
-        if int(doc.get("discountPaise",0) or 0)>0: reasons.append("DISCOUNT_SCHEMA_GAP")
+        try:
+            if int(doc.get("discountPaise",0) or 0)>0: reasons.append("DISCOUNT_SCHEMA_GAP")
+        except (TypeError,ValueError): reasons.append("INVALID_AMOUNT")
     if collection=="clinicalNotes" and not doc.get("authorUserId"): reasons.append("MISSING_AUTHOR_IDENTITY")
     if collection in ("toothStates","auditLogs") and not doc.get("updatedByUserId") and not doc.get("actorUserId"): reasons.append("MISSING_ACTOR_IDENTITY")
     if collection in ("treatmentPlans","labCases") and not doc.get("createdByUserId"): reasons.append("MISSING_ACTOR_IDENTITY")
