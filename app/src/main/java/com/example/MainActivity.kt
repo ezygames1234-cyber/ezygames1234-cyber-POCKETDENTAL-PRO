@@ -90,6 +90,7 @@ class MainActivity : ComponentActivity() {
     private fun createWorkspaceWebView(
         context: Context,
         onProgress: (Int) -> Unit,
+        onNavigationChanged: (Boolean) -> Unit,
         onFileChooser: (WebChromeClient.FileChooserParams, ValueCallback<Array<Uri>>) -> Boolean
     ): WebView {
         val trustedHost = Uri.parse(BuildConfig.POCKETDENTAL_WEB_APP_URL).host
@@ -129,6 +130,7 @@ class MainActivity : ComponentActivity() {
 
                 override fun onPageFinished(view: WebView, url: String) {
                     onProgress(100)
+                    onNavigationChanged(view.canGoBack())
                     super.onPageFinished(view, url)
                 }
             }
@@ -158,8 +160,9 @@ class MainActivity : ComponentActivity() {
     fun createWorkspaceWebViewForCompose(
         context: Context,
         onProgress: (Int) -> Unit,
+        onNavigationChanged: (Boolean) -> Unit,
         onFileChooser: (WebChromeClient.FileChooserParams, ValueCallback<Array<Uri>>) -> Boolean
-    ): WebView = createWorkspaceWebView(context, onProgress, onFileChooser)
+    ): WebView = createWorkspaceWebView(context, onProgress, onNavigationChanged, onFileChooser)
 
     private fun openExternal(uri: Uri) {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
@@ -198,6 +201,7 @@ private fun SharedPocketDentalWorkspace(
     var progress by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var workspaceView by remember { mutableStateOf<WebView?>(null) }
+    var canGoBack by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, workspaceView) {
         val view = workspaceView
@@ -212,7 +216,7 @@ private fun SharedPocketDentalWorkspace(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    BackHandler(enabled = workspaceView?.canGoBack() == true) {
+    BackHandler(enabled = canGoBack) {
         workspaceView?.goBack()
     }
 
@@ -224,10 +228,12 @@ private fun SharedPocketDentalWorkspace(
                 val view = activity.createWorkspaceWebViewForCompose(
                     context = androidContext,
                     onProgress = { progress = it },
+                    onNavigationChanged = { canGoBack = it },
                     onFileChooser = onPickFile
                 )
                 val restored = savedState?.let { state -> view.restoreState(state) }
                 if (restored == null) view.loadUrl(BuildConfig.POCKETDENTAL_WEB_APP_URL)
+                canGoBack = view.canGoBack()
                 workspaceView = view
                 onWebViewCreated(view)
                 view
@@ -238,7 +244,7 @@ private fun SharedPocketDentalWorkspace(
         )
         if (progress in 0..99) {
             LinearProgressIndicator(
-                progress = { progress / 100f },
+                progress = progress / 100f,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }
