@@ -22,8 +22,8 @@ REQUIRED = {
  "patientFiles":("patientId","localUri","fileType"),
  "auditLogs":("action","entityType"),
 }
-HARD = {"MISSING_SOURCE_ID","DUPLICATE_SOURCE_ID","MISSING_REQUIRED_FIELD","BROKEN_PATIENT_REFERENCE","CROSS_PRACTICE_REFERENCE","INVALID_FDI","INVALID_AMOUNT","INVALID_DURATION","INVALID_STATUS","INVALID_TENDER_TOTAL","REVERSED_PAYMENT_UNSUPPORTED","INVALID_CONDITION"}
-REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","PRACTICE_SCOPE_UNVERIFIED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS","FULL_MOUTH_PLAN_REVIEW"}
+HARD = {"MISSING_SOURCE_ID","DUPLICATE_SOURCE_ID","MISSING_REQUIRED_FIELD","BROKEN_PATIENT_REFERENCE","CROSS_PRACTICE_REFERENCE","INVALID_FDI","INVALID_AMOUNT","INVALID_DURATION","INVALID_STATUS","INVALID_TENDER_TOTAL","INVALID_INVOICE_TOTAL","INVALID_GST_RATE","INVALID_PAYMENT_STATUS","REVERSED_PAYMENT_UNSUPPORTED","INVALID_CONDITION"}
+REVIEW = {"MISSING_AUTHOR_IDENTITY","MISSING_ACTOR_IDENTITY","UNMAPPED_ROLE","MISSING_FILE_BYTES","CONSENT_NOT_RADIOGRAPH","MISSING_FIELD_PRESENCE","PRACTICE_MAPPING_UNCONFIRMED","PRACTICE_SCOPE_UNVERIFIED","DISCOUNT_SCHEMA_GAP","RECEIPT_REVERSAL_SCHEMA_GAP","AGGREGATED_TENDER_HISTORY","INVENTORY_HISTORY_UNAVAILABLE","NO_SQL_TARGET_FIELDS","FULL_MOUTH_PLAN_REVIEW"}
 
 def canonical(value: Any) -> bytes:
     return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
@@ -72,15 +72,34 @@ def assess(collection: str, doc: dict, patient_index: dict, verified_files: set,
         if doc.get("status") not in {"SCHEDULED","ARRIVED","IN_TREATMENT","COMPLETED","NO_SHOW","CANCELLED"}: reasons.append("INVALID_STATUS")
     if collection=="payments":
         try:
-            amounts=[int(doc.get(k,0) or 0) for k in ("cashPaise","upiPaise","cardPaise")]
-            if int(doc.get("totalPaise",-1))<0 or any(x<0 for x in amounts): reasons.append("INVALID_AMOUNT")
-            elif sum(amounts)>int(doc.get("totalPaise",0)): reasons.append("INVALID_TENDER_TOTAL")
-        except (TypeError,ValueError): reasons.append("INVALID_AMOUNT")
+            subtotal=int(doc.get("subtotalPaise",0) or 0)
+            discount=int(doc.get("discountPaise",0) or 0)
+            gst_bps=int(doc.get("gstBps",0) or 0)
+            gst=int(doc.get("gstPaise",0) or 0)
+            total=int(doc.get("totalPaise",-1))
+            tenders={k:int(doc.get(k,0) or 0) for k in ("cashPaise","upiPaise","cardPaise")}
+            paid=sum(tenders.values())
+            if subtotal<=0 or discount<0 or discount>subtotal or total<0 or any(v<0 for v in tenders.values()):
+                reasons.append("INVALID_AMOUNT")
+            if gst_bps<0 or gst_bps>2800:
+                reasons.append("INVALID_GST_RATE")
+            else:
+                taxable=subtotal-discount
+                expected_gst=(taxable*gst_bps)//10000
+                expected_total=taxable+expected_gst
+                if gst!=expected_gst or total!=expected_total:
+                    reasons.append("INVALID_INVOICE_TOTAL")
+            if paid>total: reasons.append("INVALID_TENDER_TOTAL")
+            expected_status="DUE" if paid==0 else ("PARTIAL" if paid<total else "PAID")
+            if doc.get("status")!=expected_status: reasons.append("INVALID_PAYMENT_STATUS")
+            if sum(v>0 for v in tenders.values())>1:
+                reasons.append("AGGREGATED_TENDER_HISTORY")
+        except (TypeError,ValueError,OverflowError):
+            reasons.append("INVALID_AMOUNT")
         if doc.get("reversed") or doc.get("status")=="REVERSED":
             reasons.extend(("REVERSED_PAYMENT_UNSUPPORTED","RECEIPT_REVERSAL_SCHEMA_GAP"))
-        try:
-            if int(doc.get("discountPaise",0) or 0)>0: reasons.append("DISCOUNT_SCHEMA_GAP")
-        except (TypeError,ValueError): reasons.append("INVALID_AMOUNT")
+        if discount>0 if "discount" in locals() else False:
+            reasons.append("DISCOUNT_SCHEMA_GAP")
     if collection=="clinicalNotes" and not doc.get("authorUserId"): reasons.append("MISSING_AUTHOR_IDENTITY")
     if collection in ("toothStates","auditLogs") and not doc.get("updatedByUserId") and not doc.get("actorUserId"): reasons.append("MISSING_ACTOR_IDENTITY")
     if collection in ("treatmentPlans","labCases") and not doc.get("createdByUserId"): reasons.append("MISSING_ACTOR_IDENTITY")
