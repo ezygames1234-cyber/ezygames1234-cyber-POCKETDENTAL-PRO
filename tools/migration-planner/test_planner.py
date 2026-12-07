@@ -4,7 +4,7 @@ from pathlib import Path
 from planner import plan, stable_uuid
 
 def snapshot():
-    return {"practice_mapping_confirmed":True,"file_bytes_verified_ids":["f1"],"collections":{
+    return {"practice_mapping_confirmed":True,"profile":{"clinicName":"Fixture Clinic","activeRole":"OWNER","_present_fields":["clinicName","activeRole"]},"branch_crosswalk":{},"file_bytes_verified_ids":["f1"],"collections":{
       "patients":[{"id":"pat1","_source_id":"pat1","_present_fields":["fullName"],"fullName":"Fixture","_practice_key":"clinic-a"}],
       "appointments":[],"toothStates":[],"treatmentPlans":[],"clinicalNotes":[],"payments":[],
       "labCases":[],"inventoryItems":[],"patientFiles":[],"auditLogs":[]}}
@@ -13,6 +13,24 @@ class PlannerTests(unittest.TestCase):
     def add(self,s,c,d):
         s["collections"][c].append(d)
         return plan(s)["records"][-1]
+    def test_missing_profile_field_presence_requires_review(self):
+        s=snapshot()
+        s["profile"].pop("_present_fields")
+        self.assertIn("PROFILE_FIELD_PRESENCE_UNVERIFIED",plan(s)["records"][0]["reasons"])
+    def test_unmapped_active_role_requires_review(self):
+        s=snapshot()
+        s["profile"]["activeRole"]="SUPER_ADMIN"
+        self.assertIn("UNMAPPED_ROLE",plan(s)["records"][0]["reasons"])
+    def test_branch_without_approved_uuid_mapping_requires_review(self):
+        r=self.add(snapshot(),"appointments",{"id":"ab","_source_id":"ab","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status"],"patientId":"pat1","_practice_key":"clinic-a","branchId":"indiranagar","startsAtEpochMs":1,"durationMinutes":30,"status":"SCHEDULED"})
+        self.assertEqual(r["status"],"REVIEW_REQUIRED")
+        self.assertIn("BRANCH_MAPPING_UNVERIFIED",r["reasons"])
+    def test_valid_branch_crosswalk_is_accepted(self):
+        s=snapshot()
+        s["branch_crosswalk"]={"indiranagar":"123e4567-e89b-12d3-a456-426614174001"}
+        s["collections"]["appointments"].append({"id":"ab2","_source_id":"ab2","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status"],"patientId":"pat1","_practice_key":"clinic-a","branchId":"indiranagar","startsAtEpochMs":1,"durationMinutes":30,"status":"SCHEDULED"})
+        r=plan(s)["records"][-1]
+        self.assertNotIn("BRANCH_MAPPING_UNVERIFIED",r["reasons"])
     def test_incomplete_export_is_rejected(self):
         s=snapshot()
         del s["collections"]["auditLogs"]
