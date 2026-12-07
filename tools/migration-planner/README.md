@@ -43,3 +43,19 @@ UUIDv5 IDs are deterministic from a fixed namespace and collection/source ID. Ex
 
 ## Limits
 This first version is a conservative scaffold, not a complete financial reconciliation engine. Practice-scope comparison is only as trustworthy as the `_practice_key` metadata supplied by the controlled export; it does not prove actual Supabase membership or RLS isolation. It reports source checksums and row-level issues but does not prove deployed schema, Supabase RLS, authenticated identity, or tenant isolation. Review output against docs/ANDROID_SUPABASE_FIELD_MAPPING.md before designing any writer.
+
+
+## Financial reconciliation gates (Android PaymentRecord)
+
+The planner mirrors the current Android calculation for source validation:
+- taxable base = subtotalPaise - discountPaise
+- Android GST = integer floor of taxable * gstBps / 10000
+- Android total = taxable base + Android GST
+- paid amount = cash + UPI + card
+- status must agree with DUE / PARTIAL / PAID based on that balance
+
+The SQL invoice schema derives tax using PostgreSQL round(...), not Android integer truncation. If the Android total is internally consistent but differs from the SQL-generated total due to rounding, the record is REVIEW_REQUIRED (SQL_ROUNDING_DIFFERENCE), never silently adjusted.
+
+Discounts remain REVIEW_REQUIRED because the reviewed SQL invoice schema has no discount column. Reversed payments are REJECTED pending an approved reversal ledger. Any paid Android record is REVIEW_REQUIRED (AGGREGATED_TENDER_HISTORY): Android stores current cash/UPI/card aggregates on one mutable PaymentRecord, while SQL expects append-only receipt rows with individual timestamps and actors. The planner must not fabricate those historical receipt events.
+
+This is conservative validation only. It does not create invoice rows, payment rows, or receipts.
