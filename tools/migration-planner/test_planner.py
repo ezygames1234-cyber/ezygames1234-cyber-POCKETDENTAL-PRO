@@ -50,7 +50,7 @@ class PlannerTests(unittest.TestCase):
         r=self.add(snapshot(),"payments",{"id":"pd2","_source_id":"pd2","_present_fields":["patientId","invoiceNumber","subtotalPaise","discountPaise","gstBps","gstPaise","totalPaise","status"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I2","subtotalPaise":10000,"discountPaise":1000,"gstBps":1800,"gstPaise":1620,"totalPaise":10620,"status":"DUE"})
         self.assertIn("DISCOUNT_SCHEMA_GAP",r["reasons"])
     def test_android_sql_rounding_difference_review(self):
-        r=self.add(snapshot(),"payments",{"id":"pr","_source_id":"pr","_present_fields":["patientId","invoiceNumber","subtotalPaise","discountPaise","gstBps","gstPaise","totalPaise","status"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I3","subtotalPaise":1001,"discountPaise":0,"gstBps":500,"gstPaise":50,"totalPaise":1051,"status":"DUE"})
+        r=self.add(snapshot(),"payments",{"id":"pr","_source_id":"pr","_present_fields":["patientId","invoiceNumber","subtotalPaise","discountPaise","gstBps","gstPaise","totalPaise","status"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I3","subtotalPaise":1010,"discountPaise":0,"gstBps":500,"gstPaise":50,"totalPaise":1060,"status":"DUE"})
         self.assertEqual(r["status"],"REVIEW_REQUIRED")
         self.assertIn("SQL_ROUNDING_DIFFERENCE",r["reasons"])
     def test_inconsistent_payment_status_rejected(self):
