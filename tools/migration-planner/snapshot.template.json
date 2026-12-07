@@ -1,0 +1,16 @@
+{
+  "practice_mapping_confirmed": false,
+  "file_bytes_verified_ids": [],
+  "collections": {
+    "patients": [],
+    "appointments": [],
+    "toothStates": [],
+    "treatmentPlans": [],
+    "clinicalNotes": [],
+    "payments": [],
+    "labCases": [],
+    "inventoryItems": [],
+    "patientFiles": [],
+    "auditLogs": []
+  }
+}
