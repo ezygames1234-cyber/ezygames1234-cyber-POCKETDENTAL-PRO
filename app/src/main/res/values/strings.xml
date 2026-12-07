@@ -1,4 +1,3 @@
 <resources>
     <string name="app_name">DentDesk</string>
-    <string name="default_web_client_id" translatable="false"></string>
 </resources>
