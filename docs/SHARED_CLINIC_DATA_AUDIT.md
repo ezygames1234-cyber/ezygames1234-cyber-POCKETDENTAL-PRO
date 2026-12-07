@@ -16,6 +16,7 @@ The staging deployment workflow on `feature/visual-clinical-workflow-guide` pins
 - Next.js app under `web/`.
 - Browser and server clients use `@supabase/ssr`.
 - Runtime config is `NEXT_PUBLIC_SUPABASE_URL` plus `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (legacy anon-key fallback exists).
+- The PWA login uses Supabase `signInWithPassword` (email + password); access is invitation-only and new clinic accounts are provisioned by the platform administrator. Forgot-password flow is present. No Google Sign-In is required by this login page.
 - Clinic tenancy is represented by `public.practices` and `public.practice_members`; membership links a Supabase `auth.users.id` to a practice and role.
 - Database migrations: 38 files, `0001_initial_schema.sql` through `0038_lab_multiple_work_types.sql`.
 - Core tables identified from migrations include `practices`, `practice_members`, `branches`, `patients`, `appointments`, `tooth_states`, `clinical_notes`, `treatment_plans`, `invoices`, `invoice_payments`, `inventory_items`, `inventory_suppliers`, `inventory_movements`, `lab_orders`, `lab_order_events`, `tooth_surface_items`, `tooth_surface_item_events`, `tooth_chart_sessions`, and `patient_radiographs`, plus audit and invitation structures.
@@ -48,7 +49,7 @@ This table is only a starting point. Full field-by-field mapping requires review
 
 ## Blocking issues before Android can use the PWA data
 
-1. **Identity:** Android currently signs in anonymously to Firebase. PWA membership requires a Supabase Auth user. A secure account-linking / sign-in design is required. Do not use the Firebase UID as a Supabase UID, and do not add Google sign-in as a shortcut.
+1. **Identity:** Android currently signs in anonymously to Firebase, while the PWA signs in with invitation-only Supabase email/password accounts. To use the same clinic workspace, Android should authenticate with the same Supabase email/password account (no Google login) and resolve its active `practice_members` row. Existing Firebase anonymous UIDs and Firestore data must be preserved and separately reconciled; never assume the Firebase UID equals the Supabase Auth UUID.
 2. **Authorization:** Android must authenticate as a Supabase user who is an active member of the correct practice. All reads/writes must pass existing RLS; never embed a Supabase secret/service-role key in the APK.
 3. **Tenant selection:** Resolve one authoritative `practice_id` and branch membership for the signed-in user; do not silently create another practice or seed demo records.
 4. **Schema compatibility:** Map statuses, timestamps/timezones, paise, generated invoice totals, chart sessions/surfaces, immutable payment/lab/inventory events, radiograph Storage objects, and audit metadata.
@@ -63,7 +64,8 @@ This table is only a starting point. Full field-by-field mapping requires review
 - [x] Inventory top-level SQL entities and establish preliminary Android-to-Supabase mapping.
 - [ ] Read-only inspect the deployed staging auth flow and actual project/schema identity with an authorized non-production test account.
 - [ ] Complete field-level model and migration/RLS audit.
-- [ ] Choose the Android Supabase Auth strategy that reuses the same PWA account without Google login.
+- [x] Confirm the PWA account flow is invitation-only Supabase email/password; Google login is not required.
+- [ ] Implement Android Supabase email/password authentication using the same PWA account, while preserving the Firestore data for read-only migration/reconciliation.
 - [ ] Add a Supabase-backed Android repository behind an interface while retaining the Firestore repository for rollback.
 - [ ] Build a read-only comparison and migration dry-run for existing Firestore records.
 - [ ] Test a synthetic patient and related appointment/chart/billing/lab/inventory data bidirectionally in staging.
