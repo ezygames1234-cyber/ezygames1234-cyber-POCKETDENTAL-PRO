@@ -135,11 +135,15 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
     existing=(old_crosswalk or {}).get("crosswalk",{})
     if not isinstance(existing,dict): raise ValueError("Crosswalk must contain an object named crosswalk.")
     crosswalk=dict(existing)
-    reverse={}
+    reverse={}; invalid_crosswalk=set()
     for source_key,target_id in crosswalk.items():
         try: normalized=str(uuid.UUID(str(target_id)))
-        except (ValueError,TypeError,AttributeError): continue
+        except (ValueError,TypeError,AttributeError):
+            invalid_crosswalk.add(source_key); continue
         reverse.setdefault(normalized,[]).append(source_key)
+    for source_keys in reverse.values():
+        if len(source_keys)>1: invalid_crosswalk.update(source_keys)
+    for source_key in invalid_crosswalk: crosswalk.pop(source_key,None)
     for collection in COLLECTIONS:
         docs=collections.get(collection,[])
         if not isinstance(docs,list): raise ValueError(f"Collection {collection} must be an array.")
@@ -152,15 +156,10 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
                 if key in seen:
                     row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["DUPLICATE_SOURCE_ID"]))
                 seen.add(key); key_text=f"{collection}/{sid}"; old=crosswalk.get(key_text)
-                if key_text in crosswalk:
-                    try:
-                        old_uuid=str(uuid.UUID(str(old)))
-                        if old_uuid in reverse and any(k!=key_text for k in reverse[old_uuid]):
-                            raise ValueError("UUID already assigned to another source key")
-                        row["proposed_uuid"]=old_uuid
-                    except (ValueError,TypeError,AttributeError):
-                        row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["CROSSWALK_UUID_CONFLICT"]))
-                        crosswalk.pop(key_text,None)
+                if key_text in invalid_crosswalk:
+                    row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["CROSSWALK_UUID_CONFLICT"]))
+                elif key_text in crosswalk:
+                    row["proposed_uuid"]=str(uuid.UUID(str(crosswalk[key_text])))
                 else:
                     proposed=row["proposed_uuid"]
                     if proposed in reverse and any(k!=key_text for k in reverse[proposed]):
