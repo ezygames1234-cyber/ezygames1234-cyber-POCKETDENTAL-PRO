@@ -44,9 +44,11 @@ export default function ContextualHelp() {
   const step = journey[currentIndex];
 
   const openGuide = useCallback(() => {
-    const match = journey.findIndex(item => routeMatches(pathname, item.route));
-    setStepIndex(match >= 0 ? match : 0);
+    const match = pathname.startsWith("/patients/") ? 2 : journey.findIndex(item => routeMatches(pathname, item.route));
+    const start = match >= 0 ? match : 0;
+    setStepIndex(start);
     setOpen(true);
+    if (!routeMatches(pathname, journey[start].route)) router.push(journey[start].route);
   }, [pathname]);
 
   useEffect(() => {
