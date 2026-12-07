@@ -64,3 +64,6 @@ This is conservative validation only. It does not create invoice rows, payment r
 
 
 The snapshot must include all ten collection keys as arrays, even when a collection is genuinely empty. Missing collections or malformed collection values stop planning instead of being interpreted as zero records. The file-bytes verification list must also be an array.
+
+
+The snapshot also requires a raw profile object and a branch_crosswalk object. Include the profile's exact _present_fields list; a Kotlin PracticeProfile with constructor defaults is not sufficient. Each source branchId used by a record must map to an approved target branch UUID in branch_crosswalk. Android's profile stores branch display names separately from branch IDs, so do not infer this mapping from list order or names. The branch map is a reviewed local input, not proof of live Supabase branch membership.
