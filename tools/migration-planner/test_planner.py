@@ -3,7 +3,7 @@ from planner import plan, stable_uuid
 
 def snapshot():
     return {"practice_mapping_confirmed":True,"file_bytes_verified_ids":["f1"],"collections":{
-      "patients":[{"id":"pat1","_source_id":"pat1","_present_fields":["fullName"],"fullName":"Fixture"}],
+      "patients":[{"id":"pat1","_source_id":"pat1","_present_fields":["fullName"],"fullName":"Fixture","_practice_key":"clinic-a"}],
       "appointments":[],"toothStates":[],"treatmentPlans":[],"clinicalNotes":[],"payments":[],
       "labCases":[],"inventoryItems":[],"patientFiles":[],"auditLogs":[]}}
 
@@ -19,19 +19,25 @@ class PlannerTests(unittest.TestCase):
         s=snapshot(); s["collections"]["patients"].append({"id":"pat1","_source_id":"pat1","_present_fields":["fullName"],"fullName":"dup"})
         self.assertIn("DUPLICATE_SOURCE_ID",plan(s)["records"][1]["reasons"])
     def test_invalid_fdi_rejected(self):
-        r=self.add(snapshot(),"toothStates",{"id":"t","_source_id":"t","_present_fields":["patientId","fdiCode","conditionCode"],"patientId":"pat1","fdiCode":"99","conditionCode":"CARIES","updatedByUserId":"u"})
+        r=self.add(snapshot(),"toothStates",{"id":"t","_source_id":"t","_present_fields":["patientId","fdiCode","conditionCode"],"patientId":"pat1","_practice_key":"clinic-a","fdiCode":"99","conditionCode":"CARIES","updatedByUserId":"u"})
         self.assertEqual(r["status"],"REJECTED"); self.assertIn("INVALID_FDI",r["reasons"])
     def test_invalid_tooth_condition_rejected(self):
-        r=self.add(snapshot(),"toothStates",{"id":"t2","_source_id":"t2","_present_fields":["patientId","fdiCode","conditionCode"],"patientId":"pat1","fdiCode":"46","conditionCode":"NOT_A_CONDITION","updatedByUserId":"u"})
+        r=self.add(snapshot(),"toothStates",{"id":"t2","_source_id":"t2","_present_fields":["patientId","fdiCode","conditionCode"],"patientId":"pat1","_practice_key":"clinic-a","fdiCode":"46","conditionCode":"NOT_A_CONDITION","updatedByUserId":"u"})
         self.assertEqual(r["status"],"REJECTED"); self.assertIn("INVALID_CONDITION",r["reasons"])
     def test_full_mouth_plan_requires_review(self):
-        r=self.add(snapshot(),"treatmentPlans",{"id":"pl1","_source_id":"pl1","_present_fields":["patientId","title","procedureName","unitFeePaise"],"patientId":"pat1","title":"Full mouth","procedureName":"Rehab","unitFeePaise":1000,"fdiCode":"Full","createdByUserId":"u"})
+        r=self.add(snapshot(),"treatmentPlans",{"id":"pl1","_source_id":"pl1","_present_fields":["patientId","title","procedureName","unitFeePaise"],"patientId":"pat1","_practice_key":"clinic-a","title":"Full mouth","procedureName":"Rehab","unitFeePaise":1000,"fdiCode":"Full","createdByUserId":"u"})
         self.assertEqual(r["status"],"REVIEW_REQUIRED"); self.assertIn("FULL_MOUTH_PLAN_REVIEW",r["reasons"])
     def test_broken_patient_link_rejected(self):
-        r=self.add(snapshot(),"appointments",{"id":"a","_source_id":"a","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status"],"patientId":"other","startsAtEpochMs":1,"durationMinutes":30,"status":"SCHEDULED"})
+        r=self.add(snapshot(),"appointments",{"id":"a","_source_id":"a","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status"],"patientId":"other","_practice_key":"clinic-a","startsAtEpochMs":1,"durationMinutes":30,"status":"SCHEDULED"})
         self.assertEqual(r["status"],"REJECTED")
+    def test_cross_practice_patient_reference_rejected(self):
+        r=self.add(snapshot(),"appointments",{"id":"a2","_source_id":"a2","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status"],"patientId":"pat1","_practice_key":"clinic-b","startsAtEpochMs":1,"durationMinutes":30,"status":"SCHEDULED"})
+        self.assertEqual(r["status"],"REJECTED"); self.assertIn("CROSS_PRACTICE_REFERENCE:patientId",r["reasons"])
+    def test_missing_practice_scope_requires_review(self):
+        r=self.add(snapshot(),"appointments",{"id":"a3","_source_id":"a3","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status"],"patientId":"pat1","startsAtEpochMs":1,"durationMinutes":30,"status":"SCHEDULED"})
+        self.assertEqual(r["status"],"REVIEW_REQUIRED"); self.assertIn("PRACTICE_SCOPE_UNVERIFIED",r["reasons"])
     def test_partial_tender_sums(self):
-        r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","invoiceNumber":"I1","totalPaise":10000,"cashPaise":4000,"upiPaise":1000})
+        r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I1","totalPaise":10000,"cashPaise":4000,"upiPaise":1000})
         self.assertEqual(r["status"],"READY")
     def test_overpayment_rejected(self):
         r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","invoiceNumber":"I1","totalPaise":1000,"cashPaise":1200})
@@ -43,10 +49,10 @@ class PlannerTests(unittest.TestCase):
         r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","invoiceNumber":"I1","totalPaise":1000,"reversed":True})
         self.assertIn("REVERSED_PAYMENT_UNSUPPORTED",r["reasons"])
     def test_missing_note_author_review(self):
-        r=self.add(snapshot(),"clinicalNotes",{"id":"n","_source_id":"n","_present_fields":["patientId"],"patientId":"pat1","subjective":"pain"})
+        r=self.add(snapshot(),"clinicalNotes",{"id":"n","_source_id":"n","_present_fields":["patientId"],"patientId":"pat1","_practice_key":"clinic-a","subjective":"pain"})
         self.assertIn("MISSING_AUTHOR_IDENTITY",r["reasons"])
     def test_file_bytes_review(self):
-        r=self.add(snapshot(),"patientFiles",{"id":"f2","_source_id":"f2","_present_fields":["patientId","localUri","fileType"],"patientId":"pat1","localUri":"content://x","fileType":"OPG_XRAY"})
+        r=self.add(snapshot(),"patientFiles",{"id":"f2","_source_id":"f2","_present_fields":["patientId","localUri","fileType"],"patientId":"pat1","_practice_key":"clinic-a","localUri":"content://x","fileType":"OPG_XRAY"})
         self.assertIn("MISSING_FILE_BYTES",r["reasons"])
     def test_consent_is_not_radiograph(self):
         r=self.add(snapshot(),"patientFiles",{"id":"f1","_source_id":"f1","_present_fields":["patientId","localUri","fileType"],"patientId":"pat1","localUri":"content://x","fileType":"CONSENT"})
