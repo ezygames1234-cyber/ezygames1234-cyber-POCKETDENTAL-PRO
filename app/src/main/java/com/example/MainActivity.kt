@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -207,15 +206,25 @@ private fun SharedPocketDentalWorkspace(
 ) {
     var progress by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    var workspaceView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
+    val workspaceView = remember(activity) {
+        activity.createWorkspaceWebViewForCompose(
+            context = activity,
+            onProgress = { progress = it },
+            onNavigationChanged = { canGoBack = it },
+            onFileChooser = onPickFile
+        ).also { view ->
+            val restored = savedState?.let { state -> view.restoreState(state) }
+            if (restored == null) view.loadUrl(BuildConfig.POCKETDENTAL_WEB_APP_URL)
+        }
+    }
 
     DisposableEffect(lifecycleOwner, workspaceView) {
-        val view = workspaceView
+        onWebViewCreated(workspaceView)
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> view?.onResume()
-                Lifecycle.Event.ON_PAUSE -> view?.onPause()
+                Lifecycle.Event.ON_RESUME -> workspaceView.onResume()
+                Lifecycle.Event.ON_PAUSE -> workspaceView.onPause()
                 else -> Unit
             }
         }
@@ -224,29 +233,14 @@ private fun SharedPocketDentalWorkspace(
     }
 
     BackHandler(enabled = canGoBack) {
-        workspaceView?.goBack()
+        workspaceView.goBack()
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
-            factory = { androidContext ->
-                val view = activity.createWorkspaceWebViewForCompose(
-                    context = androidContext,
-                    onProgress = { progress = it },
-                    onNavigationChanged = { canGoBack = it },
-                    onFileChooser = onPickFile
-                )
-                val restored = savedState?.let { state -> view.restoreState(state) }
-                if (restored == null) view.loadUrl(BuildConfig.POCKETDENTAL_WEB_APP_URL)
-                canGoBack = view.canGoBack()
-                workspaceView = view
-                onWebViewCreated(view)
-                view
-            },
-            update = { view ->
-                if (workspaceView !== view) workspaceView = view
-            }
+            factory = { workspaceView },
+            update = { }
         )
         if (progress in 0..99) {
             LinearProgressIndicator(
