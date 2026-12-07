@@ -42,6 +42,7 @@ def assess(collection: str, doc: dict, patient_index: dict, verified_files: set,
         if not has_field(doc,field) or doc.get(field) is None or doc.get(field)=="":
             reasons.append("MISSING_REQUIRED_FIELD:"+field)
     if not practice_ok: reasons.append("PRACTICE_MAPPING_UNCONFIRMED")
+    if not isinstance(doc.get("_practice_key"),str) or not doc.get("_practice_key").strip(): reasons.append("PRACTICE_SCOPE_UNVERIFIED")
     for field in REF_FIELDS.get(collection,()):
         patient_id=doc.get(field)
         if not isinstance(patient_id,str) or patient_id not in patient_index:
