@@ -93,7 +93,8 @@ fun ClinicHelpDialog(
     welcome: Boolean,
     onStepChange: (Int) -> Unit,
     onDismiss: () -> Unit,
-    onStart: () -> Unit
+    onStart: () -> Unit,
+    onOpenHandbook: () -> Unit
 ) {
     val step = content.steps.getOrNull(stepIndex)
     AlertDialog(
@@ -128,7 +129,7 @@ fun ClinicHelpDialog(
                 if (!welcome && stepIndex > 0) OutlinedButton(onClick = { onStepChange(stepIndex - 1) }) {
                     Icon(Icons.Filled.ArrowBack, null); Text("Back")
                 }
-                Text("Full handbook is available in the Help section.", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 10.dp))
+                OutlinedButton(onClick = onOpenHandbook) { Text("Open full handbook") }
             }
         }
     )
