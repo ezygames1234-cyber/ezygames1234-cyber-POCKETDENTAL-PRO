@@ -152,7 +152,7 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
                 if key in seen:
                     row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["DUPLICATE_SOURCE_ID"]))
                 seen.add(key); key_text=f"{collection}/{sid}"; old=crosswalk.get(key_text)
-                if old:
+                if key_text in crosswalk:
                     try:
                         old_uuid=str(uuid.UUID(str(old)))
                         if old_uuid in reverse and any(k!=key_text for k in reverse[old_uuid]):
@@ -160,6 +160,7 @@ def plan(snapshot: dict, old_crosswalk: dict|None=None) -> dict:
                         row["proposed_uuid"]=old_uuid
                     except (ValueError,TypeError,AttributeError):
                         row["status"]="REJECTED"; row["reasons"]=sorted(set(row["reasons"]+["CROSSWALK_UUID_CONFLICT"]))
+                        crosswalk.pop(key_text,None)
                 else:
                     proposed=row["proposed_uuid"]
                     if proposed in reverse and any(k!=key_text for k in reverse[proposed]):
