@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 SharedPocketDentalWorkspace(
+                    activity = this@MainActivity,
                     savedState = savedInstanceState?.getBundle(WEBVIEW_STATE_KEY),
                     onWebViewCreated = { activeWebView = it },
                     onPickFile = { params, callback -> launchFilePicker(params, callback) }
@@ -133,6 +134,11 @@ class MainActivity : ComponentActivity() {
                     onNavigationChanged(view.canGoBack())
                     super.onPageFinished(view, url)
                 }
+
+                override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+                    onNavigationChanged(view.canGoBack())
+                    super.doUpdateVisitedHistory(view, url, isReload)
+                }
             }
 
             webChromeClient = object : WebChromeClient() {
@@ -194,6 +200,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SharedPocketDentalWorkspace(
+    activity: MainActivity,
     savedState: Bundle?,
     onWebViewCreated: (WebView) -> Unit,
     onPickFile: (WebChromeClient.FileChooserParams, ValueCallback<Array<Uri>>) -> Boolean
@@ -224,7 +231,6 @@ private fun SharedPocketDentalWorkspace(
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { androidContext ->
-                val activity = androidContext as MainActivity
                 val view = activity.createWorkspaceWebViewForCompose(
                     context = androidContext,
                     onProgress = { progress = it },
