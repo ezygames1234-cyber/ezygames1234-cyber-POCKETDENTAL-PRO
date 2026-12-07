@@ -71,8 +71,11 @@ export default function HelpHandbookPage() {
  useEffect(()=>{
   const from=new URLSearchParams(window.location.search).get("from") || "/";
   const routeStage:Record<string,number>={"/":0,"/patients":0,"/appointments":1,"/clinical-records":2,"/treatment-plans":3,"/laboratory":3,"/billing":4,"/settings":5,"/reports":6,"/team":6};
+  // A patient workspace is already beyond registration: start at examination.
+  const patientWorkspace = from.startsWith("/patients/");
   const key=Object.keys(routeStage).sort((a,b)=>b.length-a.length).find(path=>from===path||from.startsWith(path+"/"));
-  if(key){setStageIndex(routeStage[key]);setStepIndex(0);}
+  if(patientWorkspace){setStageIndex(2);setStepIndex(0);}
+  else if(key){setStageIndex(routeStage[key]);setStepIndex(0);}
  },[]);
  const completedBefore=stages.slice(0,stageIndex).reduce((n,s)=>n+s.steps.length,0)+stepIndex;
  function chooseStage(i:number){setStageIndex(i);setStepIndex(0);}
