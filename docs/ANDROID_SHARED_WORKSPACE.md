@@ -1,43 +1,35 @@
-# Android shared workspace architecture
+# POCKETDENTAL PRO Android/Web data alignment
 
-## Product rule
-The Android app must show the same POCKETDENTAL PRO workspace as Web/PWA. It must not create a second clinic identity, patient directory, or parallel set of clinical records.
+## Current verified architecture
+- Android is the native Kotlin/Jetpack Compose clinic application. Its operational modules use Firebase Authentication (anonymous sign-in) and Firestore.
+- Web/PWA is a Next.js application using Supabase Auth and Postgres. Its patient list and registration routes contain Supabase queries/actions; its initial SQL migration defines practices, memberships, branches, patients, appointments and audit logs.
+- These are currently separate identity and data systems. There is no verified Firebase-to-Supabase synchronization or shared patient identity mapping.
+- The Web/PWA still has modules and production hardening that must be audited before it can replace the native clinical workflows. Do not use a WebView wrapper as a substitute for this work.
+- Android keeps its native screens, workflows, PDF help, and contextual help in this change. The launcher display name is POCKETDENTAL PRO. The application ID remains unchanged for update compatibility.
 
-## Implementation
-- Android launches the configured HTTPS POCKETDENTAL PRO web application inside a native WebView shell.
-- The web application remains the single source of truth for Supabase authentication, clinic memberships, role-based access, patients, appointments, clinical records, treatment plans, billing, laboratory, inventory, reports, and contextual Help.
-- Android and browser users therefore use the same login and clinic membership. A patient created on either platform is read from the same Supabase database.
-- The Android shell supports browser history/back navigation, same-origin navigation, file selection for uploads, and handing PDF/download links to an installed viewer.
-- The Android application ID is intentionally retained as `com.aistudio.dentdesk.kqmzxp` so existing installations can be updated. The launcher display name is POCKETDENTAL PRO.
+## Demo-data prevention
+- New Android Firebase users now receive an empty clinic profile ("My Dental Clinic" / "Main Clinic") rather than seeded fictional patients, appointments, notes, invoices, lab cases, treatment plans, and stock.
+- Existing Firestore documents are not deleted, rewritten, or migrated by this change.
+- Existing accounts with a profile are left intact. Historical demo rows already written to Firestore require a read-only inventory and explicit reconciliation; do not delete rows just because they resemble examples.
+- Firebase anonymous sign-in remains in place. Google Sign-In is not required.
 
-## Data safety
-- The legacy Firestore repository is no longer the active Android workspace.
-- Its demo seeding entry point now fails closed and cannot create synthetic patients, appointments, or clinic profiles.
-- Existing Firestore data is not deleted or migrated by this change.
-- No Firebase-to-Supabase bulk copy is attempted. The shared web application reads only the clinic records already present in the configured Supabase project.
-- No Firebase/Google sign-in is required by the Android shell. Users sign in through the same POCKETDENTAL PRO Supabase login as Web/PWA.
+## Web/PWA data foundation
+- Web patient routes query Supabase using the authenticated user's active practice membership.
+- The checked-in initial Supabase migration is explicitly a development foundation. It does not yet provide the complete native app data model or full role-specific authorization for every clinical/financial module.
+- Do not put service-role credentials in Android or browser code.
 
-## Deployment configuration
-The Android build reads `POCKETDENTAL_WEB_APP_URL` from a Gradle property or environment variable. The default is the known production Worker URL:
-`https://ezygames1234-cyber-pocketdental-pro.ezygames1234.workers.dev`
+## Required shared-data project before claiming parity
+1. Verify the actual production Worker hostname and its health; do not guess a hostname or point the app at the staging environment.
+2. Verify which Supabase project contains the user's intended live clinic records and whether production migrations have been applied.
+3. Inventory the existing Firestore user/clinic documents and collections read-only, including patients, appointments, tooth states, treatment plans, clinical notes, payments, lab cases, inventory, files and audit logs.
+4. Back up and export existing Firestore data before any migration or deletion.
+5. Design a complete Supabase schema for all required modules, including tenant/branch ownership, staff membership, role-specific RLS, audit immutability and file storage.
+6. Define a stable mapping from Firebase UIDs and Firestore document IDs to Supabase auth users and UUIDs. Never match patients by name alone.
+7. Build an idempotent migration with dry-run, row counts, checksums, rejected-row report and rollback plan. Preserve original IDs as external source IDs.
+8. Test the migrated data in an isolated Supabase project using synthetic data first.
+9. Add Android data access against the same secured Supabase schema, preserving all native workflows and enforcing the same role rules.
+10. Run cross-platform acceptance: same clinic, same patient count and identifiers, patient creation/update in both directions, appointments, clinical history, treatment plans, billing, labs, inventory, files, sign-out and permission denial.
+11. Only after verified parity, plan a controlled cutover. Keep Firebase data and backups intact until the user explicitly approves retirement.
 
-To build against a separate test environment, pass an explicit HTTPS URL:
-`-PPOCKETDENTAL_WEB_APP_URL=https://your-approved-preview.example`
-
-Do not point a real-patient build at the synthetic-data staging project. Do not put Supabase service-role keys, passwords, or patient data in Android resources or BuildConfig.
-
-## Acceptance checks before release
-1. Sign in on Android using the same Supabase account as Web/PWA.
-2. Verify the selected clinic name and membership match Web/PWA.
-3. Verify the same patient count and patient codes on both platforms.
-4. Create a synthetic test patient on Web and confirm it appears on Android; repeat in the opposite direction.
-5. Verify a patient update is visible on both platforms after refresh.
-6. Verify a user without clinic membership cannot view another clinic.
-7. Verify role restrictions for patient registration, clinical records, billing, and staff access.
-8. Verify patient-file uploads and PDF handbook opening on Android.
-9. Verify back navigation, session persistence, sign-out, and expired-session handling.
-10. Inventory the retired Firebase workspace and verify whether it contains any user-entered real patient records; back up and reconcile those records before any retirement decision. Do not delete them.
-11. Do not merge or release until production Worker availability, production Supabase schema, and the above acceptance checks are confirmed.
-
-## Known release gate
-The production Worker previously returned HTTP 500 in the project history. This Git change does not claim that the production Worker or production database migrations are healthy. Restore and verify the production web deployment before distributing a production APK.
+## Release gate
+This PR does not claim Android and Web/PWA are synchronized. It is a safe incremental step: retain the native app, stop seeding fictional records for new accounts, and change the Android display branding. Do not merge/release until CI passes and the shared-data migration and device acceptance are complete.
