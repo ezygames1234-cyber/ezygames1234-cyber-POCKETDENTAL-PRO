@@ -42,4 +42,4 @@ Keep real exports and reports outside Git in a protected local folder. Do not co
 UUIDv5 IDs are deterministic from a fixed namespace and collection/source ID. Existing crosswalk values are reused only if they match the deterministic proposal; conflicting entries are rejected.
 
 ## Limits
-This first version is a conservative scaffold, not a complete financial reconciliation engine. It reports source checksums and row-level issues but does not prove deployed schema, Supabase RLS, authenticated identity, or tenant isolation. Review output against docs/ANDROID_SUPABASE_FIELD_MAPPING.md before designing any writer.
+This first version is a conservative scaffold, not a complete financial reconciliation engine. Practice-scope comparison is only as trustworthy as the `_practice_key` metadata supplied by the controlled export; it does not prove actual Supabase membership or RLS isolation. It reports source checksums and row-level issues but does not prove deployed schema, Supabase RLS, authenticated identity, or tenant isolation. Review output against docs/ANDROID_SUPABASE_FIELD_MAPPING.md before designing any writer.
