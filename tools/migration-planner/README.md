@@ -29,6 +29,8 @@ Each raw document should include _source_id (original Firestore document ID) and
 file_bytes_verified_ids must list only IDs whose actual local file bytes were independently checked. A URI or declared size is not proof of available bytes.
 
 ## Run (PowerShell)
+Copy-Item .\snapshot.template.json .\snapshot.local.json
+# Replace only with a controlled, approved local export; never commit real records.
 python -m unittest -v
 python planner.py --input .\snapshot.local.json --output .\report.local.json --crosswalk .\crosswalk.local.json --crosswalk-output .\crosswalk-next.local.json
 
