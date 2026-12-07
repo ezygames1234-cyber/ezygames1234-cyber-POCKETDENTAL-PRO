@@ -37,16 +37,27 @@ class PlannerTests(unittest.TestCase):
         r=self.add(snapshot(),"appointments",{"id":"a3","_source_id":"a3","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status"],"patientId":"pat1","startsAtEpochMs":1,"durationMinutes":30,"status":"SCHEDULED"})
         self.assertEqual(r["status"],"REVIEW_REQUIRED"); self.assertIn("PRACTICE_SCOPE_UNVERIFIED",r["reasons"])
     def test_partial_tender_sums(self):
-        r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I1","totalPaise":10000,"cashPaise":4000,"upiPaise":1000})
+        r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I1","subtotalPaise":10000,"discountPaise":0,"gstBps":0,"gstPaise":0,"totalPaise":10000,"cashPaise":4000,"upiPaise":1000,"status":"PARTIAL"})
         self.assertEqual(r["status"],"READY")
     def test_overpayment_rejected(self):
         r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","invoiceNumber":"I1","totalPaise":1000,"cashPaise":1200})
         self.assertIn("INVALID_TENDER_TOTAL",r["reasons"])
     def test_malformed_discount_does_not_crash(self):
-        r=self.add(snapshot(),"payments",{"id":"pd","_source_id":"pd","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","invoiceNumber":"ID","totalPaise":1000,"discountPaise":"bad"})
+        r=self.add(snapshot(),"payments",{"id":"pd","_source_id":"pd","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"ID","subtotalPaise":1000,"discountPaise":"bad","gstBps":0,"gstPaise":0,"totalPaise":1000,"status":"DUE"})
         self.assertEqual(r["status"],"REJECTED"); self.assertIn("INVALID_AMOUNT",r["reasons"])
+    def test_invoice_discount_and_gst_reconciled(self):
+        r=self.add(snapshot(),"payments",{"id":"pd2","_source_id":"pd2","_present_fields":["patientId","invoiceNumber","subtotalPaise","discountPaise","gstBps","gstPaise","totalPaise","status"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I2","subtotalPaise":10000,"discountPaise":1000,"gstBps":1800,"gstPaise":1620,"totalPaise":10620,"status":"DUE"})
+        self.assertIn("DISCOUNT_SCHEMA_GAP",r["reasons"])
+    def test_android_sql_rounding_difference_review(self):
+        r=self.add(snapshot(),"payments",{"id":"pr","_source_id":"pr","_present_fields":["patientId","invoiceNumber","subtotalPaise","discountPaise","gstBps","gstPaise","totalPaise","status"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I3","subtotalPaise":1001,"discountPaise":0,"gstBps":500,"gstPaise":50,"totalPaise":1051,"status":"DUE"})
+        self.assertEqual(r["status"],"REVIEW_REQUIRED")
+        self.assertIn("SQL_ROUNDING_DIFFERENCE",r["reasons"])
+    def test_inconsistent_payment_status_rejected(self):
+        r=self.add(snapshot(),"payments",{"id":"ps","_source_id":"ps","_present_fields":["patientId","invoiceNumber","subtotalPaise","discountPaise","gstBps","gstPaise","totalPaise","status"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I4","subtotalPaise":1000,"discountPaise":0,"gstBps":0,"gstPaise":0,"totalPaise":1000,"status":"PAID"})
+        self.assertEqual(r["status"],"REJECTED")
+        self.assertIn("INVALID_PAYMENT_STATUS",r["reasons"])
     def test_reversal_rejected(self):
-        r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","invoiceNumber":"I1","totalPaise":1000,"reversed":True})
+        r=self.add(snapshot(),"payments",{"id":"p","_source_id":"p","_present_fields":["patientId","invoiceNumber","totalPaise"],"patientId":"pat1","_practice_key":"clinic-a","invoiceNumber":"I1","subtotalPaise":1000,"discountPaise":0,"gstBps":0,"gstPaise":0,"totalPaise":1000,"status":"REVERSED","reversed":True})
         self.assertIn("REVERSED_PAYMENT_UNSUPPORTED",r["reasons"])
     def test_missing_note_author_review(self):
         r=self.add(snapshot(),"clinicalNotes",{"id":"n","_source_id":"n","_present_fields":["patientId"],"patientId":"pat1","_practice_key":"clinic-a","subjective":"pain"})
