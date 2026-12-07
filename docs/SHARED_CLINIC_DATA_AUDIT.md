@@ -180,3 +180,8 @@ The staging workflow on this branch checks that `STAGING_SUPABASE_URL`, `STAGING
 - [ ] Run synthetic end-to-end bidirectional tests across patients, appointments, chart sessions, notes, plans, invoices/payments, lab, inventory, radiographs, audit and staff roles.
 
 **Decision:** retain the current Android Firebase/Firestore path and native Compose UI until the remaining mapping, staging authorization and acceptance gates pass. Do not merge PR #8, switch Android auth, run SQL migrations, migrate/delete patient records or deploy production as part of this audit.
+
+
+## Detailed Android field map
+
+The property-by-property Android Firestore → Supabase mapping is maintained in [`ANDROID_SUPABASE_FIELD_MAPPING.md`](./ANDROID_SUPABASE_FIELD_MAPPING.md). It covers the practice profile and all ten Firestore subcollections, field-level direct/transform/no-target decisions, UUID crosswalk requirements, missing-vs-default handling, timestamps, role mapping, immutable history, file bytes, and the explicit schema gaps that must be resolved before any writer is implemented.
