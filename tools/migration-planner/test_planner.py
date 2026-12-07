@@ -4,7 +4,7 @@ from pathlib import Path
 from planner import plan, stable_uuid
 
 def snapshot():
-    return {"practice_mapping_confirmed":True,"profile":{"clinicName":"Fixture Clinic","activeRole":"OWNER","_present_fields":["clinicName","activeRole"]},"branch_crosswalk":{},"file_bytes_verified_ids":["f1"],"collections":{
+    return {"practice_mapping_confirmed":True,"profile":{"clinicName":"Fixture Clinic","activeRole":"OWNER","_present_fields":["clinicName","activeRole"]},"branch_crosswalk":{},"role_crosswalk":{"OWNER":{"supabase_role":"owner","reviewed":True}},"identity_crosswalk":{},"file_bytes_verified_ids":["f1"],"collections":{
       "patients":[{"id":"pat1","_source_id":"pat1","_present_fields":["fullName"],"fullName":"Fixture","_practice_key":"clinic-a"}],
       "appointments":[],"toothStates":[],"treatmentPlans":[],"clinicalNotes":[],"payments":[],
       "labCases":[],"inventoryItems":[],"patientFiles":[],"auditLogs":[]}}
@@ -19,11 +19,44 @@ class PlannerTests(unittest.TestCase):
         self.assertIn("PROFILE_FIELD_PRESENCE_UNVERIFIED",plan(s)["records"][0]["reasons"])
     def test_android_role_requires_explicit_sql_role_review(self):
         r=plan(snapshot())["records"][0]
-        self.assertIn("ROLE_MAPPING_UNCONFIRMED",r["reasons"])
+        self.assertNotIn("ROLE_CROSSWALK_UNVERIFIED",r["reasons"])
     def test_unmapped_active_role_requires_review(self):
         s=snapshot()
         s["profile"]["activeRole"]="SUPER_ADMIN"
         self.assertIn("UNMAPPED_ROLE",plan(s)["records"][0]["reasons"])
+    def test_role_mapping_must_be_explicitly_reviewed(self):
+        s=snapshot()
+        s["role_crosswalk"]["OWNER"]["reviewed"]=False
+        self.assertIn("ROLE_CROSSWALK_UNVERIFIED",plan(s)["records"][0]["reasons"])
+    def test_firebase_uid_needs_verified_supabase_identity(self):
+        s=snapshot()
+        s["collections"]["patients"][0]["userId"]="firebase-anonymous-uid"
+        s["collections"]["patients"][0]["_present_fields"].append("userId")
+        r=plan(s)["records"][0]
+        self.assertIn("IDENTITY_MAPPING_UNCONFIRMED:userId",r["reasons"])
+    def test_identity_mapping_requires_membership_verification_reference(self):
+        s=snapshot()
+        s["identity_crosswalk"]["firebase-uid"]={"supabase_user_id":"123e4567-e89b-12d3-a456-426614174002","membership_verified":True}
+        s["collections"]["patients"][0]["userId"]="firebase-uid"
+        s["collections"]["patients"][0]["_present_fields"].append("userId")
+        r=plan(s)["records"][0]
+        self.assertIn("IDENTITY_MEMBERSHIP_UNVERIFIED:userId",r["reasons"])
+    def test_invalid_identity_uuid_rejects_record(self):
+        s=snapshot()
+        s["identity_crosswalk"]["firebase-uid"]={"supabase_user_id":"not-a-uuid","membership_verified":True,"verification_reference":"review-1"}
+        s["collections"]["patients"][0]["userId"]="firebase-uid"
+        s["collections"]["patients"][0]["_present_fields"].append("userId")
+        r=plan(s)["records"][0]
+        self.assertEqual(r["status"],"REJECTED")
+        self.assertIn("IDENTITY_CROSSWALK_INVALID:userId",r["reasons"])
+    def test_verified_identity_mapping_is_accepted(self):
+        s=snapshot()
+        s["identity_crosswalk"]["firebase-uid"]={"supabase_user_id":"123e4567-e89b-12d3-a456-426614174002","membership_verified":True,"verification_reference":"manual-membership-check-001"}
+        s["collections"]["patients"][0]["userId"]="firebase-uid"
+        s["collections"]["patients"][0]["_present_fields"].append("userId")
+        r=plan(s)["records"][0]
+        self.assertNotIn("IDENTITY_MAPPING_UNCONFIRMED:userId",r["reasons"])
+        self.assertNotIn("IDENTITY_MEMBERSHIP_UNVERIFIED:userId",r["reasons"])
     def test_branch_without_approved_uuid_mapping_requires_review(self):
         r=self.add(snapshot(),"appointments",{"id":"ab","_source_id":"ab","_present_fields":["patientId","startsAtEpochMs","durationMinutes","status"],"patientId":"pat1","_practice_key":"clinic-a","branchId":"indiranagar","startsAtEpochMs":1,"durationMinutes":30,"status":"SCHEDULED"})
         self.assertEqual(r["status"],"REVIEW_REQUIRED")
