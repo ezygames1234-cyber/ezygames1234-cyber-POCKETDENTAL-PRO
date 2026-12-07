@@ -12,6 +12,24 @@ class PlannerTests(unittest.TestCase):
         s["collections"][c].append(d)
         return plan(s)["records"][-1]
     def test_uuid_is_deterministic(self): self.assertEqual(stable_uuid("patients","x"),stable_uuid("patients","x"))
+    def test_existing_crosswalk_uuid_is_reused(self):
+        approved="123e4567-e89b-12d3-a456-426614174000"
+        result=plan(snapshot(),{"crosswalk":{"patients/pat1":approved}})
+        self.assertEqual(result["records"][0]["proposed_uuid"],approved)
+        self.assertEqual(result["crosswalk"]["patients/pat1"],approved)
+    def test_invalid_crosswalk_uuid_is_rejected(self):
+        result=plan(snapshot(),{"crosswalk":{"patients/pat1":"not-a-uuid"}})
+        self.assertEqual(result["records"][0]["status"],"REJECTED")
+        self.assertIn("CROSSWALK_UUID_CONFLICT",result["records"][0]["reasons"])
+        self.assertNotIn("patients/pat1",result["crosswalk"])
+    def test_duplicate_crosswalk_uuid_assignments_are_rejected(self):
+        s=snapshot()
+        s["collections"]["patients"].append({"id":"pat2","_source_id":"pat2","_present_fields":["fullName"],"fullName":"Second","_practice_key":"clinic-a"})
+        duplicate="123e4567-e89b-12d3-a456-426614174000"
+        result=plan(s,{"crosswalk":{"patients/pat1":duplicate,"patients/pat2":duplicate}})
+        self.assertTrue(all(r["status"]=="REJECTED" for r in result["records"]))
+        self.assertNotIn("patients/pat1",result["crosswalk"])
+        self.assertNotIn("patients/pat2",result["crosswalk"])
     def test_missing_raw_presence_is_review(self):
         r=self.add(snapshot(),"patients",{"id":"p2","fullName":"X"})
         self.assertEqual(r["status"],"REVIEW_REQUIRED"); self.assertIn("MISSING_FIELD_PRESENCE",r["reasons"])
