@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -51,6 +55,8 @@ import com.example.data.model.LabCaseStatus
 import com.example.data.model.PaymentStatus
 import com.example.data.repository.ClinicRepository
 import com.example.ui.components.ClinicBottomNavigationBar
+import com.example.ui.components.ClinicHelpDialog
+import com.example.ui.components.helpGuideFor
 import com.example.ui.components.ClinicNavigationRail
 import com.example.ui.components.ClinicTopHeader
 import com.example.ui.components.GlobalSearchSheet
@@ -161,6 +167,14 @@ private fun ClinicPracticeShell(
     var showNewPatientTrigger by remember { mutableStateOf(false) }
     var showBookSlotTrigger by remember { mutableStateOf(false) }
     var patientInitialTab by remember { mutableIntStateOf(0) }
+    var helpOpen by remember { mutableStateOf(false) }
+    var helpWelcome by remember { mutableStateOf(false) }
+    var helpStepIndex by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(currentUserId) {
+        val prefs = context.getSharedPreferences("pocketdental_help", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("welcome_shown", false)) helpWelcome = true
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
@@ -223,6 +237,18 @@ private fun ClinicPracticeShell(
                 Scaffold(
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     snackbarHost = { SnackbarHost(snackbarHostState) },
+                    floatingActionButton = {
+                        FloatingActionButton(
+                            onClick = {
+                                helpWelcome = false
+                                helpStepIndex = 0
+                                helpOpen = true
+                            },
+                            containerColor = MaterialTheme.colorScheme.primary
+                        ) {
+                            Icon(Icons.Filled.HelpOutline, contentDescription = "Help for current screen")
+                        }
+                    },
                     topBar = {
                         ClinicTopHeader(
                             workspace = data,
@@ -493,6 +519,29 @@ private fun ClinicPracticeShell(
                         }
                     }
                 }
+            }
+
+            if (helpOpen || helpWelcome) {
+                val guide = helpGuideFor(selectedModule, selectedPatientId != null)
+                ClinicHelpDialog(
+                    content = guide,
+                    stepIndex = helpStepIndex,
+                    welcome = helpWelcome,
+                    onStepChange = { helpStepIndex = it },
+                    onDismiss = {
+                        helpOpen = false
+                        helpWelcome = false
+                        context.getSharedPreferences("pocketdental_help", Context.MODE_PRIVATE)
+                            .edit().putBoolean("welcome_shown", true).apply()
+                    },
+                    onStart = {
+                        helpWelcome = false
+                        helpOpen = true
+                        helpStepIndex = 0
+                        context.getSharedPreferences("pocketdental_help", Context.MODE_PRIVATE)
+                            .edit().putBoolean("welcome_shown", true).apply()
+                    }
+                )
             }
 
             if (isSearchOpen) {
