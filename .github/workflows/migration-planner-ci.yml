@@ -1,0 +1,21 @@
+name: Offline migration planner tests
+on:
+  pull_request:
+    branches: [feature/visual-clinical-workflow-guide]
+    paths: ["tools/migration-planner/**", ".github/workflows/migration-planner-ci.yml"]
+  push:
+    branches: [feature/android-shared-workspace]
+    paths: ["tools/migration-planner/**", ".github/workflows/migration-planner-ci.yml"]
+permissions:
+  contents: read
+jobs:
+  planner-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run offline fixture tests
+        working-directory: tools/migration-planner
+        run: python -m unittest -v
