@@ -45,6 +45,7 @@ let billingService = null;
 let labOrderService = null;
 let inventoryService = null;
 let reportService = null;
+let reportService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
@@ -306,11 +307,7 @@ function registerIpcHandlers() {
         appointmentService = new AppointmentService(localDatabase, authService);
         toothChartService = new ToothChartService(localDatabase, authService);
         radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
-    treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
-    billingService = new BillingService(localDatabase, authService);
-    labOrderService = new LabOrderService(localDatabase, authService);
-    inventoryService = new InventoryService(localDatabase, authService);
-    reportService = new LocalReportService(localDatabase, authService);
+        treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
         billingService = new BillingService(localDatabase, authService);
         labOrderService = new LabOrderService(localDatabase, authService);
         inventoryService = new InventoryService(localDatabase, authService);
@@ -373,7 +370,11 @@ app.whenReady().then(async () => {
     appointmentService = new AppointmentService(localDatabase, authService);
     toothChartService = new ToothChartService(localDatabase, authService);
     radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
-        treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
+    treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
+    billingService = new BillingService(localDatabase, authService);
+    labOrderService = new LabOrderService(localDatabase, authService);
+    inventoryService = new InventoryService(localDatabase, authService);
+    reportService = new LocalReportService(localDatabase, authService);
     localDatabase.exec(`
       CREATE TABLE IF NOT EXISTS local_app_metadata (
         metadata_key TEXT PRIMARY KEY,
