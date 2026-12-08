@@ -168,6 +168,26 @@ export default function DesktopWorkspacePage() {
     setReschedulingAppointmentId(appointment.id);
     setAppointmentEditDraft({branchId:appointment.branchId,dentistUserId:appointment.dentistUserId||"",startsAt:indiaLocal,duration:String(duration),reason:appointment.reason||""});
   }
+  async function applyAppointmentFilters(event?:FormEvent<HTMLFormElement>) {
+    event?.preventDefault();setBusy(true);setError("");
+    try { await refreshAppointments(session?.role,appointmentFilters);setNotice("Appointment schedule filters applied."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not load the appointment schedule.");}finally{setBusy(false);}
+  }
+  function setAppointmentPreset(preset:"today"|"week"|"month"|"all") {
+    const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+    if(preset==="all"){setAppointmentFilters(v=>({...v,from:"",to:""}));setAppointmentView("list");return;}
+    if(preset==="today"){setAppointmentFilters(v=>({...v,from:today,to:today}));setAppointmentView("day");return;}
+    if(preset==="week"){
+      const shifted=new Date(Date.now()+330*60000);const offset=(shifted.getUTCDay()+6)%7;
+      const monday=new Date(shifted.getTime()-offset*86400000).toISOString().slice(0,10);
+      const sunday=new Date(Date.parse(monday+"T00:00:00Z")+6*86400000).toISOString().slice(0,10);
+      setAppointmentFilters(v=>({...v,from:monday,to:sunday}));setAppointmentView("list");return;
+    }
+    const monthStart=today.slice(0,7)+"-01";const [year,month]=today.slice(0,7).split("-").map(Number);
+    const monthEnd=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
+    setAppointmentFilters(v=>({...v,from:monthStart,to:monthEnd}));setAppointmentView("list");
+  }
+
   async function saveAppointmentReschedule(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();if(!reschedulingAppointmentId)return;setBusy(true);setError("");setNotice("");
     try { await window.pocketDental?.rescheduleAppointment({appointmentId:reschedulingAppointmentId,...appointmentEditDraft,duration:Number(appointmentEditDraft.duration)});await refreshAppointments();setReschedulingAppointmentId("");setNotice("Appointment rescheduled. The local schedule and audit trail were updated."); }
