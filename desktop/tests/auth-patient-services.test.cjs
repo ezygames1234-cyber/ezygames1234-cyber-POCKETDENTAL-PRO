@@ -181,3 +181,12 @@ test("local sign-in lockout persists across service restarts and clears after su
   assert.equal(session.role, "owner");
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_login_attempts").get().count, 0);
 });
+
+test("local sessions expire after 30 minutes of inactivity and require sign-in again", (t) => {
+  const { auth } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  auth.session.lastActivityAt = Date.now() - 31 * 60 * 1000;
+  assert.throws(() => auth.requireActiveSession(), /expired after 30 minutes/);
+  assert.equal(auth.getAuthState().session, null);
+  assert.throws(() => auth.requireActiveSession(), /Sign in/);
+});
