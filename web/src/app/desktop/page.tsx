@@ -124,7 +124,9 @@ export default function DesktopWorkspacePage() {
         canReadClinical ? api.listClinicalNotes(patientId) : Promise.resolve([]),
         canReadClinical ? api.listChartSessions(patientId) : Promise.resolve([]),
         canReadClinical ? api.listRadiographs(patientId) : Promise.resolve([]),
-        canReadClinical ? api.listTreatmentPlans(patientId) : Promise.resolve([])
+        canReadClinical ? api.listTreatmentPlans(patientId) : Promise.resolve([]),
+        api.listInvoices(patientId),
+        api.listLabOrders(patientId)
       ]);
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
@@ -544,7 +546,7 @@ export default function DesktopWorkspacePage() {
       </>}
       {error && <p role="alert" style={{background:"#FEE2E2",color:"#991B1B",padding:12,borderRadius:8}}>{error}</p>}
       {notice && <p role="status" style={{background:"#DCFCE7",color:"#166534",padding:12,borderRadius:8}}>{notice}</p>}
-      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, patient details, clinical notes, FDI chart examinations, local appointments, encrypted RVG images and draft treatment plans. Billing, laboratory, inventory, reports, team and settings are not yet migrated to local storage.</p>
+      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, clinical notes, FDI chart examinations, appointments, encrypted RVG images, treatment plans, invoices, payments and laboratory orders. Inventory, reports, team and settings are not yet migrated to local storage.</p>
     </div>
   </main>;
 }
