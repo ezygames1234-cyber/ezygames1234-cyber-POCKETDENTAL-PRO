@@ -210,9 +210,9 @@ These rows are not release PASS states. The GitHub Actions runs for the latest c
 | SYNC-OUTBOX-027 | Clinic identity update outbox insert fails | Clinic profile and audit row roll back; encrypted-SQLite synthetic trigger test added, runtime pending |
 | SYNC-OUTBOX-028 | Branch creation outbox insert fails | Branch and audit row roll back; encrypted-SQLite synthetic trigger test added, runtime pending |
 | SYNC-OUTBOX-029 | Branch rename outbox insert fails | Branch name and audit row roll back; encrypted-SQLite synthetic trigger test added, runtime pending |
-| SYNC-OUTBOX-030 | Branch deactivation outbox insert fails | Branch active state and audit row roll back; encrypted-SQLite synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-030 | Branch deactivation outbox insert fails | Branch activation/deactivation state and audit row roll back; encrypted-SQLite synthetic trigger tests added, runtime pending |
 | SYNC-OUTBOX-031 | Team account creation outbox insert fails | Local user, membership and audit row roll back; encrypted-SQLite synthetic trigger test added, runtime pending |
 | SYNC-OUTBOX-032 | Team role change outbox insert fails | Previous role and audit history remain unchanged; encrypted-SQLite synthetic trigger test added, runtime pending |
-| SYNC-OUTBOX-033 | Team activation/deactivation outbox insert fails | Membership active state and audit history remain unchanged; encrypted-SQLite synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-033 | Team activation/deactivation outbox insert fails | Membership deactivation/reactivation state and audit history remain unchanged; encrypted-SQLite synthetic trigger tests added, runtime pending |
 
 **Not implemented yet:** authenticated transport, remote idempotency endpoint, background worker, device registration, encrypted/resumable radiograph blob transfer and conflict-resolution UI. Domain producers listed in SYNC-OUTBOX-008 are implemented at source level but are NOT runtime-verified. Therefore SYNC-001 through SYNC-004 in the original cloud-sync acceptance section remain NOT PASS.
