@@ -1,6 +1,6 @@
 # SQL semantic review — migrations 0013–0024
 
-**Status:** Manually reviewed from the checked-in SQL source on `feature/windows-offline-desktop`.  
+**Status:** Manually reviewed from the checked-in SQL source on `feature/windows-offline-desktop`.
 **Scope:** Migrations 0013–0024. No live Supabase connection or patient data was accessed.
 
 ## 0013, 0015 and 0022 — authenticated read grants
