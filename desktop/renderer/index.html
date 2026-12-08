@@ -49,7 +49,7 @@
     <section id="workspacePanel" class="hidden">
       <div class="workspace-head">
         <div><p class="eyebrow">LOCAL CLINIC WORKSPACE</p><h2 id="clinicTitle">Clinic</h2><p id="signedInAs" class="intro"></p></div>
-        <button id="logoutButton" class="secondary" type="button">Sign out</button>
+        <div class="workspace-head-actions"><button id="showAppointmentsButton" class="secondary" type="button">Appointments</button><button id="logoutButton" class="secondary" type="button">Sign out</button></div>
       </div>
       <div id="patientBrowseGrid" class="workspace-grid">
         <section class="panel">
@@ -117,6 +117,33 @@
           <p class="hint">Notes are append-only. Saved entries cannot be edited or deleted.</p>
           <ul id="clinicalNotesList" class="clinical-note-list"></ul>
         </section>
+      </section>
+      <section id="appointmentsPanel" class="hidden">
+        <div class="workspace-head">
+          <div><p class="eyebrow">CLINIC SCHEDULE</p><h2>Appointments</h2><p class="intro">Book clinic visits and update appointment status. All times are interpreted in India Standard Time.</p></div>
+          <button id="backToWorkspace" class="secondary" type="button">Back to workspace</button>
+        </div>
+        <div class="workspace-grid">
+          <section class="panel">
+            <p class="eyebrow">BOOKING</p>
+            <h3>Schedule an appointment</h3>
+            <form id="appointmentForm" class="form-grid">
+              <input id="appointmentSubmissionKey" name="submissionKey" type="hidden">
+              <label class="wide">Patient<select id="appointmentPatient" name="patientId" required></select></label>
+              <label>Branch<select id="appointmentBranch" name="branchId" required></select></label>
+              <label>Dentist<select id="appointmentDentist" name="dentistUserId"><option value="">Not assigned</option></select></label>
+              <label class="wide">Date and time (India)<input name="startsAt" type="datetime-local" required></label>
+              <label>Duration<select name="duration" required><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1 hour 30 minutes</option></select></label>
+              <label>Visit reason<input name="reason" maxlength="300" placeholder="Consultation, cleaning, follow-up"></label>
+              <button type="submit">Save appointment</button>
+            </form>
+          </section>
+          <section class="panel">
+            <div class="list-head"><div><p class="eyebrow">SCHEDULE</p><h3>Upcoming / recent</h3></div><button id="refreshAppointments" class="secondary" type="button">Refresh</button></div>
+            <p id="appointmentCount" class="hint">No appointments loaded.</p>
+            <ul id="appointmentList" class="appointment-list"></ul>
+          </section>
+        </div>
       </section>
     </section>
 
