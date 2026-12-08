@@ -72,10 +72,10 @@ export default function DesktopWorkspacePage() {
     try { setDashboardReport(await window.pocketDental.getLocalDashboardReport({ from, to })); }
     finally { setReportBusy(false); }
   }, []);
-  async function refreshTeamMembers(role = session?.role) {
+  const refreshTeamMembers = useCallback(async (role?: string) => {
     if (!window.pocketDental || !["owner","admin"].includes(role || "")) { setTeamMembers([]); return; }
     setTeamMembers(await window.pocketDental.listTeamMembers());
-  }
+  }, []);
   const refreshPatients = useCallback(async () => {
     const api = window.pocketDental;
     if (!api) return;
@@ -117,7 +117,7 @@ export default function DesktopWorkspacePage() {
     }
     void initialize();
     return () => { alive = false; };
-  }, [refreshPatients, refreshAppointments, refreshLocalReport]);
+  }, [refreshPatients, refreshAppointments, refreshLocalReport, refreshTeamMembers]);
   async function createLocalAppointment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
