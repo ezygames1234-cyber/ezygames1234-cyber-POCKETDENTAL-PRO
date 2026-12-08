@@ -42,7 +42,7 @@ jobs:
       - name: Validate required project documents and decisions
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           files=(
             "docs/windows-offline/PROJECT-CONTEXT.md"
             "docs/windows-offline/ROADMAP.md"
@@ -69,7 +69,7 @@ jobs:
       - name: Generate SQL and Supabase call-site inventory
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           node --check .github/scripts/audit-offline-dependencies.mjs
           node .github/scripts/audit-offline-dependencies.mjs
 
