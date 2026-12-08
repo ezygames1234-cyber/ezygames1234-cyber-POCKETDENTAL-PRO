@@ -49,3 +49,11 @@ WHEN NOT EXISTS(SELECT 1 FROM local_invoices i WHERE i.id=NEW.invoice_id AND i.p
 BEGIN SELECT RAISE(ABORT,'payment exceeds invoice balance or invoice is not payable'); END;
 CREATE TRIGGER local_invoice_payments_no_update BEFORE UPDATE ON local_invoice_payments BEGIN SELECT RAISE(ABORT,'payment records are immutable'); END;
 CREATE TRIGGER local_invoice_payments_no_delete BEFORE DELETE ON local_invoice_payments BEGIN SELECT RAISE(ABORT,'payment records cannot be deleted'); END;
+
+CREATE TRIGGER local_invoice_status_guard BEFORE UPDATE OF status ON local_invoices
+WHEN NOT (
+  (OLD.status='DRAFT' AND NEW.status='ISSUED') OR
+  (OLD.status='ISSUED' AND NEW.status IN ('PARTIALLY_PAID','PAID')) OR
+  (OLD.status='PARTIALLY_PAID' AND NEW.status='PAID')
+)
+BEGIN SELECT RAISE(ABORT,'invoice status transition is not allowed'); END;
