@@ -761,7 +761,7 @@ export default function DesktopWorkspacePage() {
             <button type="button" onClick={()=>setAppointmentPreset("month")} style={buttonSecondary}>This month</button>
             <button type="button" onClick={()=>setAppointmentPreset("calendar")} style={buttonSecondary}>Calendar</button>
             <button type="button" onClick={()=>setAppointmentPreset("all")} style={buttonSecondary}>All dates</button>
-            <span style={{marginLeft:"auto",fontSize:12,color:"#64748B"}}>{appointments.length} appointment(s) · {appointmentView==="day"?"Day view":"Schedule list"}</span>
+            <span style={{marginLeft:"auto",fontSize:12,color:"#64748B"}}>{appointments.length} appointment(s) · {appointmentView==="calendar"?"Month calendar":appointmentView==="day"?"Day view":"Schedule list"}</span>
           </div>
           {["owner","admin","dentist","receptionist"].includes(session.role) && <form onSubmit={createLocalAppointment} style={{...formGrid,marginBottom:18}}>
             <Field label="Patient"><select required value={booking.patientId} onChange={e=>setBooking(v=>({...v,patientId:e.target.value}))} style={fieldStyle}><option value="">Select patient</option>{appointmentPatients.map(p=><option key={p.id} value={p.id}>{p.fullName} · {p.patientCode}</option>)}</select></Field>
