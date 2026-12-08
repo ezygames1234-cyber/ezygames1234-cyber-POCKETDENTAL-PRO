@@ -33,6 +33,9 @@ export default function DesktopWorkspacePage() {
   const [chartSessions, setChartSessions] = useState<any[]>([]);
   const [surfaceItems, setSurfaceItems] = useState<any[]>([]);
   const [noteDraft, setNoteDraft] = useState({ subjective: "", objective: "", assessment: "", planText: "", prescriptionSummary: "" });
+  const [examDate, setExamDate] = useState(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
+  const [examTitle, setExamTitle] = useState("Routine Examination");
+  const [chartDraft, setChartDraft] = useState({ dentitionType: "ADULT", fdiCode: "11", surfaceCode: "WHOLE", findingCode: "CARIES", lifecycleState: "BASELINE", notes: "" });
 
   const refreshPatients = useCallback(async () => {
     const api = window.pocketDental;
@@ -82,6 +85,33 @@ export default function DesktopWorkspacePage() {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
     } finally { setBusy(false); }
   }, [session?.role]);
+  async function createLocalExam(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.createChartSession({ patientId: selectedPatientId, examinationDate: examDate, title: examTitle });
+      const sessions = await window.pocketDental?.listChartSessions(selectedPatientId) || [];
+      const active = sessions[0];
+      const findings = active ? await window.pocketDental?.listSurfaceItems({ patientId: selectedPatientId, sessionId: active.id }) || [] : [];
+      setChartSessions(sessions); setSurfaceItems(findings);
+      setNotice("New local FDI examination created.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create the FDI examination."); }
+    finally { setBusy(false); }
+  }
+  async function saveLocalFinding(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedPatientId || !chartSessions[0] || chartSessions[0].status !== "OPEN") return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.saveSurfaceItem({ patientId: selectedPatientId, sessionId: chartSessions[0].id, ...chartDraft });
+      const findings = await window.pocketDental?.listSurfaceItems({ patientId: selectedPatientId, sessionId: chartSessions[0].id }) || [];
+      setSurfaceItems(findings);
+      setNotice("FDI finding saved to the open local examination.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the FDI finding."); }
+    finally { setBusy(false); }
+  }
+
   async function saveLocalClinicalNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedPatientId) return;
@@ -197,10 +227,24 @@ export default function DesktopWorkspacePage() {
           </form>}
           <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
           <h3>FDI chart examinations</h3>
+          <form onSubmit={createLocalExam} style={{...formGrid,marginBottom:18}}>
+            <Field label="Examination date"><input required type="date" max={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})} value={examDate} onChange={e=>setExamDate(e.target.value)} style={fieldStyle}/></Field>
+            <Field label="Examination title"><input required maxLength={160} value={examTitle} onChange={e=>setExamTitle(e.target.value)} style={fieldStyle}/></Field>
+            <button disabled={busy || !["owner","admin","dentist"].includes(session.role)} style={buttonPrimary}>Create FDI examination</button>
+          </form>
           {chartSessions.length ? chartSessions.map(session=><div key={session.id} style={{padding:"10px 0",borderBottom:"1px solid #E2E8F0"}}>
             <strong>{session.examinationDate} · {session.title}</strong> — {session.status} · {session.findingCount} findings
             {session.id === chartSessions[0].id && surfaceItems.length > 0 && <ul>{surfaceItems.map(item=><li key={item.id}>FDI {item.fdiCode} · {item.surfaceCode} · {item.findingCode} · {item.lifecycleState}{item.notes ? " — "+item.notes : ""}</li>)}</ul>}
           </div>) : <p>No local dental examinations recorded yet.</p>}
+          {chartSessions[0]?.status === "OPEN" && ["owner","admin","dentist"].includes(session.role) && <form onSubmit={saveLocalFinding} style={{...formGrid,marginTop:18}}>
+            <Field label="Dentition"><select value={chartDraft.dentitionType} onChange={e=>setChartDraft(v=>({...v,dentitionType:e.target.value,fdiCode:e.target.value==="ADULT"?"11":"51"}))} style={fieldStyle}><option value="ADULT">Adult</option><option value="PRIMARY">Primary</option></select></Field>
+            <Field label="FDI tooth"><input required value={chartDraft.fdiCode} onChange={e=>setChartDraft(v=>({...v,fdiCode:e.target.value.replace(/[^0-9]/g,"").slice(0,2)}))} maxLength={2} style={fieldStyle}/></Field>
+            <Field label="Surface"><select value={chartDraft.surfaceCode} onChange={e=>setChartDraft(v=>({...v,surfaceCode:e.target.value}))} style={fieldStyle}>{["WHOLE","M","D","O","I","B","F","L","P"].map(x=><option key={x}>{x}</option>)}</select></Field>
+            <Field label="Finding"><select value={chartDraft.findingCode} onChange={e=>setChartDraft(v=>({...v,findingCode:e.target.value}))} style={fieldStyle}>{["CARIES","RESTORATION","FRACTURE","SEALANT","RCT","CROWN","EXTRACTION","IMPLANT","OTHER"].map(x=><option key={x}>{x}</option>)}</select></Field>
+            <Field label="Lifecycle"><select value={chartDraft.lifecycleState} onChange={e=>setChartDraft(v=>({...v,lifecycleState:e.target.value}))} style={fieldStyle}><option value="BASELINE">Baseline</option><option value="PLANNED">Planned</option><option value="COMPLETED">Completed</option></select></Field>
+            <Field label="Notes"><input maxLength={1500} value={chartDraft.notes} onChange={e=>setChartDraft(v=>({...v,notes:e.target.value}))} style={fieldStyle}/></Field>
+            <button disabled={busy}>Save FDI finding</button>
+          </form>}
           <p style={{fontSize:12,color:"#64748B"}}>This view reads the local encrypted database. Chart editing, RVG, billing and other workflows are being connected in later stages.</p>
         </Panel>}
       </>}
