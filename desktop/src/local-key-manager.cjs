@@ -64,4 +64,21 @@ async function getOrCreateDatabaseKey(userDataPath, storage) {
   return key;
 }
 
-module.exports = { getOrCreateDatabaseKey };
+
+async function storeDatabaseKey(userDataPath, key, storage) {
+  if (!Buffer.isBuffer(key) || key.length !== 32) throw new TypeError("Database key must be exactly 32 bytes.");
+  const safeStorage = storage || require("electron").safeStorage;
+  if (!safeStorage || typeof safeStorage.isAsyncEncryptionAvailable !== "function" ||
+      !(await safeStorage.isAsyncEncryptionAvailable())) {
+    throw new Error("OS-backed encryption is unavailable; restored database key was not written.");
+  }
+  const directory = path.resolve(userDataPath);
+  fs.mkdirSync(directory, { recursive: true });
+  const filename = path.join(directory, KEY_FILE);
+  if (fs.existsSync(filename)) throw new Error("A protected database-key record already exists in the restore staging folder.");
+  const encrypted = await safeStorage.encryptStringAsync(key.toString("base64"));
+  atomicWrite(filename, JSON.stringify({ version: 1, encryptedKeyBase64: encrypted.toString("base64") }));
+  return filename;
+}
+
+module.exports = { getOrCreateDatabaseKey, storeDatabaseKey };
