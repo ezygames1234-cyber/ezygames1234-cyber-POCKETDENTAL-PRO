@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { CSSProperties, FormEvent, ReactNode } from "react";
 
 type LocalSession = { userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string };
 type Patient = { id: string; patientCode: string; fullName: string; phone: string; dateOfBirth: string | null; gender: string; medicalAlerts: string[]; branchName: string | null; createdAt: string };
@@ -115,7 +116,7 @@ export default function DesktopWorkspacePage() {
         </form>
       </Panel> : <>
         <Panel>
-          <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><h2 style={{marginTop:0}}>{session.clinicName}</h2><p style={{marginBottom:0,color:"#52627A"}}>Welcome, {session.fullName} · {session.role}</p></div><span style={localTag}>OFFLINE-READY LOCAL MODE</span></div>
+          <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><h2 style={{marginTop:0}}>{session.clinicName}</h2><p style={{marginBottom:0,color:"#52627A"}}>Welcome, {session.fullName} · {session.role}</p></div><span style={localTag}>LOCAL DATABASE MODE</span></div>
         </Panel>
         <Panel>
           <h2>Register patient</h2>
@@ -141,9 +142,9 @@ export default function DesktopWorkspacePage() {
   </main>;
 }
 
-function Panel({children}:{children:React.ReactNode}) { return <section style={{background:"#FFFFFF",border:"1px solid #DCE4EF",borderRadius:14,padding:22,marginBottom:18,boxShadow:"0 4px 18px rgba(11,31,68,.04)"}}>{children}</section>; }
+function Panel({children}:{children:ReactNode}) { return <section style={{background:"#FFFFFF",border:"1px solid #DCE4EF",borderRadius:14,padding:22,marginBottom:18,boxShadow:"0 4px 18px rgba(11,31,68,.04)"}}>{children}</section>; }
 function Field({label,children}:{label:string;children:React.ReactNode}) { return <label style={{display:"flex",flexDirection:"column",gap:7,fontSize:13,fontWeight:600}}>{label}{children}</label>; }
-const formGrid: React.CSSProperties = {display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:16,alignItems:"end"};
+const formGrid: CSSProperties = {display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:16,alignItems:"end"};
 const fieldStyle: React.CSSProperties = {width:"100%",boxSizing:"border-box",padding:"12px 13px",border:"1px solid #CBD5E1",borderRadius:8,fontSize:15,background:"#FFFFFF",color:"#0B1F44"};
 const buttonPrimary: React.CSSProperties = {padding:"13px 18px",border:0,borderRadius:8,background:"#007BFF",color:"#FFFFFF",fontWeight:700,cursor:"pointer",minHeight:44};
 const buttonSecondary: React.CSSProperties = {...buttonPrimary,background:"#E2E8F0",color:"#0B1F44"};
