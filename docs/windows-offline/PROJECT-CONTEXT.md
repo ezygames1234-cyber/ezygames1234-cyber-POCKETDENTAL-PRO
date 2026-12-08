@@ -168,3 +168,13 @@ When continuing this project:
 - Verification reopens a temporary copy, checks SQLite integrity and rejects wrong recovery passphrases and file tampering.
 - UI can create and verify backups. It does not yet replace the active clinic database during restore.
 - No patient data was used; all fixtures are synthetic.
+
+## End-to-end Windows application POC passed — 2026-12-08
+
+- Successful workflow: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48036837205
+- **24/24 Node tests passed**.
+- Electron renderer smoke test passed: local UI loads, restricted preload bridge is available, and Node/process globals are absent from renderer.
+- Full Electron main-process smoke test passed: encrypted DB startup, clinic/owner bootstrap, patient registration through real IPC, patient list, app shutdown, and post-shutdown database readback/audit verification.
+- Native SQLite addon, Windows DPAPI safeStorage and encrypted database smoke tests passed.
+- Portable backup restore service, recovery-key rewrap and atomic clinic-data directory swap are covered by component tests. The active restore button/confirmation/restart orchestration has not yet been exercised end-to-end.
+- All records were synthetic. This is still a limited POC, not the full clinic app, signed installer or production security certification.
