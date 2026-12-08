@@ -157,6 +157,21 @@ class AppointmentService {
     }
   }
 
+  history(appointmentId) {
+    const actor = this.authService.requireActiveSession();
+    const id = String(appointmentId || "").trim();
+    const appointment = this.db.prepare("SELECT id FROM appointments WHERE id=? AND practice_id=?").get(id, actor.practiceId);
+    if (!appointment) throw new Error("Appointment not found in the active clinic.");
+    return this.db.prepare(`
+      SELECT a.id,a.action,a.details_json AS detailsJson,a.created_at AS createdAt,u.full_name AS actorName
+      FROM audit_logs a JOIN local_users u ON u.id=a.actor_user_id
+      WHERE a.practice_id=? AND a.entity_type='appointment' AND a.entity_id=?
+        AND a.action IN ('APPOINTMENT_CREATED','APPOINTMENT_STATUS_UPDATED','APPOINTMENT_RESCHEDULED')
+      ORDER BY a.created_at DESC,a.id DESC
+      LIMIT 100
+    `).all(actor.practiceId,id).map(row=>({...row,details:JSON.parse(row.detailsJson||"{}")}));
+  }
+
   reschedule(input) {
     const actor = this.requireManager();
     const appointmentId = String(input && input.appointmentId || "").trim();
