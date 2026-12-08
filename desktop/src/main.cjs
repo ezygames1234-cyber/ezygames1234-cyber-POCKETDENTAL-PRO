@@ -6,6 +6,7 @@ const { openEncryptedDatabase } = require("./local-database.cjs");
 const { runMigrations } = require("./migration-runner.cjs");
 const { LocalAuthService } = require("./local-auth-service.cjs");
 const { PatientService } = require("./patient-service.cjs");
+const { createBackup, verifyBackup } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
 const RENDERER_URL = pathToFileURL(path.join(__dirname, "../renderer/index.html")).href;
@@ -15,6 +16,8 @@ const CHANNELS = Object.freeze({
 
 app.setAppUserModelId(APP_ID);
 let localDatabase = null;
+let databaseKeyBuffer = null;
+let databasePath = null;
 let authService = null;
 let patientService = null;
 
@@ -60,6 +63,25 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return patientService.register(input);
   });
+  ipcMain.handle("pocketdental:create-backup", async (event, input) => {
+    assertTrustedRenderer(event);
+    const choice = await dialog.showOpenDialog({
+      title: "Choose a folder for the encrypted clinic backup",
+      properties: ["openDirectory", "createDirectory"]
+    });
+    if (choice.canceled || !choice.filePaths[0]) return { cancelled: true };
+    const result = createBackup(localDatabase, databasePath, databaseKeyBuffer, choice.filePaths[0], input && input.passphrase, app.getVersion());
+    return { cancelled: false, folderName: path.basename(result.backupPath), createdAt: result.createdAt, schemaVersion: result.schemaVersion };
+  });
+  ipcMain.handle("pocketdental:verify-backup", async (event, input) => {
+    assertTrustedRenderer(event);
+    const choice = await dialog.showOpenDialog({
+      title: "Select the POCKETDENTAL PRO backup folder",
+      properties: ["openDirectory"]
+    });
+    if (choice.canceled || !choice.filePaths[0]) return { cancelled: true };
+    return { cancelled: false, ...verifyBackup(choice.filePaths[0], input && input.passphrase) };
+  });
 }
 
 function createMainWindow() {
@@ -93,8 +115,9 @@ function createMainWindow() {
 app.whenReady().then(async () => {
   try {
     const userDataPath = app.getPath("userData");
-    const databaseKey = await getOrCreateDatabaseKey(userDataPath);
-    localDatabase = openEncryptedDatabase(path.join(userDataPath, "clinic.sqlite"), databaseKey);
+    databaseKeyBuffer = await getOrCreateDatabaseKey(userDataPath);
+    databasePath = path.join(userDataPath, "clinic.sqlite");
+    localDatabase = openEncryptedDatabase(databasePath, databaseKeyBuffer);
     runMigrations(localDatabase, path.join(__dirname, "../migrations"));
     authService = new LocalAuthService(localDatabase);
     patientService = new PatientService(localDatabase, authService);
