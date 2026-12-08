@@ -1,6 +1,6 @@
 # Windows offline architecture decision record (proposed)
 
-**Status:** Proposed target architecture; must be reviewed against repository build constraints before implementation.  
+**Status:** Proposed target architecture; must be reviewed against repository build constraints before implementation.
 **Scope:** First commercial Windows release, one computer per clinic, full local workflows, optional cloud sync.
 
 ## 1. Product shape
