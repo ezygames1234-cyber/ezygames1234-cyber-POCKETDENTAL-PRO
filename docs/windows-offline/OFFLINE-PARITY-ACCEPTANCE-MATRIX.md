@@ -1,0 +1,149 @@
+# Offline parity acceptance matrix
+
+This is the minimum test contract for the Windows edition. Tests must use synthetic fixtures only. A feature is not complete because a screen renders; its authorization, transaction, recovery and audit behavior must pass.
+
+## Global fixtures
+
+- Clinic A and Clinic B, with separate owners/admins/dentists/receptionists/assistants/accountants.
+- Active and inactive memberships; active and archived patients; active and inactive branches.
+- Two Windows local users and a device with no network connectivity.
+- Deterministic clock and timezone set to Asia/Kolkata for clinic-facing date/time behavior.
+- Temporary filesystem sandbox for RVG files and backup/restore.
+- Every test must assert persisted state after process restart, not only in-memory UI state.
+
+## Global security and durability
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| SEC-001 | User from Clinic A reads/writes Clinic B patient | Denied; no data changes |
+| SEC-002 | Inactive membership attempts access | Denied |
+| SEC-003 | Renderer supplies another actor ID | Ignored; actor derived from trusted local session |
+| SEC-004 | Renderer attempts arbitrary SQL/path access | No API exists; IPC allow-list rejects request |
+| SEC-005 | Role lacks command permission | Denied inside service transaction |
+| SEC-006 | App crashes during domain write | Transaction rolls back entirely |
+| SEC-007 | Domain write succeeds but audit append fails | Whole transaction rolls back |
+| SEC-008 | Restart app after committed write | Same data and audit event available |
+| SEC-009 | Expired trial/licence | Clinical data remains readable/exportable/backupable; no destructive action |
+| SEC-010 | Offline operation with network disabled | All declared local workflows continue without remote calls |
+
+## Authentication, clinic and team
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| AUTH-001 | First run | Owner bootstrap creates local clinic and owner identity |
+| AUTH-002 | Invalid local password | No session created; rate limit/lockout policy enforced |
+| AUTH-003 | Sign out | Local session invalidated; protected screens require sign-in |
+| TEAM-001 | Owner creates dentist/receptionist/assistant/accountant | Allowed and audited |
+| TEAM-002 | Admin creates another admin | Denied |
+| TEAM-003 | Staff attempts to change own role/deactivate self | Denied |
+| TEAM-004 | Owner account role change/deactivation via staff screen | Denied |
+| TEAM-005 | Role change | Previous/new role and actor captured atomically |
+
+## Patients and appointments
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| PAT-001 | Register valid patient | Clinic-scoped patient code, actor and audit committed |
+| PAT-002 | Same normalized name + phone duplicate | Duplicate warning; no second row |
+| PAT-003 | Family members share phone with different names | Allowed |
+| PAT-004 | Branch from another clinic | Rejected |
+| APT-001 | Book valid appointment | Saved with correct India local time conversion |
+| APT-002 | Two dentists booked with overlapping times | Allowed |
+| APT-003 | Same dentist overlapping times | Second booking rejected atomically |
+| APT-004 | Back-to-back appointment | Allowed |
+| APT-005 | Cancelled/no-show appointment overlap | Does not block new booking |
+| APT-006 | Retry same submission UUID | Existing booking returned; no duplicate |
+| APT-007 | Reuse same key for different payload | Conflict; no silent substitution |
+| APT-008 | Concurrent booking attempts | At most one conflicting booking commits |
+
+## Clinical chart, notes and examinations
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| CHART-001 | Valid adult/primary FDI code | Accepted |
+| CHART-002 | Invalid FDI/dentition pair | Rejected |
+| CHART-003 | Anatomically invalid surface for selected tooth | Rejected |
+| CHART-004 | Create surface finding in OPEN session | Current projection + immutable CREATED event commit |
+| CHART-005 | Update finding | Current projection + old/new UPDATED event commit |
+| CHART-006 | PLANNED → BASELINE | Rejected |
+| CHART-007 | COMPLETED → PLANNED/BASELINE | Rejected |
+| CHART-008 | Move finding to another session | Rejected |
+| CHART-009 | Copy forward | New session and copied findings commit; source unchanged |
+| CHART-010 | Sign session | Signer/time recorded; subsequent ordinary chart writes rejected |
+| CHART-011 | Sign twice or sign non-OPEN session | Rejected |
+| CHART-012 | Imported old chart has no known exam date | Explicit unknown/import label; no fabricated date |
+| NOTE-001 | Add note | Append-only note with actor/time |
+| NOTE-002 | Edit/delete saved note | No ordinary mutation route |
+| NOTE-003 | Unauthorized receptionist reads note body | Denied unless policy explicitly allows; current SQL does not grant it |
+
+## Treatment, billing and inventory
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| TX-001 | Create plan from PLANNED FDI item for same patient/tooth | Allowed; source link immutable |
+| TX-002 | Plan source is COMPLETED/BASELINE or wrong tooth/patient | Rejected |
+| TX-003 | Retry same submission key | No duplicate plan |
+| TX-004 | Activate plan without consent | Rejected |
+| TX-005 | Concurrent sitting progress from stale state | Only one compare-and-set succeeds |
+| BILL-001 | Issue invoice | Zero paid balance, ISSUED status |
+| BILL-002 | Invoice source points to COMPLETED item | Allowed |
+| BILL-003 | Invoice source points to PLANNED item | Rejected |
+| BILL-004 | Replace/remove existing invoice source | Rejected |
+| BILL-005 | Record valid payment | Payment receipt + invoice balance/status atomic |
+| BILL-006 | Concurrent payments exceed outstanding amount | Excess payment rejected; no over-collection |
+| BILL-007 | Pay void invoice | Rejected |
+| BILL-008 | Edit/delete receipt | Rejected |
+| BILL-009 | Paise/GST calculations | Exact integer arithmetic; no floating-point drift |
+| INV-001 | Purchase without supplier | Rejected |
+| INV-002 | Valid purchase/usage/adjustment | Ledger + current stock atomic |
+| INV-003 | Movement creates negative stock | Rejected |
+| INV-004 | Concurrent movements | Serialized; no lost updates/negative stock |
+| INV-005 | Quantity precision beyond 3 decimals | Rejected |
+
+## Laboratory, radiographs and reporting
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| LAB-001 | Create order with multiple work types (2–500 chars) | Saved without truncation |
+| LAB-002 | Allowed status transition | Status + immutable event with note and actor |
+| LAB-003 | Invalid transition or terminal-state update | Rejected |
+| LAB-004 | Edit/delete event history | Rejected |
+| RVG-001 | Valid JPEG/PNG/WebP within 20 MiB | Stored privately with metadata |
+| RVG-002 | Spoofed MIME/header or oversize file | Rejected |
+| RVG-003 | Metadata insert fails after file write | Recoverable cleanup journal; no silent orphan |
+| RVG-004 | Link to OPEN session same patient/clinic | Allowed |
+| RVG-005 | Link to signed/other-patient session | Rejected |
+| RVG-006 | Delete patient with retained RVG | Blocked pending explicit retention workflow |
+| RVG-007 | Backup and restore | Database metadata and image bytes both restored and verified |
+| REP-001 | Reports with known fixture data | Totals reconcile to source ledgers |
+| REP-002 | India day boundary / timezone change | Correct date grouping and appointment day |
+
+## Backup, restore, sync and licensing
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| BKP-001 | Create backup while app open | Consistent DB + files snapshot |
+| BKP-002 | Restore to clean machine/profile | All data and RVG integrity checks pass |
+| BKP-003 | Corrupt/incomplete backup | Restore refuses destructive overwrite; source remains intact |
+| SYNC-001 | Offline changes queued | Durable outbox survives restart |
+| SYNC-002 | Retry same event | Idempotent server apply |
+| SYNC-003 | Network drops mid-sync | Resume without duplicate or data loss |
+| SYNC-004 | Conflict on signed clinical/financial history | No silent last-write-wins; explicit conflict workflow |
+| LIC-001 | First run | 90-day signed trial starts once and persists |
+| LIC-002 | Change system clock backwards | Tamper signal recorded; no data deletion |
+| LIC-003 | Offline extension token for same device | Verified and applied |
+| LIC-004 | Extension token for another device | Rejected |
+| LIC-005 | Licence expires | No destructive lockout of patient records/export/backup |
+| LIC-006 | Paid licence bound to device | Signature and device binding verified offline |
+
+## Exit rule
+
+A domain can move to **PASS** only when:
+1. Its tests run in CI against the local SQLite adapter.
+2. Its role and cross-clinic negative tests pass.
+3. Its transaction/crash-recovery tests pass.
+4. Its persistence survives process restart.
+5. The equivalent PWA regression suite still passes.
+6. Evidence (run URL, test report and build SHA) is attached to the PR.
+
+Do not use live patient data for any test. All fixtures must be synthetic.
