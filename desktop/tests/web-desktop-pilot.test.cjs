@@ -58,6 +58,12 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.match(page, /setAppointmentPreset\("today"\)/);
   assert.match(page, /setAppointmentPreset\("week"\)/);
   assert.match(page, /setAppointmentPreset\("month"\)/);
+  assert.match(page, /setAppointmentPreset\("calendar"\)/);
+  assert.match(page, /navigateCalendarMonth\(-1\)/);
+  assert.match(page, /navigateCalendarMonth\(1\)/);
+  assert.match(page, /selectCalendarDay\(date\)/);
+  assert.match(page, /appointmentView==="calendar"/);
+  assert.match(page, /appointment counts reflect the current status/);
   assert.match(page, /weekday:"long",day:"numeric",month:"long",year:"numeric"/);
   assert.match(main, /pocketdental:reschedule-appointment/);
   assert.match(preload, /rescheduleAppointment:/);
