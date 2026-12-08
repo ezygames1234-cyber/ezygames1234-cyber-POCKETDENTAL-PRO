@@ -44,3 +44,7 @@ The first run downloads the pinned Electron runtime. Internet is needed for inst
 5. Expand into appointments, clinical notes, FDI chart and dated examinations.
 
 Do not enter real patient data into this POC.
+
+## Verified CI checkpoint
+
+Windows workflow [48034788904](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48034788904) passed: 16 Node tests, Electron SQLite native addon smoke test, Windows safeStorage/DPAPI smoke test, and security-contract checks. All test records are synthetic. This is not a packaged app or clinical-feature release.
