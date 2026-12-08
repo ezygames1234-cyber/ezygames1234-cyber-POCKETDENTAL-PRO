@@ -59,7 +59,7 @@ class AppointmentService {
   }
 
   list() {
-    const actor = this.requireManager();
+    const actor = this.authService.requireActiveSession();
     const since = new Date(Date.now() - 7 * 86400000).toISOString();
     return this.db.prepare(`
       SELECT a.id, a.starts_at AS startsAt, a.ends_at AS endsAt,
