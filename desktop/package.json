@@ -6,7 +6,7 @@
   "main": "src/main.cjs",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/local-database.cjs && node --check src/local-key-manager.cjs && node --check renderer/app.js && node --check tests/security-contract.test.cjs && node --check tests/encrypted-database.test.cjs && node --check tests/electron-sqlite-smoke.cjs && node --check tests/local-key-manager.test.cjs && node --check tests/electron-key-storage-smoke.cjs && node --check src/migration-runner.cjs && node --check src/local-auth-service.cjs && node --check src/patient-service.cjs && node --check tests/migration-runner.test.cjs && node --check tests/auth-patient-services.test.cjs && node --check src/backup-service.cjs && node --check tests/backup-service.test.cjs",
+    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/local-database.cjs && node --check src/local-key-manager.cjs && node --check renderer/app.js && node --check tests/security-contract.test.cjs && node --check tests/encrypted-database.test.cjs && node --check tests/electron-sqlite-smoke.cjs && node --check tests/local-key-manager.test.cjs && node --check tests/electron-key-storage-smoke.cjs && node --check src/migration-runner.cjs && node --check src/local-auth-service.cjs && node --check src/patient-service.cjs && node --check tests/migration-runner.test.cjs && node --check tests/auth-patient-services.test.cjs && node --check src/backup-service.cjs && node --check tests/backup-service.test.cjs && node --check src/data-directory.cjs && node --check tests/data-directory.test.cjs",
     "start": "electron ."
   },
   "devDependencies": {
