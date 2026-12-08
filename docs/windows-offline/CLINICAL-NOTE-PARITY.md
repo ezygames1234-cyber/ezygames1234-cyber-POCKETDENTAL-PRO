@@ -31,3 +31,7 @@
 - Test all role combinations against the exact current RLS policies, not just the POC owner role.
 
 All tests use synthetic data. This is not a production clinical record system yet.
+
+## Latest verification
+
+Windows CI [48038612010](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48038612010) passed 28/28 tests and an Electron main-process smoke test that created a synthetic patient and clinical note through the actual preload IPC, then reopened the encrypted database and verified the note/audit records.
