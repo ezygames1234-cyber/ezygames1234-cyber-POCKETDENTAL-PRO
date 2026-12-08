@@ -27,11 +27,13 @@
 - Upcoming/recent schedule with patient, branch, dentist, duration and status.
 - Reschedule form for scheduled appointments.
 - Per-appointment audit timeline with actor and event details.
+- Schedule filters for India-local inclusive date range, status, branch and patient ID/name/mobile, dentist or reason text.
+- Quick Today, This week, This month and All dates windows; schedule entries are grouped by India-local calendar day.
 - Role-aware read-only schedule for non-managers; booking/status controls are hidden for those roles.
 
 ## Remaining appointment parity
 
-- Calendar/day/week views, search/filter and patient detail appointment history.
+- Visual month-grid calendar and patient-detail appointment history.
 - Calendar/day/week views, search/filter and patient detail appointment history.
 - Staff provisioning so local dentist accounts can be assigned from the Team module.
 - Reminders/WhatsApp integration and appointment notifications.
@@ -42,6 +44,7 @@ All test appointments use synthetic clinic records.
 ## Latest verification
 
 - Appointment service, test, Electron IPC, preload, bridge typing and desktop UI passed static JavaScript/contract checks at the latest change.
-- Added synthetic test cases for rescheduling success, dentist-overlap rejection, non-scheduled appointment rejection and event-history retrieval.
+- Added synthetic test cases for rescheduling success, dentist-overlap rejection, non-scheduled appointment rejection, event-history retrieval, date/status/branch/text filtering and invalid filter rejection.
+- Added static UI/IPC contract checks for schedule filter controls and quick date windows.
 - The latest PR GitHub Actions runs failed before steps were created (`steps: null`, no job logs); therefore the new runtime tests have not been executed and no Windows runtime pass is claimed.
 - Historical run [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48040411039) passed the earlier 32-test appointment smoke-test baseline; it predates rescheduling/history.
