@@ -27,14 +27,14 @@
 - Upcoming/recent schedule with patient, branch, dentist, duration and status.
 - Reschedule form for scheduled appointments.
 - Per-appointment audit timeline with actor and event details.
-- Schedule filters for India-local inclusive date range, status, branch and patient ID/name/mobile, dentist or reason text.
+- Schedule filters for India-local inclusive date range, status, branch and patient ID/name/mobile (including +91/leading-zero formats), dentist or reason text.
 - Quick Today, This week, This month and All dates windows; schedule entries are grouped by India-local calendar day.
 - Role-aware read-only schedule for non-managers; booking/status controls are hidden for those roles.
 
 ## Remaining appointment parity
 
 - Visual month-grid calendar and patient-detail appointment history.
-- Calendar/day/week views, search/filter and patient detail appointment history.
+
 - Staff provisioning so local dentist accounts can be assigned from the Team module.
 - Reminders/WhatsApp integration and appointment notifications.
 - Full role matrix tests against all current RLS policies and migration behavior.
