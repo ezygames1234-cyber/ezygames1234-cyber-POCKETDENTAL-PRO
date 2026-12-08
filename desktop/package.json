@@ -10,7 +10,8 @@
     "start": "electron .",
     "build:web": "node scripts/build-web.cjs",
     "build:desktop:assets": "npm run build:web",
-    "build:win": "npm run check && npm test && npm run build:web && electron-builder --win nsis --x64"
+    "build:win": "npm run check && npm test && npm run build:web && electron-builder --win nsis --x64",
+    "build:win:auto": "node scripts/continue-windows-build.cjs"
   },
   "devDependencies": {
     "electron": "45.6.1",
