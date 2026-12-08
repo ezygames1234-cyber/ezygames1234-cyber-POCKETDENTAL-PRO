@@ -134,9 +134,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @Deprecated("Deprecated in Android")
-    override fun onBackPressed() {
-        val webView = window.decorView.rootView.findViewById<WebView>(android.R.id.content)
-        if (webView?.canGoBack() == true) webView.goBack() else super.onBackPressed()
-    }
 }
