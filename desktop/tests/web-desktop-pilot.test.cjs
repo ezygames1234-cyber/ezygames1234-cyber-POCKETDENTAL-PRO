@@ -20,6 +20,17 @@ const teamMigration = fs.readFileSync(path.join(root, "desktop/migrations/0012_l
 const clinicSettingsService = fs.readFileSync(path.join(root, "desktop/src/clinic-settings-service.cjs"), "utf8");
 const clinicSettingsMigration = fs.readFileSync(path.join(root, "desktop/migrations/0013_local_clinic_settings.sql"), "utf8");
 
+test("local sync queue summary is initialized on startup and exposed only through protected IPC", () => {
+  assert.equal((main.match(/syncOutboxService = new LocalSyncOutboxService\\(localDatabase, authService\\)/g) || []).length, 2);
+  assert.match(main, /pocketdental:get-sync-summary/);
+  assert.match(main, /return syncOutboxService\\.summary\\(\\)/);
+  assert.match(preload, /getSyncSummary: \\(\\) => ipcRenderer\\.invoke\\("pocketdental:get-sync-summary"\\)/);
+  assert.ok(bridgeTypes.includes("getSyncSummary(): Promise<{ total: number; byStatus: Record<string, number> }>"));
+  assert.match(page, /Offline synchronization queue/);
+  assert.match(page, /Cloud sync transport is not connected yet/);
+  assert.match(page, /does not start a network transfer or mark events as synchronized/);
+});
+
 test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
   for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "searchPatients", "updatePatient", "archivePatient", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listTreatmentPlans", "createTreatmentPlan", "updateTreatmentPlanStatus", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
     assert.match(preload, new RegExp(method + ":"));
