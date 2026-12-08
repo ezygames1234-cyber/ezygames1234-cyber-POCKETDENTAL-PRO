@@ -62,6 +62,7 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/PATIENT-PARITY.md`
 - `docs/windows-offline/CLINICAL-NOTE-PARITY.md`
 - `docs/windows-offline/APPOINTMENT-PARITY.md`
+- `docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0024.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0038.md`
 - `docs/windows-offline/WEB-WORKFLOW-SERVICE-MAP.md`
@@ -233,3 +234,9 @@ When continuing this project:
 - Actual Electron main-process smoke test now creates a clinic, patient, clinical note and appointment through the real preload IPC; replays the appointment submission key, updates status and verifies all records/audit events after shutdown/reopen.
 - Renderer smoke, encrypted SQLite native addon and Windows DPAPI tests passed.
 - The first appointment E2E attempt exposed a missing AppointmentService initialization in main startup and a test harness exit-code issue; both were fixed before this passing run.
+
+## Manual SQL audit progress
+
+- Migrations **0013–0024** have now been read and documented in `SQL-SEMANTIC-REVIEW-0013-0024.md`.
+- Reviewed branch/practice/appointment read grants, lab transition verification, dentist overlap exclusion, appointment idempotency, secure verified-email staff invitations, FDI surface item code sets/roles/lifecycle, and chart-to-treatment/invoice source links.
+- Remaining manual SQL review: migrations **0025–0038**, especially dated chart sessions/signatures, radiograph/RVG storage authorization, lifecycle/security-definer hardening and later laboratory changes.
