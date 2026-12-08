@@ -25,11 +25,13 @@ function get(url) {
     await app.whenReady();
     const bundleDirectory = path.resolve(__dirname, "../build/web");
     server = await startLocalWebServer({ bundleDirectory, timeoutMs: 45000 });
-    const response = await get(server.origin);
-    assert.ok(response.statusCode >= 200 && response.statusCode < 400, `Unexpected web app status: ${response.statusCode}`);
-    assert.match(response.headers["content-type"] || "", /text\/html/i);
+    // Test the actual local-first workspace route loaded by Electron, not just the site's root page.
+    const workspaceUrl = new URL("/desktop", server.origin).toString();
+    const response = await get(workspaceUrl);
+    assert.ok(response.statusCode >= 200 && response.statusCode < 400, `Unexpected desktop workspace status: ${response.statusCode}`);
+    assert.match(response.headers["content-type"] || "", /text\\/html/i);
     assert.match(response.body, /POCKETDENTAL PRO/i);
-    console.log("Electron launched the staged POCKETDENTAL PRO Next.js application on loopback.");
+    console.log("Electron launched the staged POCKETDENTAL PRO /desktop workspace on loopback.");
   } catch (error) {
     console.error(error);
     app.exit(1);
