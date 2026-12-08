@@ -103,13 +103,18 @@
       badge.textContent = matches.length + " finding" + (matches.length === 1 ? "" : "s");
       button.append(badge);
     }
+    button.setAttribute("aria-pressed", selectedCode === code ? "true" : "false");
     button.addEventListener("click", () => {
       selectedCode = code;
-      const dentition = document.getElementById("chartDentition");
-      const fdi = document.getElementById("chartFdiCode");
-      dentition.value = ["5","6","7","8"].includes(code[0]) ? "PRIMARY" : "ADULT";
-      dentition.dispatchEvent(new Event("change", { bubbles: true }));
-      fdi.value = code;
+      // A signed examination remains strictly read-only: tooth selection may
+      // show the patient explanation, but must not alter the hidden edit form.
+      if (editable) {
+        const dentition = document.getElementById("chartDentition");
+        const fdi = document.getElementById("chartFdiCode");
+        dentition.value = ["5","6","7","8"].includes(code[0]) ? "PRIMARY" : "ADULT";
+        dentition.dispatchEvent(new Event("change", { bubbles: true }));
+        fdi.value = code;
+      }
       render();
       explain(code);
     });
