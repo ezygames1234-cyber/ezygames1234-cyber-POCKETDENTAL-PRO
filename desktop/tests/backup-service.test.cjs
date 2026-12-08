@@ -40,13 +40,13 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
   const recovered = verifyBackup(result.backupPath, passphrase);
   assert.equal(recovered.valid, true);
   assert.equal(recovered.integrity, "ok");
-  assert.equal(recovered.schemaVersion, "0015");
+  assert.equal(recovered.schemaVersion, "0016");
   assert.equal(recovered.fileCount, 2);
 
   const restoreDirectory = path.join(folder, "restored-clinic");
   const restored = restoreBackupToDirectory(result.backupPath, passphrase, restoreDirectory);
   assert.equal(restored.integrity, "ok");
-  assert.equal(restored.schemaVersion, "0015");
+  assert.equal(restored.schemaVersion, "0016");
   const restoredDb = openEncryptedDatabase(restored.databasePath, restored.databaseKey);
   assert.equal(restoredDb.prepare("SELECT full_name FROM patients LIMIT 1").get().full_name, "Backup Fixture Patient");
   restoredDb.close();
