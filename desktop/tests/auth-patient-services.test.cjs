@@ -11,9 +11,8 @@ const { PatientService } = require("../src/patient-service.cjs");
 
 function createServices(t) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-services-"));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   const db = openEncryptedDatabase(path.join(folder, "clinic.db"), randomBytes(32));
-  t.after(() => { if (db.open) db.close(); });
+  t.after(() => { if (db.open) db.close(); fs.rmSync(folder, { recursive: true, force: true }); });
   runMigrations(db, path.join(__dirname, "../migrations"));
   const auth = new LocalAuthService(db);
   const patients = new PatientService(db, auth);
