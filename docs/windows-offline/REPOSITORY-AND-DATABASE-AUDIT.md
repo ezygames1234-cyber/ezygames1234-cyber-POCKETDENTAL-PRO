@@ -124,3 +124,17 @@ This is a first-pass route/action inventory. Before implementation, complete a s
 ## 9. Audit conclusion
 
 The existing project provides a substantial UI and domain foundation, but it is **not currently an offline desktop application**. The major work is replacing cloud-bound authentication, database operations, storage and server-side logic with local equivalents while maintaining a carefully controlled optional sync path. The branch intentionally begins with this audit document only; no user data or production database is touched.
+
+
+## 10. Automated static inventory checkpoint (2026-12-08)
+
+The branch now contains a repeatable static scanner at `.github/scripts/audit-offline-dependencies.mjs`. The GitHub Actions run at https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48031400015 completed successfully and reported:
+
+- 38 of 38 expected migration files found (sequence 0001–0038).
+- 40 web source files scanned.
+- 32 web source files contain one or more Supabase-related signals (imports, client factories, auth/database/RPC/storage calls, or environment-variable references).
+- JSON and Markdown inventory uploaded as the `windows-offline-dependency-audit` workflow artifact.
+
+**Interpretation:** these counts establish that the static scan ran and that the migration sequence is present. The signal count is not a count of unique database operations or a complete coverage metric. Regex-based extraction can miss dynamic calls, SQL syntax variants, generated code, indirect imports and behavior encoded in database permissions. It does not prove semantic equivalence, inspect a live database, or certify a Windows build.
+
+The scanner deliberately does not connect to Supabase, read environment-variable values, or access patient data. Full manual review of all 38 SQL files and all detected source call sites remains a Phase 0 requirement.
