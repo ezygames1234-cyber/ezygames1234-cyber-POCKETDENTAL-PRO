@@ -155,3 +155,39 @@ test("FDI surface save rolls back chart projection, event and audit when outbox 
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_SURFACE_ITEM_SAVED'").get().count, 0);
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
 });
+
+
+test("FDI session creation rolls back session and audit when outbox enqueue fails", (t) => {
+  const { db, patient, chart } = createChartServices(t);
+  const sessionsBefore = db.prepare("SELECT count(*) AS count FROM tooth_chart_sessions").get().count;
+  const outboxBefore = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_sync_event
+    BEFORE INSERT ON local_sync_outbox
+    BEGIN SELECT RAISE(ABORT, 'synthetic sync writer failure'); END;
+  `);
+  assert.throws(() => chart.createSession(patient.id, {
+    examinationDate: todayIndia(), title: "Synthetic rejected session"
+  }), /synthetic sync writer failure/);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_chart_sessions").get().count, sessionsBefore);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_CHART_SESSION_CREATED'").get().count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
+});
+
+test("FDI examination signing rolls back signature and audit when outbox enqueue fails", (t) => {
+  const { db, patient, chart } = createChartServices(t);
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Synthetic sign rollback" });
+  const outboxBefore = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_sync_event
+    BEFORE INSERT ON local_sync_outbox
+    BEGIN SELECT RAISE(ABORT, 'synthetic sync writer failure'); END;
+  `);
+  assert.throws(() => chart.signSession(patient.id, session.id), /synthetic sync writer failure/);
+  const saved = db.prepare("SELECT status, signed_by, signed_at FROM tooth_chart_sessions WHERE id=?").get(session.id);
+  assert.equal(saved.status, "OPEN");
+  assert.equal(saved.signed_by, null);
+  assert.equal(saved.signed_at, null);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_CHART_SESSION_SIGNED'").get().count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
+});
