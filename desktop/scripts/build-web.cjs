@@ -1,0 +1,62 @@
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+
+const desktopRoot = path.resolve(__dirname, "..");
+const repoRoot = path.resolve(desktopRoot, "..");
+const webRoot = path.join(repoRoot, "web");
+const webOutput = path.join(webRoot, ".next", "standalone");
+const stagedWeb = path.join(desktopRoot, "build", "web");
+const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
+
+function run(command, args, cwd, env = process.env) {
+  const result = spawnSync(command, args, {
+    cwd,
+    env: { ...env, NEXT_TELEMETRY_DISABLED: "1" },
+    stdio: "inherit",
+    shell: process.platform === "win32"
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`Command failed (${result.status}): ${command} ${args.join(" ")}`);
+  }
+}
+
+function copyIfPresent(source, destination) {
+  if (fs.existsSync(source)) {
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.cpSync(source, destination, { recursive: true, force: true });
+  }
+}
+
+if (!fs.existsSync(path.join(webRoot, "package.json"))) {
+  throw new Error("Could not find the POCKETDENTAL PRO web application at ./web.");
+}
+
+console.log("[desktop-build] Installing web application dependencies...");
+run(npmCommand, ["install", "--no-audit", "--no-fund"], webRoot);
+
+console.log("[desktop-build] Building Next.js in standalone desktop mode...");
+run(npmCommand, ["run", "build"], webRoot, {
+  ...process.env,
+  POCKETDENTAL_DESKTOP_BUILD: "1",
+  NEXT_TELEMETRY_DISABLED: "1"
+});
+
+if (!fs.existsSync(path.join(webOutput, "server.js"))) {
+  throw new Error("Next.js standalone server.js was not produced. Check the desktop output setting in web/next.config.ts.");
+}
+
+fs.rmSync(stagedWeb, { recursive: true, force: true });
+fs.mkdirSync(stagedWeb, { recursive: true });
+copyIfPresent(webOutput, stagedWeb);
+copyIfPresent(
+  path.join(webRoot, ".next", "static"),
+  path.join(stagedWeb, ".next", "static")
+);
+copyIfPresent(path.join(webRoot, "public"), path.join(stagedWeb, "public"));
+
+console.log("[desktop-build] Standalone web runtime staged at desktop/build/web.");
+console.log("[desktop-build] This step prepares assets only; Electron runtime integration and offline data parity remain separate release gates.");
