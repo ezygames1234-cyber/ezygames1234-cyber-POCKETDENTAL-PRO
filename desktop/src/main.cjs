@@ -137,9 +137,9 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return clinicalNoteService.add(input && input.patientId, input);
   });
-  ipcMain.handle("pocketdental:list-appointments", (event) => {
+  ipcMain.handle("pocketdental:list-appointments", (event, filters) => {
     assertTrustedRenderer(event);
-    return appointmentService.list();
+    return appointmentService.list(filters);
   });
   ipcMain.handle("pocketdental:list-appointment-patients", (event) => {
     assertTrustedRenderer(event);
