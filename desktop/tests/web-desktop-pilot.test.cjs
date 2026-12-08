@@ -85,4 +85,9 @@ test("treatment plans use clinic-scoped local service and database lifecycle gua
   assert.match(page, /createInvoice/);
   assert.match(page, /recordInvoicePayment/);
   assert.match(preload, /pocketdental:list-invoices/);
+
+  assert.match(page, /Laboratory orders/);
+  assert.match(page, /createLabOrder/);
+  assert.match(page, /updateLabOrderStatus/);
+  assert.match(preload, /pocketdental:list-lab-orders/);
 });
