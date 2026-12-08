@@ -167,7 +167,6 @@ function registerIpcHandlers() {
         authService = new LocalAuthService(localDatabase);
         patientService = new PatientService(localDatabase, authService);
         clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
-    clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
@@ -213,6 +212,7 @@ app.whenReady().then(async () => {
     runMigrations(localDatabase, path.join(__dirname, "../migrations"));
     authService = new LocalAuthService(localDatabase);
     patientService = new PatientService(localDatabase, authService);
+    clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
     localDatabase.exec(`
       CREATE TABLE IF NOT EXISTS local_app_metadata (
         metadata_key TEXT PRIMARY KEY,
