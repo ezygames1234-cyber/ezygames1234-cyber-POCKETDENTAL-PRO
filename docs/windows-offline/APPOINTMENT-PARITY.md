@@ -44,7 +44,7 @@ All test appointments use synthetic clinic records.
 
 ## Latest verification
 
-- Appointment service, test, Electron IPC, preload, bridge typing and desktop UI passed static JavaScript/contract checks at the latest change.
+- Appointment service, test, Electron IPC, preload, bridge typing and desktop UI passed static JavaScript/contract checks at the latest change, including the interactive month grid and filter contract assertions.
 - Added synthetic test cases for rescheduling success, dentist-overlap rejection, non-scheduled appointment rejection, event-history retrieval, date/status/branch/text filtering and invalid filter rejection.
 - Added static UI/IPC contract checks for schedule filter controls, quick date windows and interactive month calendar.
 - The latest PR GitHub Actions runs failed before steps were created (`steps: null`, no job logs); therefore the new runtime tests have not been executed and no Windows runtime pass is claimed.
