@@ -729,6 +729,22 @@ export default function DesktopWorkspacePage() {
         </Panel>
         <Panel>
           <h2 style={{marginTop:0}}>Appointments</h2>
+          <form onSubmit={applyAppointmentFilters} style={{...formGrid,marginBottom:16,padding:12,background:"#F8FAFC",borderRadius:10}}>
+            <Field label="From date (India)"><input type="date" value={appointmentFilters.from} onChange={e=>setAppointmentFilters(v=>({...v,from:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="To date (India)"><input type="date" value={appointmentFilters.to} onChange={e=>setAppointmentFilters(v=>({...v,to:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Status"><select value={appointmentFilters.status} onChange={e=>setAppointmentFilters(v=>({...v,status:e.target.value}))} style={fieldStyle}><option value="all">All statuses</option>{["scheduled","arrived","in_treatment","completed","no_show","cancelled"].map(x=><option key={x} value={x}>{x.replaceAll("_"," ")}</option>)}</select></Field>
+            <Field label="Branch"><select value={appointmentFilters.branchId} onChange={e=>setAppointmentFilters(v=>({...v,branchId:e.target.value}))} style={fieldStyle}><option value="">All branches</option>{appointmentBranches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
+            <Field label="Search patient, ID, mobile, dentist or reason"><input value={appointmentFilters.query} onChange={e=>setAppointmentFilters(v=>({...v,query:e.target.value}))} maxLength={100} placeholder="Name, PD code or phone" style={fieldStyle}/></Field>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"end"}}><button disabled={busy} style={buttonPrimary}>Apply filters</button><button type="button" disabled={busy} onClick={()=>{const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});const next={from:today,to:new Date(Date.now()+90*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}),status:"all",branchId:"",query:""};setAppointmentFilters(next);setAppointmentView("list");void refreshAppointments(session.role,next);}} style={buttonSecondary}>Reset</button></div>
+          </form>
+          <div style={{display:"flex",gap:7,flexWrap:"wrap",alignItems:"center",marginBottom:16}}>
+            <span style={{fontSize:13,color:"#52627A"}}>Quick schedule:</span>
+            <button type="button" onClick={()=>setAppointmentPreset("today")} style={buttonSecondary}>Today</button>
+            <button type="button" onClick={()=>setAppointmentPreset("week")} style={buttonSecondary}>This week</button>
+            <button type="button" onClick={()=>setAppointmentPreset("month")} style={buttonSecondary}>This month</button>
+            <button type="button" onClick={()=>setAppointmentPreset("all")} style={buttonSecondary}>All dates</button>
+            <span style={{marginLeft:"auto",fontSize:12,color:"#64748B"}}>{appointments.length} appointment(s) · {appointmentView==="day"?"Day view":"Schedule list"}</span>
+          </div>
           {["owner","admin","dentist","receptionist"].includes(session.role) && <form onSubmit={createLocalAppointment} style={{...formGrid,marginBottom:18}}>
             <Field label="Patient"><select required value={booking.patientId} onChange={e=>setBooking(v=>({...v,patientId:e.target.value}))} style={fieldStyle}><option value="">Select patient</option>{appointmentPatients.map(p=><option key={p.id} value={p.id}>{p.fullName} · {p.patientCode}</option>)}</select></Field>
             <Field label="Branch"><select required value={booking.branchId} onChange={e=>setBooking(v=>({...v,branchId:e.target.value}))} style={fieldStyle}><option value="">Select branch</option>{appointmentBranches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
