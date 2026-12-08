@@ -165,6 +165,10 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return appointmentService.reschedule(input);
   });
+  ipcMain.handle("pocketdental:get-appointment-history", (event, appointmentId) => {
+    assertTrustedRenderer(event);
+    return appointmentService.history(appointmentId);
+  });
   ipcMain.handle("pocketdental:list-chart-sessions", (event, patientId) => {
     assertTrustedRenderer(event);
     return toothChartService.listSessions(patientId);
