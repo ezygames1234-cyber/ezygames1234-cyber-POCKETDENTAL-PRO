@@ -10,6 +10,7 @@ const { openEncryptedDatabase } = require("./local-database.cjs");
 const { runMigrations } = require("./migration-runner.cjs");
 const { LocalAuthService } = require("./local-auth-service.cjs");
 const { PatientService } = require("./patient-service.cjs");
+const { ClinicalNoteService } = require("./clinical-note-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
@@ -26,6 +27,7 @@ let userDataPath = null;
 let clinicDataPath = null;
 let authService = null;
 let patientService = null;
+let clinicalNoteService = null;
 
 function assertTrustedRenderer(event) {
   if (!event.senderFrame || event.senderFrame.url !== RENDERER_URL) {
@@ -68,6 +70,18 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:list-branches", (event) => {
     assertTrustedRenderer(event);
     return patientService.listBranches();
+  });
+  ipcMain.handle("pocketdental:get-patient", (event, patientId) => {
+    assertTrustedRenderer(event);
+    return patientService.getById(patientId);
+  });
+  ipcMain.handle("pocketdental:list-clinical-notes", (event, patientId) => {
+    assertTrustedRenderer(event);
+    return clinicalNoteService.list(patientId);
+  });
+  ipcMain.handle("pocketdental:add-clinical-note", (event, input) => {
+    assertTrustedRenderer(event);
+    return clinicalNoteService.add(input && input.patientId, input);
   });
   ipcMain.handle("pocketdental:register-patient", (event, input) => {
     assertTrustedRenderer(event);
@@ -152,6 +166,8 @@ function registerIpcHandlers() {
         runMigrations(localDatabase, path.join(__dirname, "../migrations"));
         authService = new LocalAuthService(localDatabase);
         patientService = new PatientService(localDatabase, authService);
+        clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
+    clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
