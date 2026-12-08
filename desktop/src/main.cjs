@@ -311,6 +311,8 @@ app.whenReady().then(async () => {
       localWebServer = await startLocalWebServer({ bundleDirectory: webBundleDirectory });
       trustedRendererOrigin = localWebServer.origin;
       activeRendererUrl = localWebServer.origin;
+    } else if (app.isPackaged) {
+      throw new Error("The packaged POCKETDENTAL PRO web application is missing. Reinstall a complete desktop build; the application will not fall back to the demonstration screen.");
     }
     createMainWindow();
     app.on("activate", () => {
