@@ -148,7 +148,7 @@ Implemented local workflow surfaces in the desktop workspace:
 
 The UI uses the existing main-process IPC services through the narrow preload bridge. It does not call Supabase for these pilot workflows. The FDI chart service validates FDI codes and anatomy; the appointment service validates booking roles, clinic scope, idempotency and dentist overlaps.
 
-Still not implemented or verified: RVG/radiograph vault, treatment plans, billing, laboratory, inventory, reports, team/settings parity, complete offline conversion of every existing web screen, cloud sync, 90-day trial/licensing, installer execution and code signing. Do not enter real patient data or distribute this build.
+Still not implemented or verified: inventory, reports, team/settings parity, complete offline conversion of every existing web screen, cloud sync, 90-day trial/licensing, installer execution and code signing. RVG, treatment plans, billing and laboratory services have been added incrementally, but their Windows runtime tests remain pending. Do not enter real patient data or distribute this build.
 
 PR #12 remains draft and unmerged. The branch continues to receive incremental Windows-only workflow commits.
 
@@ -171,3 +171,12 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - The desktop patient view can create a draft estimate with a procedure, optional FDI tooth, quantity and unit fee, then activate, complete or cancel it.
 - This is an estimate workflow only. GST invoicing, billing, payments and inventory consumption are not connected.
 - Unit tests cover totals, item counts, lifecycle transitions and database retention guards. Windows execution remains pending because recent Actions jobs returned no step logs.
+
+
+### Local billing and laboratory workflows — implementation added, Windows test pending
+
+- Billing creates local draft invoices from active/completed treatment plans, issues invoices, records partial/full payments in INR paise and calculates balances. Overpayments are blocked and payment history is append-only. GST statutory invoicing and payment gateway integration are not implemented.
+- Laboratory orders support work type, material, shade, FDI tooth, lab and technician details, due date, fee, instructions and optional treatment-plan association.
+- Lab order lifecycle supports draft, sent to lab, in progress, ready, delivered and cancellation transitions. Status events and audit records are retained; database triggers prevent deletion or rewriting of order history.
+- The /desktop patient workspace now loads and displays local invoices and lab orders and exposes role-gated creation/status controls.
+- Synthetic unit tests and static UI contract tests have been added. Source syntax has been checked, but actual SQLite migration execution, test execution, TSX compilation and Windows packaging remain pending.
