@@ -38,6 +38,8 @@ export default function DesktopWorkspacePage() {
   const [paymentDraft, setPaymentDraft] = useState({ invoiceId: "", amountRupees: "", paymentMethod: "UPI", reference: "" });
   const [labOrders, setLabOrders] = useState<any[]>([]);
   const [inventoryItems, setInventoryItems] = useState<any[]>([]);
+  const [inventoryMovements, setInventoryMovements] = useState<any[]>([]);
+  const [selectedInventoryItemId, setSelectedInventoryItemId] = useState("");
   const [inventoryDraft, setInventoryDraft] = useState({ itemName: "", category: "Dental material", unit: "PCS", reorderQuantity: "0" });
   const [stockDraft, setStockDraft] = useState({ itemId: "", movementType: "STOCK_IN", quantity: "1", notes: "" });
   const [consumeDraft, setConsumeDraft] = useState({ orderId: "", itemId: "", quantity: "1", notes: "" });
@@ -170,6 +172,9 @@ export default function DesktopWorkspacePage() {
   }
 
   async function refreshInventory() { setInventoryItems(await window.pocketDental?.listInventoryItems() || []); }
+  async function showInventoryMovements(itemId: string) {
+    setSelectedInventoryItemId(itemId); setInventoryMovements(await window.pocketDental?.listInventoryMovements(itemId) || []);
+  }
   async function createInventoryItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
@@ -186,7 +191,7 @@ export default function DesktopWorkspacePage() {
     try {
       const quantity = Number(stockDraft.quantity);
       if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000) throw new Error("Enter a valid stock quantity.");
-      await window.pocketDental?.moveInventoryStock({ itemId: stockDraft.itemId, movementType: stockDraft.movementType, quantityMilli: Math.round(quantity * 1000), notes: stockDraft.notes });
+      await window.pocketDental?.moveInventoryStock({ itemId: stockDraft.itemId, movementType: stockDraft.movementType as "STOCK_IN" | "STOCK_OUT" | "ADJUSTMENT", quantityMilli: Math.round(quantity * 1000), notes: stockDraft.notes });
       await refreshInventory(); setNotice("Stock movement saved with an immutable audit entry.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update stock."); }
     finally { setBusy(false); }
@@ -592,7 +597,9 @@ export default function DesktopWorkspacePage() {
             <strong>{item.itemName}</strong> · {item.category} · {item.currentQuantityMilli/1000} {item.unit}
             {item.lowStock ? <strong style={{color:"#B45309"}}> · LOW STOCK</strong> : null}
             <div style={{fontSize:12,color:"#64748B"}}>Reorder at {item.reorderLevelMilli/1000} {item.unit}</div>
+            <button type="button" onClick={()=>void showInventoryMovements(item.id)} style={{...buttonSecondary,marginTop:6}}>View movement history</button>
           </div>) : <p>No local inventory items yet.</p>}
+          {selectedInventoryItemId && <div style={{marginTop:12,padding:12,background:"#F5F7FA",borderRadius:8}}><strong>Stock movement history</strong>{inventoryMovements.length ? inventoryMovements.map(m=><div key={m.id} style={{fontSize:12,padding:"6px 0",borderTop:"1px solid #E2E8F0"}}>{m.movementType.replaceAll("_"," ")} · {m.signedDeltaMilli/1000} · {new Date(m.createdAt).toLocaleString("en-IN")} {m.notes}</div>) : <p>No movements recorded.</p>}</div>}
           <form onSubmit={moveInventoryStock} style={{...formGrid,marginTop:12}}>
             <Field label="Stock item"><select required value={stockDraft.itemId} onChange={e=>setStockDraft(v=>({...v,itemId:e.target.value}))} style={fieldStyle}><option value="">Select item</option>{inventoryItems.map(item=><option key={item.id} value={item.id}>{item.itemName} · {item.currentQuantityMilli/1000} {item.unit}</option>)}</select></Field>
             <Field label="Movement"><select value={stockDraft.movementType} onChange={e=>setStockDraft(v=>({...v,movementType:e.target.value}))} style={fieldStyle}><option value="STOCK_IN">Stock in</option><option value="STOCK_OUT">Stock out</option><option value="ADJUSTMENT">Decrease / adjustment</option></select></Field>
@@ -600,7 +607,7 @@ export default function DesktopWorkspacePage() {
             <Field label="Movement note"><input maxLength={1000} value={stockDraft.notes} onChange={e=>setStockDraft(v=>({...v,notes:e.target.value}))} style={fieldStyle}/></Field>
             <button disabled={busy || !stockDraft.itemId} style={buttonPrimary}>Save stock movement</button>
           </form>
-          {labOrders.filter(order=>["SENT_TO_LAB","IN_PROGRESS","READY"].includes(order.status)).map(order=><button key={order.id} type="button" disabled={busy || !inventoryItems.length} onClick={()=>setConsumeDraft(v=>({...v,orderId:order.id}))} style={{...buttonSecondary,marginTop:8,marginRight:8}}>Consume stock for {order.orderNumber}</button>)}
+          {["owner","admin","dentist","receptionist"].includes(session.role) && labOrders.filter(order=>["SENT_TO_LAB","IN_PROGRESS","READY"].includes(order.status)).map(order=><button key={order.id} type="button" disabled={busy || !inventoryItems.length} onClick={()=>setConsumeDraft(v=>({...v,orderId:order.id}))} style={{...buttonSecondary,marginTop:8,marginRight:8}}>Consume stock for {order.orderNumber}</button>)}
           {consumeDraft.orderId && <form onSubmit={consumeLabStock} style={{...formGrid,marginTop:12}}>
             <Field label="Inventory material"><select required value={consumeDraft.itemId} onChange={e=>setConsumeDraft(v=>({...v,itemId:e.target.value}))} style={fieldStyle}><option value="">Select material</option>{inventoryItems.map(item=><option key={item.id} value={item.id}>{item.itemName} · {item.unit}</option>)}</select></Field>
             <Field label="Quantity"><input required type="number" min="0.001" step="0.001" value={consumeDraft.quantity} onChange={e=>setConsumeDraft(v=>({...v,quantity:e.target.value}))} style={fieldStyle}/></Field>
