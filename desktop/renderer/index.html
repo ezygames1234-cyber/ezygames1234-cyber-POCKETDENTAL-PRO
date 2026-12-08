@@ -16,18 +16,59 @@
         <p class="eyebrow">SVANAM SOFTS · WINDOWS EDITION</p>
         <h1>POCKETDENTAL PRO</h1>
       </div>
-      <span class="offline"><span></span> Offline desktop shell</span>
+      <span class="offline"><span></span> Works offline</span>
     </header>
-    <section class="welcome">
-      <p class="eyebrow">STANDALONE WINDOWS PROOF OF CONCEPT</p>
-      <h2>Your clinic workspace,<br><em>ready to work offline.</em></h2>
-      <p class="intro">This is the secure desktop foundation. The next stages connect local clinic sign-in, encrypted SQLite storage and the existing clinical workflows.</p>
+
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+    <section id="setupPanel" class="panel hidden">
+      <p class="eyebrow">FIRST-TIME CLINIC SETUP</p>
+      <h2>Set up your clinic workspace</h2>
+      <p class="intro">Create the local clinic and owner account. This information stays in the encrypted database on this computer.</p>
+      <form id="setupForm" class="form-grid">
+        <label>Clinic name<input name="clinicName" minlength="2" maxlength="120" required autocomplete="organization"></label>
+        <label>Owner full name<input name="fullName" minlength="2" maxlength="120" required autocomplete="name"></label>
+        <label>Username<input name="username" minlength="3" maxlength="64" pattern="[A-Za-z0-9._-]+" required autocomplete="username"></label>
+        <label>Local password<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+        <button type="submit">Create clinic workspace</button>
+      </form>
+      <p class="hint">Use at least 12 characters. Keep the Windows user profile safe; protected database-key recovery is not yet implemented.</p>
     </section>
-    <section class="status-grid">
-      <article><span class="status-icon">01</span><h3>Desktop shell</h3><p>Local window and renderer loaded without a web server.</p><b class="ok">RUNNING</b></article>
-      <article><span class="status-icon">02</span><h3>Restricted bridge</h3><p>Renderer receives only a small, allow-listed runtime API.</p><b class="ok">CONNECTED</b></article>
-      <article><span class="status-icon">03</span><h3>Local database</h3><p>Encrypted SQLite opens in the main process; clinic schema and workflows come next.</p><b class="ok">CONNECTED</b></article>
+
+    <section id="loginPanel" class="panel hidden">
+      <p class="eyebrow">LOCAL SIGN IN</p>
+      <h2>Welcome back</h2>
+      <p class="intro">Sign in to the clinic stored on this computer. Internet access is not required.</p>
+      <form id="loginForm" class="form-grid">
+        <label>Username<input name="username" required autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <button type="submit">Sign in</button>
+      </form>
     </section>
+
+    <section id="workspacePanel" class="hidden">
+      <div class="workspace-head">
+        <div><p class="eyebrow">LOCAL CLINIC WORKSPACE</p><h2 id="clinicTitle">Clinic</h2><p id="signedInAs" class="intro"></p></div>
+        <button id="logoutButton" class="secondary" type="button">Sign out</button>
+      </div>
+      <div class="workspace-grid">
+        <section class="panel">
+          <p class="eyebrow">PATIENT REGISTRATION</p>
+          <h3>Register a patient</h3>
+          <form id="patientForm" class="form-grid">
+            <label>Patient full name<input name="fullName" minlength="2" maxlength="120" required autocomplete="off"></label>
+            <label>Phone number<input name="phone" type="tel" minlength="10" maxlength="18" required autocomplete="off"></label>
+            <button type="submit">Save patient</button>
+          </form>
+        </section>
+        <section class="panel patient-panel">
+          <div class="list-head"><div><p class="eyebrow">LOCAL PATIENT RECORDS</p><h3>Patients</h3></div><button id="refreshPatients" class="secondary" type="button">Refresh</button></div>
+          <p id="patientCount" class="hint">No patient records loaded.</p>
+          <ul id="patientList" class="patient-list"></ul>
+        </section>
+      </div>
+    </section>
+
     <footer>
       <span id="runtime">Checking desktop runtime…</span>
       <span>POCKETDENTAL PRO · Standalone Windows</span>
