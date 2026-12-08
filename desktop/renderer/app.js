@@ -140,6 +140,7 @@ document.getElementById("verifyBackupButton").addEventListener("click", async ()
   try {
     const result = await window.pocketDental.verifyBackup({ passphrase });
     if (result.cancelled) return;
+    document.querySelector('#backupForm input[name="passphrase"]').value = "";
     showNotice("Backup verified. Database integrity: " + result.integrity + " · Schema: " + result.schemaVersion + " · Created: " + result.createdAt);
   } catch (error) {
     showNotice(error.message || "Backup verification failed.", true);
