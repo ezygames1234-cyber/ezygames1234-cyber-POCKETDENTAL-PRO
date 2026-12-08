@@ -105,7 +105,7 @@ const md = [
   "",
   "> Static keyword scan only. Review full SQL and call sites before treating any behavior as mapped. No database connection or patient data access occurs.",
   "",
-  "- Migration files found: **" + migrations.length + "/38**",
+  "- Migration files found: **" + migrations.length + "** (baseline: " + baselineMigrationCount + "; contiguous through " + String(maxMigration).padStart(4, "0") + ")",
   "- Missing sequence numbers: " + (missing.length ? missing.join(", ") : "none"),
   "- Duplicate sequence numbers: " + (duplicate.length ? unique(duplicate).join(", ") : "none"),
   "- Web source files scanned: **" + sourceFiles.length + "**",
