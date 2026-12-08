@@ -65,6 +65,10 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return patientService.list();
   });
+  ipcMain.handle("pocketdental:list-branches", (event) => {
+    assertTrustedRenderer(event);
+    return patientService.listBranches();
+  });
   ipcMain.handle("pocketdental:register-patient", (event, input) => {
     assertTrustedRenderer(event);
     return patientService.register(input);
