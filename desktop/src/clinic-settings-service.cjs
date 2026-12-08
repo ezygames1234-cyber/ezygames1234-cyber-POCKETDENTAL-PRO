@@ -1,5 +1,5 @@
 const { randomUUID } = require("node:crypto");
-const TIMEZONES = new Set(["Asia/Kolkata","UTC"]);
+const TIMEZONES = new Set(["Asia/Kolkata"]);
 const CURRENCIES = new Set(["INR"]);
 function clean(value,max){const result=String(value||"").trim();if(result.length>max)throw new Error("One or more clinic details are too long.");return result;}
 class ClinicSettingsService{
