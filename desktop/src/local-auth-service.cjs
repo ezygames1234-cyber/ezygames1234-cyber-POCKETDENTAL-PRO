@@ -1,4 +1,4 @@
-const { randomBytes, randomUUID, scryptSync, timingSafeEqual } = require("node:crypto");
+const { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } = require("node:crypto");
 
 const DUMMY_SALT = Buffer.from("8f5b8f21a72b4f5c9b7d5a1e2c3f4a5b", "hex");
 const MAX_FAILURES = 5;
@@ -25,7 +25,6 @@ class LocalAuthService {
   constructor(db) {
     this.db = db;
     this.session = null;
-    this.failures = new Map();
   }
 
   hasOwner() {
@@ -74,12 +73,26 @@ class LocalAuthService {
   login(input) {
     const usernameNorm = normalizeUsername(input && input.username);
     const now = Date.now();
-    const attempt = this.failures.get(usernameNorm) || { count: 0, firstAt: now };
-    if (now - attempt.firstAt > LOCKOUT_MS) {
-      attempt.count = 0;
-      attempt.firstAt = now;
+    const nowIso = new Date(now).toISOString();
+    // Store a one-way username key rather than duplicating the login name in
+    // the security table. Lockout state survives application restarts.
+    const usernameKey = createHash("sha256").update(usernameNorm).digest("hex");
+    const storedAttempt = this.db.prepare(
+      "SELECT failure_count, first_failure_at, locked_until FROM local_login_attempts WHERE username_key = ?"
+    ).get(usernameKey);
+    let attempt = { count: 0, firstAt: now };
+    if (storedAttempt) {
+      const firstAt = Date.parse(storedAttempt.first_failure_at);
+      const lockedUntil = storedAttempt.locked_until ? Date.parse(storedAttempt.locked_until) : 0;
+      if (Number.isFinite(lockedUntil) && lockedUntil > now) {
+        throw new Error("Too many failed sign-in attempts. Wait 15 minutes and try again.");
+      }
+      if (Number.isFinite(firstAt) && now - firstAt <= LOCKOUT_MS) {
+        attempt = { count: storedAttempt.failure_count, firstAt };
+      } else {
+        this.db.prepare("DELETE FROM local_login_attempts WHERE username_key = ?").run(usernameKey);
+      }
     }
-    if (attempt.count >= MAX_FAILURES) throw new Error("Too many failed sign-in attempts. Wait 15 minutes and try again.");
 
     const row = this.db.prepare(`
       SELECT u.id AS user_id, u.username, u.username_norm, u.full_name, u.password_salt_hex, u.password_hash_hex,
@@ -97,12 +110,22 @@ class LocalAuthService {
     const actual = hashPassword(password, salt);
     const validPassword = expected.length === actual.length && timingSafeEqual(expected, actual);
     if (!row || !validPassword || !row.user_active || !row.member_active || !row.practice_active) {
-      attempt.count += 1;
-      this.failures.set(usernameNorm, attempt);
+      const count = attempt.count + 1;
+      const firstFailureAt = new Date(attempt.firstAt).toISOString();
+      const lockedUntil = count >= MAX_FAILURES ? new Date(now + LOCKOUT_MS).toISOString() : null;
+      this.db.prepare(`
+        INSERT INTO local_login_attempts(username_key, failure_count, first_failure_at, locked_until, updated_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(username_key) DO UPDATE SET
+          failure_count = excluded.failure_count,
+          first_failure_at = excluded.first_failure_at,
+          locked_until = excluded.locked_until,
+          updated_at = excluded.updated_at
+      `).run(usernameKey, count, firstFailureAt, lockedUntil, nowIso);
       throw new Error("Invalid username or password, or this local account is inactive.");
     }
 
-    this.failures.delete(usernameNorm);
+    this.db.prepare("DELETE FROM local_login_attempts WHERE username_key = ?").run(usernameKey);
     this.session = { userId: row.user_id, practiceId: row.practice_id, role: row.role, username: row.username, fullName: row.full_name, clinicName: row.clinic_name };
     return { ...this.session };
   }
