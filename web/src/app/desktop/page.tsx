@@ -164,7 +164,7 @@ export default function DesktopWorkspacePage() {
         items: [{ procedureName: planDraft.procedureName, fdiCode: planDraft.fdiCode || null, quantity: Number(planDraft.quantity), unitFeePaise: Math.round(fee * 100) }]
       });
       const plans = await window.pocketDental?.listTreatmentPlans(selectedPatientId) || [];
-      setTreatmentPlans(plans);
+      setTreatmentPlans(plans); await refreshLocalReport();
       setNotice("Treatment plan saved locally as a draft estimate.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the treatment plan."); }
     finally { setBusy(false); }
@@ -175,7 +175,7 @@ export default function DesktopWorkspacePage() {
     try {
       await window.pocketDental?.updateTreatmentPlanStatus({ patientId: selectedPatientId, planId, status });
       const plans = await window.pocketDental?.listTreatmentPlans(selectedPatientId) || [];
-      setTreatmentPlans(plans);
+      setTreatmentPlans(plans); await refreshLocalReport();
       setNotice("Treatment plan status updated locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update the treatment plan."); }
     finally { setBusy(false); }
@@ -232,7 +232,7 @@ export default function DesktopWorkspacePage() {
         feePaise: Math.round(fee * 100), instructions: labDraft.instructions,
         treatmentPlanId: labDraft.treatmentPlanId || null
       });
-      setLabOrders(await window.pocketDental?.listLabOrders(selectedPatientId) || []);
+      setLabOrders(await window.pocketDental?.listLabOrders(selectedPatientId) || []); await refreshLocalReport();
       setNotice("Laboratory order saved in the local clinic database.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create laboratory order."); }
     finally { setBusy(false); }
@@ -242,7 +242,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       await window.pocketDental?.updateLabOrderStatus({ patientId: selectedPatientId, orderId, status });
-      setLabOrders(await window.pocketDental?.listLabOrders(selectedPatientId) || []);
+      setLabOrders(await window.pocketDental?.listLabOrders(selectedPatientId) || []); await refreshLocalReport();
       setNotice("Laboratory order status and history updated locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update laboratory order."); }
     finally { setBusy(false); }
@@ -263,7 +263,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       await window.pocketDental?.issueInvoice({ patientId: selectedPatientId, invoiceId });
-      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []);
+      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []); await refreshLocalReport();
       setNotice("Invoice issued and recorded locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not issue invoice."); }
     finally { setBusy(false); }
@@ -276,7 +276,7 @@ export default function DesktopWorkspacePage() {
       const amount = Number(paymentDraft.amountRupees);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) throw new Error("Enter a valid payment amount.");
       await window.pocketDental?.recordInvoicePayment({ patientId: selectedPatientId, invoiceId: paymentDraft.invoiceId, amountPaise: Math.round(amount * 100), paymentMethod: paymentDraft.paymentMethod, reference: paymentDraft.reference });
-      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []);
+      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []); await refreshLocalReport();
       setPaymentDraft(v => ({ ...v, amountRupees: "", reference: "" }));
       setNotice("Payment received and added to the immutable local payment ledger.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not record payment."); }
