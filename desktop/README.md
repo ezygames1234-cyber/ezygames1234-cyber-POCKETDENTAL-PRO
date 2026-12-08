@@ -162,3 +162,12 @@ Latest Windows workflow attempts [48063612932](https://github.com/ezygames1234-c
 - The desktop IPC opens a native file picker; the renderer cannot supply arbitrary local filesystem paths.
 - Patient record UI can import an RVG image, associate an optional FDI tooth, list images and decrypt/view a selected image. Read/write access is limited to the local clinical roles.
 - Unit tests cover encryption, patient scoping, unsupported formats, FDI validation, size limits and authenticated-decryption failure. These tests have been added but the latest Windows workflow has not yet reported test execution.
+
+### Local treatment plans and estimates — implementation added, Windows test pending
+
+- Added patient-scoped treatment plan and line-item tables, INR paise-based pricing and audit events.
+- Local service validates procedure names, FDI tooth references, quantity, per-item fees and plan totals.
+- Draft → Active → Completed or Cancelled transitions are enforced by both service logic and a database trigger. Treatment plan items and plan records cannot be deleted.
+- The desktop patient view can create a draft estimate with a procedure, optional FDI tooth, quantity and unit fee, then activate, complete or cancel it.
+- This is an estimate workflow only. GST invoicing, billing, payments and inventory consumption are not connected.
+- Unit tests cover totals, item counts, lifecycle transitions and database retention guards. Windows execution remains pending because recent Actions jobs returned no step logs.
