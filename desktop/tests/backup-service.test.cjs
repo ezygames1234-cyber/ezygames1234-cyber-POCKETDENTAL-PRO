@@ -8,7 +8,7 @@ const { openEncryptedDatabase } = require("../src/local-database.cjs");
 const { runMigrations } = require("../src/migration-runner.cjs");
 const { LocalAuthService } = require("../src/local-auth-service.cjs");
 const { PatientService } = require("../src/patient-service.cjs");
-const { createBackup, verifyBackup } = require("../src/backup-service.cjs");
+const { createBackup, verifyBackup, restoreBackupToDirectory } = require("../src/backup-service.cjs");
 
 test("encrypted backup restores with recovery passphrase and rejects wrong password or tampering", (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-backup-test-"));
@@ -40,6 +40,15 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
   assert.equal(recovered.integrity, "ok");
   assert.equal(recovered.schemaVersion, "0001");
   assert.equal(recovered.fileCount, 2);
+
+  const restoreDirectory = path.join(folder, "restored-clinic");
+  const restored = restoreBackupToDirectory(result.backupPath, passphrase, restoreDirectory);
+  assert.equal(restored.integrity, "ok");
+  assert.equal(restored.schemaVersion, "0001");
+  const restoredDb = openEncryptedDatabase(restored.databasePath, restored.databaseKey);
+  assert.equal(restoredDb.prepare("SELECT full_name FROM patients LIMIT 1").get().full_name, "Backup Fixture Patient");
+  restoredDb.close();
+  assert.throws(() => restoreBackupToDirectory(result.backupPath, passphrase, restoreDirectory), /already exists/);
 
   assert.throws(() => verifyBackup(result.backupPath, "Wrong-Recovery-Passphrase"), /incorrect|damaged/);
 
