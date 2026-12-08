@@ -225,3 +225,11 @@ Overall Phase 0 remains **IN PROGRESS** until all source dependencies are verifi
 6. Add one vertical slice and run the parity matrix before expanding modules.
 
 No application runtime, SQLite schema, Electron shell or installer has been delivered yet. PR #12 remains draft/unmerged.
+
+
+### Architecture and schema groundwork
+
+- `WINDOWS-LOCAL-FIRST-ARCHITECTURE.md` records the proposed hardened Electron + typed IPC + SQLite + private file vault + durable outbox design, with security and licensing requirements.
+- `SQLITE-SCHEMA-BLUEPRINT-DRAFT.md` records conceptual entity groups and transaction boundaries. It is explicitly **not executable SQL** and must not be applied.
+- `OFFLINE-PARITY-ACCEPTANCE-MATRIX.md` establishes synthetic-only acceptance gates for every major domain and non-functional requirement.
+- Next implementation gate is a proof-of-concept decision: demonstrate a hardened Windows shell can run with networking disabled and persist one patient vertical slice locally. Do not begin broad feature porting until the POC and encryption/package choices are validated.
