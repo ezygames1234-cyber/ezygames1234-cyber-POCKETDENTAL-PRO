@@ -180,3 +180,13 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - Lab order lifecycle supports draft, sent to lab, in progress, ready, delivered and cancellation transitions. Status events and audit records are retained; database triggers prevent deletion or rewriting of order history.
 - The /desktop patient workspace now loads and displays local invoices and lab orders and exposes role-gated creation/status controls.
 - Synthetic unit tests and static UI contract tests have been added. Source syntax has been checked, but actual SQLite migration execution, test execution, TSX compilation and Windows packaging remain pending.
+
+
+### Local inventory and laboratory material consumption — implementation added, Windows test pending
+
+- Migration `0011_local_inventory.sql` adds clinic-scoped stock items and an append-only movement ledger inside the encrypted SQLite database.
+- Stock-in, stock-out and downward adjustments update on-hand quantities atomically. Database triggers reject negative stock and mismatched movement deltas; movement history cannot be edited or deleted.
+- Reorder thresholds expose a low-stock indicator in the local desktop workspace. Quantities are stored as thousandths of the selected unit (PCS, G, KG, ML, L or PACK).
+- Laboratory material consumption is linked to a patient and active lab order. A unique database index prevents duplicate consumption of the same inventory item against the same lab order.
+- The desktop UI exposes item creation, stock movements and lab-order consumption. Supplier purchasing, batch/expiry tracking, stock valuation and vendor integration are not implemented.
+- Synthetic service tests and static IPC/UI contract tests have been added. They have not yet run in a Windows environment; SQL migration execution, TSX compilation and installer build remain unverified.
