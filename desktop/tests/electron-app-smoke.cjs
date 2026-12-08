@@ -55,7 +55,7 @@ app.on("before-quit", (event) => {
     } finally {
       finalized = true;
       for (const window of BrowserWindow.getAllWindows()) window.destroy();
-      process.exit(process.exitCode || 0);
+      app.quit();
     }
   }, 100);
 });
