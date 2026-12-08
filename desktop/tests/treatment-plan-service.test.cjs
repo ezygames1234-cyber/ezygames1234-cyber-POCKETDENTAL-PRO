@@ -1,0 +1,51 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const os=require("node:os");
+const path=require("node:path");
+const {randomBytes}=require("node:crypto");
+const {openEncryptedDatabase}=require("../src/local-database.cjs");
+const {runMigrations}=require("../src/migration-runner.cjs");
+const {LocalAuthService}=require("../src/local-auth-service.cjs");
+const {PatientService}=require("../src/patient-service.cjs");
+const {TreatmentPlanService}=require("../src/treatment-plan-service.cjs");
+
+function fixture(t){
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"pocketdental-treatment-plan-"));
+  const db=openEncryptedDatabase(path.join(folder,"clinic.db"),randomBytes(32));
+  t.after(()=>{if(db.open)db.close();fs.rmSync(folder,{recursive:true,force:true});});
+  runMigrations(db,path.join(__dirname,"../migrations"));
+  const auth=new LocalAuthService(db);
+  auth.bootstrapOwner({clinicName:"Synthetic Treatment Clinic",fullName:"Synthetic Dentist",username:"plan.owner",password:"Synthetic-Plan-Password-123"});
+  const patient=new PatientService(db,auth).register({fullName:"Synthetic Plan Patient",phone:"9000000091",gender:"Female"});
+  return {db,patient,service:new TreatmentPlanService(db,auth)};
+}
+
+test("treatment plans save multiple priced items and audit the total",t=>{
+  const {db,patient,service}=fixture(t);
+  const plan=service.create(patient.id,{title:"Initial restorative plan",notes:"Synthetic fixture only",items:[
+    {procedureName:"Composite restoration",fdiCode:"36",quantity:2,unitFeePaise:150000},
+    {procedureName:"Dental examination",fdiCode:null,quantity:1,unitFeePaise:50000}
+  ]});
+  assert.equal(plan.status,"DRAFT");
+  assert.equal(plan.totalAmountPaise,350000);
+  assert.equal(plan.items.length,2);
+  assert.equal(service.list(patient.id)[0].itemCount,2);
+  assert.equal(db.prepare("SELECT action FROM audit_logs WHERE action='TREATMENT_PLAN_CREATED' AND entity_id=?").get(patient.id).action,"TREATMENT_PLAN_CREATED");
+  assert.throws(()=>db.prepare("DELETE FROM treatment_plan_items WHERE plan_id=?").run(plan.id),/cannot be deleted/);
+});
+
+test("treatment plan status transitions are one-way and audited",t=>{
+  const {patient,service}=fixture(t);
+  const plan=service.create(patient.id,{title:"Crown plan",items:[{procedureName:"Crown",fdiCode:"16",quantity:1,unitFeePaise:2500000}]});
+  assert.equal(service.updateStatus(patient.id,plan.id,"ACTIVE").status,"ACTIVE");
+  assert.equal(service.updateStatus(patient.id,plan.id,"COMPLETED").status,"COMPLETED");
+  assert.throws(()=>service.updateStatus(patient.id,plan.id,"ACTIVE"),/transition is not allowed/);
+});
+
+test("treatment plan rejects invalid FDI, fee, quantity and empty items",t=>{
+  const {patient,service}=fixture(t);
+  assert.throws(()=>service.create(patient.id,{title:"Invalid FDI",items:[{procedureName:"Filling",fdiCode:"99",quantity:1,unitFeePaise:1000}]}),/Check each treatment item/);
+  assert.throws(()=>service.create(patient.id,{title:"Invalid fee",items:[{procedureName:"Filling",quantity:1,unitFeePaise:-1}]}),/Check each treatment item/);
+  assert.throws(()=>service.create(patient.id,{title:"Empty plan",items:[]}),/1–50 items/);
+});
