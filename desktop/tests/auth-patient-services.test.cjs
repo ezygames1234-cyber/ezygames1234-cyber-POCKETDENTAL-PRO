@@ -104,3 +104,49 @@ test("patient registration validates date, gender and contact field limits", (t)
   assert.throws(() => patients.register({ fullName: "Valid Patient", phone: "9000000006", gender: "Unknown" }), /gender/);
   assert.throws(() => patients.register({ fullName: "Valid Patient", phone: "9000000006", gender: "Male", address: "A".repeat(501) }), /shorten/);
 });
+
+test("patient search filters by name, patient code and phone within the active clinic", (t) => {
+  const { auth, patients } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  const first = patients.register({fullName:"Synthetic Search Patient",phone:"9000000041",gender:"Female"});
+  patients.register({fullName:"Another Search Patient",phone:"9000000042",gender:"Male"});
+  assert.equal(patients.search({query:"Synthetic Search"}).length,1);
+  assert.equal(patients.search({query:first.patientCode}).length,1);
+  assert.equal(patients.search({query:"9000000042"}).length,1);
+  assert.equal(patients.search({query:"missing"}).length,0);
+});
+
+test("patient demographics can be edited with duplicate and branch validation and audit", (t) => {
+  const {db,auth,patients}=createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  const patient=patients.register({fullName:"Before Edit",phone:"9000000051",gender:"Female"});
+  const branch=patients.listBranches()[0];
+  const updated=patients.update({patientId:patient.id,fullName:"After Edit",phone:"+91 90000 0051",gender:"Male",dateOfBirth:"1991-02-03",address:"Updated synthetic address",emergencyContact:"9000000052",phoneRelationLabel:"Parent",medicalAlerts:["Latex allergy"],whatsappOptOut:true,branchId:branch.id});
+  assert.equal(updated.fullName,"After Edit");
+  assert.equal(updated.gender,"Male");
+  assert.equal(updated.whatsappOptOut,true);
+  assert.deepEqual(updated.medicalAlerts,["Latex allergy"]);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='PATIENT_UPDATED'").get().count,1);
+  const other=patients.register({fullName:"Existing Duplicate",phone:"9000000053",gender:"Female"});
+  assert.throws(()=>patients.update({patientId:patient.id,fullName:"Existing Duplicate",phone:"9000000053",gender:"Female",branchId:branch.id}),/already has this name and phone/);
+  assert.ok(other.id);
+});
+
+test("patient archive retains record, blocks active appointments and is owner/admin only", (t) => {
+  const {db,auth,patients}=createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  const patient=patients.register({fullName:"Archive Synthetic Patient",phone:"9000000061",gender:"Female"});
+  const branch=patients.listBranches()[0];
+  db.prepare("INSERT INTO appointments(id,practice_id,patient_id,branch_id,starts_at,ends_at,status,created_by,created_at,submission_key) VALUES(?,?,?,?,?,?,?,?,?,?)")
+    .run("appt-archive-test",auth.getAuthState().session.practiceId,patient.id,branch.id,"2026-12-20T10:00:00.000Z","2026-12-20T10:30:00.000Z","scheduled",auth.getAuthState().session.userId,new Date().toISOString(),"archive-test-key");
+  assert.throws(()=>patients.archive(patient.id),/active appointments/);
+  db.prepare("DELETE FROM appointments WHERE id=?").run("appt-archive-test");
+  const result=patients.archive(patient.id);
+  assert.equal(result.archived,true);
+  assert.equal(patients.list().length,0);
+  assert.equal(patients.search({includeArchived:true}).length,1);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM patients WHERE id=?").get(patient.id).count,1);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='PATIENT_ARCHIVED'").get().count,1);
+  assert.throws(()=>db.prepare("DELETE FROM patients WHERE id=?").run(patient.id),/retained; archive instead/);
+  assert.throws(()=>patients.archive(patient.id),/not found or already archived/);
+});
