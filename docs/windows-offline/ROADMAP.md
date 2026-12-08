@@ -293,3 +293,7 @@ Windows workflow [48036837205](https://github.com/ezygames1234-cyber/ezygames123
 
 - Added append-only local clinical notes, atomic audit event, patient detail UI and narrow IPC.
 - Windows CI is pending for migration 0003 and end-to-end note creation/readback. See `CLINICAL-NOTE-PARITY.md`.
+
+### Clinical note vertical slice validated
+
+Windows CI [48038612010](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48038612010) passed **28/28 tests**. Actual Electron renderer/main-process flow created a synthetic patient, added/listed an unsigned clinical note via IPC, shut down and verified persisted patient/note/audit records. Append-only guards, DPAPI and encrypted SQLite passed.
