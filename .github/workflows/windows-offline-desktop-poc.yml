@@ -53,6 +53,9 @@ jobs:
           ELECTRON_RUN_AS_NODE: "1"
         run: npx electron tests/electron-sqlite-smoke.cjs
 
+      - name: Verify Windows DPAPI key protection and encrypted database
+        run: npx electron tests/electron-key-storage-smoke.cjs
+
       - name: Verify installed Electron runtime
         run: npx electron --version
 
@@ -63,6 +66,6 @@ jobs:
           ## Windows desktop POC
           - Electron runtime installed and version reported.
           - Main/preload/renderer JavaScript syntax checked.
-          - Static security contract tests executed.\n          - Encrypted SQLite fixture tested in Node and Electron; no clinic data used.
+          - Static security contract tests executed.\n          - Encrypted SQLite fixture tested in Node and Electron; no clinic data used.\n          - Windows safeStorage/DPAPI key wrapping tested in Electron.
           - This job does not certify a signed installer, SQLite persistence, encryption, clinical workflows or production readiness.
           "@ | Add-Content $env:GITHUB_STEP_SUMMARY
