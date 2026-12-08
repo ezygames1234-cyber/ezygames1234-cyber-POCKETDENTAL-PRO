@@ -179,4 +179,32 @@ function verifyBackup(backupPath, passphrase) {
   }
 }
 
-module.exports = { createBackup, verifyBackup, encryptRecoveryKey, decryptRecoveryKey };
+
+function restoreBackupToDirectory(backupPath, passphrase, destinationDirectory) {
+  const verification = verifyBackup(backupPath, passphrase);
+  const destination = path.resolve(destinationDirectory);
+  if (fs.existsSync(destination)) {
+    throw new Error("Restore destination already exists. Choose a new empty folder; existing files will not be overwritten.");
+  }
+  fs.mkdirSync(destination, { recursive: false });
+  let db;
+  try {
+    const envelope = JSON.parse(fs.readFileSync(path.join(path.resolve(backupPath), KEY_FILE), "utf8"));
+    const databaseKey = decryptRecoveryKey(envelope, passphrase);
+    const databasePath = path.join(destination, DATABASE_FILE);
+    fs.copyFileSync(path.join(path.resolve(backupPath), DATABASE_FILE), databasePath, fs.constants.COPYFILE_EXCL);
+    db = openEncryptedDatabase(databasePath, databaseKey);
+    const integrity = db.pragma("integrity_check", { simple: true });
+    if (integrity !== "ok") throw new Error("Restored database integrity check failed.");
+    const schemaVersion = db.prepare("SELECT max(version) AS version FROM schema_migrations").get().version;
+    return { restoreDirectory: destination, databasePath, databaseKey, schemaVersion, integrity, sourceCreatedAt: verification.createdAt };
+  } catch (error) {
+    if (db && db.open) db.close();
+    fs.rmSync(destination, { recursive: true, force: true });
+    throw error;
+  } finally {
+    if (db && db.open) db.close();
+  }
+}
+
+module.exports = { createBackup, verifyBackup, restoreBackupToDirectory, encryptRecoveryKey, decryptRecoveryKey };
