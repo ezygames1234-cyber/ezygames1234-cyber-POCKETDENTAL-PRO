@@ -151,3 +151,33 @@ test("patient archive retains record, blocks active appointments and is owner/ad
   assert.throws(()=>db.prepare("DELETE FROM patients WHERE id=?").run(patient.id),/retained; archive instead/);
   assert.throws(()=>patients.archive(patient.id),/not found or already archived/);
 });
+
+test("local sign-in lockout persists across service restarts and clears after successful login", (t) => {
+  const { db, auth } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  auth.logout();
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    assert.throws(
+      () => auth.login({ username: "demo.owner", password: "incorrect-password" }),
+      /Invalid username or password/
+    );
+  }
+  const lockout = db.prepare("SELECT username_key, failure_count, locked_until FROM local_login_attempts").get();
+  assert.equal(lockout.failure_count, 5);
+  assert.ok(lockout.locked_until);
+  assert.equal(lockout.username_key.includes("demo.owner"), false);
+
+  // A fresh service instance simulates closing and reopening the desktop app.
+  const restartedAuth = new LocalAuthService(db);
+  assert.throws(
+    () => restartedAuth.login({ username: "demo.owner", password: ownerInput.password }),
+    /Too many failed sign-in attempts/
+  );
+
+  // Expire the test lockout without waiting 15 minutes, then verify success clears it.
+  db.prepare("UPDATE local_login_attempts SET first_failure_at=?, locked_until=NULL")
+    .run(new Date(Date.now() - 16 * 60 * 1000).toISOString());
+  const session = restartedAuth.login({ username: "demo.owner", password: ownerInput.password });
+  assert.equal(session.role, "owner");
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_login_attempts").get().count, 0);
+});
