@@ -60,6 +60,7 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/ROUTE-DATA-DEPENDENCY-MATRIX.md`
 - `docs/windows-offline/STATIC-INVENTORY-BASELINE.md`
 - `docs/windows-offline/PATIENT-PARITY.md`
+- `docs/windows-offline/CLINICAL-NOTE-PARITY.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0038.md`
 - `docs/windows-offline/WEB-WORKFLOW-SERVICE-MAP.md`
@@ -190,3 +191,14 @@ When continuing this project:
 - **26/26 Node tests passed**; Electron renderer and actual main-process clinic/patient IPC smoke tests passed; encrypted SQLite and Windows DPAPI tests passed.
 - Reviewed field mapping: `docs/windows-offline/PATIENT-PARITY.md`.
 - Patient edit/archive/search/import-export, branch management and full patient detail remain unfinished.
+
+## Clinical notes vertical slice implementation — 2026-12-08
+
+- Added migration `0003_append_only_clinical_notes.sql`.
+- Added local clinical-note service, clinic/role-scoped reads and writes, 5,000-character field validation and unsigned-note creation.
+- Note insert and audit event are transactional. SQLite triggers block update/delete to preserve append-only history.
+- Added patient detail UI with demographics/alerts, Open record action and clinical note form/history.
+- Added narrow main-process IPC and preload methods; renderer never receives the database connection or key.
+- Added clinical note unit tests and expanded the real Electron main-process smoke test to add/list a note and verify persistence after shutdown.
+- Windows CI for this clinical note increment is currently pending; do not mark it passed until the run completes.
+- Review map: `docs/windows-offline/CLINICAL-NOTE-PARITY.md`.
