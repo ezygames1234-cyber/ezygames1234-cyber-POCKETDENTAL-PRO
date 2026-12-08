@@ -152,7 +152,7 @@ Still not implemented or verified: RVG/radiograph vault, treatment plans, billin
 
 PR #12 remains draft and unmerged. The branch continues to receive incremental Windows-only workflow commits.
 
-Latest Windows workflow attempts [48063612932](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48063612932), [48063612954](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48063612954) and [48063612992](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48063612992) failed within seconds with no job steps or retrievable logs. GitHub reports no status checks for the commit. The source files pass the syntax checks performed during this work, but the Windows test suite and standalone build remain unverified. A successful Windows build and installer are still outstanding.
+Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48064586732), [48064586711](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48064586711) and [48064586862](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48064586862) failed within seconds with no job steps or retrievable logs. GitHub reports no status checks for the commit. The source files pass the syntax checks performed during this work, but the Windows test suite and standalone build remain unverified. A successful Windows build and installer are still outstanding.
 
 ### Encrypted RVG image vault — implementation added, Windows test pending
 
