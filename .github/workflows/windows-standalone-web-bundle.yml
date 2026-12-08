@@ -6,7 +6,9 @@ on:
       - feature/windows-offline-desktop
     paths:
       - "desktop/package.json"
-      - "desktop/scripts/**"\n      - "desktop/src/**"\n      - "desktop/tests/**"\n      - "desktop/src/**"\n      - "desktop/tests/**"
+      - "desktop/scripts/**"
+      - "desktop/src/**"
+      - "desktop/tests/**"
       - "web/package.json"
       - "web/next.config.ts"
       - "web/src/**"
@@ -19,6 +21,8 @@ on:
     paths:
       - "desktop/package.json"
       - "desktop/scripts/**"
+      - "desktop/src/**"
+      - "desktop/tests/**"
       - "web/package.json"
       - "web/next.config.ts"
       - "web/src/**"
