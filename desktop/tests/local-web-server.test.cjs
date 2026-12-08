@@ -55,7 +55,7 @@ test("local web server launches a staged Node web bundle and serves over loopbac
     "  response.end('<!doctype html><title>POCKETDENTAL PRO test shell</title>');",
     "});",
     "server.listen(Number(process.env.PORT), '127.0.0.1');"
-  ].join("\\n"));
+  ].join("\n"));
 
   let running;
   try {
