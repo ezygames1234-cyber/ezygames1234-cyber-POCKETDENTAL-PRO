@@ -22,6 +22,8 @@ export default function DesktopWorkspacePage() {
   const [dashboardReport, setDashboardReport] = useState<any>(null);
   const [reportBusy, setReportBusy] = useState(false);
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
+  const [syncSummary, setSyncSummary] = useState<{ total: number; byStatus: Record<string, number> } | null>(null);
+  const [syncSummaryBusy, setSyncSummaryBusy] = useState(false);
   const [teamDraft, setTeamDraft] = useState({ username: "", fullName: "", role: "dentist", password: "" });
   const [teamResetPasswords, setTeamResetPasswords] = useState<Record<string,string>>({});
   const [backupPassphrase, setBackupPassphrase] = useState("");
@@ -147,6 +149,31 @@ export default function DesktopWorkspacePage() {
     void initialize();
     return () => { alive = false; };
   }, [refreshPatients, refreshClinicSettings, refreshAppointments, refreshLocalReport, refreshTeamMembers]);
+  useEffect(() => {
+    let alive = true;
+    async function loadSyncSummary() {
+      if (!session || !["owner", "admin"].includes(session.role)) { setSyncSummary(null); return; }
+      setSyncSummaryBusy(true);
+      try {
+        const summary = await window.pocketDental?.getSyncSummary();
+        if (alive && summary) setSyncSummary(summary);
+      } catch (cause) {
+        if (alive) setError(cause instanceof Error ? cause.message : "Could not read the local synchronization queue.");
+      } finally {
+        if (alive) setSyncSummaryBusy(false);
+      }
+    }
+    void loadSyncSummary();
+    return () => { alive = false; };
+  }, [session?.role]);
+
+  async function refreshSyncSummary() {
+    setSyncSummaryBusy(true);
+    try { const summary = await window.pocketDental?.getSyncSummary(); if (summary) setSyncSummary(summary); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not refresh the local synchronization queue."); }
+    finally { setSyncSummaryBusy(false); }
+  }
+
   async function createLocalAppointment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
@@ -631,6 +658,21 @@ export default function DesktopWorkspacePage() {
         <div><p style={{margin:0,color:"#007BFF",fontWeight:700,letterSpacing:2,fontSize:12}}>SVANAM SOFTS</p><h1 style={{margin:"6px 0",fontSize:30}}>POCKETDENTAL PRO</h1><p style={{margin:0,color:"#52627A"}}>Windows offline workspace · Local encrypted storage</p></div>
         {session && <button onClick={signOut} disabled={busy} style={buttonSecondary}>Sign out</button>}
       </header>
+      {session && ["owner","admin"].includes(session.role) && <Panel>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+          <div><h2 style={{marginTop:0,marginBottom:4}}>Offline synchronization queue</h2><p style={{margin:0,color:"#64748B",fontSize:13}}>Local changes are safely queued on this computer. Cloud sync transport is not connected yet.</p></div>
+          <button type="button" onClick={()=>void refreshSyncSummary()} disabled={syncSummaryBusy} style={buttonSecondary}>{syncSummaryBusy?"Checking…":"Refresh queue"}</button>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(115px,1fr))",gap:10,marginTop:14}}>
+          <ReportMetric label="Total events" value={syncSummary?.total ?? "—"}/>
+          <ReportMetric label="Pending" value={syncSummary?.byStatus?.PENDING ?? 0}/>
+          <ReportMetric label="Retry" value={syncSummary?.byStatus?.RETRY ?? 0}/>
+          <ReportMetric label="In progress" value={syncSummary?.byStatus?.IN_FLIGHT ?? 0}/>
+          <ReportMetric label="Conflicts" value={syncSummary?.byStatus?.CONFLICT ?? 0}/>
+          <ReportMetric label="Acknowledged" value={syncSummary?.byStatus?.SYNCED ?? 0}/>
+        </div>
+        <p style={{...muted,marginBottom:0}}>“Acknowledged” means a verified server receipt was previously recorded. This screen does not start a network transfer or mark events as synchronized.</p>
+      </Panel>}
       {checking ? <Panel>Checking the Windows desktop runtime…</Panel> : !available ? <Panel><h2>Windows desktop runtime required</h2><p>This workspace is available inside the POCKETDENTAL PRO Windows application. The normal web/PWA version is unchanged.</p></Panel> : !session ? <Panel>
         <h2>{hasOwner ? "Sign in to your clinic" : "Set up your clinic"}</h2>
         <p>{hasOwner ? "Use your local desktop username and password. No Google or internet sign-in is required." : "Create the first local owner account. This clinic is stored on this computer."}</p>
