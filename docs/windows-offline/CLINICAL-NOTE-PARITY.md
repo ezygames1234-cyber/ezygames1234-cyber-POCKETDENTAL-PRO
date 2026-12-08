@@ -1,6 +1,6 @@
 # Clinical note parity — Windows offline POC
 
-**Reviewed against:** `web/src/app/patients/[id]/actions.ts`, patient workspace clinical note query and migration `0006_clinical_workspace.sql`.  
+**Reviewed against:** `web/src/app/patients/[id]/actions.ts`, patient workspace clinical note query and migration `0006_clinical_workspace.sql`.
 **Local implementation:** `desktop/migrations/0003_append_only_clinical_notes.sql`, `src/clinical-note-service.cjs`.
 
 ## Implemented local behavior
