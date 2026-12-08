@@ -27,6 +27,12 @@ export default function DesktopWorkspacePage() {
   const [branchId, setBranchId] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [medicalAlerts, setMedicalAlerts] = useState("");
+  const [selectedPatientId, setSelectedPatientId] = useState("");
+  const [patientDetail, setPatientDetail] = useState<any>(null);
+  const [clinicalNotes, setClinicalNotes] = useState<any[]>([]);
+  const [chartSessions, setChartSessions] = useState<any[]>([]);
+  const [surfaceItems, setSurfaceItems] = useState<any[]>([]);
+  const [noteDraft, setNoteDraft] = useState({ subjective: "", objective: "", assessment: "", planText: "", prescriptionSummary: "" });
 
   const refreshPatients = useCallback(async () => {
     const api = window.pocketDental;
@@ -56,6 +62,36 @@ export default function DesktopWorkspacePage() {
     void initialize();
     return () => { alive = false; };
   }, [refreshPatients]);
+
+  const openLocalPatient = useCallback(async (patientId: string) => {
+    const api = window.pocketDental;
+    if (!api) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const [detail, notes, sessions] = await Promise.all([
+        api.getPatient(patientId), api.listClinicalNotes(patientId), api.listChartSessions(patientId)
+      ]);
+      const activeSession = sessions[0];
+      const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
+      setSelectedPatientId(patientId); setPatientDetail(detail); setClinicalNotes(notes);
+      setChartSessions(sessions); setSurfaceItems(findings);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
+    } finally { setBusy(false); }
+  }, []);
+  async function saveLocalClinicalNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.addClinicalNote({ patientId: selectedPatientId, ...noteDraft });
+      const notes = await window.pocketDental?.listClinicalNotes(selectedPatientId);
+      setClinicalNotes(notes || []);
+      setNoteDraft({ subjective: "", objective: "", assessment: "", planText: "", prescriptionSummary: "" });
+      setNotice("Clinical note saved locally as an unsigned entry.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the clinical note."); }
+    finally { setBusy(false); }
+  }
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -132,8 +168,38 @@ export default function DesktopWorkspacePage() {
         </Panel>
         <Panel>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><h2 style={{marginTop:0}}>Recent patients</h2><strong>{patients.length} records</strong></div>
-          {patients.length ? <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}><thead><tr>{["Patient","Patient ID","Mobile","Branch","Medical alerts"].map(x=><th key={x} style={tableHead}>{x}</th>)}</tr></thead><tbody>{patients.map(patient=><tr key={patient.id}><td style={tableCell}><strong>{patient.fullName}</strong></td><td style={tableCell}>{patient.patientCode}</td><td style={tableCell}>{patient.phone}</td><td style={tableCell}>{patient.branchName||"—"}</td><td style={tableCell}>{patient.medicalAlerts.join(", ")||"None"}</td></tr>)}</tbody></table></div> : <p style={{color:"#64748B"}}>No local patients yet. Register a test patient to verify this workflow.</p>}
+          {patients.length ? <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}><thead><tr>{["Patient","Patient ID","Mobile","Branch","Medical alerts"].map(x=><th key={x} style={tableHead}>{x}</th>)}</tr></thead><tbody>{patients.map(patient=><tr key={patient.id}><td style={tableCell}><strong>{patient.fullName}</strong><div><button type="button" onClick={() => void openLocalPatient(patient.id)} disabled={busy} style={{...buttonSecondary,minHeight:32,padding:"6px 10px",marginTop:6}}>Open local record</button></div></td><td style={tableCell}>{patient.patientCode}</td><td style={tableCell}>{patient.phone}</td><td style={tableCell}>{patient.branchName||"—"}</td><td style={tableCell}>{patient.medicalAlerts.join(", ")||"None"}</td></tr>)}</tbody></table></div> : <p style={{color:"#64748B"}}>No local patients yet. Register a test patient to verify this workflow.</p>}
         </Panel>
+        {selectedPatientId && patientDetail && <Panel>
+          <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+            <div><h2 style={{marginTop:0}}>{patientDetail.fullName}</h2><p style={{color:"#52627A"}}>{patientDetail.patientCode} · {patientDetail.phone} · {patientDetail.branchName || "No branch"}</p></div>
+            <button type="button" onClick={() => { setSelectedPatientId(""); setPatientDetail(null); setClinicalNotes([]); setChartSessions([]); setSurfaceItems([]); }} style={buttonSecondary}>Close record</button>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
+            <div><strong>Date of birth</strong><p>{patientDetail.dateOfBirth || "Not recorded"}</p></div>
+            <div><strong>Gender</strong><p>{patientDetail.gender || "Not recorded"}</p></div>
+            <div><strong>Address</strong><p>{patientDetail.address || "Not recorded"}</p></div>
+            <div><strong>Emergency contact</strong><p>{patientDetail.emergencyContact || "Not recorded"}</p></div>
+            <div><strong>Medical alerts</strong><p>{(patientDetail.medicalAlerts || []).join(", ") || "None recorded"}</p></div>
+          </div>
+          <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
+          <h3>Clinical notes</h3>
+          {clinicalNotes.length ? clinicalNotes.map(note=><article key={note.id} style={{padding:"12px 0",borderBottom:"1px solid #E2E8F0"}}>
+            <strong>{new Date(note.createdAt).toLocaleString("en-IN")} · {note.authorName}</strong> <span>{note.signed ? "Signed" : "Unsigned"}</span>
+            {(["subjective","objective","assessment","planText","prescriptionSummary"] as const).map(field=>note[field] ? <p key={field}><b>{field === "planText" ? "Plan" : field === "prescriptionSummary" ? "Prescription" : field[0].toUpperCase()+field.slice(1)}:</b> {note[field]}</p> : null)}
+          </article>) : <p>No local clinical notes recorded.</p>}
+          {["owner","admin","dentist","assistant"].includes(session.role) && <form onSubmit={saveLocalClinicalNote} style={{...formGrid,marginTop:18}}>
+            {([["subjective","Subjective"],["objective","Objective"],["assessment","Assessment"],["planText","Plan"],["prescriptionSummary","Prescription summary"]] as const).map(([field,label])=><Field key={field} label={label}><textarea maxLength={5000} rows={2} value={noteDraft[field]} onChange={e=>setNoteDraft(current=>({...current,[field]:e.target.value}))} style={fieldStyle}/></Field>)}
+            <button disabled={busy} style={buttonPrimary}>Save clinical note locally</button>
+          </form>}
+          <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
+          <h3>FDI chart examinations</h3>
+          {chartSessions.length ? chartSessions.map(session=><div key={session.id} style={{padding:"10px 0",borderBottom:"1px solid #E2E8F0"}}>
+            <strong>{session.examinationDate} · {session.title}</strong> — {session.status} · {session.findingCount} findings
+            {session.id === chartSessions[0].id && surfaceItems.length > 0 && <ul>{surfaceItems.map(item=><li key={item.id}>FDI {item.fdiCode} · {item.surfaceCode} · {item.findingCode} · {item.lifecycleState}{item.notes ? " — "+item.notes : ""}</li>)}</ul>}
+          </div>) : <p>No local dental examinations recorded yet.</p>}
+          <p style={{fontSize:12,color:"#64748B"}}>This view reads the local encrypted database. Chart editing, RVG, billing and other workflows are being connected in later stages.</p>
+        </Panel>}
       </>}
       {error && <p role="alert" style={{background:"#FEE2E2",color:"#991B1B",padding:12,borderRadius:8}}>{error}</p>}
       {notice && <p role="status" style={{background:"#DCFCE7",color:"#166534",padding:12,borderRadius:8}}>{notice}</p>}
