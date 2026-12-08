@@ -756,6 +756,7 @@ export default function DesktopWorkspacePage() {
             <button disabled={busy || !booking.patientId || !booking.branchId} style={buttonPrimary}>Book appointment locally</button>
           </form>}
           {appointments.length ? appointments.map((a,index)=><div key={a.id} style={{padding:"12px 0",borderTop:"1px solid #E2E8F0"}}>
+            {(index===0 || new Date(appointments[index-1].startsAt).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})!==new Date(a.startsAt).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})) && <h3 style={{margin:"4px 0 10px",fontSize:14,color:"#0B1F44"}}>{new Date(a.startsAt).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",weekday:"long",day:"numeric",month:"long",year:"numeric"})}</h3>}
             <strong>{new Date(a.startsAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · {a.patientName}</strong>
             <div style={{color:"#52627A",fontSize:13}}>{a.patientCode} · {a.branchName} · {a.dentistName || "Unassigned"} · {a.status.replaceAll("_"," ")}</div>
             {a.reason && <div>{a.reason}</div>}
