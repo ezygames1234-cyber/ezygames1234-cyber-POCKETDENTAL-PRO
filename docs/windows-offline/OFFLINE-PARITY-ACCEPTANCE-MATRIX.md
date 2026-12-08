@@ -122,6 +122,7 @@ This is the minimum test contract for the Windows edition. Tests must use synthe
 | RVG-007 | Backup and restore | Database metadata and image bytes both restored and verified |
 | REP-001 | Reports with known fixture data | Totals reconcile to source ledgers |
 | REP-002 | India day boundary / timezone change | Correct date grouping and appointment day |
+| REP-003 | Export local dashboard for a selected date range | Native CSV save dialog exports clinic-scoped summary metrics, status totals, collections and low-stock rows; runtime pending |
 
 ## Backup, restore, sync and licensing
 
