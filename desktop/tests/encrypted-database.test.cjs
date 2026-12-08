@@ -18,10 +18,14 @@ test("encrypted database persists data and rejects an incorrect key", (t) => {
   db.prepare("INSERT INTO synthetic_check(value) VALUES (?)").run(sentinel);
   assert.equal(db.pragma("foreign_keys", { simple: true }), 1);
   assert.equal(db.pragma("journal_mode", { simple: true }).toLowerCase(), "wal");
+  const plaintext = Buffer.from(sentinel, "utf8");
+  for (const suffix of ["", "-wal", "-shm"]) {
+    const sidecar = filename + suffix;
+    if (fs.existsSync(sidecar)) {
+      assert.equal(fs.readFileSync(sidecar).includes(plaintext), false, suffix || "database file must not expose plaintext fixture");
+    }
+  }
   db.close();
-
-  const bytes = fs.readFileSync(filename);
-  assert.equal(bytes.includes(Buffer.from(sentinel, "utf8")), false, "database file must not expose plaintext fixture");
   const reopened = openEncryptedDatabase(filename, key);
   assert.equal(reopened.prepare("SELECT value FROM synthetic_check WHERE id = 1").get().value, sentinel);
   reopened.close();
