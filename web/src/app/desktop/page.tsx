@@ -76,6 +76,8 @@ export default function DesktopWorkspacePage() {
   const [appointmentBranches, setAppointmentBranches] = useState<Branch[]>([]);
   const [dentists, setDentists] = useState<any[]>([]);
   const [booking, setBooking] = useState({ patientId: "", branchId: "", dentistUserId: "", startsAt: "", duration: "30", reason: "" });
+  const [reschedulingAppointmentId, setReschedulingAppointmentId] = useState("");
+  const [appointmentEditDraft, setAppointmentEditDraft] = useState({branchId:"",dentistUserId:"",startsAt:"",duration:"30",reason:""});
   const [examDate, setExamDate] = useState(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
   const [examTitle, setExamTitle] = useState("Routine Examination");
   const [chartDraft, setChartDraft] = useState({ dentitionType: "ADULT", fdiCode: "11", surfaceCode: "WHOLE", findingCode: "CARIES", lifecycleState: "BASELINE", notes: "" });
@@ -147,6 +149,19 @@ export default function DesktopWorkspacePage() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the appointment."); }
     finally { setBusy(false); }
   }
+  function beginAppointmentReschedule(appointment:any) {
+    const startMs=new Date(appointment.startsAt).getTime();
+    const duration=Math.round((new Date(appointment.endsAt).getTime()-startMs)/60000);
+    const indiaLocal=new Date(startMs+330*60000).toISOString().slice(0,16);
+    setReschedulingAppointmentId(appointment.id);
+    setAppointmentEditDraft({branchId:appointment.branchId,dentistUserId:appointment.dentistUserId||"",startsAt:indiaLocal,duration:String(duration),reason:appointment.reason||""});
+  }
+  async function saveAppointmentReschedule(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();if(!reschedulingAppointmentId)return;setBusy(true);setError("");setNotice("");
+    try { await window.pocketDental?.rescheduleAppointment({appointmentId:reschedulingAppointmentId,...appointmentEditDraft,duration:Number(appointmentEditDraft.duration)});await refreshAppointments();setReschedulingAppointmentId("");setNotice("Appointment rescheduled. The local schedule and audit trail were updated."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not reschedule appointment.");}finally{setBusy(false);}
+  }
+
   async function changeAppointmentStatus(appointmentId: string, status: string) {
     setBusy(true); setError(""); setNotice("");
     try {
@@ -696,8 +711,18 @@ export default function DesktopWorkspacePage() {
             <div style={{color:"#52627A",fontSize:13}}>{a.patientCode} · {a.branchName} · {a.dentistName || "Unassigned"} · {a.status.replaceAll("_"," ")}</div>
             {a.reason && <div>{a.reason}</div>}
             {["owner","admin","dentist","receptionist"].includes(session.role) && <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>
+              {a.status==="scheduled" && <button type="button" disabled={busy} onClick={()=>beginAppointmentReschedule(a)} style={{...buttonSecondary,minHeight:32,padding:"6px 9px"}}>Reschedule</button>}
               {["arrived","in_treatment","completed","no_show","cancelled"].filter(s=>s!==a.status).map(s=><button key={s} type="button" disabled={busy} onClick={()=>void changeAppointmentStatus(a.id,s)} style={{...buttonSecondary,minHeight:32,padding:"6px 9px"}}>{s.replaceAll("_"," ")}</button>)}
             </div>}
+            {reschedulingAppointmentId===a.id && <form onSubmit={saveAppointmentReschedule} style={{...formGrid,marginTop:12,padding:12,border:"1px solid #CBD5E1",borderRadius:10}}>
+              <h3 style={{gridColumn:"1/-1",margin:0}}>Reschedule appointment</h3>
+              <Field label="Branch"><select required value={appointmentEditDraft.branchId} onChange={e=>setAppointmentEditDraft(v=>({...v,branchId:e.target.value}))} style={fieldStyle}>{appointmentBranches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
+              <Field label="Dentist"><select value={appointmentEditDraft.dentistUserId} onChange={e=>setAppointmentEditDraft(v=>({...v,dentistUserId:e.target.value}))} style={fieldStyle}><option value="">Unassigned</option>{dentists.map(d=><option key={d.userId} value={d.userId}>{d.fullName}</option>)}</select></Field>
+              <Field label="New date and time (India)"><input required type="datetime-local" value={appointmentEditDraft.startsAt} onChange={e=>setAppointmentEditDraft(v=>({...v,startsAt:e.target.value}))} style={fieldStyle}/></Field>
+              <Field label="Duration"><select value={appointmentEditDraft.duration} onChange={e=>setAppointmentEditDraft(v=>({...v,duration:e.target.value}))} style={fieldStyle}>{[15,20,30,45,60,90].map(m=><option key={m} value={m}>{m} minutes</option>)}</select></Field>
+              <Field label="Reason"><input maxLength={300} value={appointmentEditDraft.reason} onChange={e=>setAppointmentEditDraft(v=>({...v,reason:e.target.value}))} style={fieldStyle}/></Field>
+              <div style={{display:"flex",gap:8}}><button disabled={busy} style={buttonPrimary}>Save reschedule</button><button type="button" disabled={busy} onClick={()=>setReschedulingAppointmentId("")} style={buttonSecondary}>Cancel</button></div>
+            </form>}
           </div>) : <p>No recent or upcoming local appointments in the schedule window.</p>}
           <p style={{fontSize:12,color:"#64748B"}}>Bookings are stored locally. Dentist overlap checks and appointment audit records are enforced by the desktop service.</p>
         </Panel>
