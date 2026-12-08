@@ -58,7 +58,7 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.match(page, /setAppointmentPreset\("today"\)/);
   assert.match(page, /setAppointmentPreset\("week"\)/);
   assert.match(page, /setAppointmentPreset\("month"\)/);
-  assert.match(page, /Group appointment schedule entries by India-local day/);
+  assert.match(page, /weekday:"long",day:"numeric",month:"long",year:"numeric"/);
   assert.match(main, /pocketdental:reschedule-appointment/);
   assert.match(preload, /rescheduleAppointment:/);
   assert.ok(bridgeTypes.includes("rescheduleAppointment("));
