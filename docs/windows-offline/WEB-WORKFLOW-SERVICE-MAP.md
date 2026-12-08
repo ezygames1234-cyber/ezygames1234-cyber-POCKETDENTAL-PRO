@@ -1,6 +1,6 @@
 # Web workflow → offline service dependency map
 
-**Source:** checked-in `web/src/app` at the Windows-offline branch snapshot reviewed on 2026-12-08.  
+**Source:** checked-in `web/src/app` at the Windows-offline branch snapshot reviewed on 2026-12-08.
 **Purpose:** identify the seams where current Next.js/Supabase workflows must be moved behind domain services. This is a first source pass, not a guarantee that every dynamic/indirect call has been discovered.
 
 ## Current application boundary
