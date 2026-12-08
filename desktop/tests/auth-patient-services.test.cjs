@@ -54,10 +54,22 @@ test("local login rejects wrong password and logout clears the in-memory session
 test("patient registration and audit event commit together and list is clinic scoped", (t) => {
   const { db, auth, patients } = createServices(t);
   auth.bootstrapOwner(ownerInput);
-  const patient = patients.register({ fullName: "Synthetic Patient", phone: "+91 90000 00001", gender: "Prefer not to say" });
+  const branches = patients.listBranches();
+  assert.equal(branches.length, 1);
+  assert.equal(branches[0].name, "Main Branch");
+  const patient = patients.register({
+    fullName: "Synthetic Patient", phone: "+91 90000 00001", gender: "Prefer not to say",
+    dateOfBirth: "1990-05-20", address: "Synthetic Address", emergencyContact: "9000000009",
+    phoneRelationLabel: "Parent", medicalAlerts: ["Diabetes", "Penicillin allergy"],
+    whatsappOptOut: true, branchId: branches[0].id
+  });
   assert.match(patient.patientCode, /^PD-[A-F0-9]{8}$/);
   assert.equal(patients.list().length, 1);
   assert.equal(patients.list()[0].fullName, "Synthetic Patient");
+  assert.equal(patients.list()[0].dateOfBirth, "1990-05-20");
+  assert.deepEqual(patients.list()[0].medicalAlerts, ["Diabetes", "Penicillin allergy"]);
+  assert.equal(patients.list()[0].whatsappOptOut, true);
+  assert.equal(patients.list()[0].branchName, "Main Branch");
   const audit = db.prepare("SELECT action, entity_id, details_json FROM audit_logs WHERE action='PATIENT_REGISTERED'").get();
   assert.equal(audit.entity_id, patient.id);
   assert.equal(JSON.parse(audit.details_json).patientCode, patient.patientCode);
@@ -70,4 +82,25 @@ test("patient writes require an authenticated local session and valid input", (t
   auth.bootstrapOwner(ownerInput);
   assert.throws(() => patients.register({ fullName: "X", phone: "123" }), /Patient name/);
   assert.throws(() => patients.register({ fullName: "Valid Patient", phone: "123" }), /valid phone/);
+});
+
+test("duplicate name and phone are blocked while family members may share a phone", (t) => {
+  const { auth, patients } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  patients.register({ fullName: "Asha Pujeri", phone: "9000000005", gender: "Female" });
+  assert.throws(
+    () => patients.register({ fullName: "  ASHA   PUJERI ", phone: "+91 90000 00005", gender: "Female" }),
+    /already registered/
+  );
+  const familyMember = patients.register({ fullName: "Rohan Pujeri", phone: "9000000005", gender: "Male" });
+  assert.match(familyMember.patientCode, /^PD-[A-F0-9]{8}$/);
+  assert.equal(patients.list().length, 2);
+});
+
+test("patient registration validates date, gender and contact field limits", (t) => {
+  const { auth, patients } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  assert.throws(() => patients.register({ fullName: "Valid Patient", phone: "9000000006", gender: "Male", dateOfBirth: "2035-01-01" }), /date of birth/);
+  assert.throws(() => patients.register({ fullName: "Valid Patient", phone: "9000000006", gender: "Unknown" }), /gender/);
+  assert.throws(() => patients.register({ fullName: "Valid Patient", phone: "9000000006", gender: "Male", address: "A".repeat(501) }), /shorten/);
 });
