@@ -43,6 +43,11 @@ declare global {
       listInventoryMovements(itemId: string): Promise<Array<{ id: string; movementType: string; quantityMilli: number; signedDeltaMilli: number; referenceType: string; referenceId: string | null; notes: string; createdAt: string }>>;
       consumeLabInventory(input: { patientId: string; orderId: string; itemId: string; quantityMilli: number; notes?: string }): Promise<{ id: string; currentQuantityMilli: number }>;
       getLocalDashboardReport(input: { from: string; to: string }): Promise<{ from: string; to: string; generatedAt: string; patients: { total: number; newInRange: number }; appointments: Array<{ status: string; count: number }>; invoices: { billedPaise: number; outstandingPaise: number; issuedCount: number }; collected: { totalPaise: number; paymentCount: number }; revenueByDay: Array<{ day: string; amountPaise: number; payments: number }>; treatmentPlans: Array<{ status: string; count: number; totalPaise: number }>; labOrders: Array<{ status: string; count: number; feePaise: number }>; inventory: { itemCount: number; lowStockCount: number; lowStockItems: Array<{ itemName: string; unit: string; currentQuantityMilli: number; reorderLevelMilli: number }> } }>;
+      listTeamMembers(): Promise<Array<{ memberId: string; userId: string; username: string; fullName: string; role: string; active: number; joinedAt: string }>>;
+      createTeamMember(input: { username: string; fullName: string; role: string; password: string }): Promise<{ memberId: string; userId: string; username: string; fullName: string; role: string; active: number }>;
+      updateTeamMemberRole(input: { memberId: string; role: string }): Promise<{ memberId: string; role: string; active: number }>;
+      setTeamMemberActive(input: { memberId: string; active: boolean }): Promise<{ memberId: string; active: number }>;
+      resetTeamMemberPassword(input: { memberId: string; password: string }): Promise<{ memberId: string; reset: boolean }>;
       registerPatient(input: { fullName: string; phone: string; dateOfBirth?: string; gender: string; address?: string; emergencyContact?: string; phoneRelationLabel?: string; medicalAlerts?: string[]; branchId?: string }): Promise<{ id: string; patientCode: string; fullName: string; phone: string; branchId: string; createdAt: string }>;
     };
   }
