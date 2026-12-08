@@ -1,6 +1,6 @@
 # POCKETDENTAL PRO Windows Edition — Route and data dependency matrix
 
-Audit branch: `feature/windows-offline-desktop`  
+Audit branch: `feature/windows-offline-desktop`
 Source baseline: `feature/patient-tooth-explanation` at `69ad4c8f1d8ddf1da1d48e9fc38de71a3ae997e8`
 
 This matrix records the Supabase data references found in the audited Next.js route/page and server-action files. The local Windows adapter must implement these operations before claiming the corresponding feature works offline.
