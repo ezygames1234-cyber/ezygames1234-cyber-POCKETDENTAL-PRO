@@ -30,10 +30,12 @@ function matches(source, regex, group = 1) {
 }
 
 const migrations = walk(migrationDir, (p) => p.endsWith(".sql"));
-const expected = Array.from({ length: 38 }, (_, i) => String(i + 1).padStart(4, "0"));
-const numbered = migrations.map((p) => path.basename(p).slice(0, 4));
+const numbered = migrations.map((p) => path.basename(p).match(/^(\\d{4})_/)?.[1]).filter(Boolean);
+const maxMigration = numbered.length ? Math.max(...numbered.map(Number)) : 0;
+const expected = Array.from({ length: maxMigration }, (_, i) => String(i + 1).padStart(4, "0"));
 const missing = expected.filter((n) => !numbered.includes(n));
 const duplicate = numbered.filter((n, i) => numbered.indexOf(n) !== i);
+const baselineMigrationCount = 38;
 
 const sqlPatterns = {
   tables: /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?["\x60]?([a-zA-Z_][\w]*)/ig,
@@ -85,7 +87,7 @@ const report = {
   generatedAt: new Date().toISOString(),
   scope: "Static repository scan only; no network, Supabase, database or patient data access.",
   migrationCount: migrations.length,
-  expectedMigrationCount: 38,
+  expectedMigrationCount: maxMigration,\n  baselineMigrationCount,
   migrationSequenceMissing: missing,
   migrationSequenceDuplicates: unique(duplicate),
   migrationObjects: Object.fromEntries(Object.entries(aggregate).map(([k, v]) => [k, [...v].sort()])),
@@ -121,7 +123,7 @@ const md = [
 ].join("\n");
 fs.writeFileSync(path.join(outputDir, "offline-dependency-audit.md"), md);
 console.log("Scanned " + migrations.length + " migrations and " + sourceFiles.length + " web source files; " + sourceSignals.length + " files contain Supabase-related signals.");
-if (migrations.length !== 38 || missing.length || duplicate.length) {
+if (migrations.length < baselineMigrationCount || missing.length || duplicate.length || numbered.length !== migrations.length) {
   console.error("Migration sequence validation failed.");
   process.exitCode = 1;
 }
