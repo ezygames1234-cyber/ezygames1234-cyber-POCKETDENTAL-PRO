@@ -51,6 +51,9 @@ jobs:
       - name: Verify local renderer and restricted preload bridge
         run: npx electron tests/electron-renderer-smoke.cjs
 
+      - name: Verify end-to-end local clinic and patient workflow
+        run: npx electron tests/electron-app-smoke.cjs
+
       - name: Verify encrypted SQLite under Electron Node runtime
         env:
           ELECTRON_RUN_AS_NODE: "1"
@@ -69,7 +72,7 @@ jobs:
           ## Windows desktop POC
           - Electron runtime installed and version reported.
           - Main/preload/renderer JavaScript syntax checked.
-          - Static security contract tests and local renderer smoke test executed.
+          - Static security contract tests, renderer smoke test and main-process patient workflow executed.
           - Encrypted SQLite fixture tested in Node and Electron; no clinic data used.
           - Windows safeStorage/DPAPI key wrapping tested in Electron.
           - Encrypted backup/recovery and tamper-detection tests executed with synthetic data.
