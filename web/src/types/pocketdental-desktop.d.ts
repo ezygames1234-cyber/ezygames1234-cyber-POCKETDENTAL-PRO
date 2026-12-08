@@ -14,6 +14,8 @@ declare global {
       listClinicalNotes(patientId: string): Promise<Array<{ id: string; subjective: string | null; objective: string | null; assessment: string | null; planText: string | null; prescriptionSummary: string | null; signed: boolean; createdAt: string; authorName: string }>>;
       addClinicalNote(input: { patientId: string; subjective?: string; objective?: string; assessment?: string; planText?: string; prescriptionSummary?: string }): Promise<{ id: string; patientId: string; signed: boolean; createdAt: string }>;
       listChartSessions(patientId: string): Promise<Array<{ id: string; examinationDate: string; title: string; status: string; createdAt: string; findingCount: number }>>;
+      createChartSession(input: { patientId: string; examinationDate: string; title: string }): Promise<{ id: string; examinationDate: string; title: string; status: string }>;
+      saveSurfaceItem(input: { patientId: string; sessionId: string; dentitionType: string; fdiCode: string; surfaceCode: string; findingCode: string; lifecycleState: string; notes?: string }): Promise<{ id: string; sessionId: string; lifecycleState: string }>;
       listSurfaceItems(input: { patientId: string; sessionId: string }): Promise<Array<{ id: string; fdiCode: string; surfaceCode: string; findingCode: string; lifecycleState: string; notes: string | null }>>;
       registerPatient(input: { fullName: string; phone: string; dateOfBirth?: string; gender: string; address?: string; emergencyContact?: string; phoneRelationLabel?: string; medicalAlerts?: string[]; branchId?: string }): Promise<{ id: string; patientCode: string; fullName: string; phone: string; branchId: string; createdAt: string }>;
     };
