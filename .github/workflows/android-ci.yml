@@ -55,6 +55,20 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
+      - name: Restore Firebase Android configuration
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_GOOGLE_SERVICES_JSON_B64:-}" ]; then
+            echo "::error::Missing repository secret FIREBASE_GOOGLE_SERVICES_JSON_B64."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
+          test -s app/google-services.json
+          jq -e '.client[] | select(.client_info.android_client_info.package_name == "com.aistudio.dentdesk.kqmzxp")' app/google-services.json >/dev/null
+          echo "Firebase configuration validated for the Android application ID."
+
       - name: Run Android unit tests (retry transient Maven throttling)
         run: |
           for attempt in 1 2 3; do
