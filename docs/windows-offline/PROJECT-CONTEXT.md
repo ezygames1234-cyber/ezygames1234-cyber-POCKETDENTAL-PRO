@@ -8,7 +8,7 @@
 - Dedicated branch: `feature/windows-offline-desktop`.
 - Tracking draft PR: #12 — `https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/pull/12`.
 - Project docs: `docs/windows-offline/`.
-- Current phase: Phase 0 repository/data/behavior audit. No Windows offline product code or installer has been delivered yet.
+- Current phase: Phase 3 core workflow implementation in progress. Electron/Next.js desktop proof-of-concept and local SQLite services exist on the feature branch; the Windows runtime, full offline parity and installer remain unverified.
 
 ## User-approved requirements
 1. One Windows computer per clinic for initial release.
@@ -102,7 +102,7 @@ When continuing this project:
 - First-pass manual semantic review now covers all checked-in migrations **0001–0038**. See both SQL semantic review documents.
 - The SQL review records clinic/role authorization, constraints, transaction boundaries, immutable clinical/financial events, appointment overlap, invitations, dated chart sessions, RVG storage policies, chart-to-billing guards and security-definer boundaries.
 - The web workflow service map documents current action/page dependencies and the target typed service/repository ports. It identifies important implementation hazards: direct browser Supabase sign-out, non-atomic audit inserts, race-prone prechecks and two-stage radiograph upload.
-- Phase 0 is not considered fully passed until source mapping is expanded/verified, local architecture and schema are reviewed, and parity acceptance tests are defined. No offline application code or Windows installer exists yet.
+- Phase 0 is not considered fully passed until source mapping is expanded/verified, local architecture and schema are reviewed, and parity acceptance tests are defined. At the time of that historical checkpoint no offline application code existed. Subsequent commits added a Windows desktop proof-of-concept; no `.exe` installer has yet been built or verified.
 
 
 ## Latest workflow update — 2026-12-08
@@ -259,3 +259,13 @@ When continuing this project:
 - Expanded actual Electron main-process smoke test to create a chart, save a finding, sign the source session, copy it forward and verify persisted events after shutdown.
 - Windows CI for this chart increment is pending.
 - Review map: `docs/windows-offline/FDI-CHART-PARITY.md`.
+
+
+## Current implementation checkpoint — 2026-12-08 (supersedes earlier initial-audit status)
+
+- Windows desktop branch contains an Electron shell that stages and loads the actual Next.js web build at a dedicated `/desktop` route. It is not the Android/Kotlin application. The `/desktop` route is currently a local-first pilot workspace; the existing full web routes still rely on Supabase and have not all been adapted to local storage.
+- Local services/UI are present for owner bootstrap/login, patient register/search/edit/archive, appointments, clinical notes, FDI chart sessions/surfaces, RVG vault, treatment plans, invoices/payments, laboratory orders, inventory, dashboard reports, team, clinic/branch settings, encrypted patient demographics transfer and encrypted clinic backup/restore.
+- Appointment work now includes rescheduling with dentist conflict validation and a per-appointment audit timeline. Static syntax and UI/IPC contract checks passed for the latest changes; runtime tests are pending.
+- GitHub Actions PR jobs are currently failing before any steps are created (`steps: null`, no job logs). Do not infer a source-code test failure or success from these runs.
+- No Windows `.exe` installer has been produced or verified. Full offline parity, scheduled backup automation, cloud sync, licensing/trial, signed updates and final security review remain outstanding.
+- PR #12 remains draft/open/unmerged. PWA, Android and production/staging databases have not been modified by this workstream.
