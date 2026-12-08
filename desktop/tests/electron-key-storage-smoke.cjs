@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { app, safeStorage } = require("electron");
-const { getOrCreateDatabaseKey } = require("../src/local-key-manager.cjs");
+const { getOrCreateDatabaseKey, storeDatabaseKey } = require("../src/local-key-manager.cjs");
 const { openEncryptedDatabase } = require("../src/local-database.cjs");
 
 app.whenReady().then(async () => {
@@ -13,6 +13,12 @@ app.whenReady().then(async () => {
     const firstKey = await getOrCreateDatabaseKey(folder, safeStorage);
     const secondKey = await getOrCreateDatabaseKey(folder, safeStorage);
     assert.deepEqual(secondKey, firstKey);
+
+    const restoredFolder = path.join(folder, "restored-clinic");
+    fs.mkdirSync(restoredFolder);
+    await storeDatabaseKey(restoredFolder, firstKey, safeStorage);
+    const restoredKey = await getOrCreateDatabaseKey(restoredFolder, safeStorage);
+    assert.deepEqual(restoredKey, firstKey, "restored database key must be rewrapped for this Windows profile");
 
     const db = openEncryptedDatabase(path.join(folder, "clinic.sqlite"), firstKey);
     db.exec("CREATE TABLE dpapi_smoke (value TEXT NOT NULL)");
