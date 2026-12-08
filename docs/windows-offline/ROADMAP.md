@@ -253,3 +253,12 @@ No application runtime, SQLite schema, Electron shell or installer has been deli
 
 - Windows runner successfully installed Electron 45.6.1, passed JavaScript syntax checks and passed the static security contract test suite: [run 48033252699](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48033252699).
 - The test does not claim an installer, database, encryption, clinical workflow or production readiness.
+
+### Encrypted local storage POC passed
+
+Windows CI run [48034020513](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48034020513) passed:
+- Native SQLite addon loads inside Electron 45.6.1.
+- Encrypted DB can be created, written, reopened and read; wrong key is rejected.
+- Synthetic plaintext sentinel is absent from DB/WAL/SHM files.
+- Electron safeStorage DPAPI key wrapping/recovery passed on win32.
+- This remains a synthetic POC; key recovery, backups, real workflows and security review remain open.
