@@ -37,6 +37,10 @@ export default function DesktopWorkspacePage() {
   const [invoices, setInvoices] = useState<any[]>([]);
   const [paymentDraft, setPaymentDraft] = useState({ invoiceId: "", amountRupees: "", paymentMethod: "UPI", reference: "" });
   const [labOrders, setLabOrders] = useState<any[]>([]);
+  const [inventoryItems, setInventoryItems] = useState<any[]>([]);
+  const [inventoryDraft, setInventoryDraft] = useState({ itemName: "", category: "Dental material", unit: "PCS", reorderQuantity: "0" });
+  const [stockDraft, setStockDraft] = useState({ itemId: "", movementType: "STOCK_IN", quantity: "1", notes: "" });
+  const [consumeDraft, setConsumeDraft] = useState({ orderId: "", itemId: "", quantity: "1", notes: "" });
   const [labDraft, setLabDraft] = useState({ workType: "Zirconia Crown", restorationMaterial: "Zirconia", shade: "", fdiCode: "", labName: "", technicianName: "", dueDate: "", feeRupees: "0", instructions: "", treatmentPlanId: "" });
   const [planDraft, setPlanDraft] = useState({ title: "Treatment Plan", procedureName: "", fdiCode: "", quantity: "1", feeRupees: "0", notes: "" });
   const [selectedRadiograph, setSelectedRadiograph] = useState<any>(null);
@@ -119,7 +123,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       const canReadClinical = ["owner", "admin", "dentist", "assistant"].includes(session?.role || "");
-      const [detail, notes, sessions, images, plans, invoiceRows, labRows] = await Promise.all([
+      const [detail, notes, sessions, images, plans, invoiceRows, labRows, inventoryRows] = await Promise.all([
         api.getPatient(patientId),
         canReadClinical ? api.listClinicalNotes(patientId) : Promise.resolve([]),
         canReadClinical ? api.listChartSessions(patientId) : Promise.resolve([]),
@@ -131,7 +135,7 @@ export default function DesktopWorkspacePage() {
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
       setSelectedPatientId(patientId); setPatientDetail(detail); setClinicalNotes(notes);
-      setChartSessions(sessions); setSurfaceItems(findings); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans); setInvoices(invoiceRows); setLabOrders(labRows);
+      setChartSessions(sessions); setSurfaceItems(findings); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans); setInvoices(invoiceRows); setLabOrders(labRows); setInventoryItems(inventoryRows);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
     } finally { setBusy(false); }
@@ -162,6 +166,40 @@ export default function DesktopWorkspacePage() {
       setTreatmentPlans(plans);
       setNotice("Treatment plan status updated locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update the treatment plan."); }
+    finally { setBusy(false); }
+  }
+
+  async function refreshInventory() { setInventoryItems(await window.pocketDental?.listInventoryItems() || []); }
+  async function createInventoryItem(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const reorder = Number(inventoryDraft.reorderQuantity);
+      if (!Number.isFinite(reorder) || reorder < 0 || reorder > 100000000) throw new Error("Enter a valid reorder threshold.");
+      await window.pocketDental?.createInventoryItem({ itemName: inventoryDraft.itemName, category: inventoryDraft.category, unit: inventoryDraft.unit, reorderLevelMilli: Math.round(reorder * 1000) });
+      await refreshInventory(); setInventoryDraft(v => ({ ...v, itemName: "" }));
+      setNotice("Inventory item created in the encrypted local stock ledger.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create inventory item."); }
+    finally { setBusy(false); }
+  }
+  async function moveInventoryStock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const quantity = Number(stockDraft.quantity);
+      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000) throw new Error("Enter a valid stock quantity.");
+      await window.pocketDental?.moveInventoryStock({ itemId: stockDraft.itemId, movementType: stockDraft.movementType, quantityMilli: Math.round(quantity * 1000), notes: stockDraft.notes });
+      await refreshInventory(); setNotice("Stock movement saved with an immutable audit entry.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update stock."); }
+    finally { setBusy(false); }
+  }
+  async function consumeLabStock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selectedPatientId) return; setBusy(true); setError(""); setNotice("");
+    try {
+      const quantity = Number(consumeDraft.quantity);
+      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000) throw new Error("Enter a valid material quantity.");
+      await window.pocketDental?.consumeLabInventory({ patientId: selectedPatientId, orderId: consumeDraft.orderId, itemId: consumeDraft.itemId, quantityMilli: Math.round(quantity * 1000), notes: consumeDraft.notes });
+      await refreshInventory(); setConsumeDraft({ orderId: "", itemId: "", quantity: "1", notes: "" });
+      setNotice("Material consumption linked to the laboratory order and deducted from stock.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not consume laboratory stock."); }
     finally { setBusy(false); }
   }
 
@@ -540,13 +578,43 @@ export default function DesktopWorkspacePage() {
               {({DRAFT:["SENT_TO_LAB","CANCELLED"],SENT_TO_LAB:["IN_PROGRESS","READY","CANCELLED"],IN_PROGRESS:["READY","CANCELLED"],READY:["DELIVERED","IN_PROGRESS"]} as Record<string,string[]>)[order.status]?.map(next=><button key={next} type="button" disabled={busy} onClick={()=>void changeLabOrderStatus(order.id,next)} style={buttonSecondary}>{next.replaceAll("_"," ")}</button>)}
             </div>}
           </div>) : <p>No laboratory orders recorded for this patient.</p>}
-          <p style={{fontSize:12,color:"#64748B"}}>Orders and status history are stored locally. Dispatch, technician updates, ready-for-collection and delivery are tracked; inventory consumption and supplier integration are not yet connected.</p>
+          <p style={{fontSize:12,color:"#64748B"}}>Orders and status history are stored locally. Dispatch, technician updates, ready-for-collection and delivery are tracked; inventory consumption is now linked to the local stock ledger; supplier integration is not yet connected.</p>
+          <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
+          <h3>Local inventory and stock control</h3>
+          <form onSubmit={createInventoryItem} style={formGrid}>
+            <Field label="Item name"><input required minLength={2} maxLength={160} value={inventoryDraft.itemName} onChange={e=>setInventoryDraft(v=>({...v,itemName:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Category"><input maxLength={80} value={inventoryDraft.category} onChange={e=>setInventoryDraft(v=>({...v,category:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Unit"><select value={inventoryDraft.unit} onChange={e=>setInventoryDraft(v=>({...v,unit:e.target.value}))} style={fieldStyle}>{["PCS","G","KG","ML","L","PACK"].map(unit=><option key={unit}>{unit}</option>)}</select></Field>
+            <Field label="Low-stock threshold"><input type="number" min="0" step="0.001" value={inventoryDraft.reorderQuantity} onChange={e=>setInventoryDraft(v=>({...v,reorderQuantity:e.target.value}))} style={fieldStyle}/></Field>
+            {["owner","admin","dentist","receptionist"].includes(session.role) && <button disabled={busy} style={buttonPrimary}>Add inventory item</button>}
+          </form>
+          {inventoryItems.length ? inventoryItems.map(item=><div key={item.id} style={{padding:"10px 0",borderTop:"1px solid #E2E8F0"}}>
+            <strong>{item.itemName}</strong> · {item.category} · {item.currentQuantityMilli/1000} {item.unit}
+            {item.lowStock ? <strong style={{color:"#B45309"}}> · LOW STOCK</strong> : null}
+            <div style={{fontSize:12,color:"#64748B"}}>Reorder at {item.reorderLevelMilli/1000} {item.unit}</div>
+          </div>) : <p>No local inventory items yet.</p>}
+          <form onSubmit={moveInventoryStock} style={{...formGrid,marginTop:12}}>
+            <Field label="Stock item"><select required value={stockDraft.itemId} onChange={e=>setStockDraft(v=>({...v,itemId:e.target.value}))} style={fieldStyle}><option value="">Select item</option>{inventoryItems.map(item=><option key={item.id} value={item.id}>{item.itemName} · {item.currentQuantityMilli/1000} {item.unit}</option>)}</select></Field>
+            <Field label="Movement"><select value={stockDraft.movementType} onChange={e=>setStockDraft(v=>({...v,movementType:e.target.value}))} style={fieldStyle}><option value="STOCK_IN">Stock in</option><option value="STOCK_OUT">Stock out</option><option value="ADJUSTMENT">Decrease / adjustment</option></select></Field>
+            <Field label="Quantity"><input required type="number" min="0.001" step="0.001" value={stockDraft.quantity} onChange={e=>setStockDraft(v=>({...v,quantity:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Movement note"><input maxLength={1000} value={stockDraft.notes} onChange={e=>setStockDraft(v=>({...v,notes:e.target.value}))} style={fieldStyle}/></Field>
+            <button disabled={busy || !stockDraft.itemId} style={buttonPrimary}>Save stock movement</button>
+          </form>
+          {labOrders.filter(order=>["SENT_TO_LAB","IN_PROGRESS","READY"].includes(order.status)).map(order=><button key={order.id} type="button" disabled={busy || !inventoryItems.length} onClick={()=>setConsumeDraft(v=>({...v,orderId:order.id}))} style={{...buttonSecondary,marginTop:8,marginRight:8}}>Consume stock for {order.orderNumber}</button>)}
+          {consumeDraft.orderId && <form onSubmit={consumeLabStock} style={{...formGrid,marginTop:12}}>
+            <Field label="Inventory material"><select required value={consumeDraft.itemId} onChange={e=>setConsumeDraft(v=>({...v,itemId:e.target.value}))} style={fieldStyle}><option value="">Select material</option>{inventoryItems.map(item=><option key={item.id} value={item.id}>{item.itemName} · {item.unit}</option>)}</select></Field>
+            <Field label="Quantity"><input required type="number" min="0.001" step="0.001" value={consumeDraft.quantity} onChange={e=>setConsumeDraft(v=>({...v,quantity:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Consumption note"><input maxLength={1000} value={consumeDraft.notes} onChange={e=>setConsumeDraft(v=>({...v,notes:e.target.value}))} style={fieldStyle}/></Field>
+            <button disabled={busy || !consumeDraft.itemId} style={buttonPrimary}>Deduct for lab order</button>
+            <button type="button" disabled={busy} onClick={()=>setConsumeDraft(v=>({...v,orderId:""}))} style={buttonSecondary}>Cancel</button>
+          </form>}
+          <p style={{fontSize:12,color:"#64748B"}}>Stock quantities use thousandths of each selected unit. Negative stock is blocked; laboratory consumption is recorded once per item and order. Supplier purchasing and stock valuation are not included yet.</p>
           <p style={{fontSize:12,color:"#64748B"}}>Patient, clinical note, FDI chart, RVG image, appointment and treatment-plan records in this workspace are stored locally.</p>
         </Panel>}
       </>}
       {error && <p role="alert" style={{background:"#FEE2E2",color:"#991B1B",padding:12,borderRadius:8}}>{error}</p>}
       {notice && <p role="status" style={{background:"#DCFCE7",color:"#166534",padding:12,borderRadius:8}}>{notice}</p>}
-      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, clinical notes, FDI chart examinations, appointments, encrypted RVG images, treatment plans, invoices, payments and laboratory orders. Inventory, reports, team and settings are not yet migrated to local storage.</p>
+      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, clinical notes, FDI chart examinations, appointments, encrypted RVG images, treatment plans, invoices, payments, laboratory orders and inventory movements. Reports, team and settings are not yet migrated to local storage.</p>
     </div>
   </main>;
 }
