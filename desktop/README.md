@@ -237,3 +237,13 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - Patient edits and archives create immutable audit events. Duplicate name/mobile pairs and inactive or cross-clinic branch assignments are rejected.
 - Added migration 0014 and service/integration tests for search, edits, duplicate validation, active-appointment protection, archival visibility and retained history.
 - Windows execution, the complete Node test suite and TypeScript compilation remain pending. Do not use this milestone with real patient data until those checks pass.
+
+
+### Encrypted patient transfer — implementation added, Windows runtime test pending
+
+- Owner/admin can export active patient demographics to a .pdp file through the native Windows save dialog, or import one through the native file picker.
+- The transfer envelope uses scrypt-derived key material and AES-256-GCM authenticated encryption. The 12–128 character passphrase is held only for the operation and is never saved in the database or export file.
+- Export includes patient demographics, contact/medical-alert fields, WhatsApp opt-out and branch name. Import maps branch names to active local branches (falling back to the clinic's first active branch) and assigns new local patient IDs/codes.
+- Import is transactional: if a record is invalid or duplicates an existing patient, the entire import is rolled back. Import/export actions are owner/admin only and audited.
+- The patient transfer file is limited to 25 MB and 5,000 patients. It transfers demographics only, not linked clinical notes, FDI charts, radiographs, treatment plans, invoices, laboratory orders or audit history. Use the encrypted full-clinic backup for complete clinic migration.
+- Added encrypted transfer service tests for successful transfer, wrong passphrase, invalid/oversized files, atomic duplicate rejection and role restrictions. Windows runtime execution remains pending.
