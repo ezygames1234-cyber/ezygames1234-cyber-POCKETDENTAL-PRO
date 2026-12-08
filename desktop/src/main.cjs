@@ -23,6 +23,7 @@ const { InventoryService } = require("./inventory-service.cjs");
 const { LocalReportService } = require("./local-report-service.cjs");
 const { LocalTeamService } = require("./local-team-service.cjs");
 const { ClinicSettingsService } = require("./clinic-settings-service.cjs");
+const { LocalSyncOutboxService } = require("./local-sync-outbox-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
@@ -51,6 +52,7 @@ let inventoryService = null;
 let reportService = null;
 let teamService = null;
 let clinicSettingsService = null;
+let syncOutboxService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
@@ -254,6 +256,7 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:consume-lab-inventory", (event, input) => { assertTrustedRenderer(event); return inventoryService.consumeForLabOrder(input && input.patientId, input && input.orderId, input); });
   ipcMain.handle("pocketdental:get-local-dashboard-report", (event, input) => { assertTrustedRenderer(event); return reportService.dashboard(input || {}); });
   ipcMain.handle("pocketdental:list-team-members", (event) => { assertTrustedRenderer(event); return teamService.list(); });
+  ipcMain.handle("pocketdental:get-sync-summary", (event) => { assertTrustedRenderer(event); return syncOutboxService.summary(); });
   ipcMain.handle("pocketdental:get-clinic-settings", (event) => { assertTrustedRenderer(event); return clinicSettingsService.get(); });
   ipcMain.handle("pocketdental:update-clinic-settings", (event, input) => { assertTrustedRenderer(event); return clinicSettingsService.update(input); });
   ipcMain.handle("pocketdental:create-branch", (event, input) => { assertTrustedRenderer(event); return clinicSettingsService.createBranch(input); });
@@ -361,6 +364,7 @@ function registerIpcHandlers() {
         reportService = new LocalReportService(localDatabase, authService);
         teamService = new LocalTeamService(localDatabase, authService);
         clinicSettingsService = new ClinicSettingsService(localDatabase, authService);
+        syncOutboxService = new LocalSyncOutboxService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
@@ -427,6 +431,7 @@ app.whenReady().then(async () => {
     reportService = new LocalReportService(localDatabase, authService);
     teamService = new LocalTeamService(localDatabase, authService);
     clinicSettingsService = new ClinicSettingsService(localDatabase, authService);
+    syncOutboxService = new LocalSyncOutboxService(localDatabase, authService);
     localDatabase.exec(`
       CREATE TABLE IF NOT EXISTS local_app_metadata (
         metadata_key TEXT PRIMARY KEY,
