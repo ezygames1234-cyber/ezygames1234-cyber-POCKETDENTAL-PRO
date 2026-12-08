@@ -149,3 +149,13 @@ When continuing this project:
 - Added narrow preload IPC commands and a basic setup/login/patient UI. Renderer receives no SQL connection, key material or filesystem path.
 - Windows CI is currently running against this first patient vertical slice. It has not yet been marked passed.
 - This remains a limited synthetic POC. Full patient fields, edit/archive, robust persistent lockout, account recovery, backup, appointments, clinical chart, RVG and all remaining modules are not implemented.
+
+## First patient vertical slice — Windows CI passed
+
+- Successful Windows workflow: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48034788904
+- Node test runner: **16 passed, 0 failed**.
+- Electron 45.6.1 native SQLite addon smoke test passed.
+- Windows safeStorage/DPAPI + encrypted SQLite smoke test passed.
+- Static security-contract checks passed.
+- The first CI attempt exposed Windows EPERM cleanup errors because test database handles were closed after temp-folder removal. Cleanup ordering was corrected; the successful run verifies the corrected tests.
+- This validates the synthetic local owner bootstrap/patient register-list vertical slice at service/test level. It does not certify full clinical parity, installer, backups, recovery or production security.
