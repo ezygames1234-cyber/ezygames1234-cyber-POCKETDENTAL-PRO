@@ -153,3 +153,12 @@ Still not implemented or verified: RVG/radiograph vault, treatment plans, billin
 Latest source commit: `f3c1b2baec490649cd65088d269c5a93f707c4c0` (follow-up UI fixes may advance the branch). PR #12 remains draft and unmerged.
 
 The latest Windows standalone workflow run [48062505846](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48062505846) again returned a failed job without step details or retrievable logs. This does not establish a source-code failure, but it also does not verify the latest changes. A successful Windows build and installer are still outstanding.
+
+### Encrypted RVG image vault — implementation added, Windows test pending
+
+- Added local `patient_radiographs` schema with clinic/patient scoping, immutable records and audit events.
+- JPEG, PNG and WebP images are validated by file signature and limited to 20 MB.
+- Image bytes are encrypted with AES-256-GCM using a key derived from the clinic database key (HKDF-SHA-256), then stored as BLOBs inside the encrypted SQLite database. This keeps image data included in the existing encrypted database backup/restore path.
+- The desktop IPC opens a native file picker; the renderer cannot supply arbitrary local filesystem paths.
+- Patient record UI can import an RVG image, associate an optional FDI tooth, list images and decrypt/view a selected image. Read/write access is limited to the local clinical roles.
+- Unit tests cover encryption, patient scoping, unsupported formats, FDI validation, size limits and authenticated-decryption failure. These tests have been added but the latest Windows workflow has not yet reported test execution.
