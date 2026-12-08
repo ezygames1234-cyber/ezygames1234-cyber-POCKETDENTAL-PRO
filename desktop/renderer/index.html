@@ -7,6 +7,7 @@
   <title>POCKETDENTAL PRO — Windows</title>
   <link rel="stylesheet" href="./style.css">
   <script defer src="./app.js"></script>
+  <script defer src="./chart-visual.js"></script>
 </head>
 <body>
   <main class="shell">
@@ -126,6 +127,18 @@
             <label class="wide">Copy findings from previous examination<select id="sourceSessionSelect" name="copyFromSessionId"><option value="">Start a blank chart</option></select></label>
             <button type="submit">Create new examination</button>
           </form>
+          <div class="divider"></div>
+          <div class="fdi-visual-heading">
+            <div><p class="eyebrow">INTERACTIVE 2D TOOTH MAP</p><h3>FDI dental chart</h3><p class="hint">Select any tooth to view a patient-friendly explanation. Select a tooth while editing to prefill the finding form.</p></div>
+            <span class="chart-map-key"><span class="key-dot has-finding"></span> Has findings</span>
+          </div>
+          <div id="fdiVisualChart" class="fdi-visual-chart" aria-label="Interactive FDI tooth chart"></div>
+          <dialog id="toothExplanationDialog" class="tooth-explanation-dialog">
+            <div class="dialog-head"><div><p class="eyebrow">PATIENT TOOTH EXPLANATION</p><h3 id="toothExplanationTitle">Tooth explanation</h3></div><button id="closeToothExplanation" class="secondary" type="button" aria-label="Close explanation">Close</button></div>
+            <p id="toothExplanationDescription" class="intro"></p>
+            <div id="toothExplanationFindings" class="tooth-explanation-findings"></div>
+            <p class="hint">This explanation supports the conversation with your dentist. Diagnosis and treatment decisions are confirmed during the clinical examination.</p>
+          </dialog>
           <div class="divider"></div>
           <h3>Tooth-surface findings</h3>
           <form id="surfaceForm" class="form-grid">
