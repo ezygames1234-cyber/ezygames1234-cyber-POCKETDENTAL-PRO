@@ -89,6 +89,42 @@
     if (typeof dialog.showModal === "function") dialog.showModal();
   }
 
+  // Keep the surface picker aligned with the same tooth-anatomy rules
+  // enforced by ToothChartService before a finding can be saved.
+  const surfaceLabels = {
+    M: "Mesial (M)", D: "Distal (D)", O: "Occlusal (O)", I: "Incisal (I)",
+    B: "Buccal (B)", F: "Facial (F)", L: "Lingual (L)", P: "Palatal (P)",
+    WHOLE: "Whole tooth"
+  };
+
+  function surfacesForTooth(code) {
+    const digits = String(code || "");
+    if (!/^([1-8])[1-8]$/.test(digits)) return ["WHOLE"];
+    const anterior = Number(digits[1]) <= 3;
+    const upperArch = ["1", "2", "5", "6"].includes(digits[0]);
+    const valid = ["M", "D"];
+    if (anterior) valid.push("I", "F");
+    else valid.push("O", "B");
+    valid.push(upperArch ? "P" : "L", "WHOLE");
+    return valid;
+  }
+
+  function refreshSurfaceOptions() {
+    const tooth = document.getElementById("chartFdiCode").value;
+    const select = document.querySelector('#surfaceForm select[name="surfaceCode"]');
+    if (!select) return;
+    const previous = select.value;
+    const allowed = surfacesForTooth(tooth);
+    select.replaceChildren();
+    for (const code of allowed) {
+      const option = document.createElement("option");
+      option.value = code;
+      option.textContent = surfaceLabels[code];
+      select.append(option);
+    }
+    select.value = allowed.includes(previous) ? previous : allowed[0];
+  }
+
   function makeTooth(code) {
     const button = document.createElement("button");
     button.type = "button";
@@ -151,7 +187,12 @@
     editable = Boolean(event.detail && event.detail.editable);
     render();
   });
-  document.getElementById("chartDentition").addEventListener("change", render);
+  document.getElementById("chartDentition").addEventListener("change", () => {
+    render();
+    refreshSurfaceOptions();
+  });
+  document.getElementById("chartFdiCode").addEventListener("change", refreshSurfaceOptions);
+  refreshSurfaceOptions();
   document.getElementById("closeToothExplanation").addEventListener("click", () => {
     document.getElementById("toothExplanationDialog").close();
   });
