@@ -10,6 +10,8 @@ const preload = fs.readFileSync(path.join(root, "desktop/src/preload.cjs"), "utf
 const main = fs.readFileSync(path.join(root, "desktop/src/main.cjs"), "utf8");
 const radiographService = fs.readFileSync(path.join(root, "desktop/src/radiograph-service.cjs"), "utf8");
 const radiographMigration = fs.readFileSync(path.join(root, "desktop/migrations/0006_encrypted_radiograph_vault.sql"), "utf8");
+const treatmentPlanService = fs.readFileSync(path.join(root, "desktop/src/treatment-plan-service.cjs"), "utf8");
+const treatmentPlanMigration = fs.readFileSync(path.join(root, "desktop/migrations/0008_treatment_plan_lifecycle_guards.sql"), "utf8");
 
 test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
   for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listTreatmentPlans", "createTreatmentPlan", "updateTreatmentPlanStatus", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
@@ -69,4 +71,13 @@ test("radiograph vault is exposed only through the native file picker and authen
   assert.match(radiographService, /MAX_BYTES = 20 \* 1024 \* 1024/);
   assert.match(radiographMigration, /patient_radiographs_immutable_update/);
   assert.match(radiographMigration, /patient_radiographs_no_delete/);
+});
+
+test("treatment plans use clinic-scoped local service and database lifecycle guards", () => {
+  assert.match(main, /pocketdental:create-treatment-plan/);
+  assert.match(main, /pocketdental:update-treatment-plan-status/);
+  assert.match(treatmentPlanService, /totalAmountPaise/);
+  assert.match(treatmentPlanService, /TREATMENT_PLAN_CREATED/);
+  assert.match(treatmentPlanMigration, /treatment_plans_status_guard_update/);
+  assert.match(treatmentPlanMigration, /treatment_plans_no_delete/);
 });
