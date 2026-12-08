@@ -17,6 +17,7 @@ const { ToothChartService } = require("./tooth-chart-service.cjs");
 const { RadiographService } = require("./radiograph-service.cjs");
 const { TreatmentPlanService } = require("./treatment-plan-service.cjs");
 const { BillingService } = require("./billing-service.cjs");
+const { LabOrderService } = require("./lab-order-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
@@ -39,6 +40,7 @@ let toothChartService = null;
 let radiographService = null;
 let treatmentPlanService = null;
 let billingService = null;
+let labOrderService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
@@ -195,6 +197,18 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return billingService.recordPayment(input && input.patientId, input && input.invoiceId, input);
   });
+  ipcMain.handle("pocketdental:list-lab-orders", (event, patientId) => {
+    assertTrustedRenderer(event);
+    return labOrderService.list(patientId);
+  });
+  ipcMain.handle("pocketdental:create-lab-order", (event, input) => {
+    assertTrustedRenderer(event);
+    return labOrderService.create(input && input.patientId, input);
+  });
+  ipcMain.handle("pocketdental:update-lab-order-status", (event, input) => {
+    assertTrustedRenderer(event);
+    return labOrderService.updateStatus(input && input.patientId, input && input.orderId, input && input.status, input && input.note);
+  });
   ipcMain.handle("pocketdental:register-patient", (event, input) => {
     assertTrustedRenderer(event);
     return patientService.register(input);
@@ -284,6 +298,7 @@ function registerIpcHandlers() {
         radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
         treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
         billingService = new BillingService(localDatabase, authService);
+        labOrderService = new LabOrderService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
