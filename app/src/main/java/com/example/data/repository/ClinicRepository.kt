@@ -56,7 +56,7 @@ class ClinicRepository(
 
     private fun requireUserId(): String {
         return auth.currentUser?.uid
-            ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
+            ?: throw IllegalStateException("An authenticated Firebase session is required before accessing Firestore.")
     }
 
     private fun userDoc(uid: String) = db.collection("users").document(uid)
