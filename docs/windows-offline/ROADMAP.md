@@ -277,3 +277,7 @@ Windows CI [48034788904](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 ### Backup/recovery proof of concept passed
 
 Windows CI [48035300697](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48035300697) passed 18/18 tests, including encrypted backup creation, portable recovery-key envelope, SHA-256 manifest, integrity verification, wrong-passphrase rejection and tamper detection. Active-database restore is still pending.
+
+### Full Electron vertical-slice smoke test passed
+
+Windows workflow [48036837205](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48036837205) passed 24/24 Node tests and launched the real Electron main process/renderer. It created a synthetic clinic and owner, registered a synthetic patient through the actual preload IPC, listed it, shut down and reopened the encrypted database to verify persisted patient and audit rows. Renderer security, SQLite native addon and Windows DPAPI checks also passed. Active restore orchestration remains component-tested, not end-to-end tested.
