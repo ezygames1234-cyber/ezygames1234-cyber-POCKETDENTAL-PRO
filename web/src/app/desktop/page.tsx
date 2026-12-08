@@ -97,6 +97,15 @@ export default function DesktopWorkspacePage() {
     try { setDashboardReport(await window.pocketDental.getLocalDashboardReport({ from, to })); }
     finally { setReportBusy(false); }
   }, []);
+  async function exportLocalReportCsv() {
+    if (!window.pocketDental) return;
+    setReportBusy(true); setError(""); setNotice("");
+    try {
+      const result = await window.pocketDental.exportLocalDashboardReportCsv({ from: reportRange.from, to: reportRange.to });
+      if (!result.cancelled) setNotice(`Offline report exported: ${result.fileName}`);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not export the offline report."); }
+    finally { setReportBusy(false); }
+  }
   const refreshTeamMembers = useCallback(async (role?: string) => {
     if (!window.pocketDental || !["owner","admin"].includes(role || "")) { setTeamMembers([]); return; }
     setTeamMembers(await window.pocketDental.listTeamMembers());
@@ -706,7 +715,7 @@ export default function DesktopWorkspacePage() {
         {["owner","admin","dentist","accountant"].includes(session.role) && <Panel>
           <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
             <div><h2 style={{marginTop:0,marginBottom:4}}>Offline clinic dashboard and reports</h2><p style={{margin:0,color:"#64748B",fontSize:13}}>Summary calculated from this clinic's encrypted local records</p></div>
-            <button type="button" disabled={reportBusy} onClick={()=>void refreshLocalReport(reportRange.from,reportRange.to,session.role)} style={buttonSecondary}>{reportBusy?"Updating…":"Refresh reports"}</button>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={reportBusy} onClick={()=>void refreshLocalReport(reportRange.from,reportRange.to,session.role)} style={buttonSecondary}>{reportBusy?"Updating…":"Refresh reports"}</button><button type="button" disabled={reportBusy || !dashboardReport} onClick={()=>void exportLocalReportCsv()} style={buttonPrimary}>Export CSV</button></div>
           </div>
           <div style={{...formGrid,marginTop:14}}>
             <Field label="From date"><input type="date" value={reportRange.from} max={reportRange.to} onChange={e=>setReportRange(v=>({...v,from:e.target.value}))} style={fieldStyle}/></Field>
