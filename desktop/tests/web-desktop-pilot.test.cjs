@@ -144,3 +144,15 @@ test("local team management is protected by owner/admin roles and immutable owne
   assert.match(teamMigration, /practice_members_owner_role_immutable/);
   assert.match(teamMigration, /practice_members_owner_no_delete/);
 });
+
+test("encrypted backup controls are role-guarded and available in the local workspace", () => {
+  assert.match(main, /Only the clinic owner or an administrator can create backups/);
+  assert.match(main, /Only the clinic owner can restore a clinic backup/);
+  assert.match(page, /Encrypted backup and recovery/);
+  assert.match(page, /createEncryptedBackup/);
+  assert.match(page, /verifyEncryptedBackup/);
+  assert.match(page, /restoreEncryptedBackup/);
+  assert.ok(bridgeTypes.includes("createBackup("));
+  assert.ok(bridgeTypes.includes("verifyBackup("));
+  assert.ok(bridgeTypes.includes("restoreBackup("));
+});
