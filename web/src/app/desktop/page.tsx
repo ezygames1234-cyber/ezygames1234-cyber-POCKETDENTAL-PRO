@@ -122,7 +122,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       await window.pocketDental?.updateAppointmentStatus({ appointmentId, status });
-      await refreshAppointments(); await refreshLocalReport();
+      await refreshAppointments(); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
       setNotice("Appointment status updated locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update appointment status."); }
     finally { setBusy(false); }
@@ -164,7 +164,7 @@ export default function DesktopWorkspacePage() {
         items: [{ procedureName: planDraft.procedureName, fdiCode: planDraft.fdiCode || null, quantity: Number(planDraft.quantity), unitFeePaise: Math.round(fee * 100) }]
       });
       const plans = await window.pocketDental?.listTreatmentPlans(selectedPatientId) || [];
-      setTreatmentPlans(plans); await refreshLocalReport();
+      setTreatmentPlans(plans); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
       setNotice("Treatment plan saved locally as a draft estimate.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the treatment plan."); }
     finally { setBusy(false); }
@@ -175,7 +175,7 @@ export default function DesktopWorkspacePage() {
     try {
       await window.pocketDental?.updateTreatmentPlanStatus({ patientId: selectedPatientId, planId, status });
       const plans = await window.pocketDental?.listTreatmentPlans(selectedPatientId) || [];
-      setTreatmentPlans(plans); await refreshLocalReport();
+      setTreatmentPlans(plans); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
       setNotice("Treatment plan status updated locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update the treatment plan."); }
     finally { setBusy(false); }
@@ -191,7 +191,7 @@ export default function DesktopWorkspacePage() {
       const reorder = Number(inventoryDraft.reorderQuantity);
       if (!Number.isFinite(reorder) || reorder < 0 || reorder > 100000000) throw new Error("Enter a valid reorder threshold.");
       await window.pocketDental?.createInventoryItem({ itemName: inventoryDraft.itemName, category: inventoryDraft.category, unit: inventoryDraft.unit, reorderLevelMilli: Math.round(reorder * 1000) });
-      await refreshInventory(); await refreshLocalReport(); setInventoryDraft(v => ({ ...v, itemName: "" }));
+      await refreshInventory(); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || ""); setInventoryDraft(v => ({ ...v, itemName: "" }));
       setNotice("Inventory item created in the encrypted local stock ledger.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create inventory item."); }
     finally { setBusy(false); }
@@ -202,7 +202,7 @@ export default function DesktopWorkspacePage() {
       const quantity = Number(stockDraft.quantity);
       if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000) throw new Error("Enter a valid stock quantity.");
       await window.pocketDental?.moveInventoryStock({ itemId: stockDraft.itemId, movementType: stockDraft.movementType as "STOCK_IN" | "STOCK_OUT" | "ADJUSTMENT", quantityMilli: Math.round(quantity * 1000), notes: stockDraft.notes });
-      await refreshInventory(); await refreshLocalReport(); setNotice("Stock movement saved with an immutable audit entry.");
+      await refreshInventory(); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || ""); setNotice("Stock movement saved with an immutable audit entry.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update stock."); }
     finally { setBusy(false); }
   }
@@ -212,7 +212,7 @@ export default function DesktopWorkspacePage() {
       const quantity = Number(consumeDraft.quantity);
       if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000) throw new Error("Enter a valid material quantity.");
       await window.pocketDental?.consumeLabInventory({ patientId: selectedPatientId, orderId: consumeDraft.orderId, itemId: consumeDraft.itemId, quantityMilli: Math.round(quantity * 1000), notes: consumeDraft.notes });
-      await refreshInventory(); await refreshLocalReport(); setConsumeDraft({ orderId: "", itemId: "", quantity: "1", notes: "" });
+      await refreshInventory(); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || ""); setConsumeDraft({ orderId: "", itemId: "", quantity: "1", notes: "" });
       setNotice("Material consumption linked to the laboratory order and deducted from stock.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not consume laboratory stock."); }
     finally { setBusy(false); }
@@ -232,7 +232,7 @@ export default function DesktopWorkspacePage() {
         feePaise: Math.round(fee * 100), instructions: labDraft.instructions,
         treatmentPlanId: labDraft.treatmentPlanId || null
       });
-      setLabOrders(await window.pocketDental?.listLabOrders(selectedPatientId) || []); await refreshLocalReport();
+      setLabOrders(await window.pocketDental?.listLabOrders(selectedPatientId) || []); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
       setNotice("Laboratory order saved in the local clinic database.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create laboratory order."); }
     finally { setBusy(false); }
@@ -242,7 +242,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       await window.pocketDental?.updateLabOrderStatus({ patientId: selectedPatientId, orderId, status });
-      setLabOrders(await window.pocketDental?.listLabOrders(selectedPatientId) || []); await refreshLocalReport();
+      setLabOrders(await window.pocketDental?.listLabOrders(selectedPatientId) || []); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
       setNotice("Laboratory order status and history updated locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update laboratory order."); }
     finally { setBusy(false); }
@@ -253,7 +253,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       await window.pocketDental?.createInvoice({ patientId: selectedPatientId, treatmentPlanId: planId });
-      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []); await refreshLocalReport();
+      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
       setNotice("Draft invoice created locally from the treatment plan.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create invoice."); }
     finally { setBusy(false); }
@@ -263,7 +263,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       await window.pocketDental?.issueInvoice({ patientId: selectedPatientId, invoiceId });
-      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []); await refreshLocalReport();
+      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
       setNotice("Invoice issued and recorded locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not issue invoice."); }
     finally { setBusy(false); }
@@ -276,7 +276,7 @@ export default function DesktopWorkspacePage() {
       const amount = Number(paymentDraft.amountRupees);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) throw new Error("Enter a valid payment amount.");
       await window.pocketDental?.recordInvoicePayment({ patientId: selectedPatientId, invoiceId: paymentDraft.invoiceId, amountPaise: Math.round(amount * 100), paymentMethod: paymentDraft.paymentMethod, reference: paymentDraft.reference });
-      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []); await refreshLocalReport();
+      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
       setPaymentDraft(v => ({ ...v, amountRupees: "", reference: "" }));
       setNotice("Payment received and added to the immutable local payment ledger.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not record payment."); }
