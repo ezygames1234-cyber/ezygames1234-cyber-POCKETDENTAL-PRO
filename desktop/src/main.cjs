@@ -1,7 +1,9 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
+const RENDERER_URL = pathToFileURL(path.join(__dirname, "../renderer/index.html")).href;
 const CHANNELS = Object.freeze({
   getRuntimeInfo: "pocketdental:get-runtime-info"
 });
@@ -10,7 +12,7 @@ app.setAppUserModelId(APP_ID);
 
 function registerIpcHandlers() {
   ipcMain.handle(CHANNELS.getRuntimeInfo, (event) => {
-    if (!event.senderFrame || event.senderFrame.url !== "file://" + path.join(__dirname, "../renderer/index.html").replaceAll(path.sep, "/")) {
+    if (!event.senderFrame || event.senderFrame.url !== RENDERER_URL) {
       throw new Error("Untrusted renderer origin.");
     }
     return {
@@ -44,7 +46,7 @@ function createMainWindow() {
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event, targetUrl) => {
-    if (!targetUrl.startsWith("file://")) event.preventDefault();
+    if (targetUrl !== RENDERER_URL) event.preventDefault();
   });
   window.once("ready-to-show", () => window.show());
   window.loadFile(path.join(__dirname, "../renderer/index.html"));
