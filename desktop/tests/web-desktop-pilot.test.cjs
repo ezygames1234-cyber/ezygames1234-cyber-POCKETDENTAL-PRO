@@ -14,6 +14,7 @@ const treatmentPlanService = fs.readFileSync(path.join(root, "desktop/src/treatm
 const treatmentPlanMigration = fs.readFileSync(path.join(root, "desktop/migrations/0008_treatment_plan_lifecycle_guards.sql"), "utf8");
 const inventoryService = fs.readFileSync(path.join(root, "desktop/src/inventory-service.cjs"), "utf8");
 const inventoryMigration = fs.readFileSync(path.join(root, "desktop/migrations/0011_local_inventory.sql"), "utf8");
+const reportService = fs.readFileSync(path.join(root, "desktop/src/local-report-service.cjs"), "utf8");
 
 test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
   for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listTreatmentPlans", "createTreatmentPlan", "updateTreatmentPlanStatus", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
@@ -108,4 +109,20 @@ test("treatment plans use clinic-scoped local service and database lifecycle gua
   assert.match(inventoryMigration, /insufficient inventory stock/);
   assert.match(inventoryMigration, /local_inventory_movement_no_delete/);
   assert.match(inventoryMigration, /local_inventory_lab_consumption_once/);
+  assert.match(page, /api.listInventoryItems\(\)/);
+  assert.match(page, /setInventoryItems\(inventoryRows\)/);
+});
+
+test("offline dashboard reports use clinic-scoped local data and role-restricted IPC", () => {
+  assert.match(main, /new LocalReportService\(localDatabase, authService\)/);
+  assert.match(main, /pocketdental:get-local-dashboard-report/);
+  assert.match(preload, /getLocalDashboardReport:/);
+  assert.ok(bridgeTypes.includes("getLocalDashboardReport("));
+  assert.match(page, /Offline clinic dashboard and reports/);
+  assert.match(page, /Apply date range/);
+  assert.match(page, /Daily collections/);
+  assert.match(reportService, /REPORT_ROLES/);
+  assert.match(reportService, /WHERE practice_id=\?/);
+  assert.match(reportService, /outstandingPaise/);
+  assert.match(reportService, /lowStockItems/);
 });
