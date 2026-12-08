@@ -38,6 +38,7 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
+    buildConfigField("String", "POCKETDENTAL_WEB_URL", "\\"https://pocketdental-pro-preview.ezygames1234.workers.dev/\\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
