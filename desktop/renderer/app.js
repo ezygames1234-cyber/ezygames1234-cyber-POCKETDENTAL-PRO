@@ -126,6 +126,7 @@ function populateFdiOptions() {
 
 async function loadSurfaceItems(patientId, sessionId, sessionStatus) {
   const items = await window.pocketDental.listSurfaceItems({ patientId, sessionId });
+  window.dispatchEvent(new CustomEvent("pocketdental:chart-items", { detail: { items, editable: canEditChart && sessionStatus === "OPEN" } }));
   const list = document.getElementById("chartItemsList");
   list.replaceChildren();
   if (!items.length) {
@@ -447,7 +448,13 @@ document.getElementById("setupForm").addEventListener("submit", async (event) =>
     await window.pocketDental.bootstrapOwner(readForm(event.currentTarget));
     event.currentTarget.reset();
     showNotice("Clinic workspace created successfully.");
-    await document.getElementById("chartDentition").addEventListener("change", populateFdiOptions);
+    await refreshApp();
+  } catch (error) {
+    showNotice(error.message || "Clinic setup failed.", true);
+  }
+});
+
+document.getElementById("chartDentition").addEventListener("change", populateFdiOptions);
 document.getElementById("chartSessionSelect").addEventListener("change", async (event) => {
   if (!activePatientId || !event.currentTarget.value) return;
   try {
@@ -533,14 +540,7 @@ document.getElementById("appointmentForm").addEventListener("submit", async (eve
 });
 
 document.getElementById("appointmentSubmissionKey").value = newSubmissionKey();
-
 populateFdiOptions();
-refreshApp();
-  } catch (error) {
-    showNotice(error.message || "Clinic setup failed.", true);
-  }
-});
-
 document.getElementById("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   showNotice("");
@@ -603,8 +603,6 @@ document.getElementById("refreshPatients").addEventListener("click", async () =>
     showNotice(error.message || "Could not refresh patients.", true);
   }
 });
-
-refreshApp();
 
 document.getElementById("backupForm").addEventListener("submit", async (event) => {
   event.preventDefault();
