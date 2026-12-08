@@ -1,8 +1,8 @@
 # Exact source call-site inventory — automated baseline
 
-**Source snapshot:** `dcc804ba4151c24dadf0b7a1de2522a5e9d006d7`  
-**Successful workflow:** [48032805636](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48032805636)  
-**Artifact:** `windows-offline-dependency-audit`, JSON + Markdown; artifact expires 2027-01-07.  
+**Source snapshot:** `dcc804ba4151c24dadf0b7a1de2522a5e9d006d7`
+**Successful workflow:** [48032805636](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48032805636)
+**Artifact:** `windows-offline-dependency-audit`, JSON + Markdown; artifact expires 2027-01-07.
 **Scope:** static literal-target scan of 40 TS/TSX/JS/JSX source files under `web/src` and `web/app`. This scan cannot resolve dynamic table names, indirect imports or runtime-generated queries.
 
 ## Verified scan totals
