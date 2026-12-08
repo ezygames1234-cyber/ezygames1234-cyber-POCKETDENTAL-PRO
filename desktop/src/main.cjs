@@ -95,6 +95,9 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return authService.logout();
   });
+  ipcMain.handle("pocketdental:search-patients", (event, input) => { assertTrustedRenderer(event); return patientService.search(input || {}); });
+  ipcMain.handle("pocketdental:update-patient", (event, input) => { assertTrustedRenderer(event); return patientService.update(input); });
+  ipcMain.handle("pocketdental:archive-patient", (event, patientId) => { assertTrustedRenderer(event); return patientService.archive(patientId); });
   ipcMain.handle("pocketdental:list-patients", (event) => {
     assertTrustedRenderer(event);
     return patientService.list();
