@@ -150,6 +150,7 @@
         dentition.value = ["5","6","7","8"].includes(code[0]) ? "PRIMARY" : "ADULT";
         dentition.dispatchEvent(new Event("change", { bubbles: true }));
         fdi.value = code;
+        refreshSurfaceOptions();
       }
       render();
       explain(code);
