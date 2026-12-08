@@ -85,6 +85,30 @@ export default function DesktopWorkspacePage() {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
     } finally { setBusy(false); }
   }, [session?.role]);
+  async function signLocalExam(sessionId: string) {
+    if (!selectedPatientId || !window.confirm("Sign this examination? Signed chart sessions become read-only.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.signChartSession({ patientId: selectedPatientId, sessionId });
+      const sessions = await window.pocketDental?.listChartSessions(selectedPatientId) || [];
+      setChartSessions(sessions);
+      setNotice("FDI examination signed and locked.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not sign the FDI examination."); }
+    finally { setBusy(false); }
+  }
+  async function copyForwardExam(sourceSessionId: string) {
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const created = await window.pocketDental?.createChartSession({ patientId: selectedPatientId, examinationDate: examDate, title: examTitle, copyFromSessionId: sourceSessionId });
+      const sessions = await window.pocketDental?.listChartSessions(selectedPatientId) || [];
+      const findings = created ? await window.pocketDental?.listSurfaceItems({ patientId: selectedPatientId, sessionId: created.id }) || [] : [];
+      setChartSessions(sessions); setSurfaceItems(findings);
+      setNotice("Previous FDI findings copied into a new open examination. Review every finding before signing.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not copy the examination forward."); }
+    finally { setBusy(false); }
+  }
+
   async function createLocalExam(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedPatientId) return;
@@ -233,7 +257,9 @@ export default function DesktopWorkspacePage() {
             <button disabled={busy || !["owner","admin","dentist"].includes(session.role)} style={buttonPrimary}>Create FDI examination</button>
           </form>
           {chartSessions.length ? chartSessions.map(session=><div key={session.id} style={{padding:"10px 0",borderBottom:"1px solid #E2E8F0"}}>
-            <strong>{session.examinationDate} · {session.title}</strong> — {session.status} · {session.findingCount} findings
+            <strong>{session.examinationDate} · {session.title}</strong> — {session.status} · {session.findingCount} findings {session.signedByName ? "· Signed by "+session.signedByName : ""}
+            {session.status === "OPEN" && ["owner","admin","dentist"].includes(session?.role || "") && <button type="button" disabled={busy} onClick={() => void signLocalExam(session.id)} style={{...buttonSecondary,marginLeft:8}}>Sign & lock</button>}
+            {session.status !== "OPEN" && <button type="button" disabled={busy || !["owner","admin","dentist"].includes(session.role || "")} onClick={() => void copyForwardExam(session.id)} style={{...buttonSecondary,marginLeft:8}}>Copy forward</button>}
             {session.id === chartSessions[0].id && surfaceItems.length > 0 && <ul>{surfaceItems.map(item=><li key={item.id}>FDI {item.fdiCode} · {item.surfaceCode} · {item.findingCode} · {item.lifecycleState}{item.notes ? " — "+item.notes : ""}</li>)}</ul>}
           </div>) : <p>No local dental examinations recorded yet.</p>}
           {chartSessions[0]?.status === "OPEN" && ["owner","admin","dentist"].includes(session.role) && <form onSubmit={saveLocalFinding} style={{...formGrid,marginTop:18}}>
