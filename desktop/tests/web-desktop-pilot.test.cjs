@@ -15,6 +15,8 @@ const treatmentPlanMigration = fs.readFileSync(path.join(root, "desktop/migratio
 const inventoryService = fs.readFileSync(path.join(root, "desktop/src/inventory-service.cjs"), "utf8");
 const inventoryMigration = fs.readFileSync(path.join(root, "desktop/migrations/0011_local_inventory.sql"), "utf8");
 const reportService = fs.readFileSync(path.join(root, "desktop/src/local-report-service.cjs"), "utf8");
+const teamService = fs.readFileSync(path.join(root, "desktop/src/local-team-service.cjs"), "utf8");
+const teamMigration = fs.readFileSync(path.join(root, "desktop/migrations/0012_local_team_management.sql"), "utf8");
 
 test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
   for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listTreatmentPlans", "createTreatmentPlan", "updateTreatmentPlanStatus", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
@@ -125,4 +127,20 @@ test("offline dashboard reports use clinic-scoped local data and role-restricted
   assert.match(reportService, /WHERE practice_id=\?/);
   assert.match(reportService, /outstandingPaise/);
   assert.match(reportService, /lowStockItems/);
+});
+
+test("local team management is protected by owner/admin roles and immutable owner membership", () => {
+  assert.match(main, /new LocalTeamService\\(localDatabase, authService\\)/);
+  for (const channel of ["list-team-members","create-team-member","update-team-member-role","set-team-member-active","reset-team-member-password"]) assert.match(main, new RegExp("pocketdental:" + channel));
+  for (const method of ["listTeamMembers","createTeamMember","updateTeamMemberRole","setTeamMemberActive","resetTeamMemberPassword"]) {
+    assert.ok(preload.includes(method + ":"));
+    assert.ok(bridgeTypes.includes(method + "("));
+  }
+  assert.match(page, /Local team management/);
+  assert.match(page, /createLocalTeamMember/);
+  assert.match(page, /resetLocalTeamPassword/);
+  assert.match(teamService, /scryptSync/);
+  assert.match(teamService, /Only the clinic owner or an administrator/);
+  assert.match(teamMigration, /practice_members_owner_role_immutable/);
+  assert.match(teamMigration, /practice_members_owner_no_delete/);
 });
