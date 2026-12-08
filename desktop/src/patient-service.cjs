@@ -33,6 +33,26 @@ class PatientService {
     this.authService = authService;
   }
 
+  getById(patientId) {
+    const actor = this.authService.requireActiveSession();
+    const patient = this.db.prepare(`
+      SELECT p.id, p.patient_code AS patientCode, p.full_name AS fullName,
+             p.phone, p.date_of_birth AS dateOfBirth, p.gender,
+             p.address, p.emergency_contact AS emergencyContact,
+             p.phone_relation_label AS phoneRelationLabel,
+             p.medical_alerts_json AS medicalAlertsJson,
+             p.whatsapp_opt_out AS whatsappOptOut,
+             p.branch_id AS branchId, b.name AS branchName,
+             p.created_at AS createdAt
+      FROM patients p
+      LEFT JOIN branches b ON b.id = p.branch_id
+      WHERE p.id = ? AND p.practice_id = ? AND p.active = 1 AND p.archived_at IS NULL
+      LIMIT 1
+    `).get(patientId, actor.practiceId);
+    if (!patient) throw new Error("Patient not found in the active clinic.");
+    return { ...patient, medicalAlerts: JSON.parse(patient.medicalAlertsJson || "[]"), whatsappOptOut: Boolean(patient.whatsappOptOut) };
+  }
+
   listBranches() {
     const actor = this.authService.requireActiveSession();
     return this.db.prepare(`
