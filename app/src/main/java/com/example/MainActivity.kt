@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -41,8 +42,9 @@ class MainActivity : ComponentActivity() {
                 val webViewState = remember { mutableStateOf<WebView?>(null) }
                 var loading by remember { mutableStateOf(true) }
                 var failed by remember { mutableStateOf(false) }
+                var canGoBack by remember { mutableStateOf(false) }
 
-                BackHandler(enabled = webViewState.value?.canGoBack() == true) {
+                BackHandler(enabled = canGoBack) {
                     webViewState.value?.goBack()
                 }
 
@@ -59,7 +61,7 @@ class MainActivity : ComponentActivity() {
                                     settings.allowContentAccess = true
                                     settings.javaScriptCanOpenWindowsAutomatically = false
                                     settings.setSupportMultipleWindows(false)
-                                    settings.safeBrowsingEnabled = true
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n                                        settings.safeBrowsingEnabled = true\n                                    }
                                     CookieManager.getInstance().setAcceptCookie(true)
                                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                                     webChromeClient = WebChromeClient()
@@ -72,6 +74,7 @@ class MainActivity : ComponentActivity() {
                                         override fun onPageFinished(view: WebView?, url: String?) {
                                             loading = false
                                             failed = false
+                                            canGoBack = view?.canGoBack() == true
                                         }
 
                                         override fun onReceivedError(
