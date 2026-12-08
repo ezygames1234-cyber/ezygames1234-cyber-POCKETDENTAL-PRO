@@ -116,7 +116,7 @@ class LocalSyncOutboxService {
     const actor = this.actor();
     const eventId = String(input && input.eventId || "").trim();
     const leaseToken = String(input && input.leaseToken || "").trim();
-    const receiptJson = input && input.serverReceipt === undefined ? null :
+    const receiptJson = !input || input.serverReceipt === undefined ? null :
       jsonObject(input.serverReceipt, "Server receipt", 16 * 1024);
     const now = new Date().toISOString();
     const result = this.db.prepare(`
