@@ -18,6 +18,8 @@ const ownerInput = {
 };
 let mainWindow = null;
 let flowPassed = false;
+let e2eChartSessionId = null;
+let e2eFollowupSessionId = null;
 let finalized = false;
 
 app.setPath("userData", userData);
@@ -45,6 +47,11 @@ app.on("before-quit", (event) => {
         assert.equal(db.prepare("SELECT status FROM appointments LIMIT 1").get().status, "arrived");
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_CREATED'").get().count, 1);
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_STATUS_UPDATED'").get().count, 1);
+        assert.equal(db.prepare("SELECT status FROM tooth_chart_sessions WHERE id=?").get(e2eChartSessionId).status, "SIGNED");
+        assert.equal(db.prepare("SELECT status FROM tooth_chart_sessions WHERE id=?").get(e2eFollowupSessionId).status, "OPEN");
+        assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_items WHERE session_id=?").get(e2eFollowupSessionId).count, 1);
+        assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events").get().count, 2);
+        assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_CHART_SESSION_SIGNED'").get().count, 1);
       } finally {
         db.close();
       }
@@ -130,6 +137,40 @@ app.whenReady().then(async () => {
     const appointmentList = await window.webContents.executeJavaScript("window.pocketDental.listAppointments()");
     assert.equal(appointmentList.length, 1);
     assert.equal(appointmentList[0].status, "arrived");
+    const examinationDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+    const chartSession = await window.webContents.executeJavaScript(
+      "window.pocketDental.createChartSession(" + JSON.stringify({
+        patientId: patient.id, examinationDate, title: "Synthetic E2E Examination"
+      }) + ")"
+    );
+    e2eChartSessionId = chartSession.id;
+    const surface = await window.webContents.executeJavaScript(
+      "window.pocketDental.saveSurfaceItem(" + JSON.stringify({
+        patientId: patient.id, sessionId: chartSession.id, dentitionType: "ADULT",
+        fdiCode: "36", surfaceCode: "O", findingCode: "CARIES",
+        lifecycleState: "PLANNED", notes: "Synthetic E2E tooth finding"
+      }) + ")"
+    );
+    assert.ok(surface.id);
+    const surfaceItems = await window.webContents.executeJavaScript(
+      "window.pocketDental.listSurfaceItems(" + JSON.stringify({ patientId: patient.id, sessionId: chartSession.id }) + ")"
+    );
+    assert.equal(surfaceItems.length, 1);
+    await window.webContents.executeJavaScript(
+      "window.pocketDental.signChartSession(" + JSON.stringify({ patientId: patient.id, sessionId: chartSession.id }) + ")"
+    );
+    const followup = await window.webContents.executeJavaScript(
+      "window.pocketDental.createChartSession(" + JSON.stringify({
+        patientId: patient.id, examinationDate, title: "Synthetic E2E Follow-up", copyFromSessionId: chartSession.id
+      }) + ")"
+    );
+    e2eFollowupSessionId = followup.id;
+    const copiedFindings = await window.webContents.executeJavaScript(
+      "window.pocketDental.listSurfaceItems(" + JSON.stringify({ patientId: patient.id, sessionId: followup.id }) + ")"
+    );
+    assert.equal(copiedFindings.length, 1);
     flowPassed = true;
     app.quit();
   } catch (error) {
