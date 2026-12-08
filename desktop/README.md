@@ -272,3 +272,14 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 
 - The Windows appointment schedule supports inclusive India-local date filtering, status and branch filters, plus search by patient name/code/mobile, dentist or visit reason. Quick date windows cover Today, This week, This month and All dates; schedule entries are grouped by local calendar day.
 - Appointment calendar includes a navigable month grid with daily visit counts/previews and date selection, alongside Today/Week/Month/All date windows, date/status/branch filters and patient/dentist/reason search. Selecting a calendar day opens its appointment list. A full drag-and-drop week planner is not implemented.
+
+
+## Offline sync queue foundation — not cloud sync
+
+- Added migration 0016 and a clinic-scoped durable outbox inside encrypted SQLite.
+- Events use idempotency keys and immutable payload hashes; claim batches use per-event expiring leases.
+- Temporary failures can be retried, stale leases can be reclaimed after restart, and conflicts are retained for manual reconciliation.
+- Owner/admin service access and bounded payload/receipt sizes are enforced.
+- Synthetic tests cover queue idempotency, retries, lease recovery, stale worker rejection, conflict retention and immutable history.
+- **No remote transport is connected yet.** Existing domain writes are not yet enqueued, and no Supabase/API sync worker, device registration or conflict UI exists. Do not display or assume that records are cloud-synced.
+- The complete Windows SQLite test suite remains pending runner allocation.
