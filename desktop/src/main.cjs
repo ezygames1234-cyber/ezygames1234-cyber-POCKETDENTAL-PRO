@@ -14,6 +14,7 @@ const { PatientService } = require("./patient-service.cjs");
 const { ClinicalNoteService } = require("./clinical-note-service.cjs");
 const { AppointmentService } = require("./appointment-service.cjs");
 const { ToothChartService } = require("./tooth-chart-service.cjs");
+const { RadiographService } = require("./radiograph-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
@@ -33,6 +34,7 @@ let patientService = null;
 let clinicalNoteService = null;
 let appointmentService = null;
 let toothChartService = null;
+let radiographService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
@@ -143,6 +145,24 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return toothChartService.signSession(input && input.patientId, input && input.sessionId);
   });
+  ipcMain.handle("pocketdental:list-radiographs", (event, patientId) => {
+    assertTrustedRenderer(event);
+    return radiographService.list(patientId);
+  });
+  ipcMain.handle("pocketdental:get-radiograph", (event, input) => {
+    assertTrustedRenderer(event);
+    return radiographService.get(input && input.patientId, input && input.radiographId);
+  });
+  ipcMain.handle("pocketdental:import-radiograph", async (event, input) => {
+    assertTrustedRenderer(event);
+    const choice = await dialog.showOpenDialog({
+      title: "Choose a patient dental image",
+      properties: ["openFile"],
+      filters: [{ name: "Dental images", extensions: ["jpg", "jpeg", "png", "webp"] }]
+    });
+    if (choice.canceled || !choice.filePaths[0]) return { cancelled: true };
+    return { cancelled: false, ...radiographService.addFromFile(input && input.patientId, { ...input, filePath: choice.filePaths[0] }) };
+  });
   ipcMain.handle("pocketdental:register-patient", (event, input) => {
     assertTrustedRenderer(event);
     return patientService.register(input);
@@ -229,6 +249,7 @@ function registerIpcHandlers() {
         clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
         appointmentService = new AppointmentService(localDatabase, authService);
         toothChartService = new ToothChartService(localDatabase, authService);
+    radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
@@ -286,6 +307,7 @@ app.whenReady().then(async () => {
     clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
     appointmentService = new AppointmentService(localDatabase, authService);
     toothChartService = new ToothChartService(localDatabase, authService);
+    radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
     localDatabase.exec(`
       CREATE TABLE IF NOT EXISTS local_app_metadata (
         metadata_key TEXT PRIMARY KEY,
