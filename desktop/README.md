@@ -89,3 +89,28 @@ Windows CI [48036837205](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 - Idempotent booking submission, dentist overlap protection, back-to-back allowance and status updates.
 - Read-only schedule for other active clinic roles; booking/status controls are restricted to owner/admin/dentist/receptionist.
 - Latest Windows CI [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48040411039) passed 32/32 tests and the actual Electron main-process smoke test for patient, note and appointment persistence.
+
+
+## Windows web-app build environment
+
+The desktop build environment now includes:
+
+- Electron 45.6.1 for the Windows desktop host.
+- electron-builder 26.0.12 and an NSIS x64 installer configuration.
+- A conditional Next.js standalone output mode. It is enabled only when `POCKETDENTAL_DESKTOP_BUILD=1`, so the Cloudflare/PWA build keeps its existing output mode.
+- `npm run build:web` from `desktop/` installs the web dependencies, builds the real `web/` Next.js application in standalone mode, and stages the server, static assets and public assets under `desktop/build/web/`.
+- Windows workflow `POCKETDENTAL PRO Windows Standalone Web Bundle` checks the desktop tests, builds the standalone web bundle and uploads a short-lived CI artifact.
+
+### Prepare the build environment on Windows
+
+From the repository root:
+
+```powershell
+cd desktop
+npm install
+npm run check
+npm test
+npm run build:web
+```
+
+The first run requires internet access to install dependencies. The staged standalone bundle is a build input, not yet a complete offline Windows application. Electron has not yet been switched from the existing POC renderer to the packaged Next.js server; Supabase-backed features have not yet been replaced by offline-compatible local services. Do not distribute an installer or enter real patient data at this stage.
