@@ -35,10 +35,15 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.match(page, /saveLocalFinding/);
   assert.match(page, /Create FDI examination/);
   assert.match(page, /Save FDI finding/);
+  assert.match(page, /ADULT_FDI_OPTIONS/);
+  assert.match(page, /PRIMARY_FDI_OPTIONS/);
+  assert.match(page, /validSurfaces\(chartDraft\.fdiCode\)/);
   assert.match(page, /Sign & lock/);
   assert.match(page, /Book appointment locally/);
   assert.match(page, /createLocalAppointment/);
   assert.match(page, /changeAppointmentStatus/);
+  assert.match(page, /refreshAppointments\(auth\.session\.role\)/);
+  assert.match(page, /refreshAppointments\(next\.role\)/);
   assert.match(page, /Copy forward/);
   assert.match(page, /signChartSession/);
   assert.match(page, /\[session\?\.role\]/);
