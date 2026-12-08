@@ -15,7 +15,7 @@ on:
       - "gradle.properties"
       - ".github/workflows/android-ci.yml"
   pull_request:
-    branches: [feature/patient-tooth-explanation, feature/visual-clinical-workflow-guide]
+    branches: [feature/patient-tooth-explanation, feature/visual-clinical-workflow-guide, feature/android-shared-workspace]
     paths:
       - "app/**"
       - "gradle/**"
