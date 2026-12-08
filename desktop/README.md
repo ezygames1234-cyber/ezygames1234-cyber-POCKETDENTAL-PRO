@@ -75,3 +75,10 @@ Windows CI [48036837205](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 ## Latest Windows CI
 
 [Run 48037784649](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48037784649) passed **26/26 Node tests**. The actual Electron renderer and main process booted, created a synthetic clinic and owner, registered/listed a synthetic patient through IPC, shut down, and verified persisted patient/audit data after reopening the encrypted database. DPAPI, SQLite and backup tests also passed.
+
+## Clinical notes POC
+
+- Patient record detail view with demographic/contact fields and medical alerts.
+- Add/list unsigned clinical notes with subjective, objective, assessment, plan and prescription-summary fields.
+- Notes are append-only; SQLite rejects update/delete. Note + audit event is one transaction.
+- Latest Windows CI [48038612010](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48038612010) passed 28/28 tests and an actual Electron IPC end-to-end test for patient and note persistence.
