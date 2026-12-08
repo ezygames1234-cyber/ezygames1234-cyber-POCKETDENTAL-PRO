@@ -57,6 +57,11 @@ test("appointment booking is clinic scoped, idempotent and audited", (t) => {
   assert.equal(appointments.list()[0].status, "arrived");
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_CREATED'").get().count, 1);
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_STATUS_UPDATED'").get().count, 1);
+  const history = appointments.history(first.id);
+  assert.equal(history.length, 2);
+  assert.equal(history[0].action, "APPOINTMENT_STATUS_UPDATED");
+  assert.equal(history[1].action, "APPOINTMENT_CREATED");
+  assert.equal(history[0].actorName, "Synthetic Owner");
 });
 
 test("dentist overlap is rejected, back-to-back is allowed and cancelled time is released", (t) => {
