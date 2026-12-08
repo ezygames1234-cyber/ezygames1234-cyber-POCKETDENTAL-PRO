@@ -19,6 +19,7 @@ test("local foundation migration applies once and is checksum protected", (t) =>
   assert.equal(first[1].version, "0002");
   assert.equal(first[2].version, "0003");
   assert.equal(first[3].version, "0004");
+  assert.equal(first[3].version, "0004");
   assert.equal(runMigrations(db, migrationsDir).length, 4);
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='patients'").get());
   assert.equal(db.pragma("foreign_keys", { simple: true }), 1);
