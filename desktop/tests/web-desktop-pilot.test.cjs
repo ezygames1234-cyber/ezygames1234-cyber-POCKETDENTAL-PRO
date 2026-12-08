@@ -1,0 +1,25 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "../../");
+const page = fs.readFileSync(path.join(root, "web/src/app/desktop/page.tsx"), "utf8");
+const bridgeTypes = fs.readFileSync(path.join(root, "web/src/types/pocketdental-desktop.d.ts"), "utf8");
+const preload = fs.readFileSync(path.join(root, "desktop/src/preload.cjs"), "utf8");
+const main = fs.readFileSync(path.join(root, "desktop/src/main.cjs"), "utf8");
+
+test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
+  for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient"]) {
+    assert.match(preload, new RegExp(method + ":"));
+    assert.match(bridgeTypes, new RegExp(method + "\\("));
+  }
+  assert.match(page, /window\\.pocketDental/);
+  assert.match(main, /new URL\\("\/desktop", localWebServer\\.origin\\)/);
+});
+
+test("desktop pilot is explicitly separate from the Supabase PWA path", () => {
+  assert.doesNotMatch(page, /supabase/i);
+  assert.match(page, /Windows desktop runtime required/);
+  assert.match(page, /normal web\\/PWA version is unchanged/);
+});
