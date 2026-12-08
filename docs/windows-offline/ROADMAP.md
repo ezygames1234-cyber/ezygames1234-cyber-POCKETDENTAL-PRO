@@ -233,3 +233,10 @@ No application runtime, SQLite schema, Electron shell or installer has been deli
 - `SQLITE-SCHEMA-BLUEPRINT-DRAFT.md` records conceptual entity groups and transaction boundaries. It is explicitly **not executable SQL** and must not be applied.
 - `OFFLINE-PARITY-ACCEPTANCE-MATRIX.md` establishes synthetic-only acceptance gates for every major domain and non-functional requirement.
 - Next implementation gate is a proof-of-concept decision: demonstrate a hardened Windows shell can run with networking disabled and persist one patient vertical slice locally. Do not begin broad feature porting until the POC and encryption/package choices are validated.
+
+
+### Expanded source inventory
+
+- The scanner now records literal PostgREST table targets, RPC names, storage buckets and exported functions per file, in addition to signal counts.
+- Successful artifact-bearing run: [48032805636](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48032805636).
+- Reviewed file-level baseline is in `SOURCE-CALLSITE-INVENTORY.md`. Dynamic/indirect calls and page query semantics still need manual review.
