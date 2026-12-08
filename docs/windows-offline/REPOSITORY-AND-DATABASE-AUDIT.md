@@ -1,9 +1,9 @@
 # POCKETDENTAL PRO Windows Offline Edition
 ## Repository and database dependency audit — initial architecture baseline
 
-**Branch:** `feature/windows-offline-desktop`  
-**Audit baseline:** `feature/patient-tooth-explanation` at `69ad4c8f1d8ddf1da1d48e9fc38de71a3ae997e8`  
-**Scope:** One Windows computer per clinic; full local operation without internet; optional cloud synchronisation when connectivity returns; 90-day trial; hardware-bound paid licence; offline signed trial extensions.  
+**Branch:** `feature/windows-offline-desktop`
+**Audit baseline:** `feature/patient-tooth-explanation` at `69ad4c8f1d8ddf1da1d48e9fc38de71a3ae997e8`
+**Scope:** One Windows computer per clinic; full local operation without internet; optional cloud synchronisation when connectivity returns; 90-day trial; hardware-bound paid licence; offline signed trial extensions.
 **Status:** Audit/architecture only. No production application code, database schema, PWA or Android files changed.
 
 ## 1. Executive finding
