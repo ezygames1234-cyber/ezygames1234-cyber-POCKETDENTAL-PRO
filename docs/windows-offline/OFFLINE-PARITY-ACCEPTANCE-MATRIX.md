@@ -185,6 +185,6 @@ These rows are not release PASS states. The GitHub Actions runs for the latest c
 | SYNC-OUTBOX-004 | Old worker acknowledges after lease was reclaimed | Rejected by lease-token check; targeted test |
 | SYNC-OUTBOX-005 | Temporary network failure | Retry timestamp and attempt count retained; targeted test |
 | SYNC-OUTBOX-006 | Remote conflict | Event retained in CONFLICT for manual reconciliation; targeted test |
-| SYNC-OUTBOX-007 | Edit/delete queued event payload/history | Rejected by SQLite triggers; targeted test |
+| SYNC-OUTBOX-007 | Edit/delete queued event payload/history | Rejected by SQLite triggers; targeted test |\n| SYNC-OUTBOX-008 | Patient, appointment, clinical note, FDI chart, treatment plan, invoice/payment, lab, inventory, clinic/branch and team changes | Shared event writer called inside the same SQLite transaction as business + audit writes; producer runtime/rollback tests pending |
 
-**Not implemented yet:** domain transaction producers, authenticated transport, remote idempotency endpoint, background worker, device registration and conflict-resolution UI. Therefore SYNC-001 through SYNC-004 in the original cloud-sync acceptance section remain NOT PASS.
+**Not implemented yet:** authenticated transport, remote idempotency endpoint, background worker, device registration, encrypted/resumable radiograph blob transfer and conflict-resolution UI. Domain producers listed in SYNC-OUTBOX-008 are implemented at source level but are NOT runtime-verified. Therefore SYNC-001 through SYNC-004 in the original cloud-sync acceptance section remain NOT PASS.
