@@ -159,3 +159,12 @@ When continuing this project:
 - Static security-contract checks passed.
 - The first CI attempt exposed Windows EPERM cleanup errors because test database handles were closed after temp-folder removal. Cleanup ordering was corrected; the successful run verifies the corrected tests.
 - This validates the synthetic local owner bootstrap/patient register-list vertical slice at service/test level. It does not certify full clinical parity, installer, backups, recovery or production security.
+
+## Backup and recovery POC — Windows CI passed
+
+- Successful workflow: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48035300697
+- Test runner: **18 passed, 0 failed**.
+- Backup creates a WAL-checkpointed encrypted SQLite snapshot, AES-256-GCM/scrypt recovery-key envelope and SHA-256 manifest.
+- Verification reopens a temporary copy, checks SQLite integrity and rejects wrong recovery passphrases and file tampering.
+- UI can create and verify backups. It does not yet replace the active clinic database during restore.
+- No patient data was used; all fixtures are synthetic.
