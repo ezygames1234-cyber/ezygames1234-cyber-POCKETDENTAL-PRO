@@ -15,6 +15,7 @@ const { ClinicalNoteService } = require("./clinical-note-service.cjs");
 const { AppointmentService } = require("./appointment-service.cjs");
 const { ToothChartService } = require("./tooth-chart-service.cjs");
 const { RadiographService } = require("./radiograph-service.cjs");
+const { TreatmentPlanService } = require("./treatment-plan-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
@@ -35,6 +36,7 @@ let clinicalNoteService = null;
 let appointmentService = null;
 let toothChartService = null;
 let radiographService = null;
+let treatmentPlanService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
@@ -163,6 +165,18 @@ function registerIpcHandlers() {
     if (choice.canceled || !choice.filePaths[0]) return { cancelled: true };
     return { cancelled: false, ...radiographService.addFromFile(input && input.patientId, { ...input, filePath: choice.filePaths[0] }) };
   });
+  ipcMain.handle("pocketdental:list-treatment-plans", (event, patientId) => {
+    assertTrustedRenderer(event);
+    return treatmentPlanService.list(patientId);
+  });
+  ipcMain.handle("pocketdental:create-treatment-plan", (event, input) => {
+    assertTrustedRenderer(event);
+    return treatmentPlanService.create(input && input.patientId, input);
+  });
+  ipcMain.handle("pocketdental:update-treatment-plan-status", (event, input) => {
+    assertTrustedRenderer(event);
+    return treatmentPlanService.updateStatus(input && input.patientId, input && input.planId, input && input.status);
+  });
   ipcMain.handle("pocketdental:register-patient", (event, input) => {
     assertTrustedRenderer(event);
     return patientService.register(input);
@@ -250,6 +264,7 @@ function registerIpcHandlers() {
         appointmentService = new AppointmentService(localDatabase, authService);
         toothChartService = new ToothChartService(localDatabase, authService);
         radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
+        treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
@@ -308,6 +323,7 @@ app.whenReady().then(async () => {
     appointmentService = new AppointmentService(localDatabase, authService);
     toothChartService = new ToothChartService(localDatabase, authService);
     radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
+        treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
     localDatabase.exec(`
       CREATE TABLE IF NOT EXISTS local_app_metadata (
         metadata_key TEXT PRIMARY KEY,
