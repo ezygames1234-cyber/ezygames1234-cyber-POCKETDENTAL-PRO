@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 
 type LocalSession = { userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string };
@@ -72,6 +72,10 @@ export default function DesktopWorkspacePage() {
   const [radiographFdi, setRadiographFdi] = useState("");
   const [noteDraft, setNoteDraft] = useState({ subjective: "", objective: "", assessment: "", planText: "", prescriptionSummary: "" });
   const [appointments, setAppointments] = useState<any[]>([]);
+  const [appointmentFilters, setAppointmentFilters] = useState({from:new Date(Date.now()-7*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}),to:new Date(Date.now()+90*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}),status:"all",branchId:"",query:""});
+  const appointmentFiltersRef = useRef(appointmentFilters);
+  appointmentFiltersRef.current = appointmentFilters;
+  const [appointmentView, setAppointmentView] = useState<"list"|"day">("list");
   const [appointmentPatients, setAppointmentPatients] = useState<any[]>([]);
   const [appointmentBranches, setAppointmentBranches] = useState<Branch[]>([]);
   const [dentists, setDentists] = useState<any[]>([]);
@@ -108,10 +112,10 @@ export default function DesktopWorkspacePage() {
     setClinicDraft({name:result.name,address:result.address||"",phone:result.phone||"",email:result.email||"",timezone:result.timezone,currency:result.currency});
   }, []);
 
-  const refreshAppointments = useCallback(async (role = session?.role) => {
+  const refreshAppointments = useCallback(async (role = session?.role, filters?: typeof appointmentFilters) => {
     const api = window.pocketDental;
     if (!api) return;
-    const rows = await api.listAppointments();
+    const rows = await api.listAppointments(filters || appointmentFiltersRef.current);
     setAppointments(rows);
     if (["owner","admin","dentist","receptionist"].includes(role || "")) {
       const [patientsForBooking, branchesForBooking, dentistRows] = await Promise.all([
