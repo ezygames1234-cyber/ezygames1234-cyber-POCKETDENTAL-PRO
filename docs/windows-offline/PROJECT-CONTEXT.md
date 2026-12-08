@@ -64,6 +64,7 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/WEB-WORKFLOW-SERVICE-MAP.md`
 - `docs/windows-offline/OFFLINE-PARITY-ACCEPTANCE-MATRIX.md`
 - `docs/windows-offline/WINDOWS-LOCAL-FIRST-ARCHITECTURE.md`
+- `docs/windows-offline/SQLITE-SCHEMA-BLUEPRINT-DRAFT.md`
 - `docs/windows-offline/ROADMAP.md`
 
 ## Resume instructions
