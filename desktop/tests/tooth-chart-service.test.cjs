@@ -134,3 +134,24 @@ test("assistant can read chart sessions but cannot edit or sign", (t) => {
   }), /cannot perform this chart action/);
   assert.throws(() => chart.signSession(patient.id, session.id), /cannot perform this chart action/);
 });
+
+
+test("FDI surface save rolls back chart projection, event and audit when outbox enqueue fails", (t) => {
+  const { db, patient, chart } = createChartServices(t);
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Synthetic rollback chart" });
+  const outboxBefore = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_sync_event
+    BEFORE INSERT ON local_sync_outbox
+    BEGIN SELECT RAISE(ABORT, 'synthetic sync writer failure'); END;
+  `);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "PLANNED",
+    notes: "Synthetic rollback finding"
+  }), /synthetic sync writer failure/);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_items WHERE session_id=?").get(session.id).count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events WHERE session_id=?").get(session.id).count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_SURFACE_ITEM_SAVED'").get().count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
+});
