@@ -173,3 +173,18 @@ The following items have source-level implementations and targeted tests, but re
 | AUTH-005 | Google/hosted OAuth absent from local Windows sign-in | Local username/password route; static bridge checks |
 
 These rows are not release PASS states. The GitHub Actions runs for the latest changes are failing before job steps begin (steps are null and runner name is empty); this is not evidence that the tests themselves passed or failed.
+
+
+## Offline synchronization queue foundation — implementation tracking
+
+| ID | Scenario | Current implementation / required evidence |
+|---|---|---|
+| SYNC-OUTBOX-001 | Enqueue same event twice with same clinic idempotency key | Returns the existing event; targeted test |
+| SYNC-OUTBOX-002 | Reuse key with a different event or payload | Rejected; targeted test |
+| SYNC-OUTBOX-003 | Claim due events | Bounded batch, per-event lease and attempt count; targeted test |
+| SYNC-OUTBOX-004 | Old worker acknowledges after lease was reclaimed | Rejected by lease-token check; targeted test |
+| SYNC-OUTBOX-005 | Temporary network failure | Retry timestamp and attempt count retained; targeted test |
+| SYNC-OUTBOX-006 | Remote conflict | Event retained in CONFLICT for manual reconciliation; targeted test |
+| SYNC-OUTBOX-007 | Edit/delete queued event payload/history | Rejected by SQLite triggers; targeted test |
+
+**Not implemented yet:** domain transaction producers, authenticated transport, remote idempotency endpoint, background worker, device registration and conflict-resolution UI. Therefore SYNC-001 through SYNC-004 in the original cloud-sync acceptance section remain NOT PASS.
