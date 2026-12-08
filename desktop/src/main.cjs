@@ -232,6 +232,7 @@ function registerIpcHandlers() {
   });
   ipcMain.handle("pocketdental:create-backup", async (event, input) => {
     assertTrustedRenderer(event);
+    if (!["owner","admin"].includes(authService.requireActiveSession().role)) throw new Error("Only the clinic owner or an administrator can create backups.");
     const choice = await dialog.showOpenDialog({
       title: "Choose a folder for the encrypted clinic backup",
       properties: ["openDirectory", "createDirectory"]
@@ -242,6 +243,7 @@ function registerIpcHandlers() {
   });
   ipcMain.handle("pocketdental:verify-backup", async (event, input) => {
     assertTrustedRenderer(event);
+    if (!["owner","admin"].includes(authService.requireActiveSession().role)) throw new Error("Only the clinic owner or an administrator can verify backups.");
     const choice = await dialog.showOpenDialog({
       title: "Select the POCKETDENTAL PRO backup folder",
       properties: ["openDirectory"]
@@ -252,6 +254,7 @@ function registerIpcHandlers() {
 
   ipcMain.handle("pocketdental:restore-backup", async (event, input) => {
     assertTrustedRenderer(event);
+    if (authService.requireActiveSession().role !== "owner") throw new Error("Only the clinic owner can restore a clinic backup.");
     const passphrase = input && input.passphrase;
     const choice = await dialog.showOpenDialog({
       title: "Select the POCKETDENTAL PRO backup to restore",
