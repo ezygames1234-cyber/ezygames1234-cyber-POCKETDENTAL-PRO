@@ -148,7 +148,7 @@ Implemented local workflow surfaces in the desktop workspace:
 
 The UI uses the existing main-process IPC services through the narrow preload bridge. It does not call Supabase for these pilot workflows. The FDI chart service validates FDI codes and anatomy; the appointment service validates booking roles, clinic scope, idempotency and dentist overlaps.
 
-Still not implemented or verified: inventory, reports, team/settings parity, complete offline conversion of every existing web screen, cloud sync, 90-day trial/licensing, installer execution and code signing. RVG, treatment plans, billing and laboratory services have been added incrementally, but their Windows runtime tests remain pending. Do not enter real patient data or distribute this build.
+Still not implemented or verified: team/settings parity, complete offline conversion of every existing web screen, cloud sync, 90-day trial/licensing, installer execution and code signing. Inventory and management-reporting pilots have since been added, but their Windows runtime tests remain pending. Do not enter real patient data or distribute this build.
 
 PR #12 remains draft and unmerged. The branch continues to receive incremental Windows-only workflow commits.
 
@@ -169,7 +169,7 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - Local service validates procedure names, FDI tooth references, quantity, per-item fees and plan totals.
 - Draft → Active → Completed or Cancelled transitions are enforced by both service logic and a database trigger. Treatment plan items and plan records cannot be deleted.
 - The desktop patient view can create a draft estimate with a procedure, optional FDI tooth, quantity and unit fee, then activate, complete or cancel it.
-- This is an estimate workflow only. GST invoicing, billing, payments and inventory consumption are not connected.
+- Treatment-plan estimates are connected to the local billing and payment ledger. GST statutory invoicing and payment gateway processing are not implemented.
 - Unit tests cover totals, item counts, lifecycle transitions and database retention guards. Windows execution remains pending because recent Actions jobs returned no step logs.
 
 
