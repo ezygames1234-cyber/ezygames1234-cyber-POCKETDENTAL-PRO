@@ -281,3 +281,10 @@ Windows CI [48035300697](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 ### Full Electron vertical-slice smoke test passed
 
 Windows workflow [48036837205](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48036837205) passed 24/24 Node tests and launched the real Electron main process/renderer. It created a synthetic clinic and owner, registered a synthetic patient through the actual preload IPC, listed it, shut down and reopened the encrypted database to verify persisted patient and audit rows. Renderer security, SQLite native addon and Windows DPAPI checks also passed. Active restore orchestration remains component-tested, not end-to-end tested.
+
+### Patient registration field parity passed
+
+- Added DOB, gender, address, emergency contact, phone relation, medical alerts, WhatsApp opt-out, branch selection, normalized phone/name and duplicate checks.
+- Default Main Branch is created at clinic bootstrap; branch ID is validated against the active clinic.
+- Successful Windows CI [48037784649](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48037784649): **26/26 tests passed**, renderer smoke passed, real Electron main-process patient IPC flow passed, SQLite and DPAPI smoke tests passed.
+- Remaining patient parity: edit/archive/search/import-export, full detail and branch management. See `PATIENT-PARITY.md`.
