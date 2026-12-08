@@ -148,8 +148,9 @@ class PatientService {
     if (branchId) { where.push("p.branch_id = ?"); params.push(branchId); }
     if (query) {
       const pattern = "%" + query + "%";
-      where.push("(p.full_name LIKE ? OR p.patient_code LIKE ? OR p.phone LIKE ?)");
-      params.push(pattern, pattern, pattern);
+      const phonePattern = "%" + (normalizePhone(query) || query) + "%";
+      where.push("(p.full_name LIKE ? OR p.patient_code LIKE ? OR p.phone_normalized LIKE ?)");
+      params.push(pattern, pattern, phonePattern);
     }
     params.push(limit);
     return this.db.prepare(`
