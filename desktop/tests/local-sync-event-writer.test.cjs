@@ -1,0 +1,42 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
+const { enqueueSyncEventInTransaction } = require("../src/local-sync-event-writer.cjs");
+
+function fixture() {
+  let captured = null;
+  const db = { prepare(sql) { return { run(...args) { captured = { sql, args }; } }; } };
+  return { db, read: () => captured };
+}
+
+test("writes a clinic-scoped immutable event row with a payload digest", () => {
+  const { db, read } = fixture();
+  const actor = { practiceId: "practice-1", userId: "user-1" };
+  const payload = { patientId: "patient-1", fullName: "Test Patient" };
+  const result = enqueueSyncEventInTransaction(db, actor, {
+    aggregateType: "PATIENT", aggregateId: "patient-1",
+    eventType: "PATIENT_REGISTERED", payload, createdAt: "2026-12-08T12:00:00.000Z"
+  });
+  const row = read();
+  assert.match(row.sql, /INSERT INTO local_sync_outbox/);
+  assert.equal(row.args[1], actor.practiceId);
+  assert.equal(row.args[2], "PATIENT");
+  assert.equal(row.args[3], "patient-1");
+  assert.equal(row.args[4], "PATIENT_REGISTERED");
+  assert.equal(row.args[6], JSON.stringify(payload));
+  assert.equal(row.args[7], createHash("sha256").update(JSON.stringify(payload)).digest("hex"));
+  assert.equal(row.args[8], "2026-12-08T12:00:00.000Z");
+  assert.equal(result.idempotencyKey.length, 36);
+  assert.equal(result.id.length, 36);
+});
+
+test("rejects missing actors, malformed identities and oversized payloads", () => {
+  const { db } = fixture();
+  assert.throws(() => enqueueSyncEventInTransaction(db, null, {}), /verified clinic actor/);
+  assert.throws(() => enqueueSyncEventInTransaction(db, { practiceId: "p", userId: "u" }, {
+    aggregateType: "BAD TYPE", aggregateId: "x", eventType: "PATIENT_ADDED", payload: {}
+  }), /Invalid offline synchronization event identity/);
+  assert.throws(() => enqueueSyncEventInTransaction(db, { practiceId: "p", userId: "u" }, {
+    aggregateType: "PATIENT", aggregateId: "x", eventType: "PATIENT_ADDED", payload: { data: "x".repeat(270000) }
+  }), /invalid or too large/);
+});
