@@ -114,3 +114,23 @@ npm run build:web
 ```
 
 The first run requires internet access to install dependencies. The staged standalone bundle is a build input, not yet a complete offline Windows application. Electron has not yet been switched from the existing POC renderer to the packaged Next.js server; Supabase-backed features have not yet been replaced by offline-compatible local services. Do not distribute an installer or enter real patient data at this stage.
+
+
+## Electron host integration (in progress)
+
+- Electron now detects the staged Next.js standalone bundle and starts it as a loopback-only local child process on an available 127.0.0.1 port.
+- When the bundle is present, the desktop window loads the real POCKETDENTAL PRO web application instead of the separate renderer POC.
+- Navigation and IPC sender checks are restricted to the selected local origin; external windows remain denied.
+- The local server is stopped when Electron exits. A packaged application refuses to silently fall back to the demo renderer if its web bundle is missing.
+- Unit coverage checks development/packaged bundle paths, loopback port allocation and missing-bundle handling.
+- This is a web-shell integration milestone only. The existing web screens still use their current Supabase-backed data layer; local SQLite parity, offline authentication and offline sync are not yet connected to those screens.
+
+### Windows installer command (not yet release-approved)
+
+After the standalone web bundle has been built and the Electron host validated:
+
+```powershell
+npm run build:win
+```
+
+This command runs desktop checks and tests, builds/stages the web app, then invokes electron-builder for a Windows x64 NSIS installer. It must not be treated as a distributable release until the full local data adapter, offline acceptance, backup/restore, licensing, security and on-device tests pass.
