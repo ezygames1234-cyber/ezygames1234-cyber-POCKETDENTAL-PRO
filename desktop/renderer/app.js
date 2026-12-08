@@ -5,6 +5,8 @@ const workspacePanel = document.getElementById("workspacePanel");
 const runtime = document.getElementById("runtime");
 let activePatientId = null;
 let canManageAppointments = false;
+let activeChartSessionId = null;
+let canEditChart = false;
 
 function showNotice(message, isError = false) {
   notice.textContent = message || "";
@@ -105,6 +107,126 @@ async function loadClinicalNotes(patientId) {
   }
 }
 
+function populateFdiOptions() {
+  const dentition = document.getElementById("chartDentition").value;
+  const codes = dentition === "ADULT"
+    ? ["11","12","13","14","15","16","17","18","21","22","23","24","25","26","27","28","31","32","33","34","35","36","37","38","41","42","43","44","45","46","47","48"]
+    : ["51","52","53","54","55","61","62","63","64","65","71","72","73","74","75","81","82","83","84","85"];
+  const select = document.getElementById("chartFdiCode");
+  const previous = select.value;
+  select.replaceChildren();
+  for (const code of codes) {
+    const option = document.createElement("option");
+    option.value = code;
+    option.textContent = code;
+    select.append(option);
+  }
+  if (codes.includes(previous)) select.value = previous;
+}
+
+async function loadSurfaceItems(patientId, sessionId, sessionStatus) {
+  const items = await window.pocketDental.listSurfaceItems({ patientId, sessionId });
+  const list = document.getElementById("chartItemsList");
+  list.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.textContent = "No tooth-surface findings in this examination.";
+    list.append(empty);
+    return;
+  }
+  for (const item of items) {
+    const row = document.createElement("li");
+    const details = document.createElement("div");
+    const heading = document.createElement("strong");
+    const meta = document.createElement("span");
+    const note = document.createElement("span");
+    heading.textContent = item.fdiCode + " · " + item.surfaceCode + " · " + item.findingCode;
+    meta.textContent = item.dentitionType + " · " + item.lifecycleState;
+    note.textContent = item.notes || "";
+    details.append(heading, meta);
+    if (note.textContent) details.append(note);
+    row.append(details);
+    if (canEditChart && sessionStatus === "OPEN") {
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "secondary";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", () => {
+        document.getElementById("chartDentition").value = item.dentitionType;
+        populateFdiOptions();
+        document.getElementById("chartFdiCode").value = item.fdiCode;
+        const form = document.getElementById("surfaceForm");
+        form.elements.surfaceCode.value = item.surfaceCode;
+        form.elements.findingCode.value = item.findingCode;
+        form.elements.lifecycleState.value = item.lifecycleState;
+        form.elements.notes.value = item.notes;
+      });
+      row.append(edit);
+    }
+    list.append(row);
+  }
+}
+
+async function loadChartSessions(patientId, preferredSessionId) {
+  const authState = await window.pocketDental.getAuthState();
+  canEditChart = Boolean(authState.session && ["owner", "admin", "dentist"].includes(authState.session.role));
+  const sessions = await window.pocketDental.listChartSessions(patientId);
+  const sessionSelect = document.getElementById("chartSessionSelect");
+  const sourceSelect = document.getElementById("sourceSessionSelect");
+  sessionSelect.replaceChildren();
+  sourceSelect.replaceChildren();
+  const blank = document.createElement("option");
+  blank.value = "";
+  blank.textContent = "Start a blank chart";
+  sourceSelect.append(blank);
+  for (const session of sessions) {
+    const option = document.createElement("option");
+    option.value = session.id;
+    option.textContent = session.examinationDate + " · " + session.title + " · " + session.status + " · " + session.findingCount + " findings";
+    sessionSelect.append(option);
+    const source = document.createElement("option");
+    source.value = session.id;
+    source.textContent = session.examinationDate + " · " + session.title;
+    sourceSelect.append(source);
+  }
+  if (!document.querySelector('#chartSessionForm input[name="examinationDate"]').value) {
+    document.querySelector('#chartSessionForm input[name="examinationDate"]').value = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  }
+  setVisible(document.getElementById("chartSessionForm"), canEditChart);
+  if (!sessions.length) {
+    activeChartSessionId = null;
+    document.getElementById("chartSessionStatus").textContent = "No examination selected";
+    document.getElementById("chartSessionSelect").disabled = true;
+    document.getElementById("signChartSessionButton").disabled = true;
+    setVisible(document.getElementById("signChartSessionButton"), false);
+    setVisible(document.getElementById("surfaceForm"), false);
+    document.getElementById("chartItemsList").replaceChildren();
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.textContent = "Create an examination to begin the FDI chart.";
+    document.getElementById("chartItemsList").append(empty);
+    return;
+  }
+  document.getElementById("chartSessionSelect").disabled = false;
+  const selected = sessions.find((session) => session.id === preferredSessionId)
+    || sessions.find((session) => session.id === activeChartSessionId)
+    || sessions[0];
+  activeChartSessionId = selected.id;
+  sessionSelect.value = selected.id;
+  await showChartSession(patientId, selected);
+}
+
+async function showChartSession(patientId, session) {
+  activeChartSessionId = session.id;
+  document.getElementById("chartSessionStatus").textContent = session.status + " · " + session.examinationDate + " · " + session.title;
+  const open = session.status === "OPEN";
+  setVisible(document.getElementById("signChartSessionButton"), canEditChart && open);
+  document.getElementById("signChartSessionButton").disabled = !canEditChart || !open;
+  setVisible(document.getElementById("surfaceForm"), canEditChart && open);
+  await loadSurfaceItems(patientId, session.id, session.status);
+}
+
 async function openPatient(patientId) {
   showNotice("");
   try {
@@ -122,6 +244,7 @@ async function openPatient(patientId) {
       addPatientDetail("Medical alerts", patient.medicalAlerts.join(", ")),
       addPatientDetail("WhatsApp reminders", patient.whatsappOptOut ? "Opted out" : "Not opted out")
     );
+    await loadChartSessions(patient.id);
     await loadClinicalNotes(patient.id);
     setVisible(document.getElementById("patientBrowseGrid"), false);
     setVisible(document.getElementById("backupPanel"), false);
@@ -304,6 +427,8 @@ async function refreshApp() {
       await loadPatients();
     } else {
       activePatientId = null;
+      activeChartSessionId = null;
+      canEditChart = false;
       setVisible(document.getElementById("patientDetailPanel"), false);
       setVisible(document.getElementById("patientBrowseGrid"), true);
       setVisible(document.getElementById("backupPanel"), true);
@@ -322,7 +447,61 @@ document.getElementById("setupForm").addEventListener("submit", async (event) =>
     await window.pocketDental.bootstrapOwner(readForm(event.currentTarget));
     event.currentTarget.reset();
     showNotice("Clinic workspace created successfully.");
-    await document.getElementById("showAppointmentsButton").addEventListener("click", showAppointments);
+    await document.getElementById("chartDentition").addEventListener("change", populateFdiOptions);
+document.getElementById("chartSessionSelect").addEventListener("change", async (event) => {
+  if (!activePatientId || !event.currentTarget.value) return;
+  try {
+    const sessions = await window.pocketDental.listChartSessions(activePatientId);
+    const selected = sessions.find((session) => session.id === event.currentTarget.value);
+    if (selected) await showChartSession(activePatientId, selected);
+  } catch (error) {
+    showNotice(error.message || "Could not load this examination.", true);
+  }
+});
+
+document.getElementById("chartSessionForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!activePatientId || !canEditChart) return;
+  try {
+    const result = await window.pocketDental.createChartSession({ patientId: activePatientId, ...readForm(event.currentTarget) });
+    event.currentTarget.elements.title.value = "Routine Examination";
+    event.currentTarget.elements.copyFromSessionId.value = "";
+    showNotice("New open examination created.");
+    await loadChartSessions(activePatientId, result.id);
+  } catch (error) {
+    showNotice(error.message || "Could not create examination.", true);
+  }
+});
+
+document.getElementById("surfaceForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!activePatientId || !activeChartSessionId || !canEditChart) return;
+  try {
+    await window.pocketDental.saveSurfaceItem({
+      patientId: activePatientId,
+      sessionId: activeChartSessionId,
+      ...readForm(event.currentTarget)
+    });
+    showNotice("FDI tooth-surface finding saved with an audit event.");
+    await loadChartSessions(activePatientId, activeChartSessionId);
+  } catch (error) {
+    showNotice(error.message || "Could not save FDI finding.", true);
+  }
+});
+
+document.getElementById("signChartSessionButton").addEventListener("click", async () => {
+  if (!activePatientId || !activeChartSessionId || !canEditChart) return;
+  if (!window.confirm("Sign and freeze this examination? Its chart findings will become read-only. Create a new examination for future changes.")) return;
+  try {
+    await window.pocketDental.signChartSession({ patientId: activePatientId, sessionId: activeChartSessionId });
+    showNotice("Examination signed and frozen.");
+    await loadChartSessions(activePatientId, activeChartSessionId);
+  } catch (error) {
+    showNotice(error.message || "Could not sign examination.", true);
+  }
+});
+
+document.getElementById("showAppointmentsButton").addEventListener("click", showAppointments);
 document.getElementById("backToWorkspace").addEventListener("click", () => {
   setVisible(document.getElementById("appointmentsPanel"), false);
   setVisible(document.getElementById("patientBrowseGrid"), true);
@@ -355,6 +534,7 @@ document.getElementById("appointmentForm").addEventListener("submit", async (eve
 
 document.getElementById("appointmentSubmissionKey").value = newSubmissionKey();
 
+populateFdiOptions();
 refreshApp();
   } catch (error) {
     showNotice(error.message || "Clinic setup failed.", true);
@@ -395,6 +575,7 @@ document.getElementById("patientForm").addEventListener("submit", async (event) 
 
 document.getElementById("backToPatients").addEventListener("click", () => {
   activePatientId = null;
+  activeChartSessionId = null;
   setVisible(document.getElementById("patientDetailPanel"), false);
   setVisible(document.getElementById("patientBrowseGrid"), true);
   setVisible(document.getElementById("backupPanel"), true);
