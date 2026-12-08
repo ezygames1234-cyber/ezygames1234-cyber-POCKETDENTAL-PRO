@@ -113,6 +113,7 @@ test("patient search filters by name, patient code and phone within the active c
   assert.equal(patients.search({query:"Synthetic Search"}).length,1);
   assert.equal(patients.search({query:first.patientCode}).length,1);
   assert.equal(patients.search({query:"9000000042"}).length,1);
+  assert.equal(patients.search({query:"+91 90000 00042"}).length,1);
   assert.equal(patients.search({query:"missing"}).length,0);
 });
 
