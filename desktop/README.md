@@ -55,7 +55,7 @@ Windows workflow [48034788904](https://github.com/ezygames1234-cyber/ezygames123
 - Stores the encrypted clinic database and a recovery-key envelope encrypted with a user-supplied passphrase (AES-256-GCM with scrypt).
 - Writes a manifest with SHA-256 checksums and schema/app versions.
 - Verifies the backup by checking file hashes, decrypting the recovery key, opening a temporary copy and running SQLite integrity check.
-- The UI currently creates and verifies backups. It does not yet replace the active clinic database during restore.
+- The UI can create and verify backups and offers an explicit restore-and-restart flow. Restore first creates a safety backup, verifies the selected backup, rewraps its database key for the current Windows profile, then swaps the clinic-data directory while retaining the previous directory. Component tests cover the portable restore and directory swap; the full UI restore flow still needs an end-to-end test.
 - Backup/recovery tests use synthetic clinic and patient fixtures only.
 
 ## Backup and recovery POC — Windows CI passed
@@ -66,3 +66,7 @@ Windows workflow [48034788904](https://github.com/ezygames1234-cyber/ezygames123
 - Verification reopens a temporary copy, checks SQLite integrity and rejects wrong recovery passphrases and file tampering.
 - UI can create and verify backups. It does not yet replace the active clinic database during restore.
 - No patient data was used; all fixtures are synthetic.
+
+## End-to-end POC validation
+
+Windows CI [48036837205](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48036837205) passed 24/24 Node tests and exercised the actual Electron main process and renderer. The test bootstrapped a synthetic clinic/owner, registered a synthetic patient via the real preload IPC, listed the patient, shut down the app, reopened the encrypted database and verified the patient plus audit event persisted. Renderer security, SQLite and DPAPI smoke tests also passed.
