@@ -59,6 +59,7 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/REPOSITORY-AND-DATABASE-AUDIT.md`
 - `docs/windows-offline/ROUTE-DATA-DEPENDENCY-MATRIX.md`
 - `docs/windows-offline/STATIC-INVENTORY-BASELINE.md`
+- `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`
 - `docs/windows-offline/ROADMAP.md`
 
 ## Resume instructions
