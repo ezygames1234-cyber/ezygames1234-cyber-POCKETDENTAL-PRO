@@ -202,3 +202,13 @@ When continuing this project:
 - Added clinical note unit tests and expanded the real Electron main-process smoke test to add/list a note and verify persistence after shutdown.
 - Windows CI for this clinical note increment is currently pending; do not mark it passed until the run completes.
 - Review map: `docs/windows-offline/CLINICAL-NOTE-PARITY.md`.
+
+## Clinical note vertical slice — Windows CI passed
+
+- Successful workflow: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48038612010
+- **28/28 Node tests passed**.
+- Electron renderer smoke passed with patient detail and clinical-note controls present.
+- Actual Electron main-process test bootstrapped clinic/owner, registered a synthetic patient, added and listed an unsigned clinical note through real preload IPC, shut down and verified patient, note and audit rows after reopening encrypted SQLite.
+- Append-only update/delete guards and note role/field validation tests passed.
+- Windows DPAPI, encrypted SQLite and backup tests passed.
+- User sign-out now clears any open patient detail view before another local account can sign in.
