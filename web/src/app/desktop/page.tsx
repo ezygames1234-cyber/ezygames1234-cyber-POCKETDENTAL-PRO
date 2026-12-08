@@ -77,6 +77,8 @@ export default function DesktopWorkspacePage() {
   const [dentists, setDentists] = useState<any[]>([]);
   const [booking, setBooking] = useState({ patientId: "", branchId: "", dentistUserId: "", startsAt: "", duration: "30", reason: "" });
   const [reschedulingAppointmentId, setReschedulingAppointmentId] = useState("");
+  const [appointmentHistoryId, setAppointmentHistoryId] = useState("");
+  const [appointmentHistory, setAppointmentHistory] = useState<any[]>([]);
   const [appointmentEditDraft, setAppointmentEditDraft] = useState({branchId:"",dentistUserId:"",startsAt:"",duration:"30",reason:""});
   const [examDate, setExamDate] = useState(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
   const [examTitle, setExamTitle] = useState("Routine Examination");
@@ -148,6 +150,12 @@ export default function DesktopWorkspacePage() {
       setNotice("Appointment saved to the local clinic schedule.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the appointment."); }
     finally { setBusy(false); }
+  }
+  async function toggleAppointmentHistory(appointmentId:string) {
+    if(appointmentHistoryId===appointmentId){setAppointmentHistoryId("");setAppointmentHistory([]);return;}
+    setBusy(true);setError("");
+    try { const rows=await window.pocketDental?.getAppointmentHistory(appointmentId);setAppointmentHistory(rows||[]);setAppointmentHistoryId(appointmentId); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not load appointment history.");}finally{setBusy(false);}
   }
   function beginAppointmentReschedule(appointment:any) {
     const startMs=new Date(appointment.startsAt).getTime();
@@ -710,10 +718,10 @@ export default function DesktopWorkspacePage() {
             <strong>{new Date(a.startsAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · {a.patientName}</strong>
             <div style={{color:"#52627A",fontSize:13}}>{a.patientCode} · {a.branchName} · {a.dentistName || "Unassigned"} · {a.status.replaceAll("_"," ")}</div>
             {a.reason && <div>{a.reason}</div>}
-            {["owner","admin","dentist","receptionist"].includes(session.role) && <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>
-              {a.status==="scheduled" && <button type="button" disabled={busy} onClick={()=>beginAppointmentReschedule(a)} style={{...buttonSecondary,minHeight:32,padding:"6px 9px"}}>Reschedule</button>}
-              {["arrived","in_treatment","completed","no_show","cancelled"].filter(s=>s!==a.status).map(s=><button key={s} type="button" disabled={busy} onClick={()=>void changeAppointmentStatus(a.id,s)} style={{...buttonSecondary,minHeight:32,padding:"6px 9px"}}>{s.replaceAll("_"," ")}</button>)}
-            </div>}
+            <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}><button type="button" disabled={busy} onClick={()=>void toggleAppointmentHistory(a.id)} style={{...buttonSecondary,minHeight:32,padding:"6px 9px"}}>{appointmentHistoryId===a.id?"Hide history":"History"}</button>
+              {["owner","admin","dentist","receptionist"].includes(session.role) && <>{a.status==="scheduled" && <button type="button" disabled={busy} onClick={()=>beginAppointmentReschedule(a)} style={{...buttonSecondary,minHeight:32,padding:"6px 9px"}}>Reschedule</button>}{["arrived","in_treatment","completed","no_show","cancelled"].filter(s=>s!==a.status).map(s=><button key={s} type="button" disabled={busy} onClick={()=>void changeAppointmentStatus(a.id,s)} style={{...buttonSecondary,minHeight:32,padding:"6px 9px"}}>{s.replaceAll("_"," ")}</button>)}</>}
+            </div>
+            {appointmentHistoryId===a.id && <div style={{marginTop:10,padding:10,borderRadius:8,background:"#F8FAFC"}}><strong>Appointment history</strong>{appointmentHistory.length?appointmentHistory.map(event=><div key={event.id} style={{padding:"8px 0",borderTop:"1px solid #E2E8F0",fontSize:13}}><strong>{event.action.replaceAll("_"," ")}</strong><div>{new Date(event.createdAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · {event.actorName}</div><div style={{color:"#52627A"}}>{JSON.stringify(event.details)}</div></div>):<p style={muted}>No recorded appointment events.</p>}</div>}
             {reschedulingAppointmentId===a.id && <form onSubmit={saveAppointmentReschedule} style={{...formGrid,marginTop:12,padding:12,border:"1px solid #CBD5E1",borderRadius:10}}>
               <h3 style={{gridColumn:"1/-1",margin:0}}>Reschedule appointment</h3>
               <Field label="Branch"><select required value={appointmentEditDraft.branchId} onChange={e=>setAppointmentEditDraft(v=>({...v,branchId:e.target.value}))} style={fieldStyle}>{appointmentBranches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
