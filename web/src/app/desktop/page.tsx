@@ -279,7 +279,7 @@ export default function DesktopWorkspacePage() {
             {["owner","admin","dentist","receptionist"].includes(session.role) && <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>
               {["arrived","in_treatment","completed","no_show","cancelled"].filter(s=>s!==a.status).map(s=><button key={s} type="button" disabled={busy} onClick={()=>void changeAppointmentStatus(a.id,s)} style={{...buttonSecondary,minHeight:32,padding:"6px 9px"}}>{s.replaceAll("_"," ")}</button>)}
             </div>}
-          </div>) : <p>No upcoming local appointments in the schedule window.</p>}
+          </div>) : <p>No recent or upcoming local appointments in the schedule window.</p>}
           <p style={{fontSize:12,color:"#64748B"}}>Bookings are stored locally. Dentist overlap checks and appointment audit records are enforced by the desktop service.</p>
         </Panel>
         <Panel>
@@ -335,7 +335,7 @@ export default function DesktopWorkspacePage() {
       </>}
       {error && <p role="alert" style={{background:"#FEE2E2",color:"#991B1B",padding:12,borderRadius:8}}>{error}</p>}
       {notice && <p role="status" style={{background:"#DCFCE7",color:"#166534",padding:12,borderRadius:8}}>{notice}</p>}
-      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, patient details, clinical notes and FDI chart review. Other clinic modules are not yet migrated to local storage.</p>
+      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, patient details, clinical notes, FDI chart examinations and local appointments. RVG, treatment plans, billing, laboratory, inventory, reports, team and settings are not yet migrated to local storage.</p>
     </div>
   </main>;
 }
