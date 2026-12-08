@@ -74,7 +74,7 @@ test("dentist overlap is rejected, back-to-back is allowed and cancelled time is
   const backToBack = appointments.create({ ...base, startsAt: "2026-12-10T10:30", submissionKey: randomUUID() });
   assert.ok(backToBack.id);
   appointments.updateStatus({ appointmentId: first.id, status: "cancelled" });
-  const releasedSlot = appointments.create({ ...base, startsAt: "2026-12-10T10:15", submissionKey: randomUUID() });
+  const releasedSlot = appointments.create({ ...base, startsAt: "2026-12-10T10:00", submissionKey: randomUUID() });
   assert.ok(releasedSlot.id);
 });
 
