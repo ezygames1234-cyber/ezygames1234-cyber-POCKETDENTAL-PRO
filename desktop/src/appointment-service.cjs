@@ -9,9 +9,11 @@ function parseIndiaLocalDateTime(value) {
   const local = String(value || "").trim();
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) throw new Error("Choose a valid appointment date and time.");
   const date = new Date(local + ":00+05:30");
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 16) !== new Date(local + ":00+05:30").toISOString().slice(0, 16)) {
-    throw new Error("Choose a valid appointment date and time.");
-  }
+  const roundTrip = Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).format(date).replace(" ", "T");
+  if (!roundTrip || roundTrip !== local) throw new Error("Choose a valid appointment date and time.");
   if (date.getTime() < Date.now() - 5 * 60 * 1000) throw new Error("Choose a future appointment time.");
   return date;
 }
