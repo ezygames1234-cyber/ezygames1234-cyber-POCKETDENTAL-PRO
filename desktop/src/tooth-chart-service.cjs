@@ -1,4 +1,5 @@
 const { randomUUID } = require("node:crypto");
+const { enqueueSyncEventInTransaction } = require("./local-sync-event-writer.cjs");
 
 const READ_ROLES = new Set(["owner", "admin", "dentist", "assistant"]);
 const WRITE_ROLES = new Set(["owner", "admin", "dentist"]);
@@ -144,6 +145,18 @@ class ToothChartService {
       `).run(auditId, actor.practiceId, actor.userId, patient.id, JSON.stringify({
         sessionId, examinationDate, title, copiedFromSessionId: copyFromSessionId
       }), now);
+      const sessionItems = this.db.prepare(`
+        SELECT dentition_type AS dentitionType, fdi_code AS fdiCode,
+          surface_code AS surfaceCode, finding_code AS findingCode,
+          lifecycle_state AS lifecycleState, notes
+        FROM tooth_surface_items WHERE practice_id=? AND patient_id=? AND session_id=?
+        ORDER BY dentition_type,fdi_code,surface_code,finding_code
+      `).all(actor.practiceId, patient.id, sessionId);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "TOOTH_CHART", aggregateId: sessionId, eventType: "TOOTH_CHART_SESSION_CREATED", createdAt: now,
+        payload: { sessionId, patientId: patient.id, examinationDate, title,
+          copiedFromSessionId: copyFromSessionId, status: "OPEN", items: sessionItems, createdAt: now }
+      });
     });
     create.immediate();
     return { id: sessionId, examinationDate, title, status: "OPEN", copiedFromSessionId: copyFromSessionId };
@@ -208,6 +221,11 @@ class ToothChartService {
       `).run(auditId, actor.practiceId, actor.userId, patient.id, JSON.stringify({
         sessionId, dentitionType, fdiCode, surfaceCode, findingCode, lifecycleState
       }), now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "TOOTH_CHART", aggregateId: sessionId, eventType: "TOOTH_SURFACE_ITEM_SAVED", createdAt: now,
+        payload: { patientId: patient.id, sessionId, dentitionType, fdiCode, surfaceCode,
+          findingCode, lifecycleState, notes, updatedAt: now, updatedBy: actor.userId }
+      });
     });
     try {
       save.immediate();
@@ -240,6 +258,10 @@ class ToothChartService {
         INSERT INTO audit_logs(id, practice_id, actor_user_id, action, entity_type, entity_id, details_json, created_at)
         VALUES (?, ?, ?, 'TOOTH_CHART_SESSION_SIGNED', 'patient', ?, ?, ?)
       `).run(auditId, actor.practiceId, actor.userId, patient.id, JSON.stringify({ sessionId: id }), now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "TOOTH_CHART", aggregateId: id, eventType: "TOOTH_CHART_SESSION_SIGNED", createdAt: now,
+        payload: { patientId: patient.id, sessionId: id, status: "SIGNED", signedAt: now, signedBy: actor.userId }
+      });
     });
     sign.immediate();
     return { id, status: "SIGNED", signedAt: now };
