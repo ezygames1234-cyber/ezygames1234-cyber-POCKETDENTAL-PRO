@@ -80,7 +80,7 @@ test("patient writes require an authenticated local session and valid input", (t
   const { auth, patients } = createServices(t);
   assert.throws(() => patients.register({ fullName: "Test Patient", phone: "9000000001" }), /Sign in/);
   auth.bootstrapOwner(ownerInput);
-  assert.throws(() => patients.register({ fullName: "X", phone: "123" }), /Patient name/);
+  assert.throws(() => patients.register({ fullName: "X", phone: "123" }), /patient name/i);
   assert.throws(() => patients.register({ fullName: "Valid Patient", phone: "123" }), /valid phone/);
 });
 
@@ -89,7 +89,7 @@ test("duplicate name and phone are blocked while family members may share a phon
   auth.bootstrapOwner(ownerInput);
   patients.register({ fullName: "Asha Pujeri", phone: "9000000005", gender: "Female" });
   assert.throws(
-    () => patients.register({ fullName: "  ASHA   PUJERI ", phone: "90 0000 00005", gender: "Female" }),
+    () => patients.register({ fullName: "  ASHA   PUJERI ", phone: "90 0000 0005", gender: "Female" }),
     /already registered/
   );
   const familyMember = patients.register({ fullName: "Rohan Pujeri", phone: "9000000005", gender: "Male" });
