@@ -63,6 +63,7 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/CLINICAL-NOTE-PARITY.md`
 - `docs/windows-offline/APPOINTMENT-PARITY.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0024.md`
+- `docs/windows-offline/SQL-SEMANTIC-REVIEW-0025-0038.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0038.md`
 - `docs/windows-offline/WEB-WORKFLOW-SERVICE-MAP.md`
@@ -240,3 +241,9 @@ When continuing this project:
 - Migrations **0013–0024** have now been read and documented in `SQL-SEMANTIC-REVIEW-0013-0024.md`.
 - Reviewed branch/practice/appointment read grants, lab transition verification, dentist overlap exclusion, appointment idempotency, secure verified-email staff invitations, FDI surface item code sets/roles/lifecycle, and chart-to-treatment/invoice source links.
 - Remaining manual SQL review: migrations **0025–0038**, especially dated chart sessions/signatures, radiograph/RVG storage authorization, lifecycle/security-definer hardening and later laboratory changes.
+
+## Complete SQL migration semantic review — 2026-12-08
+
+- All checked-in migrations **0001–0038** have now been manually reviewed and recorded across the three SQL semantic review documents.
+- Migrations 0025–0038 review covers private RVG bucket/storage authorization, radiograph retention, append-only FDI surface event history, dated OPEN/SIGNED chart sessions, copy-forward and signing RPCs, session-bound RVG immutability, treatment/invoice chart-source guards, invoice initial-balance rules, membership read grants, narrow SECURITY DEFINER trigger guards and multi-work-type laboratory orders.
+- Phase 0 migration review is complete for the checked-in SQL files. Remaining Phase 0 work: source-level call-site coverage, service behavior matrix, and conversion of all DB invariants into local parity tests.
