@@ -759,6 +759,7 @@ export default function DesktopWorkspacePage() {
             <button type="button" onClick={()=>setAppointmentPreset("today")} style={buttonSecondary}>Today</button>
             <button type="button" onClick={()=>setAppointmentPreset("week")} style={buttonSecondary}>This week</button>
             <button type="button" onClick={()=>setAppointmentPreset("month")} style={buttonSecondary}>This month</button>
+            <button type="button" onClick={()=>setAppointmentPreset("calendar")} style={buttonSecondary}>Calendar</button>
             <button type="button" onClick={()=>setAppointmentPreset("all")} style={buttonSecondary}>All dates</button>
             <span style={{marginLeft:"auto",fontSize:12,color:"#64748B"}}>{appointments.length} appointment(s) · {appointmentView==="day"?"Day view":"Schedule list"}</span>
           </div>
@@ -771,6 +772,19 @@ export default function DesktopWorkspacePage() {
             <Field label="Reason"><input maxLength={300} value={booking.reason} onChange={e=>setBooking(v=>({...v,reason:e.target.value}))} style={fieldStyle}/></Field>
             <button disabled={busy || !booking.patientId || !booking.branchId} style={buttonPrimary}>Book appointment locally</button>
           </form>}
+          {appointmentView==="calendar" && <div style={{margin:"12px 0 18px",padding:12,border:"1px solid #CBD5E1",borderRadius:12}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:12}}>
+              <button type="button" onClick={()=>navigateCalendarMonth(-1)} style={buttonSecondary}>← Previous</button>
+              <strong>{new Date(calendarMonth+"-01T00:00:00Z").toLocaleDateString("en-IN",{timeZone:"UTC",month:"long",year:"numeric"})}</strong>
+              <button type="button" onClick={()=>navigateCalendarMonth(1)} style={buttonSecondary}>Next →</button>
+            </div>
+            {(() => { const [year,month]=calendarMonth.split("-").map(Number);const offset=new Date(Date.UTC(year,month-1,1)).getUTCDay();const count=new Date(Date.UTC(year,month,0)).getUTCDate();return <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:5}}>
+              {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(day=><strong key={day} style={{textAlign:"center",fontSize:12,color:"#52627A",padding:"5px 0"}}>{day}</strong>)}
+              {Array.from({length:offset},(_,i)=><div key={"blank-"+i}/>)}
+              {Array.from({length:count},(_,i)=>{const day=String(i+1).padStart(2,"0");const date=calendarMonth+"-"+day;const entries=appointments.filter(a=>new Date(a.startsAt).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})===date);return <button key={date} type="button" onClick={()=>selectCalendarDay(date)} style={{minWidth:0,minHeight:76,padding:5,border:"1px solid #D8E1EC",borderRadius:8,background:entries.length?"#EAF3FF":"#FFFFFF",textAlign:"left",color:"#0B1F44",cursor:"pointer"}}><strong style={{fontSize:13}}>{i+1}</strong><div style={{fontSize:10,color:"#2563EB",fontWeight:700}}>{entries.length?entries.length+" visit(s)":" "}</div>{entries.slice(0,2).map(entry=><div key={entry.id} style={{fontSize:10,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{new Date(entry.startsAt).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"})} {entry.patientName}</div>)}</button>;})}
+            </div>;})()}
+            <p style={{fontSize:12,color:"#64748B",marginBottom:0}}>Select a date to open that day's appointment list. Appointment counts reflect the current status, branch and search filters.</p>
+          </div>}
           {appointments.length ? appointments.map((a,index)=><div key={a.id} style={{padding:"12px 0",borderTop:"1px solid #E2E8F0"}}>
             {(index===0 || new Date(appointments[index-1].startsAt).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})!==new Date(a.startsAt).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})) && <h3 style={{margin:"4px 0 10px",fontSize:14,color:"#0B1F44"}}>{new Date(a.startsAt).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",weekday:"long",day:"numeric",month:"long",year:"numeric"})}</h3>}
             <strong>{new Date(a.startsAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · {a.patientName}</strong>
