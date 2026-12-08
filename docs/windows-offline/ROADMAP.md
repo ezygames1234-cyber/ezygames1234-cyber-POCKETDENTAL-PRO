@@ -312,3 +312,9 @@ Windows CI [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 
 - Migrations 0001–0012 and 0013–0024 have been manually reviewed and documented.
 - Migrations 0025–0038 remain for manual semantic review. FDI surface lifecycle and RVG/storage authorization are priority review topics.
+
+### Phase 0 migration review complete
+
+- Manually reviewed migrations **0001–0038** and documented SQL invariants in the three semantic-review files.
+- Remaining Phase 0: complete source call-site/route/action mapping and translate every security/business invariant into local service tests.
+- FDI chart sessions/surface lifecycle, RVG protection and chart-to-treatment/billing handoff are the next clinical implementation priority.
