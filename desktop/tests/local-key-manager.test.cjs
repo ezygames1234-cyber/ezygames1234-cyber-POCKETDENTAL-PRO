@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { getOrCreateDatabaseKey } = require("../src/local-key-manager.cjs");
+const { getOrCreateDatabaseKey, storeDatabaseKey } = require("../src/local-key-manager.cjs");
 
 function mockStorage() {
   return {
@@ -44,4 +44,15 @@ test("damaged protected key is not replaced with a new key", async (t) => {
   fs.writeFileSync(filename, "{not-json");
   await assert.rejects(() => getOrCreateDatabaseKey(folder, mockStorage()), /damaged/);
   assert.equal(fs.readFileSync(filename, "utf8"), "{not-json");
+});
+
+test("restored database key can be wrapped for the current Windows profile", async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-key-restore-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const storage = mockStorage();
+  const restoredKey = require("node:crypto").randomBytes(32);
+  await storeDatabaseKey(folder, restoredKey, storage);
+  const loaded = await getOrCreateDatabaseKey(folder, storage);
+  assert.deepEqual(loaded, restoredKey);
+  await assert.rejects(() => storeDatabaseKey(folder, restoredKey, storage), /already exists/);
 });
