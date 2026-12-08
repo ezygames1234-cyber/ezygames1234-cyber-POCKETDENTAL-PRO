@@ -19,6 +19,7 @@ const { TreatmentPlanService } = require("./treatment-plan-service.cjs");
 const { BillingService } = require("./billing-service.cjs");
 const { LabOrderService } = require("./lab-order-service.cjs");
 const { InventoryService } = require("./inventory-service.cjs");
+const { LocalReportService } = require("./local-report-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
@@ -43,6 +44,7 @@ let treatmentPlanService = null;
 let billingService = null;
 let labOrderService = null;
 let inventoryService = null;
+let reportService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
@@ -216,6 +218,7 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:move-inventory-stock", (event, input) => { assertTrustedRenderer(event); return inventoryService.move(input && input.itemId, input); });
   ipcMain.handle("pocketdental:list-inventory-movements", (event, itemId) => { assertTrustedRenderer(event); return inventoryService.movements(itemId); });
   ipcMain.handle("pocketdental:consume-lab-inventory", (event, input) => { assertTrustedRenderer(event); return inventoryService.consumeForLabOrder(input && input.patientId, input && input.orderId, input); });
+  ipcMain.handle("pocketdental:get-local-dashboard-report", (event, input) => { assertTrustedRenderer(event); return reportService.dashboard(input || {}); });
   ipcMain.handle("pocketdental:register-patient", (event, input) => {
     assertTrustedRenderer(event);
     return patientService.register(input);
@@ -307,9 +310,11 @@ function registerIpcHandlers() {
     billingService = new BillingService(localDatabase, authService);
     labOrderService = new LabOrderService(localDatabase, authService);
     inventoryService = new InventoryService(localDatabase, authService);
+    reportService = new LocalReportService(localDatabase, authService);
         billingService = new BillingService(localDatabase, authService);
         labOrderService = new LabOrderService(localDatabase, authService);
         inventoryService = new InventoryService(localDatabase, authService);
+        reportService = new LocalReportService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
