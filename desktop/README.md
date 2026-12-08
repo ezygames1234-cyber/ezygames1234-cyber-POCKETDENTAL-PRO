@@ -82,3 +82,10 @@ Windows CI [48036837205](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 - Add/list unsigned clinical notes with subjective, objective, assessment, plan and prescription-summary fields.
 - Notes are append-only; SQLite rejects update/delete. Note + audit event is one transaction.
 - Latest Windows CI [48038612010](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48038612010) passed 28/28 tests and an actual Electron IPC end-to-end test for patient and note persistence.
+
+## Appointments POC
+
+- Local booking and schedule with patient, branch, optional dentist, India-local date/time, duration and reason.
+- Idempotent booking submission, dentist overlap protection, back-to-back allowance and status updates.
+- Read-only schedule for other active clinic roles; booking/status controls are restricted to owner/admin/dentist/receptionist.
+- Latest Windows CI [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48040411039) passed 32/32 tests and the actual Electron main-process smoke test for patient, note and appointment persistence.
