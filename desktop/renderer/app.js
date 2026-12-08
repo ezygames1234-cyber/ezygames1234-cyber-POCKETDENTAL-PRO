@@ -23,13 +23,30 @@ function addPatientRow(patient) {
   const details = document.createElement("div");
   const name = document.createElement("strong");
   const meta = document.createElement("span");
+  const alerts = document.createElement("span");
   const code = document.createElement("b");
   name.textContent = patient.fullName;
-  meta.textContent = patient.phone;
+  meta.textContent = [patient.phone, patient.gender, patient.dateOfBirth, patient.branchName].filter(Boolean).join(" · ");
+  alerts.textContent = patient.medicalAlerts && patient.medicalAlerts.length ? "Alerts: " + patient.medicalAlerts.join(", ") : "";
   code.textContent = patient.patientCode;
   details.append(name, meta);
+  if (alerts.textContent) details.append(alerts);
   item.append(details, code);
   return item;
+}
+
+async function loadBranches() {
+  const branches = await window.pocketDental.listBranches();
+  const select = document.getElementById("branchSelect");
+  const previous = select.value;
+  select.replaceChildren();
+  for (const branch of branches) {
+    const option = document.createElement("option");
+    option.value = branch.id;
+    option.textContent = branch.name;
+    select.append(option);
+  }
+  if (branches.some((branch) => branch.id === previous)) select.value = previous;
 }
 
 async function loadPatients() {
@@ -57,6 +74,7 @@ async function refreshApp() {
     if (state.session) {
       document.getElementById("clinicTitle").textContent = state.session.clinicName;
       document.getElementById("signedInAs").textContent = "Signed in as " + state.session.fullName + " · " + state.session.role;
+      await loadBranches();
       await loadPatients();
     }
   } catch (error) {
