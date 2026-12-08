@@ -288,3 +288,8 @@ Windows workflow [48036837205](https://github.com/ezygames1234-cyber/ezygames123
 - Default Main Branch is created at clinic bootstrap; branch ID is validated against the active clinic.
 - Successful Windows CI [48037784649](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48037784649): **26/26 tests passed**, renderer smoke passed, real Electron main-process patient IPC flow passed, SQLite and DPAPI smoke tests passed.
 - Remaining patient parity: edit/archive/search/import-export, full detail and branch management. See `PATIENT-PARITY.md`.
+
+### Clinical note vertical slice added
+
+- Added append-only local clinical notes, atomic audit event, patient detail UI and narrow IPC.
+- Windows CI is pending for migration 0003 and end-to-end note creation/readback. See `CLINICAL-NOTE-PARITY.md`.
