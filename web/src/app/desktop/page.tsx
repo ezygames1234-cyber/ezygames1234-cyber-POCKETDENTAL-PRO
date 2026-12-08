@@ -99,7 +99,7 @@ export default function DesktopWorkspacePage() {
         setAvailable(runtime.platform === "win32" && runtime.mode === "desktop-web-shell");
         setHasOwner(auth.hasOwner);
         setSession(auth.session);
-        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); await refreshLocalReport(reportRange.from, reportRange.to, auth.session.role); }
+        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); await refreshLocalReport(new Date(Date.now()-29*86400000).toISOString().slice(0,10), new Date().toISOString().slice(0,10), auth.session.role); }
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : "Could not initialize local clinic storage.");
       } finally {
