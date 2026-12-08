@@ -111,6 +111,35 @@
             </form>
           </section>
         </div>
+        <section class="panel chart-panel">
+          <div class="list-head">
+            <div><p class="eyebrow">FDI DENTAL CHART</p><h3>Dated examination</h3><p class="hint">Each examination is a separate snapshot. Signing freezes its findings.</p></div>
+            <span id="chartSessionStatus" class="chart-status">No examination selected</span>
+          </div>
+          <div class="chart-session-toolbar">
+            <label>Examination<select id="chartSessionSelect"></select></label>
+            <button id="signChartSessionButton" class="secondary" type="button" disabled>Sign and freeze</button>
+          </div>
+          <form id="chartSessionForm" class="form-grid chart-session-form">
+            <label>Examination date<input name="examinationDate" type="date" required></label>
+            <label>Examination title<input name="title" maxlength="160" value="Routine Examination" required></label>
+            <label class="wide">Copy findings from previous examination<select id="sourceSessionSelect" name="copyFromSessionId"><option value="">Start a blank chart</option></select></label>
+            <button type="submit">Create new examination</button>
+          </form>
+          <div class="divider"></div>
+          <h3>Tooth-surface findings</h3>
+          <form id="surfaceForm" class="form-grid">
+            <label>Dentition<select name="dentitionType" id="chartDentition"><option value="ADULT">Adult</option><option value="PRIMARY">Primary</option></select></label>
+            <label>FDI tooth<select name="fdiCode" id="chartFdiCode" required></select></label>
+            <label>Surface<select name="surfaceCode"><option>M</option><option>D</option><option>O</option><option>I</option><option>B</option><option>F</option><option>L</option><option>P</option><option>WHOLE</option></select></label>
+            <label>Finding<select name="findingCode"><option>CARIES</option><option>RESTORATION</option><option>FRACTURE</option><option>SEALANT</option><option>RCT</option><option>CROWN</option><option>EXTRACTION</option><option>IMPLANT</option><option>OTHER</option></select></label>
+            <label>Lifecycle<select name="lifecycleState"><option>BASELINE</option><option>PLANNED</option><option>COMPLETED</option></select></label>
+            <label class="wide">Clinical note<textarea name="notes" rows="2" maxlength="1500"></textarea></label>
+            <button type="submit">Save tooth finding</button>
+          </form>
+          <p class="hint">Assistant role can read the chart but cannot edit or sign. Completed findings cannot be moved backwards.</p>
+          <ul id="chartItemsList" class="chart-items-list"></ul>
+        </section>
         <section class="panel clinical-history-panel">
           <p class="eyebrow">CLINICAL HISTORY</p>
           <h3>Recent notes</h3>
