@@ -192,5 +192,9 @@ These rows are not release PASS states. The GitHub Actions runs for the latest c
 | SYNC-OUTBOX-010 | Clinical note outbox insert fails | Clinical note and audit row both roll back; synthetic trigger test added, runtime pending |
 | SYNC-OUTBOX-011 | Appointment creation outbox insert fails | Appointment row and audit row both roll back; synthetic trigger test added, runtime pending |
 | SYNC-OUTBOX-012 | FDI surface save outbox insert fails | Surface projection, immutable surface event and audit row all roll back; synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-013 | Appointment reschedule outbox insert fails | Original appointment schedule and audit history remain unchanged; synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-014 | Appointment status update outbox insert fails | Original appointment status and audit history remain unchanged; synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-015 | FDI session creation outbox insert fails | New examination session and audit row both roll back; synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-016 | FDI examination signing outbox insert fails | Session remains OPEN without signer/time; audit row rolls back; synthetic trigger test added, runtime pending |
 
 **Not implemented yet:** authenticated transport, remote idempotency endpoint, background worker, device registration, encrypted/resumable radiograph blob transfer and conflict-resolution UI. Domain producers listed in SYNC-OUTBOX-008 are implemented at source level but are NOT runtime-verified. Therefore SYNC-001 through SYNC-004 in the original cloud-sync acceptance section remain NOT PASS.
