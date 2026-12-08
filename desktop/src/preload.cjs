@@ -40,6 +40,7 @@ const api = Object.freeze({
   moveInventoryStock: (input) => ipcRenderer.invoke("pocketdental:move-inventory-stock", input),
   listInventoryMovements: (itemId) => ipcRenderer.invoke("pocketdental:list-inventory-movements", itemId),
   consumeLabInventory: (input) => ipcRenderer.invoke("pocketdental:consume-lab-inventory", input),
+  getLocalDashboardReport: (input) => ipcRenderer.invoke("pocketdental:get-local-dashboard-report", input),
   registerPatient: (input) => ipcRenderer.invoke("pocketdental:register-patient", input),
   createBackup: (input) => ipcRenderer.invoke("pocketdental:create-backup", input),
   verifyBackup: (input) => ipcRenderer.invoke("pocketdental:verify-backup", input),
