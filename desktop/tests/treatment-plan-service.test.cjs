@@ -41,6 +41,8 @@ test("treatment plan status transitions are one-way and audited",t=>{
   assert.equal(service.updateStatus(patient.id,plan.id,"ACTIVE").status,"ACTIVE");
   assert.equal(service.updateStatus(patient.id,plan.id,"COMPLETED").status,"COMPLETED");
   assert.throws(()=>service.updateStatus(patient.id,plan.id,"ACTIVE"),/transition is not allowed/);
+  assert.throws(()=>db.prepare("UPDATE treatment_plans SET status='ACTIVE' WHERE id=?").run(plan.id),/forward status transitions/);
+  assert.throws(()=>db.prepare("DELETE FROM treatment_plans WHERE id=?").run(plan.id),/cannot be deleted/);
 });
 
 test("treatment plan rejects invalid FDI, fee, quantity and empty items",t=>{
