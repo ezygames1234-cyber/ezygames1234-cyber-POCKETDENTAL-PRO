@@ -51,13 +51,13 @@ jobs:
             "docs/windows-offline/ROADMAP.md"
             "docs/windows-offline/REPOSITORY-AND-DATABASE-AUDIT.md"
             "docs/windows-offline/ROUTE-DATA-DEPENDENCY-MATRIX.md"
+            "docs/windows-offline/STATIC-INVENTORY-BASELINE.md"
             "docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md"
-            "docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0038.md"
-            "docs/windows-offline/WEB-WORKFLOW-SERVICE-MAP.md"
-            "docs/windows-offline/OFFLINE-PARITY-ACCEPTANCE-MATRIX.md"
-            "docs/windows-offline/WINDOWS-LOCAL-FIRST-ARCHITECTURE.md"
-            "docs/windows-offline/SQLITE-SCHEMA-BLUEPRINT-DRAFT.md"
-            "docs/windows-offline/SOURCE-CALLSITE-INVENTORY.md"
+            "docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0024.md"
+            "docs/windows-offline/SQL-SEMANTIC-REVIEW-0025-0038.md"
+            "docs/windows-offline/PATIENT-PARITY.md"
+            "docs/windows-offline/CLINICAL-NOTE-PARITY.md"
+            "docs/windows-offline/APPOINTMENT-PARITY.md"
           )
           for file in "${files[@]}"; do
             test -s "$file" || { echo "::error file=$file::Required project document missing or empty"; exit 1; }
@@ -91,8 +91,8 @@ jobs:
           {
             echo "## POCKETDENTAL PRO — Windows Offline workstream"
             echo ""
-            echo "- Project context, roadmap, SQL reviews, workflow map, architecture, schema blueprint and parity matrix are checked."
+            echo "- Project context, roadmap, repository audit, SQL semantic reviews and implemented module parity maps are checked."
             echo "- Static audit inventories the checked-in SQL migrations and Supabase-related web call sites."
             echo "- The generated inventory is a review aid, not proof of SQL behavior parity."
-            echo "- It does not build or certify a Windows application; desktop build/test jobs will be added with the desktop source."
+            echo "- Windows Electron build/runtime/security tests run in the separate Windows Desktop POC workflow."
           } >> "$GITHUB_STEP_SUMMARY"
