@@ -261,3 +261,4 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 
 
 - The Windows appointment schedule now supports inclusive India-local date filtering, status and branch filters, plus search by patient name/code/mobile, dentist or visit reason. Quick date windows cover Today, This week, This month and All dates; schedule entries are grouped by local calendar day. A visual month-grid calendar remains outstanding.
+- Appointment calendar includes a navigable month grid with daily visit counts/previews and date selection, alongside Today/Week/Month/All date windows, date/status/branch filters and patient/dentist/reason search. Selecting a calendar day opens its appointment list. A full drag-and-drop week planner is not implemented.
