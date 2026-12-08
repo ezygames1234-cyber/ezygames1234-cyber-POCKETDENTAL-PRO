@@ -310,7 +310,7 @@ app.whenReady().then(async () => {
     if (fs.existsSync(path.join(webBundleDirectory, "server.js"))) {
       localWebServer = await startLocalWebServer({ bundleDirectory: webBundleDirectory });
       trustedRendererOrigin = localWebServer.origin;
-      activeRendererUrl = localWebServer.origin;
+      activeRendererUrl = new URL("/desktop", localWebServer.origin).toString();
     } else if (app.isPackaged) {
       throw new Error("The packaged POCKETDENTAL PRO web application is missing. Reinstall a complete desktop build; the application will not fall back to the demonstration screen.");
     }
