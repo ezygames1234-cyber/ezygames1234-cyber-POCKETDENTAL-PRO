@@ -1,0 +1,89 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { randomBytes, randomUUID } = require("node:crypto");
+const { openEncryptedDatabase } = require("../src/local-database.cjs");
+const { runMigrations } = require("../src/migration-runner.cjs");
+const { LocalAuthService } = require("../src/local-auth-service.cjs");
+const { PatientService } = require("../src/patient-service.cjs");
+const { AppointmentService, parseIndiaLocalDateTime } = require("../src/appointment-service.cjs");
+
+function createAppointmentServices(t) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-appointments-"));
+  const db = openEncryptedDatabase(path.join(folder, "clinic.db"), randomBytes(32));
+  t.after(() => { if (db.open) db.close(); fs.rmSync(folder, { recursive: true, force: true }); });
+  runMigrations(db, path.join(__dirname, "../migrations"));
+  const auth = new LocalAuthService(db);
+  const owner = auth.bootstrapOwner({
+    clinicName: "Synthetic Appointment Clinic",
+    fullName: "Synthetic Owner",
+    username: "appointment.owner",
+    password: "Synthetic-Appointment-Password-123"
+  });
+  const patients = new PatientService(db, auth);
+  const patient = patients.register({ fullName: "Appointment Fixture Patient", phone: "9000000011", gender: "Male" });
+  const branch = patients.listBranches()[0];
+  const appointments = new AppointmentService(db, auth);
+  return { db, auth, owner, patient, branch, appointments };
+}
+
+function createDentist(db, practiceId) {
+  const id = randomUUID();
+  const now = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, created_at)
+    VALUES (?, 'test.dentist', 'test.dentist', 'Synthetic Dentist', ?, ?, ?)
+  `).run(id, randomBytes(16).toString("hex"), randomBytes(64).toString("hex"), now);
+  db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'dentist', ?)")
+    .run(randomUUID(), practiceId, id, now);
+  return id;
+}
+
+test("appointment booking is clinic scoped, idempotent and audited", (t) => {
+  const { db, patient, branch, appointments } = createAppointmentServices(t);
+  const input = {
+    patientId: patient.id, branchId: branch.id, startsAt: "2026-12-10T10:00",
+    duration: 30, reason: "Synthetic consultation", submissionKey: randomUUID()
+  };
+  const first = appointments.create(input);
+  const repeated = appointments.create(input);
+  assert.equal(repeated.id, first.id);
+  assert.equal(repeated.idempotent, true);
+  assert.equal(appointments.list().length, 1);
+  assert.equal(appointments.list()[0].status, "scheduled");
+  appointments.updateStatus({ appointmentId: first.id, status: "arrived" });
+  assert.equal(appointments.list()[0].status, "arrived");
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_CREATED'").get().count, 1);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_STATUS_UPDATED'").get().count, 1);
+});
+
+test("dentist overlap is rejected, back-to-back is allowed and cancelled time is released", (t) => {
+  const { db, owner, patient, branch, appointments } = createAppointmentServices(t);
+  const dentistId = createDentist(db, owner.practiceId);
+  const base = {
+    patientId: patient.id, branchId: branch.id, dentistUserId: dentistId,
+    duration: 30, reason: "", startsAt: "2026-12-10T10:00"
+  };
+  const first = appointments.create({ ...base, submissionKey: randomUUID() });
+  assert.throws(
+    () => appointments.create({ ...base, startsAt: "2026-12-10T10:15", submissionKey: randomUUID() }),
+    /already has an appointment/
+  );
+  const backToBack = appointments.create({ ...base, startsAt: "2026-12-10T10:30", submissionKey: randomUUID() });
+  assert.ok(backToBack.id);
+  appointments.updateStatus({ appointmentId: first.id, status: "cancelled" });
+  const releasedSlot = appointments.create({ ...base, startsAt: "2026-12-10T10:15", submissionKey: randomUUID() });
+  assert.ok(releasedSlot.id);
+});
+
+test("appointment validation rejects invalid time, duration, reason and clinic references", (t) => {
+  const { patient, branch, appointments } = createAppointmentServices(t);
+  const base = { patientId: patient.id, branchId: branch.id, duration: 30, submissionKey: randomUUID() };
+  assert.throws(() => parseIndiaLocalDateTime("2026-02-31T10:00"), /valid appointment/);
+  assert.throws(() => parseIndiaLocalDateTime("2020-01-01T10:00"), /future appointment/);
+  assert.throws(() => appointments.create({ ...base, startsAt: "2026-12-10T10:00", duration: 10 }), /valid appointment duration/);
+  assert.throws(() => appointments.create({ ...base, startsAt: "2026-12-10T10:00", reason: "R".repeat(301) }), /300 characters/);
+  assert.throws(() => appointments.create({ ...base, patientId: randomUUID(), startsAt: "2026-12-10T10:00" }), /not active/);
+});
