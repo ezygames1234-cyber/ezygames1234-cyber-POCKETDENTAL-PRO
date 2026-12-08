@@ -137,8 +137,8 @@ test("patient archive retains record, blocks active appointments and is owner/ad
   auth.bootstrapOwner(ownerInput);
   const patient=patients.register({fullName:"Archive Synthetic Patient",phone:"9000000061",gender:"Female"});
   const branch=patients.listBranches()[0];
-  db.prepare("INSERT INTO appointments(id,practice_id,patient_id,branch_id,starts_at,ends_at,status,created_by,created_at,submission_key) VALUES(?,?,?,?,?,?,?,?,?,?)")
-    .run("appt-archive-test",auth.getAuthState().session.practiceId,patient.id,branch.id,"2026-12-20T10:00:00.000Z","2026-12-20T10:30:00.000Z","scheduled",auth.getAuthState().session.userId,new Date().toISOString(),"archive-test-key");
+  db.prepare("INSERT INTO appointments(id,practice_id,patient_id,branch_id,starts_at,ends_at,status,created_at,submission_key) VALUES(?,?,?,?,?,?,?,?,?)")
+    .run("appt-archive-test",auth.getAuthState().session.practiceId,patient.id,branch.id,"2026-12-20T10:00:00.000Z","2026-12-20T10:30:00.000Z","scheduled",new Date().toISOString(),"archive-test-key");
   assert.throws(()=>patients.archive(patient.id),/active appointments/);
   db.prepare("DELETE FROM appointments WHERE id=?").run("appt-archive-test");
   const result=patients.archive(patient.id);
