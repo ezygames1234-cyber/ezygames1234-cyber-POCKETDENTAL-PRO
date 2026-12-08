@@ -174,3 +174,23 @@ A minimal shell now exists under `desktop/`:
 Electron's official release page reports 45.6.1 as the stable release published 2026-12-03: https://releases.electronjs.org/release/v45.6.1. Electron's support policy is the latest three stable major releases: https://www.electronjs.org/docs/latest/tutorial/electron-timelines.
 
 The next vertical slice is to select the SQLite/encryption packaging, add migrations and local owner bootstrap, then implement synthetic patient registration with transactionally persisted audit and restart verification.
+
+
+## 13. SQLite encryption candidate and local key handling
+
+The POC now evaluates `better-sqlite3-multiple-ciphers@13.2.0` with Electron 45.6.1:
+
+- The upstream package documents Windows x64/arm64 prebuilds and Electron v35+ support, and is MIT licensed.
+- Its bundled SQLite3 Multiple Ciphers extension supports authenticated cipher schemes. The project's own documentation recommends sqleet (ChaCha20-Poly1305) as the default; it uses PBKDF2 for passphrase-derived keys and per-database/per-page random bytes.
+- The POC generates a random 32-byte database key, passes it as raw key material to the cipher, and stores only the OS-encrypted key record on disk.
+- Electron `safeStorage` asynchronous APIs wrap the key. On Windows, Electron documents DPAPI protection tied to the same Windows logon credentials. This protects against another Windows user or offline file theft, but not malware running as the same Windows user or a machine administrator.
+- The key manager fails closed if OS-backed encryption is unavailable, if the key record is corrupt, or if the Windows profile cannot unlock the key. It never silently creates a new key over an existing database.
+- POC tests cover encrypted file/WAL plaintext checks, correct-key reopen, wrong-key rejection, and DPAPI key persistence in an Electron process.
+
+References:
+- Package and cipher details: https://github.com/m4heshd/better-sqlite3-multiple-ciphers
+- Cipher security overview: https://utelle.github.io/SQLite3MultipleCiphers/
+- Key and raw-key PRAGMA semantics: https://utelle.github.io/SQLite3MultipleCiphers/docs/configuration/config_sql_pragmas/
+- Electron DPAPI/safeStorage semantics: https://www.electronjs.org/docs/latest/api/safe-storage/
+
+**Important:** This is a candidate integration, not a completed security certification. Windows CI must pass before accepting the driver. Before real clinic data, complete threat modelling, key rotation, recovery/export secret design, encrypted backup restore, crash/power-loss tests, package/license review and independent security review. DPAPI-only key protection must not be the only recovery route for backups moved to another Windows account/device.
