@@ -33,3 +33,8 @@ Until those pieces are implemented and tested, the product must not display a "S
 The outbox service tests cover idempotent enqueue, payload mismatch under a reused key, claim/lease tokens, stale lease rejection, retry timing, attempt counts, abandoned lease recovery, conflict retention, immutable event history, input limits and owner/admin authorization. The event-writer unit test covers clinic scoping, payload hashing, identity validation and size limits. Producer-level transaction rollback tests and Windows native SQLite runtime execution remain pending successful CI runner allocation.
 
 Windows native SQLite runtime execution and the complete desktop test suite are still pending successful GitHub Actions runner allocation. This is not a release PASS.
+
+
+## Local queue visibility
+
+The Windows desktop main process initializes `LocalSyncOutboxService` during normal and backup-recovery startup. Owner/admin-only IPC exposes a read-only status summary to the local workspace. The UI displays pending, retry, in-flight, conflict and acknowledged counts and explicitly states that no network transfer is connected. Refreshing this panel never claims an event as synced. This is local observability only; it is not a transport worker.
