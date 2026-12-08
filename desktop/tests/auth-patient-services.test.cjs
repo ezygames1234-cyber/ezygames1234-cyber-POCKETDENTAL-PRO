@@ -1,0 +1,74 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { randomBytes } = require("node:crypto");
+const { openEncryptedDatabase } = require("../src/local-database.cjs");
+const { runMigrations } = require("../src/migration-runner.cjs");
+const { LocalAuthService } = require("../src/local-auth-service.cjs");
+const { PatientService } = require("../src/patient-service.cjs");
+
+function createServices(t) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-services-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const db = openEncryptedDatabase(path.join(folder, "clinic.db"), randomBytes(32));
+  t.after(() => { if (db.open) db.close(); });
+  runMigrations(db, path.join(__dirname, "../migrations"));
+  const auth = new LocalAuthService(db);
+  const patients = new PatientService(db, auth);
+  return { db, auth, patients };
+}
+
+const ownerInput = {
+  clinicName: "Synthetic Demo Clinic",
+  fullName: "Demo Owner",
+  username: "demo.owner",
+  password: "Synthetic-Only-Password-123"
+};
+
+test("first-run owner bootstrap is atomic, hashed and audited", (t) => {
+  const { db, auth } = createServices(t);
+  const owner = auth.bootstrapOwner(ownerInput);
+  assert.equal(owner.role, "owner");
+  assert.equal(auth.getAuthState().hasOwner, true);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM practices").get().count, 1);
+  assert.equal(db.prepare("SELECT action FROM audit_logs").get().action, "CLINIC_BOOTSTRAPPED");
+  const stored = db.prepare("SELECT password_salt_hex, password_hash_hex FROM local_users").get();
+  assert.notEqual(stored.password_hash_hex, ownerInput.password);
+  assert.equal(stored.password_hash_hex.length, 128);
+  assert.throws(() => auth.bootstrapOwner(ownerInput), /already been completed/);
+});
+
+test("local login rejects wrong password and logout clears the in-memory session", (t) => {
+  const { auth } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  auth.logout();
+  assert.throws(() => auth.login({ username: "demo.owner", password: "wrong-password" }), /Invalid username or password/);
+  const session = auth.login({ username: "DEMO.OWNER", password: ownerInput.password });
+  assert.equal(session.role, "owner");
+  assert.equal(auth.getAuthState().session.username, "demo.owner");
+  auth.logout();
+  assert.equal(auth.getAuthState().session, null);
+});
+
+test("patient registration and audit event commit together and list is clinic scoped", (t) => {
+  const { db, auth, patients } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  const patient = patients.register({ fullName: "Synthetic Patient", phone: "+91 90000 00001" });
+  assert.match(patient.patientCode, /^PD-[A-F0-9]{8}$/);
+  assert.equal(patients.list().length, 1);
+  assert.equal(patients.list()[0].fullName, "Synthetic Patient");
+  const audit = db.prepare("SELECT action, entity_id, details_json FROM audit_logs WHERE action='PATIENT_REGISTERED'").get();
+  assert.equal(audit.entity_id, patient.id);
+  assert.equal(JSON.parse(audit.details_json).patientCode, patient.patientCode);
+  assert.throws(() => db.prepare("UPDATE audit_logs SET action='CHANGED' WHERE id=(SELECT id FROM audit_logs LIMIT 1)").run(), /immutable/);
+});
+
+test("patient writes require an authenticated local session and valid input", (t) => {
+  const { auth, patients } = createServices(t);
+  assert.throws(() => patients.register({ fullName: "Test Patient", phone: "9000000001" }), /Sign in/);
+  auth.bootstrapOwner(ownerInput);
+  assert.throws(() => patients.register({ fullName: "X", phone: "123" }), /Patient name/);
+  assert.throws(() => patients.register({ fullName: "Valid Patient", phone: "123" }), /valid phone/);
+});
