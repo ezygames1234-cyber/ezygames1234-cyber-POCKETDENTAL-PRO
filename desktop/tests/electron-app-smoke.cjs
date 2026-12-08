@@ -48,7 +48,7 @@ app.on("before-quit", (event) => {
       } finally {
         db.close();
       }
-      process.stdout.write("Electron main-process clinic bootstrap and patient IPC flow passed on " + process.platform + "\n");
+      process.stdout.write("Electron main-process clinic, patient, clinical-note and appointment IPC flow passed on " + process.platform + "\n");
     } catch (error) {
       console.error(error);
       process.exitCode = 1;
