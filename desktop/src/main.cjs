@@ -298,9 +298,13 @@ function registerIpcHandlers() {
         appointmentService = new AppointmentService(localDatabase, authService);
         toothChartService = new ToothChartService(localDatabase, authService);
         radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
-        treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
+    treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
+    billingService = new BillingService(localDatabase, authService);
+    labOrderService = new LabOrderService(localDatabase, authService);
+    inventoryService = new InventoryService(localDatabase, authService);
         billingService = new BillingService(localDatabase, authService);
-        labOrderService = new LabOrderService(localDatabase, authService);\n        inventoryService = new InventoryService(localDatabase, authService);
+        labOrderService = new LabOrderService(localDatabase, authService);
+        inventoryService = new InventoryService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
