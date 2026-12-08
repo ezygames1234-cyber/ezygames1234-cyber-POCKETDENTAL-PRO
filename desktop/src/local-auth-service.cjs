@@ -3,6 +3,7 @@ const { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } = req
 const DUMMY_SALT = Buffer.from("8f5b8f21a72b4f5c9b7d5a1e2c3f4a5b", "hex");
 const MAX_FAILURES = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
+const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 
 function normalizeUsername(value) {
   return String(value || "").trim().toLowerCase();
@@ -32,7 +33,12 @@ class LocalAuthService {
   }
 
   getAuthState() {
-    return { hasOwner: this.hasOwner(), session: this.session ? { ...this.session } : null };
+    let activeSession = null;
+    if (this.session) {
+      try { activeSession = this.requireActiveSession(); } catch { activeSession = null; }
+    }
+    if (activeSession) delete activeSession.lastActivityAt;
+    return { hasOwner: this.hasOwner(), session: activeSession };
   }
 
   bootstrapOwner(input) {
@@ -66,7 +72,7 @@ class LocalAuthService {
     });
     create();
 
-    this.session = { userId, practiceId, role: "owner", username: String(input.username).trim(), fullName: String(input.fullName).trim(), clinicName: String(input.clinicName).trim() };
+    this.session = { userId, practiceId, role: "owner", username: String(input.username).trim(), fullName: String(input.fullName).trim(), clinicName: String(input.clinicName).trim(), lastActivityAt: Date.now() };
     return { ...this.session };
   }
 
@@ -126,12 +132,16 @@ class LocalAuthService {
     }
 
     this.db.prepare("DELETE FROM local_login_attempts WHERE username_key = ?").run(usernameKey);
-    this.session = { userId: row.user_id, practiceId: row.practice_id, role: row.role, username: row.username, fullName: row.full_name, clinicName: row.clinic_name };
+    this.session = { userId: row.user_id, practiceId: row.practice_id, role: row.role, username: row.username, fullName: row.full_name, clinicName: row.clinic_name, lastActivityAt: Date.now() };
     return { ...this.session };
   }
 
   requireActiveSession() {
     if (!this.session) throw new Error("Sign in to continue.");
+    if (!Number.isFinite(this.session.lastActivityAt) || Date.now() - this.session.lastActivityAt > SESSION_IDLE_TIMEOUT_MS) {
+      this.session = null;
+      throw new Error("Your local session expired after 30 minutes of inactivity. Sign in again.");
+    }
     const active = this.db.prepare(`
       SELECT m.role, p.name AS clinic_name
       FROM practice_members m
@@ -147,6 +157,7 @@ class LocalAuthService {
     }
     this.session.role = active.role;
     this.session.clinicName = active.clinic_name;
+    this.session.lastActivityAt = Date.now();
     return { ...this.session };
   }
 
