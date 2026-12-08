@@ -1,4 +1,5 @@
 const { randomUUID } = require("node:crypto");
+const { enqueueSyncEventInTransaction } = require("./local-sync-event-writer.cjs");
 
 const READ_ROLES = new Set(["owner","admin","dentist","assistant"]);
 const WRITE_ROLES = new Set(["owner","admin","dentist"]);
@@ -68,6 +69,11 @@ class TreatmentPlanService {
       for(const item of normalized) insertItem.run(randomUUID(),actor.practiceId,patient.id,id,item.fdiCode,item.procedureName,item.quantity,item.unitFeePaise,item.totalFeePaise,now);
       this.db.prepare(`INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at)
         VALUES(?,?,?,'TREATMENT_PLAN_CREATED','patient',?,?,?)`).run(auditId,actor.practiceId,actor.userId,patient.id,JSON.stringify({planId:id,totalAmountPaise,itemCount:normalized.length}),now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "TREATMENT_PLAN", aggregateId: id, eventType: "TREATMENT_PLAN_CREATED", createdAt: now,
+        payload: { planId: id, patientId: patient.id, title, status: "DRAFT", currency: "INR",
+          totalAmountPaise, notes, items: normalized, createdAt: now, createdBy: actor.userId }
+      });
     });
     insert.immediate();
     return this.get(patient.id,id);
@@ -87,6 +93,10 @@ class TreatmentPlanService {
         .run(next,now,plan.id,actor.practiceId,patient.id);
       this.db.prepare(`INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at)
         VALUES(?,?,?,'TREATMENT_PLAN_STATUS_UPDATED','patient',?,?,?)`).run(auditId,actor.practiceId,actor.userId,patient.id,JSON.stringify({planId:plan.id,status:next}),now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "TREATMENT_PLAN", aggregateId: plan.id, eventType: "TREATMENT_PLAN_STATUS_UPDATED", createdAt: now,
+        payload: { planId: plan.id, patientId: patient.id, status: next, updatedAt: now, updatedBy: actor.userId }
+      });
     });
     update.immediate();
     return this.get(patient.id,plan.id);
