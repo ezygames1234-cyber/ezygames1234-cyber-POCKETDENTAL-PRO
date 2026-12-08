@@ -140,7 +140,7 @@ test("patient archive retains record, blocks active appointments and is owner/ad
   db.prepare("INSERT INTO appointments(id,practice_id,patient_id,branch_id,starts_at,ends_at,status,created_at,submission_key) VALUES(?,?,?,?,?,?,?,?,?)")
     .run("appt-archive-test",auth.getAuthState().session.practiceId,patient.id,branch.id,"2026-12-20T10:00:00.000Z","2026-12-20T10:30:00.000Z","scheduled",new Date().toISOString(),"archive-test-key");
   assert.throws(()=>patients.archive(patient.id),/active appointments/);
-  db.prepare("DELETE FROM appointments WHERE id=?").run("appt-archive-test");
+  db.prepare("UPDATE appointments SET status='completed' WHERE id=?").run("appt-archive-test");
   const result=patients.archive(patient.id);
   assert.equal(result.archived,true);
   assert.equal(patients.list().length,0);
