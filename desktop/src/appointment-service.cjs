@@ -1,4 +1,5 @@
 const { randomUUID } = require("node:crypto");
+const { enqueueSyncEventInTransaction } = require("./local-sync-event-writer.cjs");
 
 const MANAGE_ROLES = new Set(["owner", "admin", "dentist", "receptionist"]);
 const STATUSES = new Set(["scheduled", "arrived", "in_treatment", "completed", "no_show", "cancelled"]);
@@ -176,6 +177,11 @@ class AppointmentService {
         INSERT INTO audit_logs(id, practice_id, actor_user_id, action, entity_type, entity_id, details_json, created_at)
         VALUES (?, ?, ?, 'APPOINTMENT_CREATED', 'appointment', ?, ?, ?)
       `).run(auditId, actor.practiceId, actor.userId, id, JSON.stringify({ startsAt, durationMinutes: duration }), now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "APPOINTMENT", aggregateId: id, eventType: "APPOINTMENT_CREATED", createdAt: now,
+        payload: { appointmentId: id, branchId, patientId, dentistUserId: dentistId,
+          startsAt, endsAt, status: "scheduled", reason: reason || null, createdAt: now }
+      });
       return { id, idempotent: false };
     });
     try {
@@ -241,6 +247,11 @@ class AppointmentService {
       if (!saved.changes) throw new Error("Appointment is no longer scheduled and could not be rescheduled.");
       this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'APPOINTMENT_RESCHEDULED','appointment',?,?,?)")
         .run(auditId, actor.practiceId, actor.userId, appointmentId, JSON.stringify({ branchId, dentistUserId: dentistId, startsAt, endsAt, durationMinutes: duration, reason }), now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "APPOINTMENT", aggregateId: appointmentId, eventType: "APPOINTMENT_RESCHEDULED", createdAt: now,
+        payload: { appointmentId, branchId, dentistUserId: dentistId, startsAt, endsAt,
+          reason: reason || null, updatedAt: now }
+      });
     });
     try { update.immediate(); }
     catch (error) {
@@ -278,6 +289,10 @@ class AppointmentService {
         INSERT INTO audit_logs(id, practice_id, actor_user_id, action, entity_type, entity_id, details_json, created_at)
         VALUES (?, ?, ?, 'APPOINTMENT_STATUS_UPDATED', 'appointment', ?, ?, ?)
       `).run(auditId, actor.practiceId, actor.userId, appointmentId, JSON.stringify({ status }), now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "APPOINTMENT", aggregateId: appointmentId, eventType: "APPOINTMENT_STATUS_UPDATED", createdAt: now,
+        payload: { appointmentId, status, updatedAt: now }
+      });
     });
     try {
       update.immediate();
