@@ -12,7 +12,7 @@ function reportCsv(report){
 
 class LocalReportService{
  constructor(db,auth){this.db=db;this.auth=auth;}
- toCsv(report){if(!report||!validDay(report.from)||!validDay(report.to)||report.from>report.to)throw new Error("A valid local report is required for export.");return reportCsv(report);}
+ toCsv(report){const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);const valid=object(report)&&validDay(report.from)&&validDay(report.to)&&report.from<=report.to&&object(report.patients)&&object(report.invoices)&&object(report.collected)&&object(report.inventory)&&Array.isArray(report.appointments)&&Array.isArray(report.labOrders)&&Array.isArray(report.treatmentPlans)&&Array.isArray(report.revenueByDay)&&Array.isArray(report.inventory.lowStockItems);if(!valid)throw new Error("A valid local report is required for export.");return reportCsv(report);}
  dashboard(input={}){
   const actor=this.auth.requireActiveSession();if(!REPORT_ROLES.has(actor.role))throw new Error("Your clinic role cannot view financial and clinical reports.");
   const today=indiaToday(),from=String(input.from||new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})),to=String(input.to||today);
