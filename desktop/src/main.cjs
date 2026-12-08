@@ -38,11 +38,19 @@ let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
 
 function assertTrustedRenderer(event) {
-  if (!event.senderFrame || event.senderFrame.url !== RENDERER_URL) {
-    throw new Error("Untrusted renderer origin.");
+  if (!event.senderFrame) throw new Error("Untrusted renderer origin.");
+  if (trustedRendererOrigin) {
+    let senderOrigin;
+    try {
+      senderOrigin = new URL(event.senderFrame.url).origin;
+    } catch {
+      throw new Error("Untrusted renderer origin.");
+    }
+    if (senderOrigin !== trustedRendererOrigin) throw new Error("Untrusted renderer origin.");
+    return;
   }
+  if (event.senderFrame.url !== LEGACY_RENDERER_URL) throw new Error("Untrusted renderer origin.");
 }
-
 function registerIpcHandlers() {
   ipcMain.handle(CHANNELS.getRuntimeInfo, (event) => {
     assertTrustedRenderer(event);
@@ -285,6 +293,16 @@ app.whenReady().then(async () => {
     `).run(new Date().toISOString());
 
     registerIpcHandlers();
+    const webBundleDirectory = resolveWebBundleDirectory({
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      desktopDirectory: path.resolve(__dirname, "..")
+    });
+    if (fs.existsSync(path.join(webBundleDirectory, "server.js"))) {
+      localWebServer = await startLocalWebServer({ bundleDirectory: webBundleDirectory });
+      trustedRendererOrigin = localWebServer.origin;
+      activeRendererUrl = localWebServer.origin;
+    }
     createMainWindow();
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
@@ -299,6 +317,10 @@ app.whenReady().then(async () => {
 });
 
 app.on("before-quit", () => {
+  if (localWebServer) {
+    localWebServer.stop();
+    localWebServer = null;
+  }
   if (localDatabase) {
     localDatabase.close();
     localDatabase = null;
