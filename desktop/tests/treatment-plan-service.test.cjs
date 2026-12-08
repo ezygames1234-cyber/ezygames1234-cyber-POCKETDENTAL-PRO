@@ -51,3 +51,44 @@ test("treatment plan rejects invalid FDI, fee, quantity and empty items",t=>{
   assert.throws(()=>service.create(patient.id,{title:"Invalid fee",items:[{procedureName:"Filling",quantity:1,unitFeePaise:-1}]}),/Check each treatment item/);
   assert.throws(()=>service.create(patient.id,{title:"Empty plan",items:[]}),/1–50 items/);
 });
+
+
+test("treatment plan creation rolls back plan, items and audit when outbox enqueue fails",t=>{
+  const {db,patient,service}=fixture(t);
+  const plansBefore=db.prepare("SELECT count(*) AS count FROM treatment_plans").get().count;
+  const itemsBefore=db.prepare("SELECT count(*) AS count FROM treatment_plan_items").get().count;
+  const outboxBefore=db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_sync_event
+    BEFORE INSERT ON local_sync_outbox
+    BEGIN SELECT RAISE(ABORT, 'synthetic sync writer failure'); END;
+  `);
+
+  assert.throws(()=>service.create(patient.id,{title:"Rejected synthetic plan",notes:"Rollback test",items:[
+    {procedureName:"Restoration",fdiCode:"36",quantity:2,unitFeePaise:125000}
+  ]}),/synthetic sync writer failure/);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM treatment_plans").get().count,plansBefore);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM treatment_plan_items").get().count,itemsBefore);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TREATMENT_PLAN_CREATED'").get().count,0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count,outboxBefore);
+});
+
+test("treatment plan status rolls back when outbox enqueue fails",t=>{
+  const {db,patient,service}=fixture(t);
+  const plan=service.create(patient.id,{title:"Status rollback plan",items:[
+    {procedureName:"Restoration",fdiCode:"36",quantity:1,unitFeePaise:125000}
+  ]});
+  const outboxBefore=db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_sync_event
+    BEFORE INSERT ON local_sync_outbox
+    BEGIN SELECT RAISE(ABORT, 'synthetic sync writer failure'); END;
+  `);
+
+  assert.throws(()=>service.updateStatus(patient.id,plan.id,"ACTIVE"),/synthetic sync writer failure/);
+  assert.equal(service.get(patient.id,plan.id).status,"DRAFT");
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TREATMENT_PLAN_STATUS_UPDATED'").get().count,0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count,outboxBefore);
+});
