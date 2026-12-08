@@ -39,3 +39,48 @@ test("local web server refuses to start without a built standalone bundle", asyn
     /standalone POCKETDENTAL PRO web bundle is missing/
   );
 });
+
+
+test("local web server launches a staged Node web bundle and serves over loopback", async () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const http = require("node:http");
+  const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-web-shell-"));
+  const bundleDirectory = path.join(temporaryRoot, "web");
+  fs.mkdirSync(bundleDirectory, { recursive: true });
+  fs.writeFileSync(path.join(bundleDirectory, "server.js"), [
+    "const http = require('node:http');",
+    "const server = http.createServer((request, response) => {",
+    "  response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });",
+    "  response.end('<!doctype html><title>POCKETDENTAL PRO test shell</title>');",
+    "});",
+    "server.listen(Number(process.env.PORT), '127.0.0.1');"
+  ].join("\\n"));
+
+  let running;
+  try {
+    running = await startLocalWebServer({ bundleDirectory, timeoutMs: 10000 });
+    const response = await new Promise((resolve, reject) => {
+      const request = http.get(new URL("/", running.origin), (result) => {
+        let body = "";
+        result.setEncoding("utf8");
+        result.on("data", (chunk) => { body += chunk; });
+        result.on("end", () => resolve({ statusCode: result.statusCode, body }));
+      });
+      request.once("error", reject);
+      request.setTimeout(5000, () => request.destroy(new Error("Loopback test request timed out.")));
+    });
+    assert.equal(response.statusCode, 200);
+    assert.match(response.body, /POCKETDENTAL PRO test shell/);
+  } finally {
+    if (running) {
+      const exited = new Promise((resolve) => {
+        if (running.child.exitCode !== null || running.child.signalCode !== null) resolve();
+        else running.child.once("exit", resolve);
+      });
+      running.stop();
+      await exited;
+    }
+    fs.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
