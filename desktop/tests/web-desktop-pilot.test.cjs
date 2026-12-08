@@ -49,6 +49,16 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.match(page, /validSurfaces\(chartDraft\.fdiCode\)/);
   assert.match(page, /Sign & lock/);
   assert.match(page, /Book appointment locally/);
+  assert.match(main, /appointmentService\.list\(filters\)/);
+  assert.match(preload, /listAppointments: \(filters\)/);
+  assert.ok(bridgeTypes.includes("listAppointments(filters?: { from?: string; to?: string; status?: string; branchId?: string; query?: string })"));
+  assert.match(page, /Apply filters/);
+  assert.match(page, /All statuses/);
+  assert.match(page, /Search patient, ID, mobile, dentist or reason/);
+  assert.match(page, /setAppointmentPreset\("today"\)/);
+  assert.match(page, /setAppointmentPreset\("week"\)/);
+  assert.match(page, /setAppointmentPreset\("month"\)/);
+  assert.match(page, /Group appointment schedule entries by India-local day/);
   assert.match(main, /pocketdental:reschedule-appointment/);
   assert.match(preload, /rescheduleAppointment:/);
   assert.ok(bridgeTypes.includes("rescheduleAppointment("));
