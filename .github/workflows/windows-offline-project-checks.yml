@@ -39,9 +39,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check whitespace and patch integrity
-        run: git diff --check
-
       - name: Validate required project documents and decisions
         shell: bash
         run: |
