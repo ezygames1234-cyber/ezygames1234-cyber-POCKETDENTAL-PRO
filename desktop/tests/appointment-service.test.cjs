@@ -87,3 +87,26 @@ test("appointment validation rejects invalid time, duration, reason and clinic r
   assert.throws(() => appointments.create({ ...base, startsAt: "2026-12-10T10:00", reason: "R".repeat(301) }), /300 characters/);
   assert.throws(() => appointments.create({ ...base, patientId: randomUUID(), startsAt: "2026-12-10T10:00" }), /not active/);
 });
+
+test("accountant can read the schedule but cannot manage appointments", (t) => {
+  const { db, auth, owner, patient, branch, appointments } = createAppointmentServices(t);
+  appointments.create({
+    patientId: patient.id, branchId: branch.id, startsAt: "2026-12-10T12:00",
+    duration: 30, submissionKey: randomUUID()
+  });
+  const accountantId = randomUUID();
+  const now = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, created_at)
+    VALUES (?, 'test.accountant', 'test.accountant', 'Synthetic Accountant', ?, ?, ?)
+  `).run(accountantId, randomBytes(16).toString("hex"), randomBytes(64).toString("hex"), now);
+  db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'accountant', ?)")
+    .run(randomUUID(), owner.practiceId, accountantId, now);
+  auth.session = { userId: accountantId, practiceId: owner.practiceId, role: "accountant", username: "test.accountant", fullName: "Synthetic Accountant", clinicName: owner.clinicName };
+  assert.equal(appointments.list().length, 1);
+  assert.throws(() => appointments.create({
+    patientId: patient.id, branchId: branch.id, startsAt: "2026-12-10T13:00",
+    duration: 30, submissionKey: randomUUID()
+  }), /cannot manage appointments/);
+  assert.throws(() => appointments.listPatients(), /cannot manage appointments/);
+});
