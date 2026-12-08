@@ -208,3 +208,11 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - Administrators cannot grant admin privileges, manage another administrator, or change their own role/password through the staff controls. The owner membership is protected by database triggers from role changes, deactivation or deletion.
 - Every team creation, role change, access toggle and password reset is recorded in the immutable audit log. No Google or internet authentication is used for these local accounts.
 - Synthetic tests and static IPC/UI contract checks have been added. Windows runtime, migration execution and full TSX build are still pending.
+
+
+### Encrypted backup and recovery controls — UI integration added, Windows test pending
+
+- The local workspace exposes encrypted backup creation and backup verification to clinic owners and administrators. Restore is owner-only and requires the recovery passphrase.
+- Restore verifies the backup, prompts through a native confirmation dialog, creates a safety backup of the current clinic, preserves the previous data directory and restarts into the restored clinic.
+- The recovery passphrase is never stored by the renderer. Keep it separately; without it, a portable backup cannot be recovered.
+- Existing synthetic backup-service tests cover encryption, recovery, integrity verification, wrong passphrases and restore safety. Current schema expectations have been advanced to migration 0012. Windows execution remains pending.
