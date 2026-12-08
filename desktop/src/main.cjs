@@ -249,7 +249,7 @@ function registerIpcHandlers() {
         clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
         appointmentService = new AppointmentService(localDatabase, authService);
         toothChartService = new ToothChartService(localDatabase, authService);
-    radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
+        radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
