@@ -183,3 +183,47 @@ test("appointment creation rolls back booking and audit when outbox enqueue fail
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_CREATED'").get().count, 0);
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
 });
+
+
+test("appointment reschedule rolls back schedule and audit when outbox enqueue fails", (t) => {
+  const { db, patient, branch, appointments } = createAppointmentServices(t);
+  const original = appointments.create({
+    patientId: patient.id, branchId: branch.id, startsAt: futureIndiaDateTime("15:00"),
+    duration: 30, reason: "Original synthetic visit", submissionKey: randomUUID()
+  });
+  const before = appointments.list()[0];
+  const outboxBefore = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_sync_event
+    BEFORE INSERT ON local_sync_outbox
+    BEGIN SELECT RAISE(ABORT, 'synthetic sync writer failure'); END;
+  `);
+  assert.throws(() => appointments.reschedule({
+    appointmentId: original.id, branchId: branch.id, startsAt: futureIndiaDateTime("16:00"),
+    duration: 45, reason: "Attempted synthetic reschedule"
+  }), /synthetic sync writer failure/);
+  const after = appointments.list()[0];
+  assert.equal(after.startsAt, before.startsAt);
+  assert.equal(after.endsAt, before.endsAt);
+  assert.equal(after.reason, before.reason);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_RESCHEDULED'").get().count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
+});
+
+test("appointment status update rolls back status and audit when outbox enqueue fails", (t) => {
+  const { db, patient, branch, appointments } = createAppointmentServices(t);
+  const booking = appointments.create({
+    patientId: patient.id, branchId: branch.id, startsAt: futureIndiaDateTime("17:00"),
+    duration: 30, submissionKey: randomUUID()
+  });
+  const outboxBefore = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_sync_event
+    BEFORE INSERT ON local_sync_outbox
+    BEGIN SELECT RAISE(ABORT, 'synthetic sync writer failure'); END;
+  `);
+  assert.throws(() => appointments.updateStatus({ appointmentId: booking.id, status: "arrived" }), /synthetic sync writer failure/);
+  assert.equal(appointments.list()[0].status, "scheduled");
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_STATUS_UPDATED'").get().count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
+});
