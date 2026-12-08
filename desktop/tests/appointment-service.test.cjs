@@ -113,7 +113,7 @@ test("accountant can read the schedule but cannot manage appointments", (t) => {
   `).run(accountantId, randomBytes(16).toString("hex"), randomBytes(64).toString("hex"), now);
   db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'accountant', ?)")
     .run(randomUUID(), owner.practiceId, accountantId, now);
-  auth.session = { userId: accountantId, practiceId: owner.practiceId, role: "accountant", username: "test.accountant", fullName: "Synthetic Accountant", clinicName: owner.clinicName };
+  auth.session = { userId: accountantId, practiceId: owner.practiceId, role: "accountant", username: "test.accountant", fullName: "Synthetic Accountant", clinicName: owner.clinicName, lastActivityAt: Date.now() };
   assert.equal(appointments.list().length, 1);
   assert.throws(() => appointments.create({
     patientId: patient.id, branchId: branch.id, startsAt: futureIndiaDateTime("13:00"),
