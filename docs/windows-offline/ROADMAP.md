@@ -248,3 +248,8 @@ No application runtime, SQLite schema, Electron shell or installer has been deli
 - Renderer is local-file based and CSP blocks network connections; main/preload/renderer boundary is restricted.
 - Added static security-contract tests and a Windows GitHub Actions workflow.
 - This is a shell POC only. The next gate is Windows CI green, then choose SQLite driver/encryption packaging and implement the first local patient vertical slice.
+
+### Verified Windows shell CI
+
+- Windows runner successfully installed Electron 45.6.1, passed JavaScript syntax checks and passed the static security contract test suite: [run 48033252699](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48033252699).
+- The test does not claim an installer, database, encryption, clinical workflow or production readiness.
