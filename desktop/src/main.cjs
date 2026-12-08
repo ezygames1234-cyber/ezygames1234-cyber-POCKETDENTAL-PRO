@@ -5,6 +5,7 @@ const { randomUUID } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
 const { getOrCreateDatabaseKey, storeDatabaseKey } = require("./local-key-manager.cjs");
 const { resolveClinicDataDirectory } = require("./data-directory.cjs");
+const { swapClinicDataDirectory } = require("./clinic-data-swap.cjs");
 const { openEncryptedDatabase } = require("./local-database.cjs");
 const { runMigrations } = require("./migration-runner.cjs");
 const { LocalAuthService } = require("./local-auth-service.cjs");
@@ -124,22 +125,21 @@ function registerIpcHandlers() {
 
       localDatabase.close();
       localDatabase = null;
-      previousDirectory = clinicDataPath + ".pre-restore-" + new Date().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID().slice(0, 8);
-      fs.renameSync(clinicDataPath, previousDirectory);
-      try {
-        fs.renameSync(stagingDirectory, clinicDataPath);
-      } catch (error) {
-        fs.renameSync(previousDirectory, clinicDataPath);
-        previousDirectory = null;
-        throw error;
-      }
+      previousDirectory = swapClinicDataDirectory(clinicDataPath, stagingDirectory);
 
       app.relaunch();
       app.exit(0);
       return { cancelled: false, restarting: true, safetyBackupName: path.basename(safetyBackup.backupPath), sourceCreatedAt: verified.createdAt };
     } catch (error) {
-      if (!fs.existsSync(clinicDataPath) && previousDirectory && fs.existsSync(previousDirectory)) {
-        fs.renameSync(previousDirectory, clinicDataPath);
+      const recoveryDirectory = previousDirectory || error.previousDirectory;
+      if (!fs.existsSync(clinicDataPath) && recoveryDirectory && fs.existsSync(recoveryDirectory)) {
+        try {
+          fs.renameSync(recoveryDirectory, clinicDataPath);
+        } catch (recoveryError) {
+          dialog.showErrorBox("POCKETDENTAL PRO recovery required", "The previous clinic data folder is preserved at:\\n" + recoveryDirectory + "\\nRestart the application to allow automatic recovery. " + recoveryError.message);
+          app.quit();
+          throw recoveryError;
+        }
       }
       if (!localDatabase && fs.existsSync(clinicDataPath)) {
         databaseKeyBuffer = await getOrCreateDatabaseKey(clinicDataPath);
