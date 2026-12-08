@@ -194,7 +194,6 @@ function registerIpcHandlers() {
         patientService = new PatientService(localDatabase, authService);
         clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
         appointmentService = new AppointmentService(localDatabase, authService);
-    appointmentService = new AppointmentService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
@@ -241,6 +240,7 @@ app.whenReady().then(async () => {
     authService = new LocalAuthService(localDatabase);
     patientService = new PatientService(localDatabase, authService);
     clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
+    appointmentService = new AppointmentService(localDatabase, authService);
     localDatabase.exec(`
       CREATE TABLE IF NOT EXISTS local_app_metadata (
         metadata_key TEXT PRIMARY KEY,
