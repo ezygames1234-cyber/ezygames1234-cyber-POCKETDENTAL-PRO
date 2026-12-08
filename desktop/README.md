@@ -150,9 +150,9 @@ The UI uses the existing main-process IPC services through the narrow preload br
 
 Still not implemented or verified: RVG/radiograph vault, treatment plans, billing, laboratory, inventory, reports, team/settings parity, complete offline conversion of every existing web screen, cloud sync, 90-day trial/licensing, installer execution and code signing. Do not enter real patient data or distribute this build.
 
-Latest source commit: `f3c1b2baec490649cd65088d269c5a93f707c4c0` (follow-up UI fixes may advance the branch). PR #12 remains draft and unmerged.
+PR #12 remains draft and unmerged. The branch continues to receive incremental Windows-only workflow commits.
 
-The latest Windows standalone workflow run [48062505846](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48062505846) again returned a failed job without step details or retrievable logs. This does not establish a source-code failure, but it also does not verify the latest changes. A successful Windows build and installer are still outstanding.
+Latest Windows workflow attempts [48063612932](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48063612932), [48063612954](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48063612954) and [48063612992](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48063612992) failed within seconds with no job steps or retrievable logs. GitHub reports no status checks for the commit. The source files pass the syntax checks performed during this work, but the Windows test suite and standalone build remain unverified. A successful Windows build and installer are still outstanding.
 
 ### Encrypted RVG image vault — implementation added, Windows test pending
 
