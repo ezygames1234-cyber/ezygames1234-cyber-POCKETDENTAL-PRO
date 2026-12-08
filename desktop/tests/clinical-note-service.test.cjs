@@ -55,3 +55,19 @@ test("clinical note service rejects empty, oversized and out-of-clinic requests"
   assert.throws(() => notes.add(patient.id, { subjective: "A".repeat(5001) }), /5,000/);
   assert.throws(() => notes.list("00000000-0000-0000-0000-000000000000"), /not found/);
 });
+
+test("clinical note and audit roll back when outbox enqueue fails", (t) => {
+  const { db, notes, patient } = createClinicalServices(t);
+  const beforeOutbox = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_sync_event
+    BEFORE INSERT ON local_sync_outbox
+    BEGIN SELECT RAISE(ABORT, 'synthetic sync writer failure'); END;
+  `);
+  assert.throws(() => notes.add(patient.id, {
+    subjective: "Synthetic note that must not persist"
+  }), /synthetic sync writer failure/);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM clinical_notes WHERE patient_id=?").get(patient.id).count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='CLINICAL_NOTE_ADDED'").get().count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, beforeOutbox);
+});
