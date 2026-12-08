@@ -33,6 +33,11 @@ export default function DesktopWorkspacePage() {
   const [chartSessions, setChartSessions] = useState<any[]>([]);
   const [surfaceItems, setSurfaceItems] = useState<any[]>([]);
   const [noteDraft, setNoteDraft] = useState({ subjective: "", objective: "", assessment: "", planText: "", prescriptionSummary: "" });
+  const [appointments, setAppointments] = useState<any[]>([]);
+  const [appointmentPatients, setAppointmentPatients] = useState<any[]>([]);
+  const [appointmentBranches, setAppointmentBranches] = useState<Branch[]>([]);
+  const [dentists, setDentists] = useState<any[]>([]);
+  const [booking, setBooking] = useState({ patientId: "", branchId: "", dentistUserId: "", startsAt: "", duration: "30", reason: "" });
   const [examDate, setExamDate] = useState(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
   const [examTitle, setExamTitle] = useState("Routine Examination");
   const [chartDraft, setChartDraft] = useState({ dentitionType: "ADULT", fdiCode: "11", surfaceCode: "WHOLE", findingCode: "CARIES", lifecycleState: "BASELINE", notes: "" });
@@ -55,7 +60,7 @@ export default function DesktopWorkspacePage() {
         setAvailable(runtime.platform === "win32" && runtime.mode === "desktop-web-shell");
         setHasOwner(auth.hasOwner);
         setSession(auth.session);
-        if (auth.session) await refreshPatients();
+        if (auth.session) { await refreshPatients(); await refreshAppointments(); }
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : "Could not initialize local clinic storage.");
       } finally {
@@ -64,7 +69,39 @@ export default function DesktopWorkspacePage() {
     }
     void initialize();
     return () => { alive = false; };
-  }, [refreshPatients]);
+  }, [refreshPatients, refreshAppointments]);
+
+  const refreshAppointments = useCallback(async () => {
+    const api = window.pocketDental;
+    if (!api) return;
+    const rows = await api.listAppointments();
+    setAppointments(rows);
+    if (["owner","admin","dentist","receptionist"].includes(session?.role || "")) {
+      const [patientsForBooking, branchesForBooking, dentistRows] = await Promise.all([
+        api.listAppointmentPatients(), api.listAppointmentBranches(), api.listDentists()
+      ]);
+      setAppointmentPatients(patientsForBooking); setAppointmentBranches(branchesForBooking); setDentists(dentistRows);
+      setBooking(current => ({ ...current, patientId: current.patientId || patientsForBooking[0]?.id || "", branchId: current.branchId || branchesForBooking[0]?.id || "" }));
+    }
+  }, [session?.role]);
+  async function createLocalAppointment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.createAppointment({ ...booking, duration: Number(booking.duration), submissionKey: window.crypto.randomUUID() });
+      await refreshAppointments();
+      setNotice("Appointment saved to the local clinic schedule.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the appointment."); }
+    finally { setBusy(false); }
+  }
+  async function changeAppointmentStatus(appointmentId: string, status: string) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.updateAppointmentStatus({ appointmentId, status });
+      await refreshAppointments();
+      setNotice("Appointment status updated locally.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update appointment status."); }
+    finally { setBusy(false); }
+  }
 
   const openLocalPatient = useCallback(async (patientId: string) => {
     const api = window.pocketDental;
@@ -161,6 +198,7 @@ export default function DesktopWorkspacePage() {
         : await api.bootstrapOwner({ username, fullName, clinicName, password });
       setSession(next); setHasOwner(true); setPassword("");
       await refreshPatients();
+      await refreshAppointments();
       setNotice("Signed in to the encrypted local clinic workspace.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Local sign-in failed.");
@@ -222,6 +260,27 @@ export default function DesktopWorkspacePage() {
             <Field label="Medical alerts (comma separated)"><input value={medicalAlerts} onChange={e=>setMedicalAlerts(e.target.value)} style={fieldStyle}/></Field>
             <button disabled={busy} style={buttonPrimary}>{busy ? "Saving…" : "Save patient locally"}</button>
           </form>
+        </Panel>
+        <Panel>
+          <h2 style={{marginTop:0}}>Appointments</h2>
+          {["owner","admin","dentist","receptionist"].includes(session.role) && <form onSubmit={createLocalAppointment} style={{...formGrid,marginBottom:18}}>
+            <Field label="Patient"><select required value={booking.patientId} onChange={e=>setBooking(v=>({...v,patientId:e.target.value}))} style={fieldStyle}><option value="">Select patient</option>{appointmentPatients.map(p=><option key={p.id} value={p.id}>{p.fullName} · {p.patientCode}</option>)}</select></Field>
+            <Field label="Branch"><select required value={booking.branchId} onChange={e=>setBooking(v=>({...v,branchId:e.target.value}))} style={fieldStyle}><option value="">Select branch</option>{appointmentBranches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
+            <Field label="Dentist (optional)"><select value={booking.dentistUserId} onChange={e=>setBooking(v=>({...v,dentistUserId:e.target.value}))} style={fieldStyle}><option value="">Unassigned</option>{dentists.map(d=><option key={d.userId} value={d.userId}>{d.fullName}</option>)}</select></Field>
+            <Field label="Date and time (India)"><input required type="datetime-local" value={booking.startsAt} onChange={e=>setBooking(v=>({...v,startsAt:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Duration"><select value={booking.duration} onChange={e=>setBooking(v=>({...v,duration:e.target.value}))} style={fieldStyle}>{[15,20,30,45,60,90].map(m=><option key={m} value={m}>{m} minutes</option>)}</select></Field>
+            <Field label="Reason"><input maxLength={300} value={booking.reason} onChange={e=>setBooking(v=>({...v,reason:e.target.value}))} style={fieldStyle}/></Field>
+            <button disabled={busy || !booking.patientId || !booking.branchId} style={buttonPrimary}>Book appointment locally</button>
+          </form>}
+          {appointments.length ? appointments.map(a=><div key={a.id} style={{padding:"12px 0",borderTop:"1px solid #E2E8F0"}}>
+            <strong>{new Date(a.startsAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · {a.patientName}</strong>
+            <div style={{color:"#52627A",fontSize:13}}>{a.patientCode} · {a.branchName} · {a.dentistName || "Unassigned"} · {a.status.replaceAll("_"," ")}</div>
+            {a.reason && <div>{a.reason}</div>}
+            {["owner","admin","dentist","receptionist"].includes(session.role) && <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>
+              {["arrived","in_treatment","completed","no_show","cancelled"].filter(s=>s!==a.status).map(s=><button key={s} type="button" disabled={busy} onClick={()=>void changeAppointmentStatus(a.id,s)} style={{...buttonSecondary,minHeight:32,padding:"6px 9px"}}>{s.replaceAll("_"," ")}</button>)}
+            </div>}
+          </div>) : <p>No upcoming local appointments in the schedule window.</p>}
+          <p style={{fontSize:12,color:"#64748B"}}>Bookings are stored locally. Dentist overlap checks and appointment audit records are enforced by the desktop service.</p>
         </Panel>
         <Panel>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><h2 style={{marginTop:0}}>Recent patients</h2><strong>{patients.length} records</strong></div>
