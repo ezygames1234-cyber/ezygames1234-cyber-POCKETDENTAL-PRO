@@ -80,7 +80,15 @@ for (const file of sourceFiles) {
     const count = [...source.matchAll(regex)].length;
     if (count) signals[name] = count;
   }
-  if (Object.keys(signals).length) sourceSignals.push({ file: rel(file), signals });
+  const fromTargets = unique(matches(source, /\\.from\\s*\\(\\s*["']([^"']+)["']/g));
+  const rpcTargets = unique(matches(source, /\\.rpc\\s*\\(\\s*["']([^"']+)["']/g));
+  const storageBuckets = unique(matches(source, /\\.storage\\.from\\s*\\(\\s*["']([^"']+)["']/g));
+  const exportedActions = unique(matches(source, /export\\s+(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)/g));
+  if (Object.keys(signals).length) {
+    sourceSignals.push({
+      file: rel(file), signals, fromTargets, rpcTargets, storageBuckets, exportedActions
+    });
+  }
 }
 
 const report = {
@@ -118,7 +126,7 @@ const md = [
   ...migrationDetails.map((m) => "### " + path.basename(m.file) + "\n\n- Tables: " + (m.tables.join(", ") || "—") + "\n- Functions: " + (m.functions.join(", ") || "—") + "\n- Triggers: " + (m.triggers.join(", ") || "—") + "\n- Policies: " + (m.policies.join(", ") || "—")),
   "",
   "## Supabase call-site index",
-  ...sourceSignals.map((s) => "- " + tick + s.file + tick + ": " + Object.entries(s.signals).map(([k, v]) => k + "=" + v).join("; ")),
+  ...sourceSignals.map((s) => "- " + tick + s.file + tick + ": " + Object.entries(s.signals).map(([k, v]) => k + "=" + v).join("; ") + "\\n  - from targets: " + (s.fromTargets.join(", ") || "—") + "\\n  - RPCs: " + (s.rpcTargets.join(", ") || "—") + "\\n  - storage buckets: " + (s.storageBuckets.join(", ") || "—") + "\\n  - exported actions: " + (s.exportedActions.join(", ") || "—")),
   ""
 ].join("\n");
 fs.writeFileSync(path.join(outputDir, "offline-dependency-audit.md"), md);
