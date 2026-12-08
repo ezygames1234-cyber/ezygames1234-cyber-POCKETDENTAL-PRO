@@ -58,9 +58,35 @@ class AppointmentService {
     `).all(actor.practiceId);
   }
 
-  list() {
+  list(filters = {}) {
     const actor = this.authService.requireActiveSession();
-    const since = new Date(Date.now() - 7 * 86400000).toISOString();
+    const conditions = ["a.practice_id = ?"];
+    const params = [actor.practiceId];
+    const from = String(filters && filters.from || "").trim();
+    const to = String(filters && filters.to || "").trim();
+    const status = String(filters && filters.status || "all").trim();
+    const branchId = String(filters && filters.branchId || "").trim();
+    const query = String(filters && filters.query || "").trim().slice(0, 100);
+    const dateBoundary = (day, addDay = false) => {
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day)) throw new Error("Choose valid appointment filter dates.");
+      const [year, month, date] = day.split("-").map(Number);
+      const utc = Date.UTC(year, month - 1, date);
+      const check = new Date(utc).toISOString().slice(0, 10);
+      if (check !== day) throw new Error("Choose valid appointment filter dates.");
+      return new Date(utc + (addDay ? 86400000 : 0) - 330 * 60000).toISOString();
+    };
+    if (from) { conditions.push("a.starts_at >= ?"); params.push(dateBoundary(from)); }
+    if (to) { conditions.push("a.starts_at < ?"); params.push(dateBoundary(to, true)); }
+    if (from && to && from > to) throw new Error("Appointment filter start date must be on or before the end date.");
+    if (status !== "all") {
+      if (!STATUSES.has(status)) throw new Error("Choose a valid appointment status filter.");
+      conditions.push("a.status = ?"); params.push(status);
+    }
+    if (branchId) { conditions.push("a.branch_id = ?"); params.push(branchId); }
+    if (query) {
+      conditions.push("(instr(lower(p.full_name),lower(?))>0 OR instr(lower(p.patient_code),lower(?))>0 OR instr(p.phone,?)>0 OR instr(lower(coalesce(u.full_name,'')),lower(?))>0 OR instr(lower(coalesce(a.reason,'')),lower(?))>0)");
+      params.push(query, query, query.replace(/\\D/g, ""), query, query);
+    }
     return this.db.prepare(`
       SELECT a.id, a.branch_id AS branchId, a.starts_at AS startsAt, a.ends_at AS endsAt,
              a.status, a.reason, a.dentist_user_id AS dentistUserId,
@@ -71,10 +97,10 @@ class AppointmentService {
       JOIN patients p ON p.id = a.patient_id
       JOIN branches b ON b.id = a.branch_id
       LEFT JOIN local_users u ON u.id = a.dentist_user_id
-      WHERE a.practice_id = ? AND a.starts_at >= ?
+      WHERE ${conditions.join(" AND ")}
       ORDER BY a.starts_at ASC
-      LIMIT 100
-    `).all(actor.practiceId, since);
+      LIMIT 500
+    `).all(...params);
   }
 
   create(input) {
