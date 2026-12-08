@@ -1,0 +1,179 @@
+# POCKETDENTAL PRO — Standalone Windows Offline Edition Roadmap
+
+**Project branch:** `feature/windows-offline-desktop`  
+**Tracking PR:** #12 (draft, unmerged)  
+**Product model:** one Windows computer per clinic; offline-first; optional cloud sync when internet returns.  
+**Non-negotiable:** preserve the existing POCKETDENTAL PRO workflows and data semantics; never risk clinic data to enforce a licence.
+
+## Product definition
+
+A standalone Windows desktop product installed with a signed `.exe` installer. It must start, authenticate local clinic users, and perform core clinical and administrative work with the network physically disconnected. Data is stored locally. Cloud sync is optional and resumes safely after connectivity returns.
+
+The web/PWA product remains a separate online deployment using its existing Supabase backend. Android remains untouched. Shared UI and domain logic may be reused through explicit adapters, but Windows must not depend on a hosted website for core operation.
+
+## Agreed decisions
+
+- One Windows computer per clinic for the first release.
+- Offline operation is the default; no internet required for normal daily use.
+- Optional cloud synchronisation when connectivity returns.
+- 90-day trial per installation/device, with trial start and tamper-aware local state.
+- Paid licences bound to a device fingerprint.
+- Licence/trial state stored locally and protected with Windows DPAPI and digital signatures.
+- Offline trial extensions use issuer-signed, device-bound extension tokens.
+- Licence expiry never deletes or corrupts patient data; backup/export and activation remain available.
+- Separate Git branch and draft PR; no merge without explicit user approval.
+- No Google authentication. Existing PWA email/password behavior remains unchanged.
+
+## Roadmap and completion gates
+
+### Phase 0 — Repository, data and behavior audit (current)
+**Deliverables**
+- Repository/architecture audit.
+- Route/action/data dependency matrix.
+- Complete migration inventory (all 38 checked-in migrations).
+- SQL behavior catalogue: tables, columns, indexes, constraints, RLS policies, triggers, functions, storage policies.
+- End-to-end workflow inventory and baseline screenshots/tests where available.
+
+**Exit gate**
+- Every route, server action, Supabase SDK call, SQL object and cloud storage operation has an owner, local replacement and acceptance test.
+- Staging schema-only comparison is documented; no patient data is copied.
+
+### Phase 1 — Local-first architecture and parity contract
+**Deliverables**
+- Typed domain/service interfaces separating UI from Supabase.
+- Windows local adapter and unchanged Supabase web adapter.
+- Canonical local schema, migrations and stable IDs.
+- Mapping specification from Supabase entities to local tables.
+- Rules for timestamps, money/currency, audit events, deleted records, signed exams and immutable financial events.
+
+**Exit gate**
+- PWA build/typecheck unchanged.
+- Contract tests pass for both adapters.
+- No UI code directly depends on Electron or local database APIs.
+
+### Phase 2 — Windows desktop foundation
+**Deliverables**
+- Hardened Electron shell (context isolation, sandbox, no renderer Node integration, strict IPC allow-list, navigation/content security policy).
+- Local service process and SQLite persistence.
+- Encrypted database strategy and DPAPI-protected key material.
+- Local clinic bootstrap, local user accounts, roles, session lock and audit.
+- Local data directory, file permissions and diagnostics.
+
+**Exit gate**
+- Clean Windows installation launches without network.
+- Local owner setup/login, logout, lock and recovery work.
+- Security review of IPC and local secrets completed.
+
+### Phase 3 — Core clinical workflows
+Implement in dependency order:
+1. Clinic/branch settings and patient registration/search.
+2. Appointments and scheduling rules.
+3. Clinical notes and records.
+4. FDI chart, tooth surfaces, dated examinations, sign/lock and lifecycle/event history.
+5. Treatment plans and chart handoff.
+6. Radiograph/RVG import, local file store, tagging, comparison and backup.
+7. Billing, invoices, payments and chart-to-invoice validation.
+8. Inventory and stock movements.
+9. Laboratory orders, multiple work types, transitions and event history.
+10. Reports, exports and bundled PDF help.
+11. Team roles/local staff management.
+
+**Exit gate**
+- Every listed workflow passes acceptance tests with Wi-Fi disabled.
+- Domain parity tests cover database constraints, trigger behavior, authorization and audit events.
+- Existing sample/demo data can be imported without loss.
+- No production data used in test fixtures.
+
+### Phase 4 — Local backup and recovery
+**Deliverables**
+- Scheduled/manual backups of database and RVG/document files.
+- Consistent snapshot/transaction handling.
+- Backup encryption and integrity manifest.
+- Restore wizard and pre-restore backup.
+- Export tools for clinic data.
+
+**Exit gate**
+- Full restore to a clean Windows machine reproduces patients, charts, billing, inventory, lab history and attachments.
+- Power-loss/interrupted-write tests pass.
+
+### Phase 5 — Optional cloud sync
+**Deliverables**
+- Durable local outbox committed in the same transaction as each local write.
+- Device registration and scoped sync authorization.
+- Idempotent upload/download protocol, stable event IDs, cursors, retry/backoff and attachment hash verification.
+- Tombstone/deletion protocol and conflict inbox.
+- Safe conflict policy: append-only clinical/signature/financial history; never silently overwrite.
+- User-visible sync status, pause/resume and error recovery.
+
+**Exit gate**
+- Offline edits sync after reconnection without duplication or loss.
+- Repeated retries, app restarts and interrupted transfers are safe.
+- Conflict scenarios are explainable and resolvable.
+- Cloud sync is not represented as a substitute for backups.
+
+### Phase 6 — Trial, licence and extension system
+**Deliverables**
+- Device fingerprint and installation identity with hardware replacement/re-activation policy.
+- 90-day first-run trial record with signed claims and rollback/tamper indicators.
+- Paid licence types/expiry/lifetime claim support.
+- Offline device-bound signed extension tokens with unique token IDs.
+- Private key held outside the distributed app/repository; app contains verification public key only.
+- DPAPI-protected local licence state and audited activation UI.
+- Graceful expiry policy preserving all clinic data.
+
+**Exit gate**
+- Valid, invalid, expired, wrong-device, replayed and altered licence tests pass.
+- Clock rollback and hardware-change cases have documented behavior.
+- Trial cannot restart simply by reinstalling under ordinary supported scenarios.
+- Issuer private key is not present in source, build artifacts or desktop package.
+
+### Phase 7 — Installer, updates and release
+**Deliverables**
+- Branded POCKETDENTAL PRO Windows installer `.exe`.
+- Code signing and signed update channel.
+- Safe app/data migration and rollback strategy.
+- Uninstaller that clearly preserves or exports clinic data.
+- Versioned release notes and support/diagnostics bundle.
+
+**Exit gate**
+- Install/upgrade/rollback/uninstall tested on clean supported Windows versions.
+- No data loss across application upgrades.
+- Offline installation and daily workflows validated on representative low-spec clinic hardware.
+
+### Phase 8 — Acceptance and commercial readiness
+**Deliverables**
+- Full offline acceptance suite.
+- Sync and recovery acceptance suite.
+- Security/privacy review and operational documentation.
+- Licence administration and support playbook.
+- Release candidate and final installer.
+
+**Release rule**
+Do not call the product feature-complete until every existing web module has a documented Windows acceptance test and the complete workflow suite passes offline. Do not distribute as a clinical production release until backup/restore and data-protection reviews pass.
+
+## Automation strategy
+
+- Every change goes to `feature/windows-offline-desktop` or a clearly named child branch.
+- GitHub Actions runs on push/PR: formatting/lint/typecheck/tests for changed packages, SQL migration checks, dependency/security audit, and Windows packaging tests when desktop source exists.
+- Build Windows artifacts on GitHub-hosted Windows runners; publish as workflow artifacts for test, not automatic public release.
+- Keep CI, staging PWA deployment and Windows release workflows separate.
+- Use protected environments and repository secrets for signing/sync credentials. Never put secrets in source or logs.
+- Generate a machine-readable feature checklist and update roadmap completion gates as tests are added.
+- Automation may run tests/builds and open draft PRs; it must not merge, deploy production, migrate live databases, issue commercial licences or publish installers without explicit authorization.
+
+## Immediate next actions
+
+1. Complete Phase 0 migration/function/policy inventory and static Supabase-call scan.
+2. Produce a detailed parity checklist and local data model proposal.
+3. Add automated audit validation and Windows CI scaffolding.
+4. Review the local schema and sync contract before coding the data layer.
+5. Start Phase 1 behind the same feature branch with PWA regression tests.
+
+## Status vocabulary
+
+- `NOT STARTED`: no implementation or verified evidence.
+- `IN PROGRESS`: code/documentation exists but exit gate not met.
+- `PASS`: required automated and manual acceptance evidence exists.
+- `BLOCKED`: missing decision, credentials, external dependency or failed gate.
+
+Current status: Phase 0 **IN PROGRESS**. This roadmap is a plan, not a claim that any offline functionality or installer has been delivered.
