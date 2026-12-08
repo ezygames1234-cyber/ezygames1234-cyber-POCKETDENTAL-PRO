@@ -82,7 +82,7 @@ class LocalSyncOutboxService {
     const leaseExpiresAt = new Date(now.getTime() + leaseMs).toISOString();
     const claim = this.db.transaction(() => {
       const rows = this.db.prepare(`
-        SELECT id FROM local_sync_outbox
+        SELECT id, payload_json, payload_sha256 FROM local_sync_outbox
         WHERE practice_id = ? AND (
           (status IN ('PENDING','RETRY') AND next_attempt_at <= ?) OR
           (status = 'IN_FLIGHT' AND lease_expires_at <= ?)
@@ -98,13 +98,26 @@ class LocalSyncOutboxService {
       `);
       const read = this.db.prepare("SELECT * FROM local_sync_outbox WHERE id=? AND practice_id=?");
       return rows.map((row) => {
+        const actualHash = createHash("sha256").update(row.payload_json, "utf8").digest("hex");
+        if (actualHash !== row.payload_sha256) {
+          throw new Error("A synchronization event failed its payload integrity check; the event was not claimed.");
+        }
+        let payload;
+        try {
+          payload = JSON.parse(row.payload_json);
+        } catch {
+          throw new Error("A synchronization event contains invalid JSON; the event was not claimed.");
+        }
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+          throw new Error("A synchronization event payload is not a JSON object; the event was not claimed.");
+        }
         const leaseToken = randomUUID();
         update.run(leaseToken, leaseExpiresAt, nowIso, row.id, actor.practiceId);
         const saved = read.get(row.id, actor.practiceId);
         return {
           id: saved.id, aggregateType: saved.aggregate_type, aggregateId: saved.aggregate_id,
           eventType: saved.event_type, idempotencyKey: saved.idempotency_key,
-          payload: JSON.parse(saved.payload_json), payloadSha256: saved.payload_sha256,
+          payload, payloadSha256: saved.payload_sha256,
           attemptCount: saved.attempt_count, leaseToken, leaseExpiresAt: saved.lease_expires_at
         };
       });
