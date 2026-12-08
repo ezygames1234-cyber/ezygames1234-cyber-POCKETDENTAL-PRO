@@ -30,7 +30,7 @@ function matches(source, regex, group = 1) {
 }
 
 const migrations = walk(migrationDir, (p) => p.endsWith(".sql"));
-const numbered = migrations.map((p) => path.basename(p).match(/^(\\d{4})_/)?.[1]).filter(Boolean);
+const numbered = migrations.map((p) => path.basename(p).match(/^(\d{4})_/)?.[1]).filter(Boolean);
 const maxMigration = numbered.length ? Math.max(...numbered.map(Number)) : 0;
 const expected = Array.from({ length: maxMigration }, (_, i) => String(i + 1).padStart(4, "0"));
 const missing = expected.filter((n) => !numbered.includes(n));
