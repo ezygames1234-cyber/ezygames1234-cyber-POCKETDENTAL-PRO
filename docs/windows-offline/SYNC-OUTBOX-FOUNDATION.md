@@ -5,7 +5,7 @@
 Migration `0016_durable_sync_outbox.sql` adds a durable, clinic-scoped queue in the encrypted SQLite database. The service supports:
 
 - Idempotent event enqueue with a unique clinic + idempotency key.
-- SHA-256 integrity fingerprint for each immutable JSON event payload.
+- SHA-256 integrity fingerprint for each immutable JSON event payload; the claim path recomputes and verifies the fingerprint before leasing or returning an event, and refuses the entire claim transaction if the payload is corrupted or is not a JSON object.
 - Claiming due events in bounded batches with per-event lease tokens and expiry.
 - Reclaiming abandoned in-flight work after its lease expires, including after an application restart.
 - Explicit terminal acknowledgement (`SYNCED`), temporary retry (`RETRY`) and manual-reconciliation state (`CONFLICT`).
@@ -30,7 +30,7 @@ Until those pieces are implemented and tested, the product must not display a "S
 
 ## Validation added
 
-The outbox service tests cover idempotent enqueue, payload mismatch under a reused key, claim/lease tokens, stale lease rejection, retry timing, attempt counts, abandoned lease recovery, conflict retention, immutable event history, input limits and owner/admin authorization. The event-writer unit test covers clinic scoping, payload hashing, identity validation and size limits. Producer-level transaction rollback tests and Windows native SQLite runtime execution remain pending successful CI runner allocation.
+The outbox service tests cover idempotent enqueue, payload mismatch under a reused key, claim/lease tokens, stale lease rejection, retry timing, attempt counts, abandoned lease recovery, conflict retention, immutable event history, payload-integrity tamper rejection, input limits and owner/admin authorization. The event-writer unit test covers clinic scoping, payload hashing, identity validation and size limits. Producer-level transaction rollback tests and Windows native SQLite runtime execution remain pending successful CI runner allocation.
 
 Windows native SQLite runtime execution and the complete desktop test suite are still pending successful GitHub Actions runner allocation. This is not a release PASS.
 
