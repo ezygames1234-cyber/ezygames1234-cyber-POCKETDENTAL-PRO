@@ -54,6 +54,37 @@ app.whenReady().then(async () => {
     assert.equal(result.appointmentForm, true);
     assert.equal(result.chartSessionForm, true);
     assert.equal(result.surfaceForm, true);
+
+    const chartInteraction = await window.webContents.executeJavaScript(`(() => {
+      const dialog = document.getElementById("toothExplanationDialog");
+      dialog.showModal = () => { dialog.dataset.smokeOpened = "true"; };
+      const dentition = document.getElementById("chartDentition");
+      const fdi = document.getElementById("chartFdiCode");
+      dentition.value = "ADULT";
+      dentition.dispatchEvent(new Event("change", { bubbles: true }));
+      fdi.value = "11";
+      window.dispatchEvent(new CustomEvent("pocketdental:chart-items", {
+        detail: { items: [], editable: false }
+      }));
+      document.querySelector('.fdi-tooth').click();
+      const readOnlySelectionPreserved = fdi.value === "11";
+      const explanationOpened = dialog.dataset.smokeOpened === "true";
+      window.dispatchEvent(new CustomEvent("pocketdental:chart-items", {
+        detail: { items: [], editable: true }
+      }));
+      const editableTooth = Array.from(document.querySelectorAll(".fdi-tooth"))
+        .find((button) => button.textContent.startsWith("28"));
+      editableTooth.click();
+      return {
+        readOnlySelectionPreserved,
+        explanationOpened,
+        editableSelectionPrefilled: fdi.value === "28"
+      };
+    })()`);
+    assert.equal(chartInteraction.readOnlySelectionPreserved, true);
+    assert.equal(chartInteraction.explanationOpened, true);
+    assert.equal(chartInteraction.editableSelectionPrefilled, true);
+
     assert.equal(result.bridge, "function");
     assert.equal(result.nodeRequire, "undefined");
     assert.equal(result.processObject, "undefined");
