@@ -81,7 +81,7 @@ export default function DesktopWorkspacePage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
     } finally { setBusy(false); }
-  }, []);
+  }, [session?.role]);
   async function saveLocalClinicalNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedPatientId) return;
@@ -206,7 +206,7 @@ export default function DesktopWorkspacePage() {
       </>}
       {error && <p role="alert" style={{background:"#FEE2E2",color:"#991B1B",padding:12,borderRadius:8}}>{error}</p>}
       {notice && <p role="status" style={{background:"#DCFCE7",color:"#166534",padding:12,borderRadius:8}}>{notice}</p>}
-      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication and patient registration/listing pilot. Other clinic modules are not yet migrated to local storage.</p>
+      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, patient details, clinical notes and FDI chart review. Other clinic modules are not yet migrated to local storage.</p>
     </div>
   </main>;
 }
