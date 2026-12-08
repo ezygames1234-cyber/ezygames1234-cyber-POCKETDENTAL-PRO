@@ -30,7 +30,7 @@ Until those pieces are implemented and tested, the product must not display a "S
 
 ## Validation added
 
-The outbox service tests cover idempotent enqueue, payload mismatch under a reused key, claim/lease tokens, stale lease rejection, retry timing, attempt counts, abandoned lease recovery, conflict retention, immutable event history, payload-integrity tamper rejection, input limits and owner/admin authorization. The event-writer unit test covers clinic scoping, payload hashing, identity validation and size limits. Producer-level transaction rollback tests and Windows native SQLite runtime execution remain pending successful CI runner allocation.
+The outbox service tests cover idempotent enqueue, payload mismatch under a reused key, claim/lease tokens, stale lease rejection, retry timing, attempt counts, abandoned lease recovery, conflict retention, immutable event history, payload-integrity tamper rejection, input limits and owner/admin authorization. The event-writer unit test covers clinic scoping, payload hashing, identity validation and size limits. Patient-registration and clinical-note producer rollback tests now inject a failing outbox trigger and assert that the business row, audit row and queue count remain unchanged. These tests are added but await successful Windows native SQLite runtime execution; broader producer rollback coverage remains pending.
 
 Windows native SQLite runtime execution and the complete desktop test suite are still pending successful GitHub Actions runner allocation. This is not a release PASS.
 
