@@ -19,7 +19,7 @@ const teamService = fs.readFileSync(path.join(root, "desktop/src/local-team-serv
 const teamMigration = fs.readFileSync(path.join(root, "desktop/migrations/0012_local_team_management.sql"), "utf8");
 
 test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
-  for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listTreatmentPlans", "createTreatmentPlan", "updateTreatmentPlanStatus", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
+  for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "searchPatients", "updatePatient", "archivePatient", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listTreatmentPlans", "createTreatmentPlan", "updateTreatmentPlanStatus", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
     assert.match(preload, new RegExp(method + ":"));
     assert.match(bridgeTypes, new RegExp(method + "\\("));
   }
@@ -155,4 +155,17 @@ test("encrypted backup controls are role-guarded and available in the local work
   assert.ok(bridgeTypes.includes("createBackup("));
   assert.ok(bridgeTypes.includes("verifyBackup("));
   assert.ok(bridgeTypes.includes("restoreBackup("));
+});
+
+test("patient register supports local search, edit and archive with retained history", () => {
+  for (const channel of ["search-patients","update-patient","archive-patient"]) assert.match(main,new RegExp("pocketdental:"+channel));
+  for (const method of ["searchPatients","updatePatient","archivePatient"]) {
+    assert.ok(preload.includes(method+":"));
+    assert.ok(bridgeTypes.includes(method+"("));
+  }
+  assert.match(page,/Search name, patient ID or mobile/);
+  assert.match(page,/savePatientEdits/);
+  assert.match(page,/archiveLocalPatient/);
+  assert.match(page,/Include archived/);
+  assert.match(page,/Clinical, billing and audit history will be retained/);
 });
