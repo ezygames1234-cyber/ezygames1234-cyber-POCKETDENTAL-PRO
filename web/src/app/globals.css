@@ -478,3 +478,25 @@ body{background:#eaf0f8}
 .top-brand:focus-visible,.powered a:focus-visible,.page-footer a:focus-visible{outline:2px solid #007BFF;outline-offset:3px;border-radius:4px}
 .powered a,.page-footer a{color:#007BFF;text-decoration:none;font-weight:700}
 .powered a:hover,.page-footer a:hover{text-decoration:underline}
+
+/* Mobile PWA sidebar: keep the navigation independently scrollable on short screens. */
+@media(max-width:700px){
+  .sidebar{
+    height:100vh;
+    height:100dvh;
+    max-height:100vh;
+    max-height:100dvh;
+    overflow:hidden;
+  }
+  .side-nav{
+    flex:1 1 0;
+    min-height:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-y:contain;
+    touch-action:pan-y;
+    padding-bottom:16px;
+  }
+  .sidebar-bottom{flex:0 0 auto}
+}
