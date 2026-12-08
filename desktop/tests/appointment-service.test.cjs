@@ -10,6 +10,12 @@ const { LocalAuthService } = require("../src/local-auth-service.cjs");
 const { PatientService } = require("../src/patient-service.cjs");
 const { AppointmentService, parseIndiaLocalDateTime } = require("../src/appointment-service.cjs");
 
+function futureIndiaDateTime(time) {
+  const future = new Date(Date.now() + 2 * 86400000);
+  const day = new Date(future.getTime() + 330 * 60000).toISOString().slice(0, 10);
+  return day + "T" + time;
+}
+
 function createAppointmentServices(t) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-appointments-"));
   const db = openEncryptedDatabase(path.join(folder, "clinic.db"), randomBytes(32));
@@ -44,7 +50,7 @@ function createDentist(db, practiceId) {
 test("appointment booking is clinic scoped, idempotent and audited", (t) => {
   const { db, patient, branch, appointments } = createAppointmentServices(t);
   const input = {
-    patientId: patient.id, branchId: branch.id, startsAt: "2026-12-10T10:00",
+    patientId: patient.id, branchId: branch.id, startsAt: futureIndiaDateTime("10:00"),
     duration: 30, reason: "Synthetic consultation", submissionKey: randomUUID()
   };
   const first = appointments.create(input);
@@ -69,17 +75,17 @@ test("dentist overlap is rejected, back-to-back is allowed and cancelled time is
   const dentistId = createDentist(db, owner.practiceId);
   const base = {
     patientId: patient.id, branchId: branch.id, dentistUserId: dentistId,
-    duration: 30, reason: "", startsAt: "2026-12-10T10:00"
+    duration: 30, reason: "", startsAt: futureIndiaDateTime("10:00")
   };
   const first = appointments.create({ ...base, submissionKey: randomUUID() });
   assert.throws(
-    () => appointments.create({ ...base, startsAt: "2026-12-10T10:15", submissionKey: randomUUID() }),
+    () => appointments.create({ ...base, startsAt: futureIndiaDateTime("10:15"), submissionKey: randomUUID() }),
     /already has an appointment/
   );
-  const backToBack = appointments.create({ ...base, startsAt: "2026-12-10T10:30", submissionKey: randomUUID() });
+  const backToBack = appointments.create({ ...base, startsAt: futureIndiaDateTime("10:30"), submissionKey: randomUUID() });
   assert.ok(backToBack.id);
   appointments.updateStatus({ appointmentId: first.id, status: "cancelled" });
-  const releasedSlot = appointments.create({ ...base, startsAt: "2026-12-10T10:00", submissionKey: randomUUID() });
+  const releasedSlot = appointments.create({ ...base, startsAt: futureIndiaDateTime("10:00"), submissionKey: randomUUID() });
   assert.ok(releasedSlot.id);
 });
 
@@ -88,15 +94,15 @@ test("appointment validation rejects invalid time, duration, reason and clinic r
   const base = { patientId: patient.id, branchId: branch.id, duration: 30, submissionKey: randomUUID() };
   assert.throws(() => parseIndiaLocalDateTime("2026-02-31T10:00"), /valid appointment/);
   assert.throws(() => parseIndiaLocalDateTime("2020-01-01T10:00"), /future appointment/);
-  assert.throws(() => appointments.create({ ...base, startsAt: "2026-12-10T10:00", duration: 10 }), /valid appointment duration/);
-  assert.throws(() => appointments.create({ ...base, startsAt: "2026-12-10T10:00", reason: "R".repeat(301) }), /300 characters/);
-  assert.throws(() => appointments.create({ ...base, patientId: randomUUID(), startsAt: "2026-12-10T10:00" }), /not active/);
+  assert.throws(() => appointments.create({ ...base, startsAt: futureIndiaDateTime("10:00"), duration: 10 }), /valid appointment duration/);
+  assert.throws(() => appointments.create({ ...base, startsAt: futureIndiaDateTime("10:00"), reason: "R".repeat(301) }), /300 characters/);
+  assert.throws(() => appointments.create({ ...base, patientId: randomUUID(), startsAt: futureIndiaDateTime("10:00") }), /not active/);
 });
 
 test("accountant can read the schedule but cannot manage appointments", (t) => {
   const { db, auth, owner, patient, branch, appointments } = createAppointmentServices(t);
   appointments.create({
-    patientId: patient.id, branchId: branch.id, startsAt: "2026-12-10T12:00",
+    patientId: patient.id, branchId: branch.id, startsAt: futureIndiaDateTime("12:00"),
     duration: 30, submissionKey: randomUUID()
   });
   const accountantId = randomUUID();
@@ -110,7 +116,7 @@ test("accountant can read the schedule but cannot manage appointments", (t) => {
   auth.session = { userId: accountantId, practiceId: owner.practiceId, role: "accountant", username: "test.accountant", fullName: "Synthetic Accountant", clinicName: owner.clinicName };
   assert.equal(appointments.list().length, 1);
   assert.throws(() => appointments.create({
-    patientId: patient.id, branchId: branch.id, startsAt: "2026-12-10T13:00",
+    patientId: patient.id, branchId: branch.id, startsAt: futureIndiaDateTime("13:00"),
     duration: 30, submissionKey: randomUUID()
   }), /cannot manage appointments/);
   assert.throws(() => appointments.listPatients(), /cannot manage appointments/);
@@ -119,8 +125,8 @@ test("accountant can read the schedule but cannot manage appointments", (t) => {
 test("scheduled appointment can be rescheduled with dentist conflict validation and an audit event", (t) => {
   const { db, owner, patient, branch, appointments } = createAppointmentServices(t);
   const dentistId = createDentist(db, owner.practiceId);
-  const first = appointments.create({ patientId: patient.id, branchId: branch.id, dentistUserId: dentistId, startsAt: "2026-12-10T10:00", duration: 30, submissionKey: randomUUID(), reason: "Original visit" });
-  const moved = appointments.reschedule({ appointmentId: first.id, branchId: branch.id, dentistUserId: dentistId, startsAt: "2026-12-10T11:00", duration: 45, reason: "Moved by patient" });
+  const first = appointments.create({ patientId: patient.id, branchId: branch.id, dentistUserId: dentistId, startsAt: futureIndiaDateTime("10:00"), duration: 30, submissionKey: randomUUID(), reason: "Original visit" });
+  const moved = appointments.reschedule({ appointmentId: first.id, branchId: branch.id, dentistUserId: dentistId, startsAt: futureIndiaDateTime("11:00"), duration: 45, reason: "Moved by patient" });
   assert.equal(moved.status, "scheduled");
   assert.equal(new Date(moved.endsAt).getTime() - new Date(moved.startsAt).getTime(), 45 * 60000);
   assert.equal(appointments.list()[0].startsAt, moved.startsAt);
@@ -130,10 +136,10 @@ test("scheduled appointment can be rescheduled with dentist conflict validation 
 test("appointment rescheduling rejects dentist conflicts and non-scheduled records", (t) => {
   const { db, owner, patient, branch, appointments } = createAppointmentServices(t);
   const dentistId = createDentist(db, owner.practiceId);
-  const first = appointments.create({ patientId: patient.id, branchId: branch.id, dentistUserId: dentistId, startsAt: "2026-12-10T10:00", duration: 30, submissionKey: randomUUID() });
-  appointments.create({ patientId: patient.id, branchId: branch.id, dentistUserId: dentistId, startsAt: "2026-12-10T11:00", duration: 30, submissionKey: randomUUID() });
-  assert.throws(() => appointments.reschedule({ appointmentId: first.id, branchId: branch.id, dentistUserId: dentistId, startsAt: "2026-12-10T11:15", duration: 30 }), /already has an appointment/);
+  const first = appointments.create({ patientId: patient.id, branchId: branch.id, dentistUserId: dentistId, startsAt: futureIndiaDateTime("10:00"), duration: 30, submissionKey: randomUUID() });
+  appointments.create({ patientId: patient.id, branchId: branch.id, dentistUserId: dentistId, startsAt: futureIndiaDateTime("11:00"), duration: 30, submissionKey: randomUUID() });
+  assert.throws(() => appointments.reschedule({ appointmentId: first.id, branchId: branch.id, dentistUserId: dentistId, startsAt: futureIndiaDateTime("11:15"), duration: 30 }), /already has an appointment/);
   appointments.updateStatus({ appointmentId: first.id, status: "arrived" });
-  assert.throws(() => appointments.reschedule({ appointmentId: first.id, branchId: branch.id, startsAt: "2026-12-10T13:00", duration: 30 }), /Only scheduled appointments/);
+  assert.throws(() => appointments.reschedule({ appointmentId: first.id, branchId: branch.id, startsAt: futureIndiaDateTime("13:00"), duration: 30 }), /Only scheduled appointments/);
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_RESCHEDULED'").get().count, 0);
 });
