@@ -49,6 +49,7 @@ const api = Object.freeze({
   consumeLabInventory: (input) => ipcRenderer.invoke("pocketdental:consume-lab-inventory", input),
   getLocalDashboardReport: (input) => ipcRenderer.invoke("pocketdental:get-local-dashboard-report", input),
   listTeamMembers: () => ipcRenderer.invoke("pocketdental:list-team-members"),
+  getSyncSummary: () => ipcRenderer.invoke("pocketdental:get-sync-summary"),
   getClinicSettings: () => ipcRenderer.invoke("pocketdental:get-clinic-settings"),
   updateClinicSettings: (input) => ipcRenderer.invoke("pocketdental:update-clinic-settings", input),
   createBranch: (input) => ipcRenderer.invoke("pocketdental:create-branch", input),
