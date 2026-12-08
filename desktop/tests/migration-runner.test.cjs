@@ -14,13 +14,14 @@ test("local foundation migration applies once and is checksum protected", (t) =>
 
   const migrationsDir = path.join(__dirname, "../migrations");
   const first = runMigrations(db, migrationsDir);
-  assert.equal(first.length, 4);
+  assert.equal(first.length, 5);
   assert.equal(first[0].version, "0001");
   assert.equal(first[1].version, "0002");
   assert.equal(first[2].version, "0003");
   assert.equal(first[3].version, "0004");
+  assert.equal(first[4].version, "0005");
   assert.equal(first[3].version, "0004");
-  assert.equal(runMigrations(db, migrationsDir).length, 4);
+  assert.equal(runMigrations(db, migrationsDir).length, 5);
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='patients'").get());
   assert.equal(db.pragma("foreign_keys", { simple: true }), 1);
 });
