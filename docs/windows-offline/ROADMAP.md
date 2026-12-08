@@ -262,3 +262,10 @@ Windows CI run [48034020513](https://github.com/ezygames1234-cyber/ezygames1234-
 - Synthetic plaintext sentinel is absent from DB/WAL/SHM files.
 - Electron safeStorage DPAPI key wrapping/recovery passed on win32.
 - This remains a synthetic POC; key recovery, backups, real workflows and security review remain open.
+
+### First local patient vertical slice added
+
+- Local foundation migration, checksum-locked migration runner, owner bootstrap, password login, patient registration/list and atomic audit write are now implemented under `desktop/`.
+- A small local UI and allow-listed IPC bridge are connected to the main-process services.
+- Windows CI for this vertical slice is pending; do not treat it as accepted until the workflow passes.
+- Next: fix any CI failures, then add patient-field parity, recovery/backup and the appointment domain.
