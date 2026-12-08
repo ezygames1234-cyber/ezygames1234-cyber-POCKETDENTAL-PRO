@@ -37,6 +37,11 @@ declare global {
       listLabOrders(patientId: string): Promise<Array<{ id: string; orderNumber: string; treatmentPlanId: string | null; workType: string; restorationMaterial: string; shade: string; fdiCode: string | null; labName: string; technicianName: string; dueDate: string; status: string; feePaise: number; instructions: string; eventCount: number }>>;
       createLabOrder(input: { patientId: string; treatmentPlanId?: string | null; workType: string; restorationMaterial?: string; shade?: string; fdiCode?: string | null; labName: string; technicianName?: string; dueDate: string; feePaise: number; instructions?: string }): Promise<{ id: string; orderNumber: string; status: string }>;
       updateLabOrderStatus(input: { patientId: string; orderId: string; status: string; note?: string }): Promise<{ id: string; status: string }>;
+      listInventoryItems(): Promise<Array<{ id: string; itemName: string; category: string; unit: string; currentQuantityMilli: number; reorderLevelMilli: number; active: number; lowStock: number }>>;
+      createInventoryItem(input: { itemName: string; category?: string; unit: string; reorderLevelMilli?: number }): Promise<{ id: string; itemName: string }>;
+      moveInventoryStock(input: { itemId: string; movementType: "STOCK_IN" | "STOCK_OUT" | "ADJUSTMENT"; quantityMilli: number; notes?: string }): Promise<{ id: string; currentQuantityMilli: number }>;
+      listInventoryMovements(itemId: string): Promise<Array<{ id: string; movementType: string; quantityMilli: number; signedDeltaMilli: number; referenceType: string; referenceId: string | null; notes: string; createdAt: string }>>;
+      consumeLabInventory(input: { patientId: string; orderId: string; itemId: string; quantityMilli: number; notes?: string }): Promise<{ id: string; currentQuantityMilli: number }>;
       registerPatient(input: { fullName: string; phone: string; dateOfBirth?: string; gender: string; address?: string; emergencyContact?: string; phoneRelationLabel?: string; medicalAlerts?: string[]; branchId?: string }): Promise<{ id: string; patientCode: string; fullName: string; phone: string; branchId: string; createdAt: string }>;
     };
   }
