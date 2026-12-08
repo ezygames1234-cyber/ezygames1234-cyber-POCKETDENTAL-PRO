@@ -11,6 +11,7 @@ const { openEncryptedDatabase } = require("./local-database.cjs");
 const { runMigrations } = require("./migration-runner.cjs");
 const { LocalAuthService } = require("./local-auth-service.cjs");
 const { PatientService } = require("./patient-service.cjs");
+const { PatientTransferService } = require("./patient-transfer-service.cjs");
 const { ClinicalNoteService } = require("./clinical-note-service.cjs");
 const { AppointmentService } = require("./appointment-service.cjs");
 const { ToothChartService } = require("./tooth-chart-service.cjs");
@@ -38,6 +39,7 @@ let userDataPath = null;
 let clinicDataPath = null;
 let authService = null;
 let patientService = null;
+let patientTransferService = null;
 let clinicalNoteService = null;
 let appointmentService = null;
 let toothChartService = null;
@@ -94,6 +96,23 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:logout", (event) => {
     assertTrustedRenderer(event);
     return authService.logout();
+  });
+  ipcMain.handle("pocketdental:export-patients", async (event, input) => {
+    assertTrustedRenderer(event); patientTransferService.actor();
+    const choice = await dialog.showSaveDialog({ title: "Export encrypted POCKETDENTAL patient records", defaultPath: "POCKETDENTAL-Patients.pdp", filters: [{ name: "Encrypted patient export", extensions: ["pdp"] }] });
+    if (choice.canceled || !choice.filePath) return { cancelled: true };
+    const result = patientTransferService.exportEncrypted(input && input.passphrase);
+    fs.writeFileSync(choice.filePath, result.file, { flag: "w", mode: 0o600 });
+    return { cancelled: false, count: result.count, fileName: path.basename(choice.filePath) };
+  });
+  ipcMain.handle("pocketdental:import-patients", async (event, input) => {
+    assertTrustedRenderer(event); patientTransferService.actor();
+    const choice = await dialog.showOpenDialog({ title: "Import encrypted POCKETDENTAL patient records", properties: ["openFile"], filters: [{ name: "Encrypted patient export", extensions: ["pdp"] }] });
+    if (choice.canceled || !choice.filePaths[0]) return { cancelled: true };
+    const stats = fs.statSync(choice.filePaths[0]);
+    if (stats.size > 25 * 1024 * 1024) throw new Error("The patient import file exceeds the 25 MB limit.");
+    const result = patientTransferService.importEncrypted(fs.readFileSync(choice.filePaths[0]), input && input.passphrase);
+    return { cancelled: false, ...result };
   });
   ipcMain.handle("pocketdental:search-patients", (event, input) => { assertTrustedRenderer(event); return patientService.search(input || {}); });
   ipcMain.handle("pocketdental:update-patient", (event, input) => { assertTrustedRenderer(event); return patientService.update(input); });
@@ -322,6 +341,7 @@ function registerIpcHandlers() {
         runMigrations(localDatabase, path.join(__dirname, "../migrations"));
         authService = new LocalAuthService(localDatabase);
         patientService = new PatientService(localDatabase, authService);
+        patientTransferService = new PatientTransferService(localDatabase, authService, patientService);
         clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
         appointmentService = new AppointmentService(localDatabase, authService);
         toothChartService = new ToothChartService(localDatabase, authService);
@@ -388,6 +408,7 @@ app.whenReady().then(async () => {
     runMigrations(localDatabase, path.join(__dirname, "../migrations"));
     authService = new LocalAuthService(localDatabase);
     patientService = new PatientService(localDatabase, authService);
+        patientTransferService = new PatientTransferService(localDatabase, authService, patientService);
     clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
     appointmentService = new AppointmentService(localDatabase, authService);
     toothChartService = new ToothChartService(localDatabase, authService);
