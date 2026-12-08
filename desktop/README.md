@@ -190,3 +190,12 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - Laboratory material consumption is linked to a patient and active lab order. A unique database index prevents duplicate consumption of the same inventory item against the same lab order.
 - The desktop UI exposes item creation, stock movements and lab-order consumption. Supplier purchasing, batch/expiry tracking, stock valuation and vendor integration are not implemented.
 - Synthetic service tests and static IPC/UI contract tests have been added. They have not yet run in a Windows environment; SQL migration execution, TSX compilation and installer build remain unverified.
+
+
+### Offline dashboard and reports — implementation added, execution pending
+
+- The desktop dashboard aggregates active/new patients, appointments by status, treatment-plan totals and statuses, laboratory orders and fees, invoices issued, collections by date, current outstanding balances, and inventory reorder alerts.
+- Reports are scoped to the signed-in clinic and computed from the encrypted local SQLite database. Owner, admin, dentist and accountant roles can view them; assistant and receptionist roles are denied access to financial/clinical reporting.
+- Date filters accept a maximum 367-day inclusive reporting window. Outstanding balances intentionally include all currently issued or partially paid invoices, regardless of the selected date range; billed and collected figures use the selected range.
+- These are management summaries, not GST statutory reports, tax returns or audited financial statements. CSV/PDF export is not included yet.
+- Synthetic report-service tests and UI/IPC contract assertions have been added. They have not yet been executed in Windows CI; TypeScript compilation, SQL execution, full test suite and installer build remain unverified.
