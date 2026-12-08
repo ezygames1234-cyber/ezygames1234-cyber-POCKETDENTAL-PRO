@@ -51,7 +51,7 @@
         <div><p class="eyebrow">LOCAL CLINIC WORKSPACE</p><h2 id="clinicTitle">Clinic</h2><p id="signedInAs" class="intro"></p></div>
         <button id="logoutButton" class="secondary" type="button">Sign out</button>
       </div>
-      <div class="workspace-grid">
+      <div id="patientBrowseGrid" class="workspace-grid">
         <section class="panel">
           <p class="eyebrow">PATIENT REGISTRATION</p>
           <h3>Register a patient</h3>
@@ -75,10 +75,10 @@
           <ul id="patientList" class="patient-list"></ul>
         </section>
       </div>
-      <section class="panel backup-panel">
+      <section id="backupPanel" class="panel backup-panel">
         <p class="eyebrow">BACKUP & RECOVERY</p>
         <h3>Protect your clinic data</h3>
-        <p class="hint">Create an encrypted backup and verify it before storing it safely. The recovery passphrase protects the portable database key. This POC can create and verify backups; restoring one into the active clinic workspace is a later gate. POCKETDENTAL PRO does not save this passphrase.</p>
+        <p class="hint">Create an encrypted backup and verify it before storing it safely. Restore creates a safety backup, asks for confirmation and restarts the app. The recovery passphrase protects the portable database key; POCKETDENTAL PRO does not save it.</p>
         <form id="backupForm" class="form-grid backup-form">
           <label>Backup recovery passphrase<input name="passphrase" type="password" minlength="12" maxlength="256" required autocomplete="new-password"></label>
           <div class="backup-actions">
@@ -87,6 +87,36 @@
             <button id="restoreBackupButton" class="secondary" type="button">Restore backup and restart</button>
           </div>
         </form>
+      </section>
+      <section id="patientDetailPanel" class="hidden">
+        <div class="workspace-head">
+          <div><p class="eyebrow">PATIENT CLINICAL RECORD</p><h2 id="patientDetailName">Patient</h2><p id="patientDetailMeta" class="intro"></p></div>
+          <button id="backToPatients" class="secondary" type="button">← Back to patients</button>
+        </div>
+        <div class="workspace-grid">
+          <section class="panel">
+            <p class="eyebrow">PATIENT DETAILS</p>
+            <div id="patientDetailFields" class="patient-detail-fields"></div>
+          </section>
+          <section class="panel">
+            <p class="eyebrow">APPEND-ONLY CLINICAL NOTES</p>
+            <h3>Add clinical note</h3>
+            <form id="clinicalNoteForm" class="form-grid">
+              <label class="wide">Subjective / patient complaint<textarea name="subjective" rows="2" maxlength="5000"></textarea></label>
+              <label class="wide">Objective / examination findings<textarea name="objective" rows="2" maxlength="5000"></textarea></label>
+              <label class="wide">Assessment / diagnosis<textarea name="assessment" rows="2" maxlength="5000"></textarea></label>
+              <label class="wide">Plan<textarea name="planText" rows="2" maxlength="5000"></textarea></label>
+              <label class="wide">Prescription summary<textarea name="prescriptionSummary" rows="2" maxlength="5000"></textarea></label>
+              <button type="submit">Save unsigned clinical note</button>
+            </form>
+          </section>
+        </div>
+        <section class="panel clinical-history-panel">
+          <p class="eyebrow">CLINICAL HISTORY</p>
+          <h3>Recent notes</h3>
+          <p class="hint">Notes are append-only. Saved entries cannot be edited or deleted.</p>
+          <ul id="clinicalNotesList" class="clinical-note-list"></ul>
+        </section>
       </section>
     </section>
 
