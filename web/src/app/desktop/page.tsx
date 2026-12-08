@@ -433,7 +433,6 @@ export default function DesktopWorkspacePage() {
         <Panel>
           <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><h2 style={{marginTop:0}}>{session.clinicName}</h2><p style={{marginBottom:0,color:"#52627A"}}>Welcome, {session.fullName} · {session.role}</p></div><span style={localTag}>LOCAL DATABASE MODE</span></div>
         </Panel>
-        <Panel>
         {["owner","admin","dentist","accountant"].includes(session.role) && <Panel>
           <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
             <div><h2 style={{marginTop:0,marginBottom:4}}>Offline clinic dashboard and reports</h2><p style={{margin:0,color:"#64748B",fontSize:13}}>Summary calculated from this clinic's encrypted local records</p></div>
@@ -466,6 +465,7 @@ export default function DesktopWorkspacePage() {
             <p style={muted}>Outstanding balance includes all currently issued or partially paid invoices, independent of the selected date range. Reports are local summaries, not GST statutory statements.</p>
           </>:<p style={muted}>Reports will appear after local clinic sign-in.</p>}
         </Panel>}
+        <Panel>
           <h2>Register patient</h2>
           <form onSubmit={submitPatient} style={formGrid}>
             <Field label="Full name"><input required minLength={2} maxLength={120} value={patientName} onChange={e=>setPatientName(e.target.value)} style={fieldStyle}/></Field>
