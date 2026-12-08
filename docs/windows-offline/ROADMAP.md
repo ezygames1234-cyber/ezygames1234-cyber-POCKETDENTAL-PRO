@@ -273,3 +273,7 @@ Windows CI run [48034020513](https://github.com/ezygames1234-cyber/ezygames1234-
 ### Patient vertical slice validation passed
 
 Windows CI [48034788904](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48034788904) passed with 16/16 Node tests, Electron-native SQLite smoke test, Windows DPAPI key protection test and static security tests. First attempt found Windows file-lock cleanup ordering; corrected and re-run successfully.
+
+### Backup/recovery proof of concept passed
+
+Windows CI [48035300697](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48035300697) passed 18/18 tests, including encrypted backup creation, portable recovery-key envelope, SHA-256 manifest, integrity verification, wrong-passphrase rejection and tamper detection. Active-database restore is still pending.
