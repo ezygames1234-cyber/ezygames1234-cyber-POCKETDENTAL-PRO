@@ -158,3 +158,19 @@ Backup is independent from sync:
 - Local backup/restore works before adding RVG or sync.
 - Existing PWA build and behavior remain unchanged.
 - Security review of IPC, encryption and licence signature model passes before commercial release.
+
+
+## 12. First desktop proof-of-concept implementation
+
+A minimal shell now exists under `desktop/`:
+
+- Electron pinned to **45.6.1**, the stable release shown by the official Electron release feed on 2026-12-08.
+- Local static renderer, restrictive CSP with `connect-src 'none'`, no remote scripts and no remote navigation.
+- BrowserWindow uses context isolation, sandbox, web security and `nodeIntegration: false`.
+- Preload exposes only `getRuntimeInfo()`; main process checks the exact local renderer origin.
+- A Windows CI workflow installs the pinned Electron runtime, syntax-checks the app, runs security-contract tests and reports the Electron version.
+- This POC deliberately has no database, encryption, clinic login, patient workflows, installer, code signing, RVG vault or sync. It must not be used with real patient data.
+
+Electron's official release page reports 45.6.1 as the stable release published 2026-12-03: https://releases.electronjs.org/release/v45.6.1. Electron's support policy is the latest three stable major releases: https://www.electronjs.org/docs/latest/tutorial/electron-timelines.
+
+The next vertical slice is to select the SQLite/encryption packaging, add migrations and local owner bootstrap, then implement synthetic patient registration with transactionally persisted audit and restart verification.
