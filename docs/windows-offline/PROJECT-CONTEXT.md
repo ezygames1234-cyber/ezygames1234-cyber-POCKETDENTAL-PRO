@@ -61,6 +61,7 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/STATIC-INVENTORY-BASELINE.md`
 - `docs/windows-offline/PATIENT-PARITY.md`
 - `docs/windows-offline/CLINICAL-NOTE-PARITY.md`
+- `docs/windows-offline/APPOINTMENT-PARITY.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0038.md`
 - `docs/windows-offline/WEB-WORKFLOW-SERVICE-MAP.md`
@@ -212,3 +213,14 @@ When continuing this project:
 - Append-only update/delete guards and note role/field validation tests passed.
 - Windows DPAPI, encrypted SQLite and backup tests passed.
 - User sign-out now clears any open patient detail view before another local account can sign in.
+
+## Appointment vertical slice implementation — 2026-12-08
+
+- Added local migration `0004_appointments.sql` with clinic-scoped patient/branch/dentist references, status constraints, idempotency key and overlap triggers.
+- Added appointment service: India timezone parsing, supported durations, role checks, patient/branch/dentist validation, dentist overlap guard, idempotent booking, schedule listing and status updates.
+- Added read-only schedule access for non-manager clinic roles; booking and status updates restricted to owner/admin/dentist/receptionist.
+- Added appointment UI and allow-listed IPC commands.
+- Added unit tests for idempotency, overlapping dentist bookings, back-to-back appointments, cancellation slot release, validation and accountant read-only permissions.
+- Expanded Electron main-process smoke test to create an appointment, replay the same submission key, update status and verify persistence/audit.
+- Windows CI for migration 0004 and appointment UI is pending.
+- Review map: `docs/windows-offline/APPOINTMENT-PARITY.md`.
