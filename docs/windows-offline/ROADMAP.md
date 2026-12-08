@@ -240,3 +240,11 @@ No application runtime, SQLite schema, Electron shell or installer has been deli
 - The scanner now records literal PostgREST table targets, RPC names, storage buckets and exported functions per file, in addition to signal counts.
 - Successful artifact-bearing run: [48032805636](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48032805636).
 - Reviewed file-level baseline is in `SOURCE-CALLSITE-INVENTORY.md`. Dynamic/indirect calls and page query semantics still need manual review.
+
+
+### Phase 1 proof-of-concept started
+
+- Created a minimal Electron shell in `desktop/`, pinned to stable Electron 45.6.1.
+- Renderer is local-file based and CSP blocks network connections; main/preload/renderer boundary is restricted.
+- Added static security-contract tests and a Windows GitHub Actions workflow.
+- This is a shell POC only. The next gate is Windows CI green, then choose SQLite driver/encryption packaging and implement the first local patient vertical slice.
