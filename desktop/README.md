@@ -26,8 +26,9 @@ The first run downloads the pinned Electron runtime. Internet is needed for inst
 
 ## Current limitations
 
-- No SQLite database is connected.
-- No encryption/key recovery exists yet.
+- Encrypted SQLite is initialized in the main process using the `better-sqlite3-multiple-ciphers` candidate and the sqleet/ChaCha20-Poly1305 cipher.
+- The 32-byte database key is wrapped by Electron `safeStorage` (Windows DPAPI) and stored under the app user-data directory. No plaintext fallback is allowed.
+- Key recovery after loss of the Windows user profile is not implemented; do not store real patient data.
 - No local user login or clinic bootstrap exists.
 - No existing POCKETDENTAL workflows are ported.
 - No RVG file vault, backup, cloud sync or licensing implementation exists.
