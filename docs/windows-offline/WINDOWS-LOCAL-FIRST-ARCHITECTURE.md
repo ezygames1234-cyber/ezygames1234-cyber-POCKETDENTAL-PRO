@@ -194,3 +194,7 @@ References:
 - Electron DPAPI/safeStorage semantics: https://www.electronjs.org/docs/latest/api/safe-storage/
 
 **Important:** This is a candidate integration, not a completed security certification. Windows CI must pass before accepting the driver. Before real clinic data, complete threat modelling, key rotation, recovery/export secret design, encrypted backup restore, crash/power-loss tests, package/license review and independent security review. DPAPI-only key protection must not be the only recovery route for backups moved to another Windows account/device.
+
+### Verified POC test evidence
+
+The Windows CI run [48034020513](https://github.com/ezygames1234-cyber/POCKETDENTAL-PRO/actions/runs/48034020513) passed the native addon test under Electron 45.6.1, encrypted SQLite create/write/reopen/wrong-key checks, synthetic plaintext leakage checks across DB/WAL/SHM, and Windows safeStorage/DPAPI key wrapping. No patient data was used. This verifies the chosen dependency combination at POC level, not a production security certification.
