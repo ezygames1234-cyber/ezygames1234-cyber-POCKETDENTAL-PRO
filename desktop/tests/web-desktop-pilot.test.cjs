@@ -80,4 +80,9 @@ test("treatment plans use clinic-scoped local service and database lifecycle gua
   assert.match(treatmentPlanService, /TREATMENT_PLAN_CREATED/);
   assert.match(treatmentPlanMigration, /treatment_plans_status_guard_update/);
   assert.match(treatmentPlanMigration, /treatment_plans_no_delete/);
+
+  assert.match(page, /Local billing and payments/);
+  assert.match(page, /createInvoice/);
+  assert.match(page, /recordInvoicePayment/);
+  assert.match(preload, /pocketdental:list-invoices/);
 });
