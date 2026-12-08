@@ -1,0 +1,131 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { randomBytes, randomUUID } = require("node:crypto");
+const { openEncryptedDatabase } = require("../src/local-database.cjs");
+const { runMigrations } = require("../src/migration-runner.cjs");
+const { LocalAuthService } = require("../src/local-auth-service.cjs");
+const { PatientService } = require("../src/patient-service.cjs");
+const { ToothChartService, surfaceAppliesToTooth } = require("../src/tooth-chart-service.cjs");
+
+function todayIndia() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
+function createChartServices(t) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-tooth-chart-"));
+  const db = openEncryptedDatabase(path.join(folder, "clinic.db"), randomBytes(32));
+  t.after(() => { if (db.open) db.close(); fs.rmSync(folder, { recursive: true, force: true }); });
+  runMigrations(db, path.join(__dirname, "../migrations"));
+  const auth = new LocalAuthService(db);
+  const owner = auth.bootstrapOwner({
+    clinicName: "Synthetic Chart Clinic",
+    fullName: "Synthetic Chart Dentist",
+    username: "chart.owner",
+    password: "Synthetic-Chart-Password-123"
+  });
+  const patients = new PatientService(db, auth);
+  const patient = patients.register({ fullName: "Chart Fixture Patient", phone: "9000000012", gender: "Female" });
+  return { db, auth, owner, patient, chart: new ToothChartService(db, auth) };
+}
+
+test("dated FDI chart sessions save surface findings and append immutable events", (t) => {
+  const { db, patient, chart } = createChartServices(t);
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Routine Examination" });
+  assert.equal(session.status, "OPEN");
+  const created = chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "PLANNED", notes: "Synthetic chart note"
+  });
+  assert.ok(created.id);
+  assert.equal(chart.listSurfaceItems(patient.id, session.id).length, 1);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events WHERE session_id=?").get(session.id).count, 1);
+
+  chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "COMPLETED", notes: "Synthetic treatment completed"
+  });
+  assert.equal(chart.listSurfaceItems(patient.id, session.id)[0].lifecycleState, "COMPLETED");
+  assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events WHERE session_id=?").get(session.id).count, 2);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "PLANNED"
+  }), /cannot be moved backwards/);
+  assert.throws(() => db.prepare("DELETE FROM tooth_surface_items WHERE id=?").run(created.id), /cannot be deleted/);
+  assert.throws(() => db.prepare("UPDATE tooth_surface_item_events SET new_notes='tampered' WHERE session_id=?").run(session.id), /append-only/);
+});
+
+test("signed examinations are frozen and copy-forward creates a new open session", (t) => {
+  const { db, patient, chart } = createChartServices(t);
+  const original = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Initial Examination" });
+  chart.saveSurfaceItem(patient.id, {
+    sessionId: original.id, dentitionType: "PRIMARY", fdiCode: "75",
+    surfaceCode: "O", findingCode: "SEALANT", lifecycleState: "BASELINE", notes: ""
+  });
+  chart.signSession(patient.id, original.id);
+  assert.equal(chart.listSessions(patient.id)[0].status, "SIGNED");
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: original.id, dentitionType: "PRIMARY", fdiCode: "75",
+    surfaceCode: "O", findingCode: "SEALANT", lifecycleState: "PLANNED"
+  }), /open examination/);
+  assert.throws(() => chart.signSession(patient.id, original.id), /Only an open examination/);
+
+  const copied = chart.createSession(patient.id, {
+    examinationDate: todayIndia(), title: "Follow-up", copyFromSessionId: original.id
+  });
+  assert.equal(copied.status, "OPEN");
+  assert.equal(copied.copiedFromSessionId, original.id);
+  assert.equal(chart.listSurfaceItems(patient.id, copied.id).length, 1);
+  assert.equal(chart.listSurfaceItems(patient.id, original.id).length, 1);
+  assert.equal(db.prepare("SELECT status FROM tooth_chart_sessions WHERE id=?").get(original.id).status, "SIGNED");
+  assert.throws(() => db.prepare("DELETE FROM tooth_chart_sessions WHERE id=?").run(original.id), /cannot be deleted/);
+});
+
+test("FDI validation enforces dentition, anatomy, lifecycle and date limits", (t) => {
+  const { patient, chart } = createChartServices(t);
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Valid" });
+  assert.throws(() => chart.createSession(patient.id, { examinationDate: "2035-01-01", title: "Future" }), /cannot be in the future/);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "49",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "BASELINE"
+  }), /FDI tooth/);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "I", findingCode: "CARIES", lifecycleState: "BASELINE"
+  }), /FDI tooth/);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "PRIMARY", fdiCode: "56",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "BASELINE"
+  }), /FDI tooth/);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "BASELINE", notes: "N".repeat(1501)
+  }), /FDI tooth/);
+  assert.equal(surfaceAppliesToTooth("I", "11"), true);
+  assert.equal(surfaceAppliesToTooth("O", "36"), true);
+  assert.equal(surfaceAppliesToTooth("P", "11"), true);
+  assert.equal(surfaceAppliesToTooth("L", "31"), true);
+  assert.equal(surfaceAppliesToTooth("F", "36"), false);
+});
+
+test("assistant can read chart sessions but cannot edit or sign", (t) => {
+  const { db, auth, owner, patient, chart } = createChartServices(t);
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Assistant read test" });
+  const assistantId = randomUUID();
+  const now = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, created_at)
+    VALUES (?, 'test.assistant', 'test.assistant', 'Synthetic Assistant', ?, ?, ?)
+  `).run(assistantId, randomBytes(16).toString("hex"), randomBytes(64).toString("hex"), now);
+  db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'assistant', ?)")
+    .run(randomUUID(), owner.practiceId, assistantId, now);
+  auth.session = { userId: assistantId, practiceId: owner.practiceId, role: "assistant", username: "test.assistant", fullName: "Synthetic Assistant", clinicName: owner.clinicName };
+  assert.equal(chart.listSessions(patient.id).length, 1);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "11",
+    surfaceCode: "I", findingCode: "CARIES", lifecycleState: "BASELINE"
+  }), /cannot perform this chart action/);
+  assert.throws(() => chart.signSession(patient.id, session.id), /cannot perform this chart action/);
+});
