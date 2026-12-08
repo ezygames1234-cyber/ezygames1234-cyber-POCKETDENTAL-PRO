@@ -1,6 +1,6 @@
 # SQL semantic review — migrations 0001–0012
 
-**Status:** Manually reviewed from the checked-in SQL source on `feature/windows-offline-desktop`. This is a partial review of migrations 0001–0012, not a complete database audit.  
+**Status:** Manually reviewed from the checked-in SQL source on `feature/windows-offline-desktop`. This is a partial review of migrations 0001–0012, not a complete database audit.
 **Boundary:** No Supabase connection, live schema export, production/staging data, or patient records were accessed.
 
 ## Local implementation invariants
