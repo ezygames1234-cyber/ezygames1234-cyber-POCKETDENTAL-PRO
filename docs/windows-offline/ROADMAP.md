@@ -303,3 +303,7 @@ Windows CI [48038612010](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 - Added local booking, schedule and status update service/UI, India timezone handling, submission idempotency and dentist overlap constraints.
 - Read-only schedule is available to active clinic roles; booking and updates use the same role allow-list as the web action.
 - Windows CI for migration 0004 and appointment end-to-end smoke test is pending. See `APPOINTMENT-PARITY.md`.
+
+### Appointment vertical slice validated
+
+Windows CI [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48040411039) passed **32/32 tests**. The real Electron main process bootstrapped a clinic, registered a patient, created an unsigned clinical note and booked an appointment through IPC, replayed the submission key, updated status and verified persisted rows/audit events after reopening encrypted SQLite. Appointment overlap, back-to-back, cancellation and role tests passed.
