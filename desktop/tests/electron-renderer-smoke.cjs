@@ -75,15 +75,24 @@ app.whenReady().then(async () => {
       const editableTooth = Array.from(document.querySelectorAll(".fdi-tooth"))
         .find((button) => button.textContent.startsWith("28"));
       editableTooth.click();
+      const posteriorSurfaces = Array.from(document.querySelectorAll('#surfaceForm select[name="surfaceCode"] option')).map((option) => option.value);
+      const anteriorTooth = Array.from(document.querySelectorAll(".fdi-tooth"))
+        .find((button) => button.textContent.startsWith("11"));
+      anteriorTooth.click();
+      const anteriorSurfaces = Array.from(document.querySelectorAll('#surfaceForm select[name="surfaceCode"] option')).map((option) => option.value);
       return {
         readOnlySelectionPreserved,
         explanationOpened,
-        editableSelectionPrefilled: fdi.value === "28"
+        editableSelectionPrefilled: fdi.value === "11",
+        posteriorSurfaces,
+        anteriorSurfaces
       };
     })()`);
     assert.equal(chartInteraction.readOnlySelectionPreserved, true);
     assert.equal(chartInteraction.explanationOpened, true);
     assert.equal(chartInteraction.editableSelectionPrefilled, true);
+    assert.deepEqual(chartInteraction.posteriorSurfaces, ["M", "D", "O", "B", "L", "WHOLE"]);
+    assert.deepEqual(chartInteraction.anteriorSurfaces, ["M", "D", "I", "F", "P", "WHOLE"]);
 
     assert.equal(result.bridge, "function");
     assert.equal(result.nodeRequire, "undefined");
