@@ -15,12 +15,13 @@ declare global {
       updatePatient(input: { patientId: string; fullName: string; phone: string; dateOfBirth?: string; gender: string; address?: string; emergencyContact?: string; phoneRelationLabel?: string; medicalAlerts?: string[]; whatsappOptOut?: boolean; branchId: string }): Promise<{ id: string; patientCode: string; fullName: string; phone: string; dateOfBirth: string | null; gender: string; address: string | null; emergencyContact: string | null; phoneRelationLabel: string; medicalAlerts: string[]; whatsappOptOut: boolean; branchId: string; branchName: string | null }>;
       archivePatient(patientId: string): Promise<{ id: string; archived: boolean; archivedAt: string }>;
       listBranches(): Promise<Array<{ id: string; name: string }>>;
-      listAppointments(): Promise<Array<{ id: string; startsAt: string; endsAt: string; status: string; reason: string | null; dentistUserId: string | null; patientName: string; patientPhone: string; patientCode: string; branchName: string; dentistName: string | null }>>;
+      listAppointments(): Promise<Array<{ id: string; branchId: string; startsAt: string; endsAt: string; status: string; reason: string | null; dentistUserId: string | null; patientName: string; patientPhone: string; patientCode: string; branchName: string; dentistName: string | null }>>;
       listAppointmentPatients(): Promise<Array<{ id: string; patientCode: string; fullName: string; phone: string }>>;
       listAppointmentBranches(): Promise<Array<{ id: string; name: string }>>;
       listDentists(): Promise<Array<{ userId: string; fullName: string }>>;
       createAppointment(input: { patientId: string; branchId: string; dentistUserId?: string; startsAt: string; duration: number; reason?: string; submissionKey: string }): Promise<{ id: string; idempotent: boolean }>;
       updateAppointmentStatus(input: { appointmentId: string; status: string }): Promise<{ id: string; status: string }>;
+      rescheduleAppointment(input: { appointmentId: string; branchId: string; dentistUserId?: string; startsAt: string; duration: number; reason?: string }): Promise<{ id: string; startsAt: string; endsAt: string; status: string }>;
       getPatient(patientId: string): Promise<{ id: string; patientCode: string; fullName: string; phone: string; dateOfBirth: string | null; gender: string; address: string | null; emergencyContact: string | null; medicalAlerts: string[]; branchName: string | null }>;
       listClinicalNotes(patientId: string): Promise<Array<{ id: string; subjective: string | null; objective: string | null; assessment: string | null; planText: string | null; prescriptionSummary: string | null; signed: boolean; createdAt: string; authorName: string }>>;
       addClinicalNote(input: { patientId: string; subjective?: string; objective?: string; assessment?: string; planText?: string; prescriptionSummary?: string }): Promise<{ id: string; patientId: string; signed: boolean; createdAt: string }>;
