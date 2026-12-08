@@ -58,6 +58,14 @@
           <form id="patientForm" class="form-grid">
             <label>Patient full name<input name="fullName" minlength="2" maxlength="120" required autocomplete="off"></label>
             <label>Phone number<input name="phone" type="tel" minlength="10" maxlength="18" required autocomplete="off"></label>
+            <label>Date of birth<input name="dateOfBirth" type="date"></label>
+            <label>Gender<select name="gender" required><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></label>
+            <label>Branch<select id="branchSelect" name="branchId" required></select></label>
+            <label>Phone belongs to<select name="phoneRelationLabel"><option>Self</option><option>Parent</option><option>Spouse</option><option>Child</option><option>Other</option></select></label>
+            <label class="wide">Address<textarea name="address" maxlength="500" rows="2"></textarea></label>
+            <label class="wide">Emergency contact<input name="emergencyContact" maxlength="120" autocomplete="off"></label>
+            <label class="wide">Medical alerts<input name="medicalAlerts" maxlength="500" placeholder="e.g. Diabetes, allergy, blood thinner"></label>
+            <label class="check-label"><input name="whatsappOptOut" type="checkbox"> Do not send WhatsApp reminders</label>
             <button type="submit">Save patient</button>
           </form>
         </section>
