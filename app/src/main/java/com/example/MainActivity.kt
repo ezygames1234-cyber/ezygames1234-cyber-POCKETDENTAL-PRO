@@ -61,7 +61,9 @@ class MainActivity : ComponentActivity() {
                                     settings.allowContentAccess = true
                                     settings.javaScriptCanOpenWindowsAutomatically = false
                                     settings.setSupportMultipleWindows(false)
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n                                        settings.safeBrowsingEnabled = true\n                                    }
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                        settings.safeBrowsingEnabled = true
+                                    }
                                     CookieManager.getInstance().setAcceptCookie(true)
                                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                                     webChromeClient = WebChromeClient()
