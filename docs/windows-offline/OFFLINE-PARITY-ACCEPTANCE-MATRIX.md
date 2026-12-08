@@ -55,6 +55,9 @@ This is the minimum test contract for the Windows edition. Tests must use synthe
 | APT-006 | Retry same submission UUID | Existing booking returned; no duplicate |
 | APT-007 | Reuse same key for different payload | Conflict; no silent substitution |
 | APT-008 | Concurrent booking attempts | At most one conflicting booking commits |
+| APT-009 | Reschedule scheduled appointment | New branch/dentist/time/duration validated and updated atomically; audit event committed |
+| APT-010 | Reschedule into overlapping dentist slot or after appointment has progressed | Rejected; original appointment and history remain unchanged |
+| APT-011 | Open appointment history | Clinic-scoped create/status/reschedule events shown with actor/time; no mutation route exists |
 
 ## Clinical chart, notes and examinations
 
