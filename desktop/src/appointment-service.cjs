@@ -190,8 +190,9 @@ class AppointmentService {
           .get(actor.practiceId, dentistId, appointmentId, endsAt, startsAt);
         if (conflict) throw new Error("This dentist already has an appointment during that time.");
       }
-      this.db.prepare("UPDATE appointments SET branch_id=?,dentist_user_id=?,starts_at=?,ends_at=?,reason=? WHERE id=? AND practice_id=? AND status='scheduled'")
+      const saved = this.db.prepare("UPDATE appointments SET branch_id=?,dentist_user_id=?,starts_at=?,ends_at=?,reason=? WHERE id=? AND practice_id=? AND status='scheduled'")
         .run(branchId, dentistId, startsAt, endsAt, reason || null, appointmentId, actor.practiceId);
+      if (!saved.changes) throw new Error("Appointment is no longer scheduled and could not be rescheduled.");
       this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'APPOINTMENT_RESCHEDULED','appointment',?,?,?)")
         .run(auditId, actor.practiceId, actor.userId, appointmentId, JSON.stringify({ branchId, dentistUserId: dentistId, startsAt, endsAt, durationMinutes: duration, reason }), now);
     });
