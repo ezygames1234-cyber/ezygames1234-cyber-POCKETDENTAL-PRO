@@ -318,3 +318,9 @@ Windows CI [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 - Manually reviewed migrations **0001–0038** and documented SQL invariants in the three semantic-review files.
 - Remaining Phase 0: complete source call-site/route/action mapping and translate every security/business invariant into local service tests.
 - FDI chart sessions/surface lifecycle, RVG protection and chart-to-treatment/billing handoff are the next clinical implementation priority.
+
+### FDI chart vertical slice added
+
+- Added dated OPEN/SIGNED sessions, FDI surface item schema, append-only history, lifecycle guards, copy-forward and signing.
+- Patient detail UI now supports structured FDI tooth/surface findings and read-only signed sessions.
+- Windows CI and full Electron chart smoke test are pending. See `FDI-CHART-PARITY.md`.
