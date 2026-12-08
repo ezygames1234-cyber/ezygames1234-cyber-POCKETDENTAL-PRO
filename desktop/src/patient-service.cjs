@@ -1,4 +1,5 @@
 const { randomBytes, randomUUID } = require("node:crypto");
+const { enqueueSyncEventInTransaction } = require("./local-sync-event-writer.cjs");
 
 const GENDERS = new Set(["Male", "Female", "Other", "Prefer not to say"]);
 const PATIENT_ROLES = new Set(["owner", "admin", "dentist", "assistant", "receptionist"]);
@@ -130,6 +131,13 @@ class PatientService {
         INSERT INTO audit_logs(id, practice_id, actor_user_id, action, entity_type, entity_id, details_json, created_at)
         VALUES (?, ?, ?, 'PATIENT_REGISTERED', 'patient', ?, ?, ?)
       `).run(auditId, actor.practiceId, actor.userId, id, JSON.stringify({ patientCode, branchId: branch.id }), now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "PATIENT", aggregateId: id, eventType: "PATIENT_REGISTERED", createdAt: now,
+        payload: { patientId: id, patientCode, fullName, phone: phoneNormalized, dateOfBirth, gender,
+          address: address || null, emergencyContact: emergencyContact || null, phoneRelationLabel,
+          medicalAlerts, whatsappOptOut: Boolean(input && input.whatsappOptOut), branchId: branch.id,
+          createdAt: now, updatedBy: actor.userId }
+      });
     });
     insert();
     return { id, patientCode, fullName, phone: phoneNormalized, branchId: branch.id, createdAt: now };
@@ -202,6 +210,12 @@ class PatientService {
         .run(fullName,fullNameNormalized,phoneNormalized,phoneNormalized,dateOfBirth,gender,address||null,emergencyContact||null,phoneRelationLabel,JSON.stringify(medicalAlerts),input.whatsappOptOut?1:0,branchId,patientId,actor.practiceId);
       this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'PATIENT_UPDATED','patient',?,?,?)")
         .run(randomUUID(),actor.practiceId,actor.userId,patientId,JSON.stringify({patientCode:input.patientCode||null,branchId}),now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "PATIENT", aggregateId: patientId, eventType: "PATIENT_UPDATED", createdAt: now,
+        payload: { patientId, fullName, phone: phoneNormalized, dateOfBirth, gender, address: address || null,
+          emergencyContact: emergencyContact || null, phoneRelationLabel, medicalAlerts,
+          whatsappOptOut: Boolean(input.whatsappOptOut), branchId, updatedAt: now, updatedBy: actor.userId }
+      });
     }).immediate();
     return this.getById(patientId);
   }
@@ -219,6 +233,10 @@ class PatientService {
       this.db.prepare("UPDATE patients SET active=0,archived_at=? WHERE id=? AND practice_id=?").run(now,id,actor.practiceId);
       this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'PATIENT_ARCHIVED','patient',?,?,?)")
         .run(randomUUID(),actor.practiceId,actor.userId,id,JSON.stringify({patientCode:patient.patient_code}),now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "PATIENT", aggregateId: id, eventType: "PATIENT_ARCHIVED", createdAt: now,
+        payload: { patientId: id, patientCode: patient.patient_code, archivedAt: now, archivedBy: actor.userId }
+      });
     }).immediate();
     return {id,archived:true,archivedAt:now};
   }
