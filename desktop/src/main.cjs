@@ -18,6 +18,7 @@ const { RadiographService } = require("./radiograph-service.cjs");
 const { TreatmentPlanService } = require("./treatment-plan-service.cjs");
 const { BillingService } = require("./billing-service.cjs");
 const { LabOrderService } = require("./lab-order-service.cjs");
+const { InventoryService } = require("./inventory-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
@@ -41,6 +42,7 @@ let radiographService = null;
 let treatmentPlanService = null;
 let billingService = null;
 let labOrderService = null;
+let inventoryService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
@@ -298,7 +300,7 @@ function registerIpcHandlers() {
         radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
         treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
         billingService = new BillingService(localDatabase, authService);
-        labOrderService = new LabOrderService(localDatabase, authService);
+        labOrderService = new LabOrderService(localDatabase, authService);\n        inventoryService = new InventoryService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
