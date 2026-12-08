@@ -193,3 +193,10 @@ Current status: Phase 0 **IN PROGRESS**. This roadmap is a plan, not a claim tha
 2. Expand the source scan into a symbol-level route/action map, including files outside the scanned web source roots where applicable.
 3. Convert each security/business invariant into a local-service requirement and automated parity test.
 4. Draft the canonical SQLite schema and sync event contract only after the above mapping is reviewed.
+
+
+### Manual SQL review progress
+
+- Migrations **0001–0012** have now been read and their local invariants recorded in `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`.
+- Covered clinic tenancy/membership, branch and patient registration, FDI tooth-state rules, append-only clinical notes, treatment-plan consent/idempotency, paise/GST billing and atomic payments, team role-management restrictions, inventory stock-ledger transactions, and laboratory state transitions/event immutability.
+- Migrations **0013–0038** remain for manual semantic review. Do not treat the full SQL audit as complete yet.
