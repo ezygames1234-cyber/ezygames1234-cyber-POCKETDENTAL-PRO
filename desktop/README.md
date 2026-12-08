@@ -255,3 +255,6 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - The service revalidates clinic/patient/branch/dentist scope, supported durations, future time and dentist overlap inside a database transaction. It rejects attempts to reschedule appointments that have already arrived, entered treatment, completed, been cancelled or marked no-show.
 - Rescheduling updates the existing appointment (no duplicate booking) and writes an immutable audit event containing the new schedule details. A concurrent status change is detected and prevents a stale reschedule from being reported as successful.
 - Added desktop UI controls, IPC bridge typing and service tests for successful rescheduling, conflict rejection, status restrictions and audit history. Windows runtime execution remains pending.
+
+
+- The appointment list also exposes its local audit timeline (created, status changes and reschedules), showing the actor and event details. The history is read from clinic-scoped immutable audit records; no event can be edited from the desktop UI.
