@@ -1,0 +1,57 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { randomBytes } = require("node:crypto");
+const { openEncryptedDatabase } = require("../src/local-database.cjs");
+const { runMigrations } = require("../src/migration-runner.cjs");
+const { LocalAuthService } = require("../src/local-auth-service.cjs");
+const { PatientService } = require("../src/patient-service.cjs");
+const { ClinicalNoteService } = require("../src/clinical-note-service.cjs");
+
+function createClinicalServices(t) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-clinical-"));
+  const db = openEncryptedDatabase(path.join(folder, "clinic.db"), randomBytes(32));
+  t.after(() => { if (db.open) db.close(); fs.rmSync(folder, { recursive: true, force: true }); });
+  runMigrations(db, path.join(__dirname, "../migrations"));
+  const auth = new LocalAuthService(db);
+  auth.bootstrapOwner({
+    clinicName: "Synthetic Clinical Clinic",
+    fullName: "Synthetic Dentist",
+    username: "clinical.owner",
+    password: "Synthetic-Clinical-Password-123"
+  });
+  const patients = new PatientService(db, auth);
+  const patient = patients.register({ fullName: "Clinical Fixture Patient", phone: "9000000010", gender: "Female" });
+  return { db, auth, notes: new ClinicalNoteService(db, auth), patient };
+}
+
+test("clinical notes append with an atomic audit event and remain unsigned", (t) => {
+  const { db, auth, notes, patient } = createClinicalServices(t);
+  const created = notes.add(patient.id, {
+    subjective: "Synthetic tooth sensitivity",
+    objective: "Synthetic examination finding",
+    assessment: "Synthetic assessment",
+    planText: "Synthetic review plan",
+    prescriptionSummary: ""
+  });
+  assert.equal(created.signed, false);
+  const listed = notes.list(patient.id);
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].subjective, "Synthetic tooth sensitivity");
+  assert.equal(listed[0].authorName, "Synthetic Dentist");
+  assert.equal(listed[0].signed, false);
+  assert.equal(db.prepare("SELECT action FROM audit_logs WHERE action='CLINICAL_NOTE_ADDED'").get().action, "CLINICAL_NOTE_ADDED");
+  assert.throws(() => db.prepare("UPDATE clinical_notes SET subjective='changed' WHERE id=?").run(created.id), /append-only/);
+  assert.throws(() => db.prepare("DELETE FROM clinical_notes WHERE id=?").run(created.id), /append-only/);
+  assert.equal(notes.list(patient.id).length, 1);
+  auth.logout();
+});
+
+test("clinical note service rejects empty, oversized and out-of-clinic requests", (t) => {
+  const { notes, patient } = createClinicalServices(t);
+  assert.throws(() => notes.add(patient.id, {}), /at least one/);
+  assert.throws(() => notes.add(patient.id, { subjective: "A".repeat(5001) }), /5,000/);
+  assert.throws(() => notes.list("00000000-0000-0000-0000-000000000000"), /not found/);
+});
