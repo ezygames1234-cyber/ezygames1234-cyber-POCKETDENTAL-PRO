@@ -256,11 +256,11 @@ export default function DesktopWorkspacePage() {
             <Field label="Examination title"><input required maxLength={160} value={examTitle} onChange={e=>setExamTitle(e.target.value)} style={fieldStyle}/></Field>
             <button disabled={busy || !["owner","admin","dentist"].includes(session.role)} style={buttonPrimary}>Create FDI examination</button>
           </form>
-          {chartSessions.length ? chartSessions.map(session=><div key={session.id} style={{padding:"10px 0",borderBottom:"1px solid #E2E8F0"}}>
-            <strong>{session.examinationDate} · {session.title}</strong> — {session.status} · {session.findingCount} findings {session.signedByName ? "· Signed by "+session.signedByName : ""}
-            {session.status === "OPEN" && ["owner","admin","dentist"].includes(session?.role || "") && <button type="button" disabled={busy} onClick={() => void signLocalExam(session.id)} style={{...buttonSecondary,marginLeft:8}}>Sign & lock</button>}
-            {session.status !== "OPEN" && <button type="button" disabled={busy || !["owner","admin","dentist"].includes(session.role || "")} onClick={() => void copyForwardExam(session.id)} style={{...buttonSecondary,marginLeft:8}}>Copy forward</button>}
-            {session.id === chartSessions[0].id && surfaceItems.length > 0 && <ul>{surfaceItems.map(item=><li key={item.id}>FDI {item.fdiCode} · {item.surfaceCode} · {item.findingCode} · {item.lifecycleState}{item.notes ? " — "+item.notes : ""}</li>)}</ul>}
+          {chartSessions.length ? chartSessions.map(chartSession=><div key={chartSession.id} style={{padding:"10px 0",borderBottom:"1px solid #E2E8F0"}}>
+            <strong>{chartSession.examinationDate} · {chartSession.title}</strong> — {chartSession.status} · {chartSession.findingCount} findings {chartSession.signedByName ? "· Signed by "+chartSession.signedByName : ""}
+            {chartSession.status === "OPEN" && ["owner","admin","dentist"].includes(session?.role || "") && <button type="button" disabled={busy} onClick={() => void signLocalExam(chartSession.id)} style={{...buttonSecondary,marginLeft:8}}>Sign & lock</button>}
+            {chartSession.status !== "OPEN" && <button type="button" disabled={busy || !["owner","admin","dentist"].includes(session.role || "")} onClick={() => void copyForwardExam(chartSession.id)} style={{...buttonSecondary,marginLeft:8}}>Copy forward</button>}
+            {chartSession.id === chartSessions[0].id && surfaceItems.length > 0 && <ul>{surfaceItems.map(item=><li key={item.id}>FDI {item.fdiCode} · {item.surfaceCode} · {item.findingCode} · {item.lifecycleState}{item.notes ? " — "+item.notes : ""}</li>)}</ul>}
           </div>) : <p>No local dental examinations recorded yet.</p>}
           {chartSessions[0]?.status === "OPEN" && ["owner","admin","dentist"].includes(session.role) && <form onSubmit={saveLocalFinding} style={{...formGrid,marginTop:18}}>
             <Field label="Dentition"><select value={chartDraft.dentitionType} onChange={e=>setChartDraft(v=>({...v,dentitionType:e.target.value,fdiCode:e.target.value==="ADULT"?"11":"51"}))} style={fieldStyle}><option value="ADULT">Adult</option><option value="PRIMARY">Primary</option></select></Field>
