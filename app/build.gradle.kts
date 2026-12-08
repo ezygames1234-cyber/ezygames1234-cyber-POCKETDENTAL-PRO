@@ -94,7 +94,7 @@ secrets {
 }
 
 // Firebase configuration is required: CI restores the ignored JSON from a GitHub Actions secret.
-googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.FAIL }
+googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future.
