@@ -39,6 +39,10 @@ export default function DesktopWorkspacePage() {
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [medicalAlerts, setMedicalAlerts] = useState("");
   const [selectedPatientId, setSelectedPatientId] = useState("");
+  const [patientSearch, setPatientSearch] = useState("");
+  const [includeArchivedPatients, setIncludeArchivedPatients] = useState(false);
+  const [showPatientEdit, setShowPatientEdit] = useState(false);
+  const [patientEditDraft, setPatientEditDraft] = useState({fullName:"",phone:"",dateOfBirth:"",gender:"Prefer not to say",address:"",emergencyContact:"",phoneRelationLabel:"Self",medicalAlerts:"",whatsappOptOut:false,branchId:""});
   const [patientDetail, setPatientDetail] = useState<any>(null);
   const [clinicalNotes, setClinicalNotes] = useState<any[]>([]);
   const [chartSessions, setChartSessions] = useState<any[]>([]);
@@ -496,6 +500,23 @@ export default function DesktopWorkspacePage() {
     catch(cause){setError(cause instanceof Error?cause.message:"Could not update branch status.");} finally{setBusy(false);}
   }
 
+  async function searchLocalPatients(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError("");
+    try { const rows=await window.pocketDental?.searchPatients({query:patientSearch,includeArchived:includeArchivedPatients,limit:500}); if(rows)setPatients(rows as Patient[]); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Patient search failed.");} finally{setBusy(false);}
+  }
+  async function savePatientEdits(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if(!selectedPatientId)return; setBusy(true);setError("");setNotice("");
+    try { await window.pocketDental?.updatePatient({patientId:selectedPatientId,...patientEditDraft,medicalAlerts:patientEditDraft.medicalAlerts.split(",").map(x=>x.trim()).filter(Boolean),dateOfBirth:patientEditDraft.dateOfBirth||undefined}); await refreshPatients(); await openLocalPatient(selectedPatientId); setShowPatientEdit(false); setNotice("Patient details updated and audited in the local database."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not update patient details.");} finally{setBusy(false);}
+  }
+  async function archiveLocalPatient(patientId:string) {
+    if(!window.confirm("Archive this patient record? Clinical, billing and audit history will be retained. This cannot be undone from this screen."))return;
+    setBusy(true);setError("");setNotice("");
+    try { await window.pocketDental?.archivePatient(patientId); await refreshPatients(); setSelectedPatientId("");setPatientDetail(null);setShowPatientEdit(false);setNotice("Patient archived. Their historical records have been retained."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not archive patient.");} finally{setBusy(false);}
+  }
+
   async function submitPatient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
@@ -651,13 +672,20 @@ export default function DesktopWorkspacePage() {
           <p style={{fontSize:12,color:"#64748B"}}>Bookings are stored locally. Dentist overlap checks and appointment audit records are enforced by the desktop service.</p>
         </Panel>
         <Panel>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><h2 style={{marginTop:0}}>Recent patients</h2><strong>{patients.length} records</strong></div>
-          {patients.length ? <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}><thead><tr>{["Patient","Patient ID","Mobile","Branch","Medical alerts"].map(x=><th key={x} style={tableHead}>{x}</th>)}</tr></thead><tbody>{patients.map(patient=><tr key={patient.id}><td style={tableCell}><strong>{patient.fullName}</strong><div><button type="button" onClick={() => void openLocalPatient(patient.id)} disabled={busy} style={{...buttonSecondary,minHeight:32,padding:"6px 10px",marginTop:6}}>Open local record</button></div></td><td style={tableCell}>{patient.patientCode}</td><td style={tableCell}>{patient.phone}</td><td style={tableCell}>{patient.branchName||"—"}</td><td style={tableCell}>{patient.medicalAlerts.join(", ")||"None"}</td></tr>)}</tbody></table></div> : <p style={{color:"#64748B"}}>No local patients yet. Register a test patient to verify this workflow.</p>}
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><h2 style={{marginTop:0}}>Patient register</h2><strong>{patients.length} records shown</strong></div>
+          <form onSubmit={searchLocalPatients} style={{display:"flex",gap:10,alignItems:"end",flexWrap:"wrap",marginBottom:14}}>
+            <Field label="Search name, patient ID or mobile"><input value={patientSearch} onChange={e=>setPatientSearch(e.target.value)} placeholder="Enter name, PD code or phone" style={fieldStyle}/></Field>
+            {["owner","admin"].includes(session.role) && <label style={{display:"flex",alignItems:"center",gap:6,fontSize:13}}><input type="checkbox" checked={includeArchivedPatients} onChange={e=>setIncludeArchivedPatients(e.target.checked)}/> Include archived</label>}
+            <button disabled={busy} style={buttonPrimary}>Search patients</button>
+            <button type="button" disabled={busy} onClick={()=>{setPatientSearch("");setIncludeArchivedPatients(false);void refreshPatients();}} style={buttonSecondary}>Clear</button>
+          </form>
+          {patients.length ? <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}><thead><tr>{["Patient","Patient ID","Mobile","Branch","Medical alerts"].map(x=><th key={x} style={tableHead}>{x}</th>)}</tr></thead><tbody>{patients.map((patient:any)=><tr key={patient.id}><td style={tableCell}><strong>{patient.fullName}</strong>{patient.archived && <div style={{color:"#B45309",fontSize:12}}>Archived · {patient.archivedAt ? new Date(patient.archivedAt).toLocaleDateString("en-IN") : ""}</div>}<div>{!patient.archived && <button type="button" onClick={() => void openLocalPatient(patient.id)} disabled={busy} style={{...buttonSecondary,minHeight:32,padding:"6px 10px",marginTop:6}}>Open local record</button>}</div></td><td style={tableCell}>{patient.patientCode}</td><td style={tableCell}>{patient.phone}</td><td style={tableCell}>{patient.branchName||"—"}</td><td style={tableCell}>{patient.medicalAlerts.join(", ")||"None"}</td></tr>)}</tbody></table></div> : <p style={{color:"#64748B"}}>No local patients yet. Register a test patient to verify this workflow.</p>}
         </Panel>
         {selectedPatientId && patientDetail && <Panel>
           <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
             <div><h2 style={{marginTop:0}}>{patientDetail.fullName}</h2><p style={{color:"#52627A"}}>{patientDetail.patientCode} · {patientDetail.phone} · {patientDetail.branchName || "No branch"}</p></div>
-            <button type="button" onClick={() => { setSelectedPatientId(""); setPatientDetail(null); setClinicalNotes([]); setChartSessions([]); setSurfaceItems([]); }} style={buttonSecondary}>Close record</button>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{["owner","admin","receptionist"].includes(session.role) && <button type="button" onClick={()=>{setPatientEditDraft({fullName:patientDetail.fullName,phone:patientDetail.phone,dateOfBirth:patientDetail.dateOfBirth||"",gender:patientDetail.gender||"Prefer not to say",address:patientDetail.address||"",emergencyContact:patientDetail.emergencyContact||"",phoneRelationLabel:patientDetail.phoneRelationLabel||"Self",medicalAlerts:(patientDetail.medicalAlerts||[]).join(", "),whatsappOptOut:Boolean(patientDetail.whatsappOptOut),branchId:patientDetail.branchId||""});setShowPatientEdit(v=>!v);}} style={buttonSecondary}>Edit patient</button>}{["owner","admin"].includes(session.role) && <button type="button" disabled={busy} onClick={()=>void archiveLocalPatient(selectedPatientId)} style={buttonSecondary}>Archive patient</button>}</div>
+            <button type="button" onClick={() => { setSelectedPatientId(""); setPatientDetail(null); setClinicalNotes([]); setChartSessions([]); setSurfaceItems([]);setShowPatientEdit(false); }} style={buttonSecondary}>Close record</button>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
             <div><strong>Date of birth</strong><p>{patientDetail.dateOfBirth || "Not recorded"}</p></div>
@@ -666,6 +694,20 @@ export default function DesktopWorkspacePage() {
             <div><strong>Emergency contact</strong><p>{patientDetail.emergencyContact || "Not recorded"}</p></div>
             <div><strong>Medical alerts</strong><p>{(patientDetail.medicalAlerts || []).join(", ") || "None recorded"}</p></div>
           </div>
+          {showPatientEdit && <form onSubmit={savePatientEdits} style={{...formGrid,marginTop:18,padding:14,border:"1px solid #CBD5E1",borderRadius:12}}>
+            <h3 style={{gridColumn:"1/-1",margin:0}}>Edit patient details</h3>
+            <Field label="Full name"><input required minLength={2} maxLength={120} value={patientEditDraft.fullName} onChange={e=>setPatientEditDraft(v=>({...v,fullName:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Mobile number"><input required value={patientEditDraft.phone} onChange={e=>setPatientEditDraft(v=>({...v,phone:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Date of birth"><input type="date" value={patientEditDraft.dateOfBirth} onChange={e=>setPatientEditDraft(v=>({...v,dateOfBirth:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Gender"><select value={patientEditDraft.gender} onChange={e=>setPatientEditDraft(v=>({...v,gender:e.target.value}))} style={fieldStyle}><option>Female</option><option>Male</option><option>Other</option><option>Prefer not to say</option></select></Field>
+            <Field label="Address"><input maxLength={500} value={patientEditDraft.address} onChange={e=>setPatientEditDraft(v=>({...v,address:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Emergency contact"><input maxLength={120} value={patientEditDraft.emergencyContact} onChange={e=>setPatientEditDraft(v=>({...v,emergencyContact:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Phone belongs to"><input maxLength={40} value={patientEditDraft.phoneRelationLabel} onChange={e=>setPatientEditDraft(v=>({...v,phoneRelationLabel:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Branch"><select required value={patientEditDraft.branchId} onChange={e=>setPatientEditDraft(v=>({...v,branchId:e.target.value}))} style={fieldStyle}><option value="">Select branch</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
+            <Field label="Medical alerts (comma separated)"><input value={patientEditDraft.medicalAlerts} onChange={e=>setPatientEditDraft(v=>({...v,medicalAlerts:e.target.value}))} style={fieldStyle}/></Field>
+            <label style={{display:"flex",alignItems:"center",gap:8}}><input type="checkbox" checked={patientEditDraft.whatsappOptOut} onChange={e=>setPatientEditDraft(v=>({...v,whatsappOptOut:e.target.checked}))}/> Opt out of WhatsApp messages</label>
+            <div style={{display:"flex",gap:8}}><button disabled={busy} style={buttonPrimary}>Save changes</button><button type="button" onClick={()=>setShowPatientEdit(false)} style={buttonSecondary}>Cancel</button></div>
+          </form>}
           <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
           <h3>Clinical notes</h3>
           {clinicalNotes.length ? clinicalNotes.map(note=><article key={note.id} style={{padding:"12px 0",borderBottom:"1px solid #E2E8F0"}}>
