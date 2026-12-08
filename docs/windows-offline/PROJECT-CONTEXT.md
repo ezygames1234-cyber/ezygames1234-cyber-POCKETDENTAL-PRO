@@ -62,6 +62,8 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0038.md`
 - `docs/windows-offline/WEB-WORKFLOW-SERVICE-MAP.md`
+- `docs/windows-offline/OFFLINE-PARITY-ACCEPTANCE-MATRIX.md`
+- `docs/windows-offline/WINDOWS-LOCAL-FIRST-ARCHITECTURE.md`
 - `docs/windows-offline/ROADMAP.md`
 
 ## Resume instructions
@@ -93,3 +95,12 @@ When continuing this project:
 - The SQL review records clinic/role authorization, constraints, transaction boundaries, immutable clinical/financial events, appointment overlap, invitations, dated chart sessions, RVG storage policies, chart-to-billing guards and security-definer boundaries.
 - The web workflow service map documents current action/page dependencies and the target typed service/repository ports. It identifies important implementation hazards: direct browser Supabase sign-out, non-atomic audit inserts, race-prone prechecks and two-stage radiograph upload.
 - Phase 0 is not considered fully passed until source mapping is expanded/verified, local architecture and schema are reviewed, and parity acceptance tests are defined. No offline application code or Windows installer exists yet.
+
+
+## Latest workflow update — 2026-12-08
+
+- Completed first-pass manual review of all 38 checked-in SQL migrations (0001–0038); details are in the two SQL semantic review documents.
+- Added `WEB-WORKFLOW-SERVICE-MAP.md` to map web entry points to typed offline use cases/repository ports and document direct Supabase dependencies and transaction hazards.
+- Added `OFFLINE-PARITY-ACCEPTANCE-MATRIX.md` with synthetic-only tests for security, clinic isolation, clinical history, billing, stock, laboratory, RVG, backup, sync and licensing.
+- Added `WINDOWS-LOCAL-FIRST-ARCHITECTURE.md` proposing a hardened Electron shell, narrow IPC, SQLite adapter, private file vault, durable outbox, independent backup and signed offline licensing.
+- Overall Phase 0 remains IN PROGRESS: source dependency mapping, architecture proof and schema/sync contract still need validation. No Windows executable or offline runtime exists yet.
