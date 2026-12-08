@@ -147,9 +147,8 @@ class PatientService {
     else where.push("p.active = 1 AND p.archived_at IS NULL");
     if (branchId) { where.push("p.branch_id = ?"); params.push(branchId); }
     if (query) {
-      const pattern = "%" + query.replace(/[\\%_]/g, "\\  list() {
-    const actor = this.authService.requireActiveSession();") + "%";
-      where.push("(p.full_name LIKE ? ESCAPE '\\\\' OR p.patient_code LIKE ? ESCAPE '\\\\' OR p.phone LIKE ? ESCAPE '\\\\')");
+      const pattern = "%" + query + "%";
+      where.push("(p.full_name LIKE ? OR p.patient_code LIKE ? OR p.phone LIKE ?)");
       params.push(pattern, pattern, pattern);
     }
     params.push(limit);
