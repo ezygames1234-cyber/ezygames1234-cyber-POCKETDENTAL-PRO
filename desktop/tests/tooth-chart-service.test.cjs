@@ -126,7 +126,7 @@ test("assistant can read chart sessions but cannot edit or sign", (t) => {
   `).run(assistantId, randomBytes(16).toString("hex"), randomBytes(64).toString("hex"), now);
   db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'assistant', ?)")
     .run(randomUUID(), owner.practiceId, assistantId, now);
-  auth.session = { userId: assistantId, practiceId: owner.practiceId, role: "assistant", username: "test.assistant", fullName: "Synthetic Assistant", clinicName: owner.clinicName };
+  auth.session = { userId: assistantId, practiceId: owner.practiceId, role: "assistant", username: "test.assistant", fullName: "Synthetic Assistant", clinicName: owner.clinicName, lastActivityAt: Date.now() };
   assert.equal(chart.listSessions(patient.id).length, 1);
   assert.throws(() => chart.saveSurfaceItem(patient.id, {
     sessionId: session.id, dentitionType: "ADULT", fdiCode: "11",
