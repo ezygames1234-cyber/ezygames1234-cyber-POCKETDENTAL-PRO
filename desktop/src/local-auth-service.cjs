@@ -43,6 +43,7 @@ class LocalAuthService {
     const practiceId = randomUUID();
     const userId = randomUUID();
     const memberId = randomUUID();
+    const branchId = randomUUID();
     const auditId = randomUUID();
     const salt = randomBytes(16);
     const passwordHash = hashPassword(input.password, salt);
@@ -57,10 +58,12 @@ class LocalAuthService {
       `).run(userId, String(input.username).trim(), usernameNorm, String(input.fullName).trim(), salt.toString("hex"), passwordHash.toString("hex"), now);
       this.db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'owner', ?)")
         .run(memberId, practiceId, userId, now);
+      this.db.prepare("INSERT INTO branches(id, practice_id, name, created_at) VALUES (?, ?, 'Main Branch', ?)")
+        .run(branchId, practiceId, now);
       this.db.prepare(`
         INSERT INTO audit_logs(id, practice_id, actor_user_id, action, entity_type, entity_id, details_json, created_at)
         VALUES (?, ?, ?, 'CLINIC_BOOTSTRAPPED', 'practice', ?, ?, ?)
-      `).run(auditId, practiceId, userId, practiceId, JSON.stringify({ ownerUserId: userId }), now);
+      `).run(auditId, practiceId, userId, practiceId, JSON.stringify({ ownerUserId: userId, defaultBranchId: branchId }), now);
     });
     create();
 
