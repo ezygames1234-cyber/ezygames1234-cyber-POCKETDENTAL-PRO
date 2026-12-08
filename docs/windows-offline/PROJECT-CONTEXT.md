@@ -131,3 +131,11 @@ When continuing this project:
 - JavaScript syntax checks and all static security-contract tests passed on `windows-latest`.
 - The POC runs a local-file renderer and blocks network connections in its CSP. This does not yet prove the GUI was launched interactively or certify a packaged installer.
 - Latest PR checks for the current documentation head were still running at this checkpoint.
+
+## Encrypted SQLite + Windows key protection verified — 2026-12-08
+
+- Successful Windows POC run: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48034020513
+- Verified native addon load under Electron 45.6.1.
+- Verified encrypted SQLite create/write/read, wrong-key rejection, and no plaintext synthetic sentinel in database/WAL/SHM files.
+- Verified Electron `safeStorage` DPAPI key wrapping on `win32`: generated key is recoverable under the same Windows user profile and database opens with it.
+- All tests used synthetic fixtures only. This does not certify recovery from Windows profile loss, production encryption security, backup portability, clinical workflows or an installer.
