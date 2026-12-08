@@ -1,4 +1,5 @@
 const {randomUUID}=require("node:crypto");
+const {enqueueSyncEventInTransaction}=require("./local-sync-event-writer.cjs");
 const READ_ROLES=new Set(["owner","admin","dentist","assistant","receptionist"]);
 const WRITE_ROLES=new Set(["owner","admin","dentist","receptionist"]);
 class BillingService {
@@ -30,6 +31,12 @@ class BillingService {
         VALUES(?,?,?,?,?,'DRAFT',?,0,?,?,?, ?,?)`).run(id,actor.practiceId,patient.id,plan.id,invoiceNumber,plan.total,plan.total,notes,actor.userId,now,now);
       this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'INVOICE_CREATED','patient',?,?,?)")
         .run(randomUUID(),actor.practiceId,actor.userId,patient.id,JSON.stringify({invoiceId:id,invoiceNumber,totalPaise:plan.total}),now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "INVOICE", aggregateId: id, eventType: "INVOICE_CREATED", createdAt: now,
+        payload: { invoiceId: id, patientId: patient.id, treatmentPlanId: plan.id, invoiceNumber,
+          status: "DRAFT", subtotalPaise: plan.total, taxPaise: 0, totalPaise: plan.total,
+          notes, createdAt: now, createdBy: actor.userId }
+      });
     }).immediate();
     return this.get(patient.id,id);
   }
@@ -51,6 +58,10 @@ class BillingService {
       this.db.prepare("UPDATE local_invoices SET status='ISSUED',updated_at=? WHERE id=?").run(now,invoiceId);
       this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'INVOICE_ISSUED','patient',?,?,?)")
         .run(randomUUID(),actor.practiceId,actor.userId,patient.id,JSON.stringify({invoiceId}),now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "INVOICE", aggregateId: invoiceId, eventType: "INVOICE_ISSUED", createdAt: now,
+        payload: { invoiceId, patientId: patient.id, status: "ISSUED", issuedAt: now, issuedBy: actor.userId }
+      });
     }).immediate();
     return this.get(patient.id,invoiceId);
   }
@@ -68,6 +79,12 @@ class BillingService {
       this.db.prepare("UPDATE local_invoices SET status=?,updated_at=? WHERE id=?").run(status,now,invoiceId);
       this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'INVOICE_PAYMENT_RECEIVED','patient',?,?,?)")
         .run(randomUUID(),actor.practiceId,actor.userId,patient.id,JSON.stringify({invoiceId,paymentId:id,amountPaise,method}),now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "PAYMENT", aggregateId: id, eventType: "INVOICE_PAYMENT_RECEIVED", createdAt: now,
+        payload: { paymentId: id, invoiceId, patientId: patient.id, amountPaise,
+          paymentMethod: method, reference: reference || null, notes: notes || null,
+          invoiceStatus: status, receivedAt: now, receivedBy: actor.userId }
+      });
     }).immediate();
     return this.get(patient.id,invoiceId);
   }
