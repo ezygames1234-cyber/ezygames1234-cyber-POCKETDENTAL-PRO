@@ -165,3 +165,21 @@ test("appointment schedule filters reject invalid dates, reversed ranges and unk
   assert.throws(() => appointments.list({from:"2026-12-12",to:"2026-12-11"}), /on or before/);
   assert.throws(() => appointments.list({status:"booked"}), /valid appointment status filter/);
 });
+
+
+test("appointment creation rolls back booking and audit when outbox enqueue fails", (t) => {
+  const { db, patient, branch, appointments } = createAppointmentServices(t);
+  const outboxBefore = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_sync_event
+    BEFORE INSERT ON local_sync_outbox
+    BEGIN SELECT RAISE(ABORT, 'synthetic sync writer failure'); END;
+  `);
+  assert.throws(() => appointments.create({
+    patientId: patient.id, branchId: branch.id, startsAt: futureIndiaDateTime("14:00"),
+    duration: 30, reason: "Synthetic rollback appointment", submissionKey: randomUUID()
+  }), /synthetic sync writer failure/);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM appointments WHERE reason='Synthetic rollback appointment'").get().count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_CREATED'").get().count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
+});
