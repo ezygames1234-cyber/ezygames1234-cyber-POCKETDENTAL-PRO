@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { once } = require("node:events");
+const { randomUUID } = require("node:crypto");
 const { app, BrowserWindow, safeStorage } = require("electron");
 const { getOrCreateDatabaseKey } = require("../src/local-key-manager.cjs");
 const { openEncryptedDatabase } = require("../src/local-database.cjs");
@@ -41,6 +42,9 @@ app.on("before-quit", (event) => {
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='PATIENT_REGISTERED'").get().count, 1);
         assert.equal(db.prepare("SELECT subjective FROM clinical_notes LIMIT 1").get().subjective, "Synthetic E2E clinical note");
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='CLINICAL_NOTE_ADDED'").get().count, 1);
+        assert.equal(db.prepare("SELECT status FROM appointments LIMIT 1").get().status, "arrived");
+        assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_CREATED'").get().count, 1);
+        assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_STATUS_UPDATED'").get().count, 1);
       } finally {
         db.close();
       }
@@ -103,6 +107,30 @@ app.whenReady().then(async () => {
     const notes = await window.webContents.executeJavaScript("window.pocketDental.listClinicalNotes(" + JSON.stringify(patient.id) + ")");
     assert.equal(notes.length, 1);
     assert.equal(notes[0].signed, false);
+    const branches = await window.webContents.executeJavaScript("window.pocketDental.listAppointmentBranches()");
+    const appointmentInput = {
+      patientId: patient.id,
+      branchId: branches[0].id,
+      startsAt: "2026-12-10T10:00",
+      duration: 30,
+      reason: "Synthetic E2E appointment",
+      submissionKey: randomUUID()
+    };
+    const appointment = await window.webContents.executeJavaScript(
+      "window.pocketDental.createAppointment(" + JSON.stringify(appointmentInput) + ")"
+    );
+    assert.ok(appointment.id);
+    const duplicateAppointment = await window.webContents.executeJavaScript(
+      "window.pocketDental.createAppointment(" + JSON.stringify(appointmentInput) + ")"
+    );
+    assert.equal(duplicateAppointment.id, appointment.id);
+    assert.equal(duplicateAppointment.idempotent, true);
+    await window.webContents.executeJavaScript(
+      "window.pocketDental.updateAppointmentStatus({appointmentId:" + JSON.stringify(appointment.id) + ",status:'arrived'})"
+    );
+    const appointmentList = await window.webContents.executeJavaScript("window.pocketDental.listAppointments()");
+    assert.equal(appointmentList.length, 1);
+    assert.equal(appointmentList[0].status, "arrived");
     flowPassed = true;
     app.quit();
   } catch (error) {
