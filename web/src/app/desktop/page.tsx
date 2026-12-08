@@ -32,6 +32,10 @@ export default function DesktopWorkspacePage() {
   const [clinicalNotes, setClinicalNotes] = useState<any[]>([]);
   const [chartSessions, setChartSessions] = useState<any[]>([]);
   const [surfaceItems, setSurfaceItems] = useState<any[]>([]);
+  const [radiographs, setRadiographs] = useState<any[]>([]);
+  const [selectedRadiograph, setSelectedRadiograph] = useState<any>(null);
+  const [radiographLabel, setRadiographLabel] = useState("Intraoral RVG");
+  const [radiographFdi, setRadiographFdi] = useState("");
   const [noteDraft, setNoteDraft] = useState({ subjective: "", objective: "", assessment: "", planText: "", prescriptionSummary: "" });
   const [appointments, setAppointments] = useState<any[]>([]);
   const [appointmentPatients, setAppointmentPatients] = useState<any[]>([]);
@@ -109,19 +113,43 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       const canReadClinical = ["owner", "admin", "dentist", "assistant"].includes(session?.role || "");
-      const [detail, notes, sessions] = await Promise.all([
+      const [detail, notes, sessions, images] = await Promise.all([
         api.getPatient(patientId),
         canReadClinical ? api.listClinicalNotes(patientId) : Promise.resolve([]),
-        canReadClinical ? api.listChartSessions(patientId) : Promise.resolve([])
+        canReadClinical ? api.listChartSessions(patientId) : Promise.resolve([]),
+        canReadClinical ? api.listRadiographs(patientId) : Promise.resolve([])
       ]);
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
       setSelectedPatientId(patientId); setPatientDetail(detail); setClinicalNotes(notes);
-      setChartSessions(sessions); setSurfaceItems(findings);
+      setChartSessions(sessions); setSurfaceItems(findings); setRadiographs(images); setSelectedRadiograph(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
     } finally { setBusy(false); }
   }, [session?.role]);
+  async function importLocalRadiograph(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await window.pocketDental?.importRadiograph({ patientId: selectedPatientId, imageType: "RVG", label: radiographLabel, fdiCode: radiographFdi });
+      if (result?.cancelled) return;
+      const rows = await window.pocketDental?.listRadiographs(selectedPatientId) || [];
+      setRadiographs(rows); setSelectedRadiograph(null);
+      setNotice("Dental image encrypted and saved in the local clinic database.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not import the dental image."); }
+    finally { setBusy(false); }
+  }
+  async function openLocalRadiograph(radiographId: string) {
+    if (!selectedPatientId) return;
+    setBusy(true); setError("");
+    try {
+      const image = await window.pocketDental?.getRadiograph({ patientId: selectedPatientId, radiographId });
+      setSelectedRadiograph(image || null);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not open the dental image."); }
+    finally { setBusy(false); }
+  }
+
   async function signLocalExam(sessionId: string) {
     if (!selectedPatientId || !window.confirm("Sign this examination? Signed chart sessions become read-only.")) return;
     setBusy(true); setError(""); setNotice("");
@@ -330,6 +358,24 @@ export default function DesktopWorkspacePage() {
             <Field label="Notes"><input maxLength={1500} value={chartDraft.notes} onChange={e=>setChartDraft(v=>({...v,notes:e.target.value}))} style={fieldStyle}/></Field>
             <button disabled={busy}>Save FDI finding</button>
           </form>}
+          <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
+          <h3>RVG and dental images</h3>
+          {["owner","admin","dentist","assistant"].includes(session.role) && <form onSubmit={importLocalRadiograph} style={{...formGrid,marginBottom:16}}>
+            <Field label="Image label"><input required maxLength={160} value={radiographLabel} onChange={e=>setRadiographLabel(e.target.value)} style={fieldStyle}/></Field>
+            <Field label="FDI tooth (optional)"><select value={radiographFdi} onChange={e=>setRadiographFdi(e.target.value)} style={fieldStyle}><option value="">Unassigned / whole mouth</option>{[...ADULT_FDI_OPTIONS,...PRIMARY_FDI_OPTIONS].map(code=><option key={code}>{code}</option>)}</select></Field>
+            <button type="submit" disabled={busy} style={buttonPrimary}>Import RVG / image</button>
+          </form>}
+          {radiographs.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:10}}>
+            {radiographs.map(image=><button key={image.id} type="button" onClick={()=>void openLocalRadiograph(image.id)} disabled={busy} style={{...buttonSecondary,textAlign:"left",fontWeight:500}}>
+              <strong>{image.label}</strong><div style={{fontSize:12}}>{image.imageType} · {image.fdiCode ? "FDI "+image.fdiCode : "Unassigned"} · {(image.byteSize/1024).toFixed(0)} KB</div>
+              <div style={{fontSize:11,color:"#52627A"}}>{new Date(image.uploadedAt).toLocaleString("en-IN")}</div>
+            </button>)}
+          </div> : <p>No local dental images uploaded.</p>}
+          {selectedRadiograph && <div style={{marginTop:16,padding:12,border:"1px solid #DCE4EF",borderRadius:10}}>
+            <strong>{selectedRadiograph.label} {selectedRadiograph.fdiCode ? "· FDI "+selectedRadiograph.fdiCode : ""}</strong>
+            <img alt={selectedRadiograph.label} src={"data:"+selectedRadiograph.mimeType+";base64,"+selectedRadiograph.base64} style={{display:"block",maxWidth:"100%",maxHeight:420,objectFit:"contain",marginTop:10}}/>
+          </div>}
+          <p style={{fontSize:12,color:"#64748B"}}>Images are AES-256-GCM encrypted before being stored inside the encrypted local SQLite database. JPEG, PNG and WebP files up to 20 MB are supported.</p>
           <p style={{fontSize:12,color:"#64748B"}}>This view reads the local encrypted database. Chart editing, RVG, billing and other workflows are being connected in later stages.</p>
         </Panel>}
       </>}
