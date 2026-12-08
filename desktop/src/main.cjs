@@ -16,6 +16,7 @@ const { AppointmentService } = require("./appointment-service.cjs");
 const { ToothChartService } = require("./tooth-chart-service.cjs");
 const { RadiographService } = require("./radiograph-service.cjs");
 const { TreatmentPlanService } = require("./treatment-plan-service.cjs");
+const { BillingService } = require("./billing-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
@@ -37,6 +38,7 @@ let appointmentService = null;
 let toothChartService = null;
 let radiographService = null;
 let treatmentPlanService = null;
+let billingService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
@@ -177,6 +179,22 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return treatmentPlanService.updateStatus(input && input.patientId, input && input.planId, input && input.status);
   });
+  ipcMain.handle("pocketdental:list-invoices", (event, patientId) => {
+    assertTrustedRenderer(event);
+    return billingService.list(patientId);
+  });
+  ipcMain.handle("pocketdental:create-invoice", (event, input) => {
+    assertTrustedRenderer(event);
+    return billingService.create(input && input.patientId, input);
+  });
+  ipcMain.handle("pocketdental:issue-invoice", (event, input) => {
+    assertTrustedRenderer(event);
+    return billingService.issue(input && input.patientId, input && input.invoiceId);
+  });
+  ipcMain.handle("pocketdental:record-invoice-payment", (event, input) => {
+    assertTrustedRenderer(event);
+    return billingService.recordPayment(input && input.patientId, input && input.invoiceId, input);
+  });
   ipcMain.handle("pocketdental:register-patient", (event, input) => {
     assertTrustedRenderer(event);
     return patientService.register(input);
@@ -265,6 +283,7 @@ function registerIpcHandlers() {
         toothChartService = new ToothChartService(localDatabase, authService);
         radiographService = new RadiographService(localDatabase, authService, databaseKeyBuffer);
         treatmentPlanService = new TreatmentPlanService(localDatabase, authService);
+        billingService = new BillingService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
