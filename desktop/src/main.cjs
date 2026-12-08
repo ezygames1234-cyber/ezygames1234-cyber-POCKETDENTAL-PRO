@@ -360,7 +360,6 @@ function registerIpcHandlers() {
         inventoryService = new InventoryService(localDatabase, authService);
         reportService = new LocalReportService(localDatabase, authService);
         teamService = new LocalTeamService(localDatabase, authService);
-    clinicSettingsService = new ClinicSettingsService(localDatabase, authService);
         clinicSettingsService = new ClinicSettingsService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
@@ -427,6 +426,7 @@ app.whenReady().then(async () => {
     inventoryService = new InventoryService(localDatabase, authService);
     reportService = new LocalReportService(localDatabase, authService);
     teamService = new LocalTeamService(localDatabase, authService);
+    clinicSettingsService = new ClinicSettingsService(localDatabase, authService);
     localDatabase.exec(`
       CREATE TABLE IF NOT EXISTS local_app_metadata (
         metadata_key TEXT PRIMARY KEY,
