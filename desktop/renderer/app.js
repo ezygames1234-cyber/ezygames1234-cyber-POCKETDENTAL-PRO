@@ -541,6 +541,7 @@ document.getElementById("appointmentForm").addEventListener("submit", async (eve
 
 document.getElementById("appointmentSubmissionKey").value = newSubmissionKey();
 populateFdiOptions();
+refreshApp();
 document.getElementById("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   showNotice("");
