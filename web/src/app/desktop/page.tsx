@@ -21,6 +21,8 @@ export default function DesktopWorkspacePage() {
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
   const [teamDraft, setTeamDraft] = useState({ username: "", fullName: "", role: "dentist", password: "" });
   const [teamResetPasswords, setTeamResetPasswords] = useState<Record<string,string>>({});
+  const [backupPassphrase, setBackupPassphrase] = useState("");
+  const [backupStatus, setBackupStatus] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [username, setUsername] = useState("");
@@ -431,6 +433,39 @@ export default function DesktopWorkspacePage() {
     finally { setBusy(false); }
   }
 
+  async function createEncryptedBackup() {
+    setBusy(true); setError(""); setNotice(""); setBackupStatus("");
+    try {
+      if (backupPassphrase.length < 12) throw new Error("Backup passphrase must be at least 12 characters.");
+      const result = await window.pocketDental?.createBackup({passphrase:backupPassphrase});
+      if (!result || result.cancelled) { setBackupStatus("Backup cancelled."); return; }
+      setBackupStatus("Encrypted backup created: "+result.folderName+" · schema "+(result.schemaVersion||"unknown"));
+      setNotice("Encrypted clinic backup created. Keep the recovery passphrase in a separate safe place.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create encrypted backup."); }
+    finally { setBusy(false); }
+  }
+  async function verifyEncryptedBackup() {
+    setBusy(true); setError(""); setNotice(""); setBackupStatus("");
+    try {
+      if (backupPassphrase.length < 12) throw new Error("Enter the backup recovery passphrase (minimum 12 characters).");
+      const result = await window.pocketDental?.verifyBackup({passphrase:backupPassphrase});
+      if (!result || result.cancelled) { setBackupStatus("Backup verification cancelled."); return; }
+      setBackupStatus("Backup verified · integrity "+result.integrity+" · schema "+result.schemaVersion+" · created "+result.createdAt);
+      setNotice("Backup integrity and recovery-key verification succeeded.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Backup verification failed."); }
+    finally { setBusy(false); }
+  }
+  async function restoreEncryptedBackup() {
+    setBusy(true); setError(""); setNotice(""); setBackupStatus("");
+    try {
+      if (backupPassphrase.length < 12) throw new Error("Enter the backup recovery passphrase (minimum 12 characters).");
+      const result = await window.pocketDental?.restoreBackup({passphrase:backupPassphrase});
+      if (!result || result.cancelled) { setBackupStatus("Restore cancelled. The current clinic data was not replaced."); return; }
+      if (result.restarting) setBackupStatus("Restore accepted. A safety backup was created; the application is restarting.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Backup restore failed."); }
+    finally { setBusy(false); }
+  }
+
   async function submitPatient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
@@ -523,6 +558,17 @@ export default function DesktopWorkspacePage() {
             {member.role!=="owner" && member.userId!==session.userId && !(session.role==="admin"&&member.role==="admin") && <div style={{display:"flex",gap:6}}><input type="password" minLength={12} maxLength={128} placeholder="New password" value={teamResetPasswords[member.memberId]||""} onChange={e=>setTeamResetPasswords(v=>({...v,[member.memberId]:e.target.value}))} style={fieldStyle}/><button type="button" disabled={busy || (teamResetPasswords[member.memberId]||"").length<12} onClick={()=>void resetLocalTeamPassword(member.memberId)} style={buttonSecondary}>Reset</button></div>}
           </div>)}
           <p style={muted}>Owner membership is protected. Administrators cannot assign admin privileges, change their own role, or manage another administrator. Staff passwords are salted and hashed locally.</p>
+        </Panel>}
+        {["owner","admin"].includes(session.role) && <Panel>
+          <h2 style={{marginTop:0}}>Encrypted backup and recovery</h2>
+          <p style={muted}>Create a portable encrypted backup, verify an existing backup, or restore a clinic. The recovery passphrase is required; restore creates a safety backup and asks for native confirmation before restarting.</p>
+          <Field label="Backup recovery passphrase (12–256 characters)"><input type="password" minLength={12} maxLength={256} autoComplete="new-password" value={backupPassphrase} onChange={e=>setBackupPassphrase(e.target.value)} style={fieldStyle}/></Field>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
+            <button type="button" disabled={busy || backupPassphrase.length<12} onClick={()=>void createEncryptedBackup()} style={buttonPrimary}>Create encrypted backup</button>
+            <button type="button" disabled={busy || backupPassphrase.length<12} onClick={()=>void verifyEncryptedBackup()} style={buttonSecondary}>Verify backup</button>
+            {session.role==="owner" && <button type="button" disabled={busy || backupPassphrase.length<12} onClick={()=>void restoreEncryptedBackup()} style={buttonSecondary}>Restore backup</button>}
+          </div>
+          {backupStatus && <p role="status" style={{fontSize:13,color:"#166534",marginTop:10}}>{backupStatus}</p>}
         </Panel>}
         <Panel>
           <h2>Register patient</h2>
