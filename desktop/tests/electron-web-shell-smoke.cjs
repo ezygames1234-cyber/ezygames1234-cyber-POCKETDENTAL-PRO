@@ -29,7 +29,7 @@ function get(url) {
     const workspaceUrl = new URL("/desktop", server.origin).toString();
     const response = await get(workspaceUrl);
     assert.ok(response.statusCode >= 200 && response.statusCode < 400, `Unexpected desktop workspace status: ${response.statusCode}`);
-    assert.match(response.headers["content-type"] || "", /text\\/html/i);
+    assert.ok((response.headers["content-type"] || "").includes("text/html"), "Desktop workspace did not return HTML.");
     assert.match(response.body, /POCKETDENTAL PRO/i);
     console.log("Electron launched the staged POCKETDENTAL PRO /desktop workspace on loopback.");
   } catch (error) {
