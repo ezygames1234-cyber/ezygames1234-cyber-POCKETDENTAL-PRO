@@ -14,6 +14,9 @@ export default function DesktopWorkspacePage() {
   const [session, setSession] = useState<LocalSession | null>(null);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [clinicSettings, setClinicSettings] = useState<any>(null);
+  const [clinicDraft, setClinicDraft] = useState({ name: "", address: "", phone: "", email: "", timezone: "Asia/Kolkata", currency: "INR" });
+  const [newBranchName, setNewBranchName] = useState("");
   const [busy, setBusy] = useState(false);
   const [reportRange, setReportRange] = useState({ from: new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), to: new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}) });
   const [dashboardReport, setDashboardReport] = useState<any>(null);
@@ -84,6 +87,12 @@ export default function DesktopWorkspacePage() {
     setBranches(branchRows);
   }, []);
 
+  const refreshClinicSettings = useCallback(async () => {
+    const api = window.pocketDental; if (!api) return;
+    const result = await api.getClinicSettings(); setClinicSettings(result); setBranches(result.branches);
+    setClinicDraft({name:result.name,address:result.address||"",phone:result.phone||"",email:result.email||"",timezone:result.timezone,currency:result.currency});
+  }, []);
+
   const refreshAppointments = useCallback(async (role = session?.role) => {
     const api = window.pocketDental;
     if (!api) return;
@@ -108,7 +117,7 @@ export default function DesktopWorkspacePage() {
         setAvailable(runtime.platform === "win32" && runtime.mode === "desktop-web-shell");
         setHasOwner(auth.hasOwner);
         setSession(auth.session);
-        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); await refreshLocalReport(new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), auth.session.role); await refreshTeamMembers(auth.session.role); }
+        if (auth.session) { await refreshPatients(); await refreshClinicSettings(); await refreshAppointments(auth.session.role); await refreshLocalReport(new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), auth.session.role); await refreshTeamMembers(auth.session.role); }
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : "Could not initialize local clinic storage.");
       } finally {
@@ -117,7 +126,7 @@ export default function DesktopWorkspacePage() {
     }
     void initialize();
     return () => { alive = false; };
-  }, [refreshPatients, refreshAppointments, refreshLocalReport, refreshTeamMembers]);
+  }, [refreshPatients, refreshClinicSettings, refreshAppointments, refreshLocalReport, refreshTeamMembers]);
   async function createLocalAppointment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
@@ -466,6 +475,27 @@ export default function DesktopWorkspacePage() {
     finally { setBusy(false); }
   }
 
+  async function saveClinicSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try { const updated = await window.pocketDental?.updateClinicSettings(clinicDraft); if (!updated) throw new Error("Clinic settings are unavailable."); setClinicSettings(updated); setSession(current=>current?({...current,clinicName:updated.name}):current); await refreshClinicSettings(); setNotice("Clinic profile and regional settings saved locally."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not save clinic settings.");} finally{setBusy(false);}
+  }
+  async function addLocalBranch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try { const rows=await window.pocketDental?.createBranch({name:newBranchName}); if(rows)setBranches(rows); setNewBranchName(""); await refreshPatients(); await refreshAppointments(); setNotice("New clinic branch created locally."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not create branch.");} finally{setBusy(false);}
+  }
+  async function renameLocalBranch(branch: Branch) {
+    const name=window.prompt("Enter the new branch name:",branch.name); if(name===null)return; setBusy(true); setError(""); setNotice("");
+    try { const rows=await window.pocketDental?.renameBranch({branchId:branch.id,name}); if(rows)setBranches(rows); await refreshPatients(); await refreshAppointments(); setNotice("Branch name updated locally."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not rename branch.");} finally{setBusy(false);}
+  }
+  async function toggleLocalBranch(branch: any) {
+    setBusy(true); setError(""); setNotice("");
+    try { const rows=await window.pocketDental?.setBranchActive({branchId:branch.id,active:!Boolean(branch.active)}); if(rows)setBranches(rows); await refreshPatients(); await refreshAppointments(); setNotice(branch.active?"Branch deactivated. Existing records are retained.":"Branch reactivated."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not update branch status.");} finally{setBusy(false);}
+  }
+
   async function submitPatient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
@@ -510,6 +540,23 @@ export default function DesktopWorkspacePage() {
         <Panel>
           <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><h2 style={{marginTop:0}}>{session.clinicName}</h2><p style={{marginBottom:0,color:"#52627A"}}>Welcome, {session.fullName} · {session.role}</p></div><span style={localTag}>LOCAL DATABASE MODE</span></div>
         </Panel>
+        {["owner","admin"].includes(session.role) && <Panel>
+          <h2 style={{marginTop:0}}>Clinic settings and branches</h2>
+          <p style={muted}>Clinic identity, contact details, local timezone and branch records are stored in the encrypted Windows database. Only the owner can change clinic identity.</p>
+          <form onSubmit={saveClinicSettings} style={formGrid}>
+            <Field label="Clinic name"><input required minLength={2} maxLength={120} disabled={session.role!=="owner"} value={clinicDraft.name} onChange={e=>setClinicDraft(v=>({...v,name:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Clinic phone"><input maxLength={30} disabled={session.role!=="owner"} value={clinicDraft.phone} onChange={e=>setClinicDraft(v=>({...v,phone:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Email"><input type="email" maxLength={254} disabled={session.role!=="owner"} value={clinicDraft.email} onChange={e=>setClinicDraft(v=>({...v,email:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Address"><input maxLength={500} disabled={session.role!=="owner"} value={clinicDraft.address} onChange={e=>setClinicDraft(v=>({...v,address:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Timezone"><select disabled={session.role!=="owner"} value={clinicDraft.timezone} onChange={e=>setClinicDraft(v=>({...v,timezone:e.target.value}))} style={fieldStyle}><option value="Asia/Kolkata">India (Asia/Kolkata)</option><option value="UTC">UTC</option></select></Field>
+            <Field label="Currency"><select disabled value={clinicDraft.currency} style={fieldStyle}><option value="INR">Indian Rupee (INR)</option></select></Field>
+            {session.role==="owner" && <button disabled={busy} style={buttonPrimary}>Save clinic profile</button>}
+          </form>
+          <h3>Branch management</h3>
+          <form onSubmit={addLocalBranch} style={{...formGrid,marginBottom:12}}><Field label="New branch name"><input required minLength={2} maxLength={120} value={newBranchName} onChange={e=>setNewBranchName(e.target.value)} style={fieldStyle}/></Field><button disabled={busy} style={buttonPrimary}>Add branch</button></form>
+          {(clinicSettings?.branches||branches).map((branch:any)=><div key={branch.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexWrap:"wrap",padding:"10px 0",borderTop:"1px solid #E2E8F0"}}><div><strong>{branch.name}</strong><div style={muted}>{branch.active?"Active":"Inactive"}</div></div><div style={{display:"flex",gap:8}}><button type="button" disabled={busy} onClick={()=>void renameLocalBranch(branch)} style={buttonSecondary}>Rename</button><button type="button" disabled={busy} onClick={()=>void toggleLocalBranch(branch)} style={buttonSecondary}>{branch.active?"Deactivate":"Reactivate"}</button></div></div>)}
+          <p style={muted}>A clinic must retain one active branch. A branch with active patients or scheduled appointments cannot be deactivated; move or reschedule those records first. Branch history is retained.</p>
+        </Panel>}
         {["owner","admin","dentist","accountant"].includes(session.role) && <Panel>
           <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
             <div><h2 style={{marginTop:0,marginBottom:4}}>Offline clinic dashboard and reports</h2><p style={{margin:0,color:"#64748B",fontSize:13}}>Summary calculated from this clinic's encrypted local records</p></div>
