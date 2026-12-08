@@ -26,7 +26,7 @@ The web/PWA product remains a separate online deployment using its existing Supa
 
 ## Roadmap and completion gates
 
-### Phase 0 — Repository, data and behavior audit (current)
+### Phase 0 — Repository, data and behavior audit (baseline documented; remaining verification in progress)
 **Deliverables**
 - Repository/architecture audit.
 - Route/action/data dependency matrix.
@@ -176,7 +176,7 @@ Do not call the product feature-complete until every existing web module has a d
 - `PASS`: required automated and manual acceptance evidence exists.
 - `BLOCKED`: missing decision, credentials, external dependency or failed gate.
 
-Current status: Phase 0 **IN PROGRESS**. This roadmap is a plan, not a claim that any offline functionality or installer has been delivered.
+Current status: Phase 0 audit baseline **DOCUMENTED / verification ongoing**; Phase 2 desktop foundation **IMPLEMENTED IN POC / Windows verification pending**; Phase 3 core workflows **IN PROGRESS**; Phase 4 backup/recovery **INITIAL IMPLEMENTATION / full restore acceptance pending**. This roadmap is not a claim that the full offline product or installer is ready.
 
 
 ## Verified automation progress — 2026-12-08
@@ -324,3 +324,12 @@ Windows CI [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 - Added dated OPEN/SIGNED sessions, FDI surface item schema, append-only history, lifecycle guards, copy-forward and signing.
 - Patient detail UI now supports structured FDI tooth/surface findings and read-only signed sessions.
 - Windows CI and full Electron chart smoke test are pending. See `FDI-CHART-PARITY.md`.
+
+
+## Implementation checkpoint — 2026-12-08
+
+- Phase 2 Electron shell and local encrypted SQLite foundation have been implemented as a proof-of-concept. It loads a Next.js desktop route, not the Android app. The full hosted web route set is not yet offline-capable: the current local `/desktop` workspace is a dedicated pilot, and remaining Supabase-backed screens still need explicit local adapters.
+- Phase 3 pilot services now cover patients, appointments (including rescheduling and audit history), clinical notes, FDI chart sessions/surfaces, RVG, treatment plans, billing/payments, laboratory, inventory, reports, team and clinic/branch settings. Synthetic tests are checked in; latest rescheduling/history tests have not yet executed in CI.
+- Encrypted clinic backup/restore and encrypted demographics-only patient transfer UI are implemented, but full clean-machine restore and RVG recovery acceptance are pending.
+- Latest PR #12 Actions jobs failed before any step was created (`steps: null`); runner/workflow execution must be repaired or independently verified before runtime claims.
+- No `.exe` installer has been built or verified. Trial/licensing, durable cloud-sync outbox, full web route parity and release signing remain future work.
