@@ -2,8 +2,16 @@ const REPORT_ROLES=new Set(["owner","admin","dentist","accountant"]);
 function validDay(value){const day=String(value||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;const d=new Date(day+"T00:00:00.000Z");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===day;}
 function indiaToday(){return new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});}
 function indiaBoundary(day){return new Date(day+"T00:00:00+05:30").toISOString();}
+
+function csvCell(value){const text=String(value??"");return /[",\r\n]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;}
+function reportCsv(report){
+ const rows=[["POCKETDENTAL PRO — Offline Clinic Report"],["From",report.from],["To",report.to],["Generated at",report.generatedAt],[],["Metric","Value"],["Active patients",report.patients.total],["New patients in range",report.patients.newInRange],["Invoices issued",report.invoices.issuedCount],["Billed in range (paise)",report.invoices.billedPaise],["Collected in range (paise)",report.collected.totalPaise],["Outstanding balance (paise)",report.invoices.outstandingPaise],["Payment count",report.collected.paymentCount],["Inventory items",report.inventory.itemCount],["Low-stock items",report.inventory.lowStockCount],[],["Appointments by status","Count"],...report.appointments.map(x=>[x.status,x.count]),[],["Laboratory orders","Count","Fee (paise)"],...report.labOrders.map(x=>[x.status,x.count,x.feePaise]),[],["Treatment plans","Count","Total (paise)"],...report.treatmentPlans.map(x=>[x.status,x.count,x.totalPaise]),[],["Daily collections","Payments","Amount (paise)"],...report.revenueByDay.map(x=>[x.day,x.payments,x.amountPaise]),[],["Low stock item","Unit","Current quantity (milli)","Reorder level (milli)"],...report.inventory.lowStockItems.map(x=>[x.itemName,x.unit,x.currentQuantityMilli,x.reorderLevelMilli])];
+ return "\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n")+"\r\n";
+}
+
 class LocalReportService{
  constructor(db,auth){this.db=db;this.auth=auth;}
+ toCsv(report){if(!report||!validDay(report.from)||!validDay(report.to)||report.from>report.to)throw new Error("A valid local report is required for export.");return reportCsv(report);}
  dashboard(input={}){
   const actor=this.auth.requireActiveSession();if(!REPORT_ROLES.has(actor.role))throw new Error("Your clinic role cannot view financial and clinical reports.");
   const today=indiaToday(),from=String(input.from||new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})),to=String(input.to||today);
@@ -22,4 +30,4 @@ class LocalReportService{
   return {from,to,generatedAt:new Date().toISOString(),patients:{total:patients.total||0,newInRange:patients.newInRange||0},appointments,invoices:{...invoices},collected:{totalPaise:collected.totalPaise||0,paymentCount:collected.paymentCount||0},revenueByDay,treatmentPlans,labOrders,inventory:{...inventory,lowStockItems}};
  }
 }
-module.exports={LocalReportService,validReportDay:validDay};
+module.exports={LocalReportService,validReportDay:validDay,reportCsv};
