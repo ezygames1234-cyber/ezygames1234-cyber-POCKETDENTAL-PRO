@@ -95,12 +95,17 @@ test("treatment plans use clinic-scoped local service and database lifecycle gua
 
   for (const method of ["listInventoryItems", "createInventoryItem", "moveInventoryStock", "listInventoryMovements", "consumeLabInventory"]) {
     assert.match(preload, new RegExp(method + ":"));
-    assert.match(bridgeTypes, new RegExp(method + "\\\\("));
+    assert.ok(bridgeTypes.includes(method + "("));
   }
+  assert.match(main, /pocketdental:list-inventory-items/);
+  assert.match(main, /pocketdental:create-inventory-item/);
+  assert.match(main, /pocketdental:move-inventory-stock/);
+  assert.match(main, /pocketdental:list-inventory-movements/);
   assert.match(main, /pocketdental:consume-lab-inventory/);
   assert.match(page, /Local inventory and stock control/);
   assert.match(page, /consumeLabStock/);
-  assert.match(inventoryService, /insufficient inventory stock/);
+  assert.match(inventoryService, /LAB_CONSUMPTION/);
+  assert.match(inventoryMigration, /insufficient inventory stock/);
   assert.match(inventoryMigration, /local_inventory_movement_no_delete/);
   assert.match(inventoryMigration, /local_inventory_lab_consumption_once/);
 });
