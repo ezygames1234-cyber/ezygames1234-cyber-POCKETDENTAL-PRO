@@ -54,7 +54,7 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.ok(bridgeTypes.includes("rescheduleAppointment("));
   assert.match(page, /Reschedule appointment/);
   assert.match(page, /saveAppointmentReschedule/);
-  assert.match(page, /dentist conflict validation/);
+  assert.match(page, /Save reschedule/);
   assert.match(page, /RVG and dental images/);
   assert.match(page, /importLocalRadiograph/);
   assert.match(page, /AES-256-GCM/);
