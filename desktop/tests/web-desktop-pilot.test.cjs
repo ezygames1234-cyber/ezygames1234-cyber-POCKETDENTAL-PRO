@@ -10,7 +10,7 @@ const preload = fs.readFileSync(path.join(root, "desktop/src/preload.cjs"), "utf
 const main = fs.readFileSync(path.join(root, "desktop/src/main.cjs"), "utf8");
 
 test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
-  for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
+  for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
     assert.match(preload, new RegExp(method + ":"));
     assert.match(bridgeTypes, new RegExp(method + "\\("));
   }
@@ -40,6 +40,9 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.match(page, /validSurfaces\(chartDraft\.fdiCode\)/);
   assert.match(page, /Sign & lock/);
   assert.match(page, /Book appointment locally/);
+  assert.match(page, /RVG and dental images/);
+  assert.match(page, /importLocalRadiograph/);
+  assert.match(page, /AES-256-GCM/);
   assert.match(page, /createLocalAppointment/);
   assert.match(page, /changeAppointmentStatus/);
   assert.match(page, /refreshAppointments\(auth\.session\.role\)/);
