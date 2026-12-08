@@ -269,3 +269,7 @@ Windows CI run [48034020513](https://github.com/ezygames1234-cyber/ezygames1234-
 - A small local UI and allow-listed IPC bridge are connected to the main-process services.
 - Windows CI for this vertical slice is pending; do not treat it as accepted until the workflow passes.
 - Next: fix any CI failures, then add patient-field parity, recovery/backup and the appointment domain.
+
+### Patient vertical slice validation passed
+
+Windows CI [48034788904](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48034788904) passed with 16/16 Node tests, Electron-native SQLite smoke test, Windows DPAPI key protection test and static security tests. First attempt found Windows file-lock cleanup ordering; corrected and re-run successfully.
