@@ -119,3 +119,29 @@ document.getElementById("refreshPatients").addEventListener("click", async () =>
 });
 
 refreshApp();
+
+document.getElementById("backupForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showNotice("");
+  const passphrase = readForm(event.currentTarget).passphrase;
+  try {
+    const result = await window.pocketDental.createBackup({ passphrase });
+    if (result.cancelled) return;
+    event.currentTarget.reset();
+    showNotice("Encrypted backup created: " + result.folderName + ". Keep the recovery passphrase safe and separate from the backup.");
+  } catch (error) {
+    showNotice(error.message || "Backup creation failed.", true);
+  }
+});
+
+document.getElementById("verifyBackupButton").addEventListener("click", async () => {
+  showNotice("");
+  const passphrase = document.querySelector('#backupForm input[name="passphrase"]').value;
+  try {
+    const result = await window.pocketDental.verifyBackup({ passphrase });
+    if (result.cancelled) return;
+    showNotice("Backup verified. Database integrity: " + result.integrity + " · Schema: " + result.schemaVersion + " · Created: " + result.createdAt);
+  } catch (error) {
+    showNotice(error.message || "Backup verification failed.", true);
+  }
+});
