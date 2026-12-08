@@ -130,7 +130,7 @@ test("offline dashboard reports use clinic-scoped local data and role-restricted
 });
 
 test("local team management is protected by owner/admin roles and immutable owner membership", () => {
-  assert.match(main, /new LocalTeamService\\(localDatabase, authService\\)/);
+  assert.ok(main.includes("new LocalTeamService(localDatabase, authService)"));
   for (const channel of ["list-team-members","create-team-member","update-team-member-role","set-team-member-active","reset-team-member-password"]) assert.match(main, new RegExp("pocketdental:" + channel));
   for (const method of ["listTeamMembers","createTeamMember","updateTeamMemberRole","setTeamMemberActive","resetTeamMemberPassword"]) {
     assert.ok(preload.includes(method + ":"));
