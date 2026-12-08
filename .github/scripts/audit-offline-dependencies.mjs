@@ -80,9 +80,9 @@ for (const file of sourceFiles) {
     const count = [...source.matchAll(regex)].length;
     if (count) signals[name] = count;
   }
-  const fromTargets = unique(matches(source, /\.from\s*\(\s*["']([^"']+)["']/g));
-  const rpcTargets = unique(matches(source, /\.rpc\s*\(\s*["']([^"']+)["']/g));
   const storageBuckets = unique(matches(source, /\.storage\.from\s*\(\s*["']([^"']+)["']/g));
+  const fromTargets = unique(matches(source, /\.from\s*\(\s*["']([^"']+)["']/g)).filter((target) => !storageBuckets.includes(target));
+  const rpcTargets = unique(matches(source, /\.rpc\s*\(\s*["']([^"']+)["']/g));
   const exportedActions = unique(matches(source, /export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/g));
   if (Object.keys(signals).length) {
     sourceSignals.push({
