@@ -146,3 +146,17 @@ document.getElementById("verifyBackupButton").addEventListener("click", async ()
     showNotice(error.message || "Backup verification failed.", true);
   }
 });
+
+document.getElementById("restoreBackupButton").addEventListener("click", async () => {
+  showNotice("");
+  const passphraseInput = document.querySelector('#backupForm input[name="passphrase"]');
+  const passphrase = passphraseInput.value;
+  try {
+    const result = await window.pocketDental.restoreBackup({ passphrase });
+    if (result.cancelled) return;
+    passphraseInput.value = "";
+    showNotice("Backup restored. POCKETDENTAL PRO is restarting. Sign in with the owner account from the restored backup.");
+  } catch (error) {
+    showNotice(error.message || "Backup restore failed. The current clinic data has been preserved.", true);
+  }
+});
