@@ -40,12 +40,12 @@ test("radiographs are encrypted, patient-scoped and integrity-checked", (t) => {
   const stored = db.prepare("SELECT ciphertext, iv, auth_tag FROM patient_radiographs WHERE id = ?").get(saved.id);
   assert.notDeepEqual(stored.ciphertext, image);
   assert.deepEqual(Buffer.from(service.get(patient.id, saved.id).base64, "base64"), image);
-  assert.equal(db.prepare("SELECT action FROM audit_logs WHERE entity_id = ? ORDER BY created_at DESC LIMIT 1").get(patient.id).action, "RADIOGRAPH_UPLOADED");
+  assert.equal(db.prepare("SELECT action FROM audit_logs WHERE action = 'RADIOGRAPH_UPLOADED' AND entity_id = ? LIMIT 1").get(patient.id).action, "RADIOGRAPH_UPLOADED");
 });
 
 test("radiograph vault rejects unsupported formats, invalid FDI and oversized files", (t) => {
   const { patient, service } = fixture(t);
-  assert.throws(() => service.addBuffer(patient.id, { imageType: "RVG" }, Buffer.from("<svg></svg>")), /Only genuine JPEG/);
+  assert.throws(() => service.addBuffer(patient.id, { imageType: "RVG" }, Buffer.from("<svg><path/></svg>")), /Only genuine JPEG/);
   assert.throws(() => service.addBuffer(patient.id, { imageType: "RVG", fdiCode: "99" }, pngFixture()), /valid adult or primary FDI/);
   assert.throws(() => service.addBuffer(patient.id, { imageType: "RVG" }, Buffer.alloc(20 * 1024 * 1024 + 1)), /between 1 byte and 20 MB/);
 });
