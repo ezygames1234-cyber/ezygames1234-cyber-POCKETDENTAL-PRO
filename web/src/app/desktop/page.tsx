@@ -50,6 +50,20 @@ export default function DesktopWorkspacePage() {
     setBranches(branchRows);
   }, []);
 
+  const refreshAppointments = useCallback(async (role = session?.role) => {
+    const api = window.pocketDental;
+    if (!api) return;
+    const rows = await api.listAppointments();
+    setAppointments(rows);
+    if (["owner","admin","dentist","receptionist"].includes(role || "")) {
+      const [patientsForBooking, branchesForBooking, dentistRows] = await Promise.all([
+        api.listAppointmentPatients(), api.listAppointmentBranches(), api.listDentists()
+      ]);
+      setAppointmentPatients(patientsForBooking); setAppointmentBranches(branchesForBooking); setDentists(dentistRows);
+      setBooking(current => ({ ...current, patientId: current.patientId || patientsForBooking[0]?.id || "", branchId: current.branchId || branchesForBooking[0]?.id || "" }));
+    }
+  }, [session?.role]);
+
   useEffect(() => {
     let alive = true;
     async function initialize() {
@@ -60,7 +74,7 @@ export default function DesktopWorkspacePage() {
         setAvailable(runtime.platform === "win32" && runtime.mode === "desktop-web-shell");
         setHasOwner(auth.hasOwner);
         setSession(auth.session);
-        if (auth.session) { await refreshPatients(); await refreshAppointments(); }
+        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); }
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : "Could not initialize local clinic storage.");
       } finally {
@@ -70,20 +84,6 @@ export default function DesktopWorkspacePage() {
     void initialize();
     return () => { alive = false; };
   }, [refreshPatients, refreshAppointments]);
-
-  const refreshAppointments = useCallback(async () => {
-    const api = window.pocketDental;
-    if (!api) return;
-    const rows = await api.listAppointments();
-    setAppointments(rows);
-    if (["owner","admin","dentist","receptionist"].includes(session?.role || "")) {
-      const [patientsForBooking, branchesForBooking, dentistRows] = await Promise.all([
-        api.listAppointmentPatients(), api.listAppointmentBranches(), api.listDentists()
-      ]);
-      setAppointmentPatients(patientsForBooking); setAppointmentBranches(branchesForBooking); setDentists(dentistRows);
-      setBooking(current => ({ ...current, patientId: current.patientId || patientsForBooking[0]?.id || "", branchId: current.branchId || branchesForBooking[0]?.id || "" }));
-    }
-  }, [session?.role]);
   async function createLocalAppointment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
@@ -198,7 +198,7 @@ export default function DesktopWorkspacePage() {
         : await api.bootstrapOwner({ username, fullName, clinicName, password });
       setSession(next); setHasOwner(true); setPassword("");
       await refreshPatients();
-      await refreshAppointments();
+      await refreshAppointments(next.role);
       setNotice("Signed in to the encrypted local clinic workspace.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Local sign-in failed.");
