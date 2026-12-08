@@ -110,3 +110,25 @@ test("accountant can read the schedule but cannot manage appointments", (t) => {
   }), /cannot manage appointments/);
   assert.throws(() => appointments.listPatients(), /cannot manage appointments/);
 });
+
+test("scheduled appointment can be rescheduled with dentist conflict validation and an audit event", (t) => {
+  const { db, owner, patient, branch, appointments } = createAppointmentServices(t);
+  const dentistId = createDentist(db, owner.practiceId);
+  const first = appointments.create({ patientId: patient.id, branchId: branch.id, dentistUserId: dentistId, startsAt: "2026-12-10T10:00", duration: 30, submissionKey: randomUUID(), reason: "Original visit" });
+  const moved = appointments.reschedule({ appointmentId: first.id, branchId: branch.id, dentistUserId: dentistId, startsAt: "2026-12-10T11:00", duration: 45, reason: "Moved by patient" });
+  assert.equal(moved.status, "scheduled");
+  assert.equal(new Date(moved.endsAt).getTime() - new Date(moved.startsAt).getTime(), 45 * 60000);
+  assert.equal(appointments.list()[0].startsAt, moved.startsAt);
+  const audit = db.prepare("SELECT details_json FROM audit_logs WHERE action='APPOINTMENT_RESCHEDULED' AND entity_id=?").get(first.id);
+  assert.equal(JSON.parse(audit.details_json).reason, "Moved by patient");
+});
+test("appointment rescheduling rejects dentist conflicts and non-scheduled records", (t) => {
+  const { db, owner, patient, branch, appointments } = createAppointmentServices(t);
+  const dentistId = createDentist(db, owner.practiceId);
+  const first = appointments.create({ patientId: patient.id, branchId: branch.id, dentistUserId: dentistId, startsAt: "2026-12-10T10:00", duration: 30, submissionKey: randomUUID() });
+  appointments.create({ patientId: patient.id, branchId: branch.id, dentistUserId: dentistId, startsAt: "2026-12-10T11:00", duration: 30, submissionKey: randomUUID() });
+  assert.throws(() => appointments.reschedule({ appointmentId: first.id, branchId: branch.id, dentistUserId: dentistId, startsAt: "2026-12-10T11:15", duration: 30 }), /already has an appointment/);
+  appointments.updateStatus({ appointmentId: first.id, status: "arrived" });
+  assert.throws(() => appointments.reschedule({ appointmentId: first.id, branchId: branch.id, startsAt: "2026-12-10T13:00", duration: 30 }), /Only scheduled appointments/);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_RESCHEDULED'").get().count, 0);
+});
