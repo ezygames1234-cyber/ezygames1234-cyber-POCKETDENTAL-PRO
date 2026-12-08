@@ -143,3 +143,24 @@ test("appointment rescheduling rejects dentist conflicts and non-scheduled recor
   assert.throws(() => appointments.reschedule({ appointmentId: first.id, branchId: branch.id, startsAt: futureIndiaDateTime("13:00"), duration: 30 }), /Only scheduled appointments/);
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_RESCHEDULED'").get().count, 0);
 });
+
+test("appointment schedule filters by inclusive India dates, status, branch and patient text", (t) => {
+  const { patient, branch, appointments } = createAppointmentServices(t);
+  const day = futureIndiaDateTime("10:00").slice(0,10);
+  const first = appointments.create({ patientId: patient.id, branchId: branch.id, startsAt: day+"T10:00", duration: 30, reason: "Crown consultation", submissionKey: randomUUID() });
+  appointments.create({ patientId: patient.id, branchId: branch.id, startsAt: day+"T12:00", duration: 30, reason: "Review visit", submissionKey: randomUUID() });
+  appointments.updateStatus({ appointmentId: first.id, status: "arrived" });
+  assert.equal(appointments.list({from:day,to:day}).length,2);
+  assert.equal(appointments.list({from:day,to:day,status:"arrived"}).length,1);
+  assert.equal(appointments.list({from:day,to:day,branchId:branch.id}).length,2);
+  assert.equal(appointments.list({from:day,to:day,query:"Appointment Fixture"}).length,2);
+  assert.equal(appointments.list({from:day,to:day,query:patient.patientCode}).length,2);
+  assert.equal(appointments.list({from:day,to:day,query:"9000000011"}).length,2);
+  assert.equal(appointments.list({from:day,to:day,query:"Crown consultation"}).length,1);
+});
+test("appointment schedule filters reject invalid dates, reversed ranges and unknown statuses", (t) => {
+  const { appointments } = createAppointmentServices(t);
+  assert.throws(() => appointments.list({from:"2026-02-31"}), /valid appointment filter dates/);
+  assert.throws(() => appointments.list({from:"2026-12-12",to:"2026-12-11"}), /on or before/);
+  assert.throws(() => appointments.list({status:"booked"}), /valid appointment status filter/);
+});
