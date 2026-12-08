@@ -9,7 +9,7 @@ import path from "node:path";
 
 const root = process.cwd();
 const migrationDir = path.join(root, "web", "supabase", "migrations");
-const sourceDir = path.join(root, "web", "src");
+const sourceDirs = [path.join(root, "web", "src"), path.join(root, "web", "app")];
 const outputDir = path.join(root, "audit-output");
 fs.mkdirSync(outputDir, { recursive: true });
 
@@ -60,7 +60,7 @@ for (const file of migrations) {
   migrationDetails.push({ file: rel(file), bytes: Buffer.byteLength(sql), ...objects });
 }
 
-const sourceFiles = walk(sourceDir, (p) => /\.(tsx?|jsx?)$/.test(p));
+const sourceFiles = sourceDirs.flatMap((dir) => walk(dir, (p) => /\.(tsx?|jsx?)$/.test(p)));
 const sourceSignals = [];
 const signalRules = [
   ["supabase-import", /from\s+["']@supabase\/(?:ssr|supabase-js)["']/g],
