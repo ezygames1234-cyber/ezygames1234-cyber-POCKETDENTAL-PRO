@@ -86,7 +86,9 @@ class AppointmentService {
     if (query) {
       const textMatches = ["instr(lower(p.full_name),lower(?))>0", "instr(lower(p.patient_code),lower(?))>0", "instr(lower(coalesce(u.full_name,'')),lower(?))>0", "instr(lower(coalesce(a.reason,'')),lower(?))>0"];
       params.push(query, query, query, query);
-      const phoneDigits = query.replace(/\\D/g, "");
+      let phoneDigits = query.replace(/\\D/g, "");
+      if (phoneDigits.length === 12 && phoneDigits.startsWith("91")) phoneDigits = phoneDigits.slice(2);
+      else if (phoneDigits.length === 11 && phoneDigits.startsWith("0")) phoneDigits = phoneDigits.slice(1);
       if (phoneDigits) { textMatches.push("instr(p.phone,?)>0"); params.push(phoneDigits); }
       conditions.push("(" + textMatches.join(" OR ") + ")");
     }
