@@ -28,14 +28,15 @@
       "src/**/*",
       "renderer/**/*",
       "migrations/**/*",
-      "package.json",
-      "build/**/*"
+      "package.json"
     ],
     "extraResources": [
       {
         "from": "build/web",
         "to": "web",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "asar": true,
@@ -44,7 +45,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "POCKETDENTAL-PRO-Setup-${version}-${arch}.${ext}"
