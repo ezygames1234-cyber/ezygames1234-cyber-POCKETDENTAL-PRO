@@ -157,6 +157,11 @@ async function refreshApp() {
       document.getElementById("signedInAs").textContent = "Signed in as " + state.session.fullName + " · " + state.session.role;
       await loadBranches();
       await loadPatients();
+    } else {
+      activePatientId = null;
+      setVisible(document.getElementById("patientDetailPanel"), false);
+      setVisible(document.getElementById("patientBrowseGrid"), true);
+      setVisible(document.getElementById("backupPanel"), true);
     }
   } catch (error) {
     showNotice(error.message || "Could not load local clinic workspace.", true);
