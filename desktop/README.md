@@ -48,3 +48,21 @@ Do not enter real patient data into this POC.
 ## Verified CI checkpoint
 
 Windows workflow [48034788904](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48034788904) passed: 16 Node tests, Electron SQLite native addon smoke test, Windows safeStorage/DPAPI smoke test, and security-contract checks. All test records are synthetic. This is not a packaged app or clinical-feature release.
+
+## Backup POC
+
+- Creates a consistent SQLite snapshot after a WAL checkpoint.
+- Stores the encrypted clinic database and a recovery-key envelope encrypted with a user-supplied passphrase (AES-256-GCM with scrypt).
+- Writes a manifest with SHA-256 checksums and schema/app versions.
+- Verifies the backup by checking file hashes, decrypting the recovery key, opening a temporary copy and running SQLite integrity check.
+- The UI currently creates and verifies backups. It does not yet replace the active clinic database during restore.
+- Backup/recovery tests use synthetic clinic and patient fixtures only.
+
+## Backup and recovery POC — Windows CI passed
+
+- Successful workflow: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48035300697
+- Test runner: **18 passed, 0 failed**.
+- Backup creates a WAL-checkpointed encrypted SQLite snapshot, AES-256-GCM/scrypt recovery-key envelope and SHA-256 manifest.
+- Verification reopens a temporary copy, checks SQLite integrity and rejects wrong recovery passphrases and file tampering.
+- UI can create and verify backups. It does not yet replace the active clinic database during restore.
+- No patient data was used; all fixtures are synthetic.
