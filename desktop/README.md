@@ -1,17 +1,42 @@
-# POCKETDENTAL PRO — Windows desktop proof of concept
+# POCKETDENTAL PRO — Windows offline desktop workstream
 
-This folder is the first desktop shell only. It is not yet the offline clinic application.
+This branch is building a standalone Windows edition from the **actual Next.js web application**, hosted locally by Electron. It is not an Android APK and is not a browser shortcut. The desktop build stages the Next.js standalone server and static assets, then opens the local /desktop workspace inside the Electron shell.
 
-## Current POC
+The implementation is a growing local-first pilot, **not yet a complete offline replacement of every hosted web workflow**. The local /desktop route is the currently integrated offline workspace; other web routes that still depend on Supabase have not all been migrated to local SQLite.
 
-- Electron pinned to 45.6.1 (stable release on 2026-12-08).
-- Main process creates a local-file renderer; no Next.js server or remote web page is used.
-- Renderer has no Node integration and receives one narrow API through preload.
-- Context isolation, sandbox, web security and a restrictive Content Security Policy are enabled.
-- Navigation and new windows are restricted to the exact local renderer URL.
-- The current bridge returns runtime metadata only. It does not access patient data, SQLite, Supabase or network services.
+## Current desktop foundation
 
-## Run on Windows
+- Electron 45.6.1, electron-builder 26.0.12 and an NSIS x64 installer target are configured.
+- Conditional Next.js standalone output is enabled only for the desktop build; the existing Cloudflare/PWA build configuration is preserved.
+- Electron uses context isolation, sandboxing, a restrictive preload bridge, sender-origin checks and a loopback-only local Next.js server.
+- Encrypted SQLite uses the configured ChaCha20/sqleet cipher. The random database key is protected through Electron safeStorage/Windows DPAPI; there is no plaintext-key fallback.
+- The local Windows edition uses its own username/password authentication. Google and hosted OAuth are not required.
+- Local login lockouts persist in encrypted SQLite; a local session expires after 30 minutes of inactivity.
+- Clinic settings and branch management are local, role-gated and audited.
+
+## Local workflows integrated into /desktop
+
+- First-owner clinic setup, local sign-in and sign-out.
+- Patient registration, search, editing, archival, branch assignment and encrypted demographic import/export.
+- Clinical notes and dated FDI chart sessions, surface findings, lifecycle state, signing and copy-forward.
+- Appointment booking, rescheduling, status history, date/status/branch/search filters and month calendar.
+- Encrypted RVG image vault with FDI association and preview.
+- Treatment plans and estimates, local invoices, issue/payment recording, laboratory orders and inventory stock movements.
+- Local dashboard/report summaries, team account administration, encrypted backup/verification/restore.
+
+These modules have service, IPC, migration and/or static contract tests in the repository. Their latest complete runtime test execution is pending because recent GitHub Actions jobs terminate before any step starts. Static syntax checks are not a substitute for runtime validation.
+
+## Current limitations and release gates
+
+- Not every hosted POCKETDENTAL PRO web route has been ported to the local SQLite adapter; full offline parity is not complete.
+- Cloud sync/outbox, conflict resolution, signed 90-day trial/licensing, device binding and offline extension tokens are not implemented.
+- Bulk patient transfer between branches, branch opening hours and branch-level operational settings are not implemented.
+- Recovery after loss of the Windows user profile/device key is not fully designed; real patient data must not be entered.
+- An NSIS x64 installer target is configured, but no current .exe/installer has been built and verified.
+- Code signing and production release packaging are not configured.
+- Do not use real patient data until Windows runtime, backup/restore, security, migration and clinical acceptance tests pass.
+
+## Run and build on Windows
 
 From this directory:
 
@@ -20,31 +45,16 @@ npm install
 npm run check
 npm test
 npm start
+npm run build:win
 ```
 
-The first run downloads the pinned Electron runtime. Internet is needed for installation only; the running shell itself uses local files and does not make network requests.
+The first install/build needs internet access to obtain dependencies. The intended installed application runs the staged Next.js web runtime locally. The build command runs checks, tests, stages the real web application and invokes electron-builder for an NSIS x64 installer.
 
-## Current limitations
+## Validation status
 
-- Encrypted SQLite is initialized in the main process using the `better-sqlite3-multiple-ciphers` candidate and the sqleet/ChaCha20-Poly1305 cipher.
-- The 32-byte database key is wrapped by Electron `safeStorage` (Windows DPAPI) and stored under the app user-data directory. No plaintext fallback is allowed.
-- Key recovery after loss of the Windows user profile is not implemented; do not store real patient data.
-- First-run local owner/clinic bootstrap and username/password sign-in are implemented in the POC.
-- A synthetic patient register/list vertical slice is implemented with clinic-scoped IDs and an atomic audit event.
-- Patient registration includes DOB, gender, address, emergency contact, phone relationship, medical alerts, WhatsApp opt-out and active branch selection; duplicate detection matches clinic + normalized name + normalized phone.
-- No existing full POCKETDENTAL clinical workflows are ported yet. Patient edit/archive/search/import-export and branch management are also pending.
-- No RVG file vault, backup, cloud sync or licensing implementation exists.
-- No installer or code signing is configured.
+The latest branch changes have passed JavaScript syntax checks and package JSON parsing through the repository tooling. They have **not** passed a full current Node test run, Windows SQLite migration execution, Electron runtime smoke test or actual installer build. Recent Actions jobs report no executed steps and no allocated runner name; investigate the runner/service failure before interpreting any workflow conclusion as a source-code result.
 
-## Next vertical slice
-
-1. Validate the local foundation and patient vertical slice with Windows CI.
-2. Add a durable session policy, persistent lockout controls and account recovery.
-3. Add the full patient field model, search, edit/archive and import/export parity.
-4. Add backup/recovery before entering any real patient data.
-5. Expand into appointments, clinical notes, FDI chart and dated examinations.
-
-Do not enter real patient data into this POC.
+Keep PR #12 draft and unmerged. Do not merge, publish, deploy or alter PWA/Android/production resources without explicit approval.
 
 ## Verified CI checkpoint
 
@@ -65,7 +75,7 @@ Windows workflow [48034788904](https://github.com/ezygames1234-cyber/ezygames123
 - Test runner: **18 passed, 0 failed**.
 - Backup creates a WAL-checkpointed encrypted SQLite snapshot, AES-256-GCM/scrypt recovery-key envelope and SHA-256 manifest.
 - Verification reopens a temporary copy, checks SQLite integrity and rejects wrong recovery passphrases and file tampering.
-- UI can create and verify backups. It does not yet replace the active clinic database during restore.
+- UI can create, verify and restore backups. Restore first creates a safety backup, verifies the selected backup, rewraps its key for the current Windows profile, swaps the clinic-data directory and restarts the application. The full UI restore flow still needs a successful end-to-end Windows test.
 - No patient data was used; all fixtures are synthetic.
 
 ## End-to-end POC validation
@@ -260,5 +270,5 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - The appointment list also exposes its local audit timeline (created, status changes and reschedules), showing the actor and event details. The history is read from clinic-scoped immutable audit records; no event can be edited from the desktop UI.
 
 
-- The Windows appointment schedule now supports inclusive India-local date filtering, status and branch filters, plus search by patient name/code/mobile, dentist or visit reason. Quick date windows cover Today, This week, This month and All dates; schedule entries are grouped by local calendar day. A visual month-grid calendar remains outstanding.
+- The Windows appointment schedule supports inclusive India-local date filtering, status and branch filters, plus search by patient name/code/mobile, dentist or visit reason. Quick date windows cover Today, This week, This month and All dates; schedule entries are grouped by local calendar day.
 - Appointment calendar includes a navigable month grid with daily visit counts/previews and date selection, alongside Today/Week/Month/All date windows, date/status/branch filters and patient/dentist/reason search. Selecting a calendar day opens its appointment list. A full drag-and-drop week planner is not implemented.
