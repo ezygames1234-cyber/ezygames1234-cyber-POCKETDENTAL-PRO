@@ -11,6 +11,7 @@ const { runMigrations } = require("./migration-runner.cjs");
 const { LocalAuthService } = require("./local-auth-service.cjs");
 const { PatientService } = require("./patient-service.cjs");
 const { ClinicalNoteService } = require("./clinical-note-service.cjs");
+const { AppointmentService } = require("./appointment-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
@@ -28,6 +29,7 @@ let clinicDataPath = null;
 let authService = null;
 let patientService = null;
 let clinicalNoteService = null;
+let appointmentService = null;
 
 function assertTrustedRenderer(event) {
   if (!event.senderFrame || event.senderFrame.url !== RENDERER_URL) {
@@ -82,6 +84,30 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:add-clinical-note", (event, input) => {
     assertTrustedRenderer(event);
     return clinicalNoteService.add(input && input.patientId, input);
+  });
+  ipcMain.handle("pocketdental:list-appointments", (event) => {
+    assertTrustedRenderer(event);
+    return appointmentService.list();
+  });
+  ipcMain.handle("pocketdental:list-appointment-patients", (event) => {
+    assertTrustedRenderer(event);
+    return appointmentService.listPatients();
+  });
+  ipcMain.handle("pocketdental:list-appointment-branches", (event) => {
+    assertTrustedRenderer(event);
+    return appointmentService.listBranches();
+  });
+  ipcMain.handle("pocketdental:list-dentists", (event) => {
+    assertTrustedRenderer(event);
+    return appointmentService.listDentists();
+  });
+  ipcMain.handle("pocketdental:create-appointment", (event, input) => {
+    assertTrustedRenderer(event);
+    return appointmentService.create(input);
+  });
+  ipcMain.handle("pocketdental:update-appointment-status", (event, input) => {
+    assertTrustedRenderer(event);
+    return appointmentService.updateStatus(input);
   });
   ipcMain.handle("pocketdental:register-patient", (event, input) => {
     assertTrustedRenderer(event);
@@ -167,6 +193,8 @@ function registerIpcHandlers() {
         authService = new LocalAuthService(localDatabase);
         patientService = new PatientService(localDatabase, authService);
         clinicalNoteService = new ClinicalNoteService(localDatabase, authService);
+        appointmentService = new AppointmentService(localDatabase, authService);
+    appointmentService = new AppointmentService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
