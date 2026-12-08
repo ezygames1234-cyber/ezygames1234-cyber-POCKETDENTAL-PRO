@@ -1,0 +1,65 @@
+name: POCKETDENTAL PRO Windows Desktop POC
+
+on:
+  push:
+    branches:
+      - feature/windows-offline-desktop
+    paths:
+      - "desktop/**"
+      - ".github/workflows/windows-offline-desktop-poc.yml"
+  pull_request:
+    branches:
+      - feature/patient-tooth-explanation
+    paths:
+      - "desktop/**"
+      - ".github/workflows/windows-offline-desktop-poc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-desktop-poc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-poc:
+    name: Windows Electron shell and security contract
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install pinned Electron runtime
+        run: npm install --no-audit --no-fund
+
+      - name: Check JavaScript syntax
+        run: npm run check
+
+      - name: Run desktop security contract tests
+        run: npm test
+
+      - name: Verify installed Electron runtime
+        run: npx electron --version
+
+      - name: Publish POC scope
+        shell: pwsh
+        run: |
+          @"
+          ## Windows desktop POC
+          - Electron runtime installed and version reported.
+          - Main/preload/renderer JavaScript syntax checked.
+          - Static security contract tests executed.
+          - This job does not certify a signed installer, SQLite persistence, encryption, clinical workflows or production readiness.
+          "@ | Add-Content $env:GITHUB_STEP_SUMMARY
