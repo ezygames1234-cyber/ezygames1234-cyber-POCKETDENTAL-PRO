@@ -16,7 +16,7 @@ The outbox payload is stored inside the encrypted local SQLite database. Do not 
 
 ## Important: not yet cloud synchronization
 
-This is queue infrastructure only. It does **not** yet send data to Supabase or any remote API. Existing patient, appointment, clinical, radiograph, billing, lab, inventory and team writes have not yet been connected as event producers. There is no remote event contract, server idempotency endpoint, device registration, conflict-resolution UI or background network worker in this milestone.
+This is queue infrastructure only. It does **not** yet send data to Supabase or any remote API. The shared `local-sync-event-writer.cjs` helper is now called from the same SQLite transactions for patient registration, demographic edits and archive; appointment creation, rescheduling and status changes; clinical note creation; and FDI chart session creation/copy-forward, finding saves and signing. These writes now roll back together with their outbox event if any insert fails. Radiograph, treatment plan, invoice/payment, laboratory, inventory, clinic settings, branch and team writes are not yet connected. There is no remote event contract, server idempotency endpoint, device registration, conflict-resolution UI or background network worker in this milestone.
 
 Until those pieces are implemented and tested, the product must not display a "Synced" claim or imply that local changes have reached the cloud. The service's `SYNCED` state is reserved for a future verified remote acknowledgement.
 
@@ -30,6 +30,6 @@ Until those pieces are implemented and tested, the product must not display a "S
 
 ## Validation added
 
-Synthetic SQLite tests cover idempotent enqueue, payload mismatch under a reused key, claim/lease tokens, stale lease rejection, retry timing, attempt counts, abandoned lease recovery, conflict retention, immutable event history, input limits and owner/admin authorization.
+The outbox service tests cover idempotent enqueue, payload mismatch under a reused key, claim/lease tokens, stale lease rejection, retry timing, attempt counts, abandoned lease recovery, conflict retention, immutable event history, input limits and owner/admin authorization. The event-writer unit test covers clinic scoping, payload hashing, identity validation and size limits. Producer-level transaction rollback tests and Windows native SQLite runtime execution remain pending successful CI runner allocation.
 
 Windows native SQLite runtime execution and the complete desktop test suite are still pending successful GitHub Actions runner allocation. This is not a release PASS.
