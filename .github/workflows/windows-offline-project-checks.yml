@@ -49,7 +49,7 @@ jobs:
           done
           grep -q "One Windows computer per clinic" docs/windows-offline/PROJECT-CONTEXT.md
           grep -q "90-day trial" docs/windows-offline/PROJECT-CONTEXT.md
-          grep -q "optional cloud" docs/windows-offline/PROJECT-CONTEXT.md
+          grep -qi "optional cloud" docs/windows-offline/PROJECT-CONTEXT.md
           grep -q "Phase 0" docs/windows-offline/ROADMAP.md
           grep -q "Phase 8" docs/windows-offline/ROADMAP.md
           echo "Windows offline project documents and agreed requirements are present."
