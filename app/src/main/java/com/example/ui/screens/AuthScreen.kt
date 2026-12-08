@@ -99,7 +99,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.MedicalServices,
-                            contentDescription = "DentDesk emblem",
+                            contentDescription = "POCKETDENTAL PRO emblem",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(26.dp)
                         )
@@ -107,7 +107,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 }
                 Column {
                     Text(
-                        text = "DentDesk",
+                        text = "POCKETDENTAL PRO",
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
