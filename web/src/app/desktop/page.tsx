@@ -33,6 +33,8 @@ export default function DesktopWorkspacePage() {
   const [chartSessions, setChartSessions] = useState<any[]>([]);
   const [surfaceItems, setSurfaceItems] = useState<any[]>([]);
   const [radiographs, setRadiographs] = useState<any[]>([]);
+  const [treatmentPlans, setTreatmentPlans] = useState<any[]>([]);
+  const [planDraft, setPlanDraft] = useState({ title: "Treatment Plan", procedureName: "", fdiCode: "", quantity: "1", feeRupees: "0", notes: "" });
   const [selectedRadiograph, setSelectedRadiograph] = useState<any>(null);
   const [radiographLabel, setRadiographLabel] = useState("Intraoral RVG");
   const [radiographFdi, setRadiographFdi] = useState("");
@@ -113,20 +115,50 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       const canReadClinical = ["owner", "admin", "dentist", "assistant"].includes(session?.role || "");
-      const [detail, notes, sessions, images] = await Promise.all([
+      const [detail, notes, sessions, images, plans] = await Promise.all([
         api.getPatient(patientId),
         canReadClinical ? api.listClinicalNotes(patientId) : Promise.resolve([]),
         canReadClinical ? api.listChartSessions(patientId) : Promise.resolve([]),
-        canReadClinical ? api.listRadiographs(patientId) : Promise.resolve([])
+        canReadClinical ? api.listRadiographs(patientId) : Promise.resolve([]),
+        canReadClinical ? api.listTreatmentPlans(patientId) : Promise.resolve([])
       ]);
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
       setSelectedPatientId(patientId); setPatientDetail(detail); setClinicalNotes(notes);
-      setChartSessions(sessions); setSurfaceItems(findings); setRadiographs(images); setSelectedRadiograph(null);
+      setChartSessions(sessions); setSurfaceItems(findings); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
     } finally { setBusy(false); }
   }, [session?.role]);
+  async function createLocalTreatmentPlan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const fee = Number(planDraft.feeRupees);
+      if (!Number.isFinite(fee) || fee < 0 || fee > 10000000) throw new Error("Enter a valid item fee in rupees.");
+      await window.pocketDental?.createTreatmentPlan({
+        patientId: selectedPatientId, title: planDraft.title, notes: planDraft.notes,
+        items: [{ procedureName: planDraft.procedureName, fdiCode: planDraft.fdiCode || null, quantity: Number(planDraft.quantity), unitFeePaise: Math.round(fee * 100) }]
+      });
+      const plans = await window.pocketDental?.listTreatmentPlans(selectedPatientId) || [];
+      setTreatmentPlans(plans);
+      setNotice("Treatment plan saved locally as a draft estimate.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the treatment plan."); }
+    finally { setBusy(false); }
+  }
+  async function changeTreatmentPlanStatus(planId: string, status: string) {
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.updateTreatmentPlanStatus({ patientId: selectedPatientId, planId, status });
+      const plans = await window.pocketDental?.listTreatmentPlans(selectedPatientId) || [];
+      setTreatmentPlans(plans);
+      setNotice("Treatment plan status updated locally.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update the treatment plan."); }
+    finally { setBusy(false); }
+  }
+
   async function importLocalRadiograph(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedPatientId) return;
@@ -376,12 +408,30 @@ export default function DesktopWorkspacePage() {
             <img alt={selectedRadiograph.label} src={"data:"+selectedRadiograph.mimeType+";base64,"+selectedRadiograph.base64} style={{display:"block",maxWidth:"100%",maxHeight:420,objectFit:"contain",marginTop:10}}/>
           </div>}
           <p style={{fontSize:12,color:"#64748B"}}>Images are AES-256-GCM encrypted before being stored inside the encrypted local SQLite database. JPEG, PNG and WebP files up to 20 MB are supported.</p>
-          <p style={{fontSize:12,color:"#64748B"}}>This view reads the local encrypted database. Chart editing, RVG, billing and other workflows are being connected in later stages.</p>
+          <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
+          <h3>Treatment plans and estimates</h3>
+          {["owner","admin","dentist"].includes(session.role) && <form onSubmit={createLocalTreatmentPlan} style={{...formGrid,marginBottom:16}}>
+            <Field label="Plan title"><input required minLength={2} maxLength={160} value={planDraft.title} onChange={e=>setPlanDraft(v=>({...v,title:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Procedure"><input required minLength={2} maxLength={160} value={planDraft.procedureName} onChange={e=>setPlanDraft(v=>({...v,procedureName:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="FDI tooth (optional)"><select value={planDraft.fdiCode} onChange={e=>setPlanDraft(v=>({...v,fdiCode:e.target.value}))} style={fieldStyle}><option value="">Not tooth-specific</option>{[...ADULT_FDI_OPTIONS,...PRIMARY_FDI_OPTIONS].map(code=><option key={code}>{code}</option>)}</select></Field>
+            <Field label="Quantity"><input required type="number" min="1" max="50" step="1" value={planDraft.quantity} onChange={e=>setPlanDraft(v=>({...v,quantity:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Unit fee (₹)"><input required type="number" min="0" max="10000000" step="0.01" value={planDraft.feeRupees} onChange={e=>setPlanDraft(v=>({...v,feeRupees:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Plan notes"><input maxLength={2000} value={planDraft.notes} onChange={e=>setPlanDraft(v=>({...v,notes:e.target.value}))} style={fieldStyle}/></Field>
+            <button disabled={busy} style={buttonPrimary}>Save treatment plan</button>
+          </form>}
+          {treatmentPlans.length ? treatmentPlans.map(plan=><div key={plan.id} style={{padding:"12px 0",borderTop:"1px solid #E2E8F0"}}>
+            <strong>{plan.title}</strong> · {plan.status} · <b>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(plan.totalAmountPaise/100)}</b>
+            <div style={{fontSize:12,color:"#52627A"}}>{plan.itemCount} item(s) · Created {new Date(plan.createdAt).toLocaleDateString("en-IN")}</div>
+            {plan.status === "DRAFT" && ["owner","admin","dentist"].includes(session.role) && <button type="button" disabled={busy} onClick={()=>void changeTreatmentPlanStatus(plan.id,"ACTIVE")} style={{...buttonSecondary,marginTop:6}}>Activate plan</button>}
+            {plan.status === "ACTIVE" && ["owner","admin","dentist"].includes(session.role) && <div style={{display:"flex",gap:6,marginTop:6}}><button type="button" disabled={busy} onClick={()=>void changeTreatmentPlanStatus(plan.id,"COMPLETED")} style={buttonSecondary}>Mark completed</button><button type="button" disabled={busy} onClick={()=>void changeTreatmentPlanStatus(plan.id,"CANCELLED")} style={buttonSecondary}>Cancel</button></div>}
+          </div>) : <p>No local treatment plans recorded.</p>}
+          <p style={{fontSize:12,color:"#64748B"}}>Treatment plan amounts are estimates in INR. Billing and GST invoicing are separate and not yet connected.</p>
+          <p style={{fontSize:12,color:"#64748B"}}>Patient, clinical note, FDI chart, RVG image, appointment and treatment-plan records in this workspace are stored locally.</p>
         </Panel>}
       </>}
       {error && <p role="alert" style={{background:"#FEE2E2",color:"#991B1B",padding:12,borderRadius:8}}>{error}</p>}
       {notice && <p role="status" style={{background:"#DCFCE7",color:"#166534",padding:12,borderRadius:8}}>{notice}</p>}
-      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, patient details, clinical notes, FDI chart examinations and local appointments. Treatment plans, billing, laboratory, inventory, reports, team and settings are not yet migrated to local storage.</p>
+      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, patient details, clinical notes, FDI chart examinations, local appointments, encrypted RVG images and draft treatment plans. Billing, laboratory, inventory, reports, team and settings are not yet migrated to local storage.</p>
     </div>
   </main>;
 }
