@@ -98,7 +98,7 @@ export default function DesktopWorkspacePage() {
 
   const refreshClinicSettings = useCallback(async () => {
     const api = window.pocketDental; if (!api) return;
-    const result = await api.getClinicSettings(); setClinicSettings(result); setBranches(result.branches);
+    const result = await api.getClinicSettings(); setClinicSettings(result); setBranches(result.branches.filter((branch:any)=>Boolean(branch.active)));
     setClinicDraft({name:result.name,address:result.address||"",phone:result.phone||"",email:result.email||"",timezone:result.timezone,currency:result.currency});
   }, []);
 
