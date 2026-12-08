@@ -1,0 +1,15 @@
+{
+  "name": "pocketdental-pro-windows",
+  "version": "0.1.0",
+  "private": true,
+  "description": "POCKETDENTAL PRO standalone Windows desktop proof of concept",
+  "main": "src/main.cjs",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check renderer/app.js",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.6.1"
+  }
+}
