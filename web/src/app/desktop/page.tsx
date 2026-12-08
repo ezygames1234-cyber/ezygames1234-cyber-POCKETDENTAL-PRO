@@ -68,8 +68,11 @@ export default function DesktopWorkspacePage() {
     if (!api) return;
     setBusy(true); setError(""); setNotice("");
     try {
+      const canReadClinical = ["owner", "admin", "dentist", "assistant"].includes(session?.role || "");
       const [detail, notes, sessions] = await Promise.all([
-        api.getPatient(patientId), api.listClinicalNotes(patientId), api.listChartSessions(patientId)
+        api.getPatient(patientId),
+        canReadClinical ? api.listClinicalNotes(patientId) : Promise.resolve([]),
+        canReadClinical ? api.listChartSessions(patientId) : Promise.resolve([])
       ]);
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
