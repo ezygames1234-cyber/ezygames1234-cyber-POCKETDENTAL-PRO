@@ -60,6 +60,8 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/ROUTE-DATA-DEPENDENCY-MATRIX.md`
 - `docs/windows-offline/STATIC-INVENTORY-BASELINE.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`
+- `docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0038.md`
+- `docs/windows-offline/WEB-WORKFLOW-SERVICE-MAP.md`
 - `docs/windows-offline/ROADMAP.md`
 
 ## Resume instructions
@@ -83,3 +85,11 @@ When continuing this project:
 - Scanner is read-only and static; no Supabase connection, clinic data, or patient data was accessed.
 - The first scanner implementation failed its CI syntax check; the script was corrected and the latest push + PR workflow runs passed. Keep this history transparent; do not count the failed attempts as passes.
 - CI currently validates the planning docs and produces a static inventory. It is not a desktop build, SQL behavior parity test, or Windows acceptance test.
+
+
+## Phase 0 audit completion checkpoint — 2026-12-08
+
+- First-pass manual semantic review now covers all checked-in migrations **0001–0038**. See both SQL semantic review documents.
+- The SQL review records clinic/role authorization, constraints, transaction boundaries, immutable clinical/financial events, appointment overlap, invitations, dated chart sessions, RVG storage policies, chart-to-billing guards and security-definer boundaries.
+- The web workflow service map documents current action/page dependencies and the target typed service/repository ports. It identifies important implementation hazards: direct browser Supabase sign-out, non-atomic audit inserts, race-prone prechecks and two-stage radiograph upload.
+- Phase 0 is not considered fully passed until source mapping is expanded/verified, local architecture and schema are reviewed, and parity acceptance tests are defined. No offline application code or Windows installer exists yet.
