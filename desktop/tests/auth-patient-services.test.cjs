@@ -190,3 +190,20 @@ test("local sessions expire after 30 minutes of inactivity and require sign-in a
   assert.equal(auth.getAuthState().session, null);
   assert.throws(() => auth.requireActiveSession(), /Sign in/);
 });
+
+test("patient registration rolls back patient and audit when outbox enqueue fails", (t) => {
+  const { db, auth, patients } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  const beforeOutbox = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_sync_event
+    BEFORE INSERT ON local_sync_outbox
+    BEGIN SELECT RAISE(ABORT, 'synthetic sync writer failure'); END;
+  `);
+  assert.throws(() => patients.register({
+    fullName: "Rollback Synthetic Patient", phone: "9000000091", gender: "Female"
+  }), /synthetic sync writer failure/);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM patients WHERE full_name='Rollback Synthetic Patient'").get().count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='PATIENT_REGISTERED'").get().count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, beforeOutbox);
+});
