@@ -144,6 +144,140 @@ async function loadPatients() {
   }
 }
 
+function newSubmissionKey() {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+}
+
+async function loadAppointmentChoices() {
+  const [patients, branches, dentists] = await Promise.all([
+    window.pocketDental.listAppointmentPatients(),
+    window.pocketDental.listAppointmentBranches(),
+    window.pocketDental.listDentists()
+  ]);
+  const patientSelect = document.getElementById("appointmentPatient");
+  const branchSelect = document.getElementById("appointmentBranch");
+  const dentistSelect = document.getElementById("appointmentDentist");
+  patientSelect.replaceChildren();
+  branchSelect.replaceChildren();
+  dentistSelect.replaceChildren();
+  const patientPlaceholder = document.createElement("option");
+  patientPlaceholder.value = "";
+  patientPlaceholder.textContent = "Select patient";
+  patientPlaceholder.disabled = true;
+  patientPlaceholder.selected = true;
+  patientSelect.append(patientPlaceholder);
+  for (const patient of patients) {
+    const option = document.createElement("option");
+    option.value = patient.id;
+    option.textContent = patient.fullName + " · " + patient.patientCode;
+    patientSelect.append(option);
+  }
+  const branchPlaceholder = document.createElement("option");
+  branchPlaceholder.value = "";
+  branchPlaceholder.textContent = "Select branch";
+  branchPlaceholder.disabled = true;
+  branchPlaceholder.selected = true;
+  branchSelect.append(branchPlaceholder);
+  for (const branch of branches) {
+    const option = document.createElement("option");
+    option.value = branch.id;
+    option.textContent = branch.name;
+    branchSelect.append(option);
+  }
+  const unassigned = document.createElement("option");
+  unassigned.value = "";
+  unassigned.textContent = "Not assigned";
+  dentistSelect.append(unassigned);
+  for (const dentist of dentists) {
+    const option = document.createElement("option");
+    option.value = dentist.userId;
+    option.textContent = dentist.fullName;
+    dentistSelect.append(option);
+  }
+}
+
+function appointmentDateLabel(value) {
+  return new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+}
+
+async function loadAppointments() {
+  const appointments = await window.pocketDental.listAppointments();
+  const list = document.getElementById("appointmentList");
+  list.replaceChildren();
+  document.getElementById("appointmentCount").textContent = appointments.length + " appointment(s) in the recent/upcoming schedule";
+  if (!appointments.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.textContent = "No appointments found for this period.";
+    list.append(empty);
+    return;
+  }
+  const statuses = [
+    ["scheduled", "Scheduled"], ["arrived", "Arrived"], ["in_treatment", "In treatment"],
+    ["completed", "Completed"], ["no_show", "No show"], ["cancelled", "Cancelled"]
+  ];
+  for (const appointment of appointments) {
+    const item = document.createElement("li");
+    item.className = "appointment-item";
+    const details = document.createElement("div");
+    const patient = document.createElement("strong");
+    const meta = document.createElement("span");
+    const reason = document.createElement("span");
+    patient.textContent = appointment.patientName + " · " + appointment.patientCode;
+    const duration = Math.round((new Date(appointment.endsAt).getTime() - new Date(appointment.startsAt).getTime()) / 60000);
+    meta.textContent = appointmentDateLabel(appointment.startsAt) + " · " + duration + " min · " + appointment.branchName + " · " + (appointment.dentistName || "Unassigned");
+    reason.textContent = appointment.reason || "Visit";
+    details.append(patient, meta, reason);
+    const actions = document.createElement("div");
+    actions.className = "appointment-item-actions";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Appointment status");
+    for (const [value, label] of statuses) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      select.append(option);
+    }
+    select.value = appointment.status;
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "secondary";
+    save.textContent = "Update";
+    save.addEventListener("click", async () => {
+      try {
+        await window.pocketDental.updateAppointmentStatus({ appointmentId: appointment.id, status: select.value });
+        showNotice("Appointment status updated.");
+        await loadAppointments();
+      } catch (error) {
+        showNotice(error.message || "Appointment status could not be updated.", true);
+      }
+    });
+    actions.append(select, save);
+    item.append(details, actions);
+    list.append(item);
+  }
+}
+
+async function showAppointments() {
+  showNotice("");
+  try {
+    await loadAppointmentChoices();
+    await loadAppointments();
+    setVisible(document.getElementById("patientBrowseGrid"), false);
+    setVisible(document.getElementById("backupPanel"), false);
+    setVisible(document.getElementById("patientDetailPanel"), false);
+    setVisible(document.getElementById("appointmentsPanel"), true);
+  } catch (error) {
+    showNotice(error.message || "Could not load appointments.", true);
+  }
+}
+
 async function refreshApp() {
   try {
     const info = await window.pocketDental.getRuntimeInfo();
@@ -162,6 +296,7 @@ async function refreshApp() {
       setVisible(document.getElementById("patientDetailPanel"), false);
       setVisible(document.getElementById("patientBrowseGrid"), true);
       setVisible(document.getElementById("backupPanel"), true);
+      setVisible(document.getElementById("appointmentsPanel"), false);
     }
   } catch (error) {
     showNotice(error.message || "Could not load local clinic workspace.", true);
@@ -175,7 +310,40 @@ document.getElementById("setupForm").addEventListener("submit", async (event) =>
     await window.pocketDental.bootstrapOwner(readForm(event.currentTarget));
     event.currentTarget.reset();
     showNotice("Clinic workspace created successfully.");
-    await refreshApp();
+    await document.getElementById("showAppointmentsButton").addEventListener("click", showAppointments);
+document.getElementById("backToWorkspace").addEventListener("click", () => {
+  setVisible(document.getElementById("appointmentsPanel"), false);
+  setVisible(document.getElementById("patientBrowseGrid"), true);
+  setVisible(document.getElementById("backupPanel"), true);
+});
+
+document.getElementById("refreshAppointments").addEventListener("click", async () => {
+  try {
+    await loadAppointmentChoices();
+    await loadAppointments();
+    showNotice("Appointment schedule refreshed.");
+  } catch (error) {
+    showNotice(error.message || "Could not refresh appointments.", true);
+  }
+});
+
+document.getElementById("appointmentForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showNotice("");
+  try {
+    const result = await window.pocketDental.createAppointment(readForm(event.currentTarget));
+    event.currentTarget.reset();
+    document.getElementById("appointmentSubmissionKey").value = newSubmissionKey();
+    showNotice(result.idempotent ? "This appointment was already saved." : "Appointment scheduled successfully.");
+    await loadAppointments();
+  } catch (error) {
+    showNotice(error.message || "Appointment could not be saved.", true);
+  }
+});
+
+document.getElementById("appointmentSubmissionKey").value = newSubmissionKey();
+
+refreshApp();
   } catch (error) {
     showNotice(error.message || "Clinic setup failed.", true);
   }
