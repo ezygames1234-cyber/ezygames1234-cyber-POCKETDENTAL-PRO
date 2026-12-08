@@ -224,3 +224,12 @@ When continuing this project:
 - Expanded Electron main-process smoke test to create an appointment, replay the same submission key, update status and verify persistence/audit.
 - Windows CI for migration 0004 and appointment UI is pending.
 - Review map: `docs/windows-offline/APPOINTMENT-PARITY.md`.
+
+## Appointment vertical slice — Windows CI passed
+
+- Successful Windows workflow: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48040411039
+- **32/32 Node tests passed**.
+- Appointment tests verified clinic-scoped booking, idempotent submission, India timezone parsing, supported durations, role permissions, dentist overlap rejection, back-to-back appointments, cancellation slot release and audit events.
+- Actual Electron main-process smoke test now creates a clinic, patient, clinical note and appointment through the real preload IPC; replays the appointment submission key, updates status and verifies all records/audit events after shutdown/reopen.
+- Renderer smoke, encrypted SQLite native addon and Windows DPAPI tests passed.
+- The first appointment E2E attempt exposed a missing AppointmentService initialization in main startup and a test harness exit-code issue; both were fixed before this passing run.
