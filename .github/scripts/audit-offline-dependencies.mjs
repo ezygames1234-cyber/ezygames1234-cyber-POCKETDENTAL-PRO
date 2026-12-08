@@ -95,31 +95,32 @@ const report = {
 };
 fs.writeFileSync(path.join(outputDir, "offline-dependency-audit.json"), JSON.stringify(report, null, 2) + "\n");
 
+const tick = String.fromCharCode(96);
 const md = [
   "# Automated offline dependency inventory",
   "",
-  \`Generated: \${report.generatedAt}\`,
+  "Generated: " + report.generatedAt,
   "",
   "> Static keyword scan only. Review full SQL and call sites before treating any behavior as mapped. No database connection or patient data access occurs.",
   "",
-  \`- Migration files found: **\${migrations.length}/38**\`,
-  \`- Missing sequence numbers: \${missing.length ? missing.join(", ") : "none"}\`,
-  \`- Duplicate sequence numbers: \${duplicate.length ? unique(duplicate).join(", ") : "none"}\`,
-  \`- Web source files scanned: **\${sourceFiles.length}**\`,
-  \`- Files with Supabase-related signals: **\${sourceSignals.length}**\`,
+  "- Migration files found: **" + migrations.length + "/38**",
+  "- Missing sequence numbers: " + (missing.length ? missing.join(", ") : "none"),
+  "- Duplicate sequence numbers: " + (duplicate.length ? unique(duplicate).join(", ") : "none"),
+  "- Web source files scanned: **" + sourceFiles.length + "**",
+  "- Files with Supabase-related signals: **" + sourceSignals.length + "**",
   "",
   "## SQL object keyword inventory",
-  ...Object.entries(aggregate).map(([k, v]) => \`### \${k}\n\n\${[...v].size ? [...v].sort().map((x) => \`- \\\`\${x}\\\`\`).join("\n") : "- None detected"}\`),
+  ...Object.entries(aggregate).map(([k, v]) => "### " + k + "\n\n" + ([...v].length ? [...v].sort().map((x) => "- " + tick + x + tick).join("\n") : "- None detected")),
   "",
   "## Migration-by-migration index",
-  ...migrationDetails.map((m) => \`### \${path.basename(m.file)}\n\n- Tables: \${m.tables.join(", ") || "—"}\n- Functions: \${m.functions.join(", ") || "—"}\n- Triggers: \${m.triggers.join(", ") || "—"}\n- Policies: \${m.policies.join(", ") || "—"}\`),
+  ...migrationDetails.map((m) => "### " + path.basename(m.file) + "\n\n- Tables: " + (m.tables.join(", ") || "—") + "\n- Functions: " + (m.functions.join(", ") || "—") + "\n- Triggers: " + (m.triggers.join(", ") || "—") + "\n- Policies: " + (m.policies.join(", ") || "—")),
   "",
   "## Supabase call-site index",
-  ...sourceSignals.map((s) => \`- \\\`\${s.file}\\\`: \${Object.entries(s.signals).map(([k, v]) => \`\${k}=\${v}\`).join("; ")}\`),
+  ...sourceSignals.map((s) => "- " + tick + s.file + tick + ": " + Object.entries(s.signals).map(([k, v]) => k + "=" + v).join("; ")),
   ""
 ].join("\n");
 fs.writeFileSync(path.join(outputDir, "offline-dependency-audit.md"), md);
-console.log(\`Scanned \${migrations.length} migrations and \${sourceFiles.length} web source files; \${sourceSignals.length} files contain Supabase-related signals.\`);
+console.log("Scanned " + migrations.length + " migrations and " + sourceFiles.length + " web source files; " + sourceSignals.length + " files contain Supabase-related signals.");
 if (migrations.length !== 38 || missing.length || duplicate.length) {
   console.error("Migration sequence validation failed.");
   process.exitCode = 1;
