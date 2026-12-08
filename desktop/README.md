@@ -148,7 +148,7 @@ Implemented local workflow surfaces in the desktop workspace:
 
 The UI uses the existing main-process IPC services through the narrow preload bridge. It does not call Supabase for these pilot workflows. The FDI chart service validates FDI codes and anatomy; the appointment service validates booking roles, clinic scope, idempotency and dentist overlaps.
 
-Still not implemented or verified: team/settings parity, complete offline conversion of every existing web screen, cloud sync, 90-day trial/licensing, installer execution and code signing. Inventory and management-reporting pilots have since been added, but their Windows runtime tests remain pending. Do not enter real patient data or distribute this build.
+Still not implemented or verified: complete team/settings parity, full offline conversion of every existing web screen, cloud sync, 90-day trial/licensing, installer execution and code signing. Inventory and management-reporting pilots have since been added, but their Windows runtime tests remain pending. Do not enter real patient data or distribute this build.
 
 PR #12 remains draft and unmerged. The branch continues to receive incremental Windows-only workflow commits.
 
@@ -199,3 +199,12 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - Date filters accept a maximum 367-day inclusive reporting window. Outstanding balances intentionally include all currently issued or partially paid invoices, regardless of the selected date range; billed and collected figures use the selected range.
 - These are management summaries, not GST statutory reports, tax returns or audited financial statements. CSV/PDF export is not included yet.
 - Synthetic report-service tests and UI/IPC contract assertions have been added. They have not yet been executed in Windows CI; TypeScript compilation, SQL execution, full test suite and installer build remain unverified.
+
+
+### Local team management — implementation added, execution pending
+
+- Owner and administrator accounts can create local staff accounts for dentist, receptionist, assistant and accountant roles. Only the owner can grant administrator access.
+- Staff credentials are salted and hashed with scrypt and stored in the encrypted local database. Owners/admins can change eligible staff roles, deactivate/reactivate staff and reset staff passwords.
+- Administrators cannot grant admin privileges, manage another administrator, or change their own role/password through the staff controls. The owner membership is protected by database triggers from role changes, deactivation or deletion.
+- Every team creation, role change, access toggle and password reset is recorded in the immutable audit log. No Google or internet authentication is used for these local accounts.
+- Synthetic tests and static IPC/UI contract checks have been added. Windows runtime, migration execution and full TSX build are still pending.
