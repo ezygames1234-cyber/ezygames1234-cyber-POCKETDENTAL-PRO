@@ -133,7 +133,8 @@ This is the minimum test contract for the Windows edition. Tests must use synthe
 | SYNC-001 | Offline changes queued | Durable outbox survives restart |
 | SYNC-002 | Retry same event | Idempotent server apply |
 | SYNC-003 | Network drops mid-sync | Resume without duplicate or data loss |
-| SYNC-004 | Conflict on signed clinical/financial history | No silent last-write-wins; explicit conflict workflow |\n| SYNC-005 | Outbox payload altered or corrupted before claim | SHA-256 mismatch or invalid JSON blocks the claim; event remains unleased and is not transmitted |
+| SYNC-004 | Conflict on signed clinical/financial history | No silent last-write-wins; explicit conflict workflow |
+| SYNC-005 | Outbox payload altered or corrupted before claim | SHA-256 mismatch or invalid JSON blocks the claim; event remains unleased and is not transmitted |
 | LIC-001 | First run | 90-day signed trial starts once and persists |
 | LIC-002 | Change system clock backwards | Tamper signal recorded; no data deletion |
 | LIC-003 | Offline extension token for same device | Verified and applied |
