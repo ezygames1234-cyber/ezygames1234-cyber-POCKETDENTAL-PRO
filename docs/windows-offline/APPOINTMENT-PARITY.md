@@ -16,18 +16,23 @@
 - Half-open overlap rule rejects intersecting dentist appointments; back-to-back appointments are allowed. Cancelled and no-show appointments release the slot.
 - Overlap is checked inside an immediate SQLite transaction and again by database triggers.
 - Patient/branch/dentist same-clinic checks are database-enforced.
-- Appointment create/status changes and their audit entries are one transaction.
+- Appointment create/status changes/rescheduling and their audit entries are one transaction.
+- Scheduled appointments can be rescheduled with branch, active dentist, India-local date/time, duration and reason revalidated inside an immediate transaction.
+- Rescheduling rejects non-scheduled records and overlapping dentist bookings; a concurrent status change cannot be reported as a successful stale update.
+- Appointment event history shows create, status-change and reschedule events with actor/time/details from clinic-scoped immutable audit records.
 
 ## Current UI
 
 - Booking form with patient, branch, optional dentist, India-local date/time, duration and reason.
 - Upcoming/recent schedule with patient, branch, dentist, duration and status.
+- Reschedule form for scheduled appointments.
+- Per-appointment audit timeline with actor and event details.
 - Role-aware read-only schedule for non-managers; booking/status controls are hidden for those roles.
 
 ## Remaining appointment parity
 
 - Calendar/day/week views, search/filter and patient detail appointment history.
-- Appointment edit/reschedule and cancellation workflows beyond status changes.
+- Calendar/day/week views, search/filter and patient detail appointment history.
 - Staff provisioning so local dentist accounts can be assigned from the Team module.
 - Reminders/WhatsApp integration and appointment notifications.
 - Full role matrix tests against all current RLS policies and migration behavior.
@@ -36,4 +41,7 @@ All test appointments use synthetic clinic records.
 
 ## Latest verification
 
-Windows CI [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48040411039) passed 32/32 tests. The actual Electron main-process smoke test created and persisted a clinic, patient, clinical note and appointment, verified idempotent booking replay and appointment status update, and checked the encrypted database/audit records after shutdown.
+- Appointment service, test, Electron IPC, preload, bridge typing and desktop UI passed static JavaScript/contract checks at the latest change.
+- Added synthetic test cases for rescheduling success, dentist-overlap rejection, non-scheduled appointment rejection and event-history retrieval.
+- The latest PR GitHub Actions runs failed before steps were created (`steps: null`, no job logs); therefore the new runtime tests have not been executed and no Windows runtime pass is claimed.
+- Historical run [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48040411039) passed the earlier 32-test appointment smoke-test baseline; it predates rescheduling/history.
