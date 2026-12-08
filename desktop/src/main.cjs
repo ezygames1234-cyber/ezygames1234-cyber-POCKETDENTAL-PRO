@@ -45,7 +45,6 @@ let billingService = null;
 let labOrderService = null;
 let inventoryService = null;
 let reportService = null;
-let reportService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
