@@ -62,6 +62,7 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/PATIENT-PARITY.md`
 - `docs/windows-offline/CLINICAL-NOTE-PARITY.md`
 - `docs/windows-offline/APPOINTMENT-PARITY.md`
+- `docs/windows-offline/FDI-CHART-PARITY.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0024.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0025-0038.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`
@@ -247,3 +248,14 @@ When continuing this project:
 - All checked-in migrations **0001–0038** have now been manually reviewed and recorded across the three SQL semantic review documents.
 - Migrations 0025–0038 review covers private RVG bucket/storage authorization, radiograph retention, append-only FDI surface event history, dated OPEN/SIGNED chart sessions, copy-forward and signing RPCs, session-bound RVG immutability, treatment/invoice chart-source guards, invoice initial-balance rules, membership read grants, narrow SECURITY DEFINER trigger guards and multi-work-type laboratory orders.
 - Phase 0 migration review is complete for the checked-in SQL files. Remaining Phase 0 work: source-level call-site coverage, service behavior matrix, and conversion of all DB invariants into local parity tests.
+
+## FDI chart vertical slice implementation — 2026-12-08
+
+- Added migration `0005_fdi_chart_sessions_and_history.sql`: dated OPEN/SIGNED sessions, surface items, append-only event snapshots, same-patient session references and lifecycle/signature triggers.
+- Added FDI service for adult/primary tooth code validation, surface anatomy, finding codes, lifecycle transitions, copy-forward and session signing.
+- Added main-process/preload IPC for chart sessions and findings.
+- Added patient detail chart UI: examination selector, create/copy-forward, tooth/surface/finding/lifecycle editor, finding list and sign/freeze.
+- Added tests for FDI validation, lifecycle, immutable event history, signing, copy-forward and assistant read-only role.
+- Expanded actual Electron main-process smoke test to create a chart, save a finding, sign the source session, copy it forward and verify persisted events after shutdown.
+- Windows CI for this chart increment is pending.
+- Review map: `docs/windows-offline/FDI-CHART-PARITY.md`.
