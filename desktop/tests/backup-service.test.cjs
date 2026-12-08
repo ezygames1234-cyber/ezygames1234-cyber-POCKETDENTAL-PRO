@@ -26,7 +26,7 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
     password: "Synthetic-Backup-Password-123"
   });
   const patients = new PatientService(db, auth);
-  patients.register({ fullName: "Backup Fixture Patient", phone: "9000000002" });
+  patients.register({ fullName: "Backup Fixture Patient", phone: "9000000002", gender: "Male" });
 
   const destination = path.join(folder, "exports");
   const passphrase = "Portable-Recovery-Passphrase-2026";
@@ -40,13 +40,13 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
   const recovered = verifyBackup(result.backupPath, passphrase);
   assert.equal(recovered.valid, true);
   assert.equal(recovered.integrity, "ok");
-  assert.equal(recovered.schemaVersion, "0001");
+  assert.equal(recovered.schemaVersion, "0002");
   assert.equal(recovered.fileCount, 2);
 
   const restoreDirectory = path.join(folder, "restored-clinic");
   const restored = restoreBackupToDirectory(result.backupPath, passphrase, restoreDirectory);
   assert.equal(restored.integrity, "ok");
-  assert.equal(restored.schemaVersion, "0001");
+  assert.equal(restored.schemaVersion, "0002");
   const restoredDb = openEncryptedDatabase(restored.databasePath, restored.databaseKey);
   assert.equal(restoredDb.prepare("SELECT full_name FROM patients LIMIT 1").get().full_name, "Backup Fixture Patient");
   restoredDb.close();
