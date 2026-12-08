@@ -3,6 +3,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { randomUUID } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
+const { resolveWebBundleDirectory, startLocalWebServer } = require("./local-web-server.cjs");
 const { getOrCreateDatabaseKey, storeDatabaseKey } = require("./local-key-manager.cjs");
 const { resolveClinicDataDirectory } = require("./data-directory.cjs");
 const { swapClinicDataDirectory } = require("./clinic-data-swap.cjs");
@@ -16,7 +17,7 @@ const { ToothChartService } = require("./tooth-chart-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
-const RENDERER_URL = pathToFileURL(path.join(__dirname, "../renderer/index.html")).href;
+const LEGACY_RENDERER_URL = pathToFileURL(path.join(__dirname, "../renderer/index.html")).href;
 const CHANNELS = Object.freeze({
   getRuntimeInfo: "pocketdental:get-runtime-info"
 });
@@ -32,6 +33,9 @@ let patientService = null;
 let clinicalNoteService = null;
 let appointmentService = null;
 let toothChartService = null;
+let localWebServer = null;
+let trustedRendererOrigin = null;
+let activeRendererUrl = LEGACY_RENDERER_URL;
 
 function assertTrustedRenderer(event) {
   if (!event.senderFrame || event.senderFrame.url !== RENDERER_URL) {
@@ -46,7 +50,7 @@ function registerIpcHandlers() {
       appName: "POCKETDENTAL PRO",
       appVersion: app.getVersion(),
       platform: process.platform,
-      mode: "offline-desktop-poc",
+      mode: localWebServer ? "desktop-web-shell" : "offline-desktop-poc",
       persistence: "encrypted-sqlite-ready"
     };
   });
@@ -245,10 +249,10 @@ function createMainWindow() {
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event, targetUrl) => {
-    if (targetUrl !== RENDERER_URL) event.preventDefault();
+    let allowed = targetUrl === LEGACY_RENDERER_URL;\n    if (trustedRendererOrigin) {\n      try { allowed = new URL(targetUrl).origin === trustedRendererOrigin; } catch { allowed = false; }\n    }\n    if (!allowed) event.preventDefault();
   });
   window.once("ready-to-show", () => window.show());
-  window.loadFile(path.join(__dirname, "../renderer/index.html"));
+  if (localWebServer) window.loadURL(activeRendererUrl);\n  else window.loadFile(path.join(__dirname, "../renderer/index.html"));
   return window;
 }
 
