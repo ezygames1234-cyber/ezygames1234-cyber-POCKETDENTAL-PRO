@@ -91,7 +91,7 @@ app.whenReady().then(async () => {
     assert.equal(chartInteraction.readOnlySelectionPreserved, true);
     assert.equal(chartInteraction.explanationOpened, true);
     assert.equal(chartInteraction.editableSelectionPrefilled, true);
-    assert.deepEqual(chartInteraction.posteriorSurfaces, ["M", "D", "O", "B", "L", "WHOLE"]);
+    assert.deepEqual(chartInteraction.posteriorSurfaces, ["M", "D", "O", "B", "P", "WHOLE"]);
     assert.deepEqual(chartInteraction.anteriorSurfaces, ["M", "D", "I", "F", "P", "WHOLE"]);
 
     assert.equal(result.bridge, "function");
