@@ -1,0 +1,40 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..");
+const main = fs.readFileSync(path.join(root, "src/main.cjs"), "utf8");
+const preload = fs.readFileSync(path.join(root, "src/preload.cjs"), "utf8");
+const html = fs.readFileSync(path.join(root, "renderer/index.html"), "utf8");
+const renderer = fs.readFileSync(path.join(root, "renderer/app.js"), "utf8");
+
+test("Electron renderer uses isolated, sandboxed and non-Node web preferences", () => {
+  assert.match(main, /contextIsolation:\s*true/);
+  assert.match(main, /nodeIntegration:\s*false/);
+  assert.match(main, /sandbox:\s*true/);
+  assert.match(main, /webSecurity:\s*true/);
+});
+
+test("renderer navigation and new windows are denied outside local file origin", () => {
+  assert.match(main, /setWindowOpenHandler\(\(\)\s*=>\s*\(\{\s*action:\s*"deny"/);
+  assert.match(main, /will-navigate/);
+  assert.match(main, /startsWith\("file:\/\/"\)/);
+});
+
+test("preload exposes one explicit runtime method and no raw IPC", () => {
+  assert.match(preload, /getRuntimeInfo:\s*\(\)\s*=>\s*ipcRenderer\.invoke\("pocketdental:get-runtime-info"\)/);
+  assert.match(preload, /exposeInMainWorld\("pocketDental", api\)/);
+  assert.doesNotMatch(preload, /sendSync|\.send\(|exposeInMainWorld\("electron"/);
+});
+
+test("renderer CSP blocks network connections and inline script execution", () => {
+  assert.match(html, /connect-src 'none'/);
+  assert.match(html, /script-src 'self'/);
+  assert.doesNotMatch(html, /https?:\/\//);
+});
+
+test("renderer calls only the narrow preload bridge", () => {
+  assert.match(renderer, /window\.pocketDental\.getRuntimeInfo\(\)/);
+  assert.doesNotMatch(renderer, /require\(|ipcRenderer|process\.env|fetch\(/);
+});
