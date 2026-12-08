@@ -201,5 +201,10 @@ These rows are not release PASS states. The GitHub Actions runs for the latest c
 | SYNC-OUTBOX-019 | Invoice creation outbox insert fails | Invoice and audit row roll back; synthetic trigger test added, runtime pending |
 | SYNC-OUTBOX-020 | Invoice issue outbox insert fails | Invoice remains DRAFT and audit row rolls back; synthetic trigger test added, runtime pending |
 | SYNC-OUTBOX-021 | Payment receipt outbox insert fails | Payment row, invoice balance/status and audit row all roll back; synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-022 | Laboratory order creation outbox insert fails | Order, initial event and audit row all roll back; synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-023 | Laboratory status update outbox insert fails | Status, event history and audit row remain unchanged; synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-024 | Inventory item creation outbox insert fails | Item and audit row roll back; synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-025 | Manual stock movement outbox insert fails | Movement ledger, on-hand quantity and audit row roll back; synthetic trigger test added, runtime pending |
+| SYNC-OUTBOX-026 | Lab material consumption outbox insert fails | Consumption ledger, stock quantity and audit row roll back; synthetic trigger test added, runtime pending |
 
 **Not implemented yet:** authenticated transport, remote idempotency endpoint, background worker, device registration, encrypted/resumable radiograph blob transfer and conflict-resolution UI. Domain producers listed in SYNC-OUTBOX-008 are implemented at source level but are NOT runtime-verified. Therefore SYNC-001 through SYNC-004 in the original cloud-sync acceptance section remain NOT PASS.
