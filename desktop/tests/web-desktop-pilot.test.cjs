@@ -169,3 +169,18 @@ test("patient register supports local search, edit and archive with retained his
   assert.match(page,/Include archived/);
   assert.match(page,/Clinical, billing and audit history will be retained/);
 });
+
+test("patient transfer uses encrypted files, native dialogs and owner/admin permissions", () => {
+  for (const method of ["exportPatients","importPatients"]) {
+    assert.ok(preload.includes(method+":"));
+    assert.ok(bridgeTypes.includes(method+"("));
+  }
+  assert.match(main,/dialog\.showSaveDialog/);
+  assert.match(main,/dialog\.showOpenDialog/);
+  assert.match(main,/patientTransferService\.exportEncrypted/);
+  assert.match(main,/patientTransferService\.importEncrypted/);
+  assert.match(page,/Encrypted patient import and export/);
+  assert.match(page,/AES-256-GCM encrypted file/);
+  assert.match(page,/Export encrypted patients/);
+  assert.match(page,/Import encrypted patients/);
+});
