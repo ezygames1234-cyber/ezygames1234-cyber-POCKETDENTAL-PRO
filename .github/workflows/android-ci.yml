@@ -1,8 +1,12 @@
 name: POCKETDENTAL PRO Android CI
 
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
-    branches: [feature/contextual-in-app-help]
+    branches: [feature/contextual-in-app-help, feature/android-shared-workspace]
     paths:
       - "app/**"
       - "gradle/**"
@@ -11,7 +15,7 @@ on:
       - "gradle.properties"
       - ".github/workflows/android-ci.yml"
   pull_request:
-    branches: [feature/patient-tooth-explanation]
+    branches: [feature/patient-tooth-explanation, feature/visual-clinical-workflow-guide]
     paths:
       - "app/**"
       - "gradle/**"
@@ -51,11 +55,33 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
-      - name: Run Android unit tests
-        run: gradle :app:testDebugUnitTest --no-daemon
+      - name: Restore Firebase Android configuration
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_GOOGLE_SERVICES_JSON_B64:-}" ]; then
+            echo "::error::Missing repository secret FIREBASE_GOOGLE_SERVICES_JSON_B64."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
+          test -s app/google-services.json
+          jq -e '.client[] | select(.client_info.android_client_info.package_name == "com.aistudio.dentdesk.kqmzxp")' app/google-services.json >/dev/null
+          echo "Firebase configuration validated for the Android application ID."
+
+      - name: Run Android unit tests (retry transient Maven throttling)
+        run: |
+          for attempt in 1 2 3; do
+            gradle :app:testDebugUnitTest --no-daemon --no-configuration-cache && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle test attempt $attempt failed; retrying after Maven Central cooldown."
+              sleep 45
+            fi
+          done
+          exit 1
 
       - name: Assemble debug APK
-        run: gradle :app:assembleDebug --no-daemon
+        run: gradle :app:assembleDebug --no-daemon --no-configuration-cache
 
       - name: Upload debug APK for review
         uses: actions/upload-artifact@v4

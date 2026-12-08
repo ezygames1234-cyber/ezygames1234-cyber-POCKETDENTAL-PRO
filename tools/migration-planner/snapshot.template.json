@@ -1,0 +1,23 @@
+{
+  "practice_mapping_confirmed": false,
+  "file_bytes_verified_ids": [],
+  "collections": {
+    "patients": [],
+    "appointments": [],
+    "toothStates": [],
+    "treatmentPlans": [],
+    "clinicalNotes": [],
+    "payments": [],
+    "labCases": [],
+    "inventoryItems": [],
+    "patientFiles": [],
+    "auditLogs": []
+  },
+  "profile": {
+    "_source_id": "",
+    "_present_fields": []
+  },
+  "branch_crosswalk": {},
+  "identity_crosswalk": {},
+  "role_crosswalk": {}
+}
