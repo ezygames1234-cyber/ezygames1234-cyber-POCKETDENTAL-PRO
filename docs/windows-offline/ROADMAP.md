@@ -177,3 +177,19 @@ Do not call the product feature-complete until every existing web module has a d
 - `BLOCKED`: missing decision, credentials, external dependency or failed gate.
 
 Current status: Phase 0 **IN PROGRESS**. This roadmap is a plan, not a claim that any offline functionality or installer has been delivered.
+
+
+## Verified automation progress — 2026-12-08
+
+- Added `.github/scripts/audit-offline-dependencies.mjs`, a read-only static scanner for the checked-in SQL migrations and web source.
+- Successful GitHub Actions run: [run #48031400015](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48031400015).
+- Verified scan result: **38/38** numbered migration files found; **40** web source files scanned; **32** files contain Supabase-related signals.
+- CI uploads a JSON and Markdown inventory as the `windows-offline-dependency-audit` artifact (30-day retention).
+- This is a static keyword inventory only. It does not prove trigger/RLS/function equivalence, and it does not build or test a Windows desktop application.
+- The PR check run also completed successfully after the scanner correction. PR #12 remains draft and unmerged.
+
+### Next audit actions
+1. Review all extracted SQL objects and read complete function/trigger/policy bodies, including role and storage authorization.
+2. Expand the source scan into a symbol-level route/action map, including files outside the scanned web source roots where applicable.
+3. Convert each security/business invariant into a local-service requirement and automated parity test.
+4. Draft the canonical SQLite schema and sync event contract only after the above mapping is reviewed.
