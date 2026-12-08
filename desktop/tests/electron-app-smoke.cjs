@@ -39,6 +39,8 @@ app.on("before-quit", (event) => {
         assert.equal(db.prepare("SELECT count(*) AS count FROM practices").get().count, 1);
         assert.equal(db.prepare("SELECT full_name FROM patients LIMIT 1").get().full_name, "Synthetic E2E Patient");
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='PATIENT_REGISTERED'").get().count, 1);
+        assert.equal(db.prepare("SELECT subjective FROM clinical_notes LIMIT 1").get().subjective, "Synthetic E2E clinical note");
+        assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='CLINICAL_NOTE_ADDED'").get().count, 1);
       } finally {
         db.close();
       }
@@ -95,6 +97,12 @@ app.whenReady().then(async () => {
     const patients = await window.webContents.executeJavaScript("window.pocketDental.listPatients()");
     assert.equal(patients.length, 1);
     assert.equal(patients[0].fullName, "Synthetic E2E Patient");
+    await window.webContents.executeJavaScript(
+      "window.pocketDental.addClinicalNote({patientId:" + JSON.stringify(patient.id) + ",subjective:'Synthetic E2E clinical note',assessment:'Synthetic assessment'})"
+    );
+    const notes = await window.webContents.executeJavaScript("window.pocketDental.listClinicalNotes(" + JSON.stringify(patient.id) + ")");
+    assert.equal(notes.length, 1);
+    assert.equal(notes[0].signed, false);
     flowPassed = true;
     app.quit();
   } catch (error) {
