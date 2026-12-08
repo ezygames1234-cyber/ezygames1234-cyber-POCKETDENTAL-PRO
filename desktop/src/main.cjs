@@ -257,10 +257,19 @@ function createMainWindow() {
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event, targetUrl) => {
-    let allowed = targetUrl === LEGACY_RENDERER_URL;\n    if (trustedRendererOrigin) {\n      try { allowed = new URL(targetUrl).origin === trustedRendererOrigin; } catch { allowed = false; }\n    }\n    if (!allowed) event.preventDefault();
+    let allowed = targetUrl === LEGACY_RENDERER_URL;
+    if (trustedRendererOrigin) {
+      try {
+        allowed = new URL(targetUrl).origin === trustedRendererOrigin;
+      } catch {
+        allowed = false;
+      }
+    }
+    if (!allowed) event.preventDefault();
   });
   window.once("ready-to-show", () => window.show());
-  if (localWebServer) window.loadURL(activeRendererUrl);\n  else window.loadFile(path.join(__dirname, "../renderer/index.html"));
+  if (localWebServer) window.loadURL(activeRendererUrl);
+  else window.loadFile(path.join(__dirname, "../renderer/index.html"));
   return window;
 }
 
