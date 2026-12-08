@@ -38,8 +38,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
 
       - name: Install pinned Electron runtime
         run: npm install --no-audit --no-fund
