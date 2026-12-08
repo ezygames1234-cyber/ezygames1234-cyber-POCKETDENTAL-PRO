@@ -1,8 +1,8 @@
 # POCKETDENTAL PRO — Standalone Windows Offline Edition Roadmap
 
-**Project branch:** `feature/windows-offline-desktop`  
-**Tracking PR:** #12 (draft, unmerged)  
-**Product model:** one Windows computer per clinic; offline-first; optional cloud sync when internet returns.  
+**Project branch:** `feature/windows-offline-desktop`
+**Tracking PR:** #12 (draft, unmerged)
+**Product model:** one Windows computer per clinic; offline-first; optional cloud sync when internet returns.
 **Non-negotiable:** preserve the existing POCKETDENTAL PRO workflows and data semantics; never risk clinic data to enforce a licence.
 
 ## Product definition
@@ -211,9 +211,9 @@ Current status: Phase 0 **IN PROGRESS**. This roadmap is a plan, not a claim tha
 - Drafted a hardened local-first architecture in `WINDOWS-LOCAL-FIRST-ARCHITECTURE.md`.
 
 ### Phase 0 status
-**First-pass SQL semantic review: COMPLETE.**  
-**Workflow/service mapping: IN PROGRESS.**  
-**Architecture review and schema freeze: NOT STARTED.**  
+**First-pass SQL semantic review: COMPLETE.**
+**Workflow/service mapping: IN PROGRESS.**
+**Architecture review and schema freeze: NOT STARTED.**
 Overall Phase 0 remains **IN PROGRESS** until all source dependencies are verified, architecture decisions are proven, and the canonical local schema/sync contract is reviewed.
 
 ### Next execution sequence
