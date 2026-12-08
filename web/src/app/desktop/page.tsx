@@ -548,7 +548,7 @@ export default function DesktopWorkspacePage() {
             <Field label="Clinic phone"><input maxLength={30} disabled={session.role!=="owner"} value={clinicDraft.phone} onChange={e=>setClinicDraft(v=>({...v,phone:e.target.value}))} style={fieldStyle}/></Field>
             <Field label="Email"><input type="email" maxLength={254} disabled={session.role!=="owner"} value={clinicDraft.email} onChange={e=>setClinicDraft(v=>({...v,email:e.target.value}))} style={fieldStyle}/></Field>
             <Field label="Address"><input maxLength={500} disabled={session.role!=="owner"} value={clinicDraft.address} onChange={e=>setClinicDraft(v=>({...v,address:e.target.value}))} style={fieldStyle}/></Field>
-            <Field label="Timezone"><select disabled={session.role!=="owner"} value={clinicDraft.timezone} onChange={e=>setClinicDraft(v=>({...v,timezone:e.target.value}))} style={fieldStyle}><option value="Asia/Kolkata">India (Asia/Kolkata)</option><option value="UTC">UTC</option></select></Field>
+            <Field label="Timezone"><select disabled={session.role!=="owner"} value={clinicDraft.timezone} onChange={e=>setClinicDraft(v=>({...v,timezone:e.target.value}))} style={fieldStyle}><option value="Asia/Kolkata">India (Asia/Kolkata)</option></select></Field>
             <Field label="Currency"><select disabled value={clinicDraft.currency} style={fieldStyle}><option value="INR">Indian Rupee (INR)</option></select></Field>
             {session.role==="owner" && <button disabled={busy} style={buttonPrimary}>Save clinic profile</button>}
           </form>
