@@ -29,18 +29,18 @@ The first run downloads the pinned Electron runtime. Internet is needed for inst
 - Encrypted SQLite is initialized in the main process using the `better-sqlite3-multiple-ciphers` candidate and the sqleet/ChaCha20-Poly1305 cipher.
 - The 32-byte database key is wrapped by Electron `safeStorage` (Windows DPAPI) and stored under the app user-data directory. No plaintext fallback is allowed.
 - Key recovery after loss of the Windows user profile is not implemented; do not store real patient data.
-- No local user login or clinic bootstrap exists.
-- No existing POCKETDENTAL workflows are ported.
+- First-run local owner/clinic bootstrap and username/password sign-in are implemented in the POC.
+- A synthetic patient register/list vertical slice is implemented with clinic-scoped IDs and an atomic audit event.
+- No existing full POCKETDENTAL clinical workflows are ported yet.
 - No RVG file vault, backup, cloud sync or licensing implementation exists.
 - No installer or code signing is configured.
 
 ## Next vertical slice
 
-1. Select and validate the SQLite driver/encryption packaging.
-2. Add local schema migrations and a database integrity test.
-3. Add local owner bootstrap and password-based authentication.
-4. Add one patient registration/list/detail workflow behind typed IPC and application services.
-5. Verify restart persistence and transactionally written audit event.
-6. Run on Windows with internet disabled and preserve existing PWA regression checks.
+1. Validate the local foundation and patient vertical slice with Windows CI.
+2. Add a durable session policy, persistent lockout controls and account recovery.
+3. Add the full patient field model, search, edit/archive and import/export parity.
+4. Add backup/recovery before entering any real patient data.
+5. Expand into appointments, clinical notes, FDI chart and dated examinations.
 
 Do not enter real patient data into this POC.
