@@ -55,7 +55,6 @@ app.on("before-quit", (event) => {
     } finally {
       finalized = true;
       for (const window of BrowserWindow.getAllWindows()) window.destroy();
-      fs.rmSync(userData, { recursive: true, force: true });
       process.exit(process.exitCode || 0);
     }
   }, 100);
