@@ -67,6 +67,18 @@
           <ul id="patientList" class="patient-list"></ul>
         </section>
       </div>
+      <section class="panel backup-panel">
+        <p class="eyebrow">BACKUP & RECOVERY</p>
+        <h3>Protect your clinic data</h3>
+        <p class="hint">Create an encrypted backup and verify it before storing it safely. The recovery passphrase is required to restore the database on another Windows profile or computer. POCKETDENTAL PRO does not save this passphrase.</p>
+        <form id="backupForm" class="form-grid backup-form">
+          <label>Backup recovery passphrase<input name="passphrase" type="password" minlength="12" maxlength="256" required autocomplete="new-password"></label>
+          <div class="backup-actions">
+            <button type="submit">Create encrypted backup</button>
+            <button id="verifyBackupButton" class="secondary" type="button">Verify existing backup</button>
+          </div>
+        </form>
+      </section>
     </section>
 
     <footer>
