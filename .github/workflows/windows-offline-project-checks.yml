@@ -7,6 +7,9 @@ on:
     paths:
       - "docs/windows-offline/**"
       - ".github/workflows/windows-offline-project-checks.yml"
+      - ".github/scripts/audit-offline-dependencies.mjs"
+      - "web/supabase/migrations/**"
+      - "web/src/**"
   pull_request:
     branches:
       - feature/patient-tooth-explanation
@@ -54,6 +57,22 @@ jobs:
           grep -q "Phase 8" docs/windows-offline/ROADMAP.md
           echo "Windows offline project documents and agreed requirements are present."
 
+      - name: Generate SQL and Supabase call-site inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check .github/scripts/audit-offline-dependencies.mjs
+          node .github/scripts/audit-offline-dependencies.mjs
+
+      - name: Upload generated dependency inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-offline-dependency-audit
+          path: audit-output/
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Publish audit status
         if: always()
         run: |
@@ -61,6 +80,7 @@ jobs:
             echo "## POCKETDENTAL PRO — Windows Offline workstream"
             echo ""
             echo "- Project context, roadmap, repository audit and dependency matrix are checked."
-            echo "- This workflow validates project planning documents only."
+            echo "- Static audit inventories the checked-in SQL migrations and Supabase-related web call sites."
+            echo "- The generated inventory is a review aid, not proof of SQL behavior parity."
             echo "- It does not build or certify a Windows application; desktop build/test jobs will be added with the desktop source."
           } >> "$GITHUB_STEP_SUMMARY"
