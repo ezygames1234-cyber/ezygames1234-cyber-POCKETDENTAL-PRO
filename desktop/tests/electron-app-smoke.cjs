@@ -1,0 +1,96 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { once } = require("node:events");
+const { app, BrowserWindow, safeStorage } = require("electron");
+const { getOrCreateDatabaseKey } = require("../src/local-key-manager.cjs");
+const { openEncryptedDatabase } = require("../src/local-database.cjs");
+
+const userData = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-app-e2e-"));
+const clinicData = path.join(userData, "clinic-data");
+const ownerInput = {
+  clinicName: "Synthetic E2E Clinic",
+  fullName: "Synthetic E2E Owner",
+  username: "e2e.owner",
+  password: "Synthetic-E2E-Password-123"
+};
+let mainWindow = null;
+let flowPassed = false;
+let finalized = false;
+
+app.setPath("userData", userData);
+app.on("browser-window-created", (_event, window) => {
+  mainWindow = window;
+  window.once("ready-to-show", () => setTimeout(() => {
+    if (!window.isDestroyed()) window.hide();
+  }, 0));
+});
+
+app.on("before-quit", (event) => {
+  if (finalized) return;
+  event.preventDefault();
+  setTimeout(async () => {
+    try {
+      assert.equal(flowPassed, true, "main-process UI/IPC flow must complete before shutdown");
+      const key = await getOrCreateDatabaseKey(clinicData, safeStorage);
+      const db = openEncryptedDatabase(path.join(clinicData, "clinic.sqlite"), key);
+      try {
+        assert.equal(db.prepare("SELECT count(*) AS count FROM practices").get().count, 1);
+        assert.equal(db.prepare("SELECT full_name FROM patients LIMIT 1").get().full_name, "Synthetic E2E Patient");
+        assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='PATIENT_REGISTERED'").get().count, 1);
+      } finally {
+        db.close();
+      }
+      process.stdout.write("Electron main-process clinic bootstrap and patient IPC flow passed on " + process.platform + "\n");
+    } catch (error) {
+      console.error(error);
+      process.exitCode = 1;
+    } finally {
+      finalized = true;
+      for (const window of BrowserWindow.getAllWindows()) window.destroy();
+      fs.rmSync(userData, { recursive: true, force: true });
+      app.exit(process.exitCode || 0);
+    }
+  }, 100);
+});
+
+require("../src/main.cjs");
+
+function waitForMainWindow() {
+  if (mainWindow) return Promise.resolve(mainWindow);
+  return new Promise((resolve) => app.once("browser-window-created", (_event, window) => {
+    mainWindow = window;
+    resolve(window);
+  }));
+}
+
+app.whenReady().then(async () => {
+  try {
+    const window = await waitForMainWindow();
+    await once(window.webContents, "did-finish-load");
+    const runtime = await window.webContents.executeJavaScript("window.pocketDental.getRuntimeInfo()");
+    assert.equal(runtime.appName, "POCKETDENTAL PRO");
+    assert.equal(runtime.persistence, "encrypted-sqlite-ready");
+
+    const owner = await window.webContents.executeJavaScript(
+      "window.pocketDental.bootstrapOwner(" + JSON.stringify(ownerInput) + ")"
+    );
+    assert.equal(owner.role, "owner");
+
+    const patient = await window.webContents.executeJavaScript(
+      "window.pocketDental.registerPatient({fullName:'Synthetic E2E Patient',phone:'9000000003'})"
+    );
+    assert.match(patient.patientCode, /^PD-[A-F0-9]{8}$/);
+
+    const patients = await window.webContents.executeJavaScript("window.pocketDental.listPatients()");
+    assert.equal(patients.length, 1);
+    assert.equal(patients[0].fullName, "Synthetic E2E Patient");
+    flowPassed = true;
+    app.quit();
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+    app.quit();
+  }
+});
