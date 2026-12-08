@@ -1,0 +1,37 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { randomBytes } = require("node:crypto");
+const { openEncryptedDatabase } = require("../src/local-database.cjs");
+const { runMigrations } = require("../src/migration-runner.cjs");
+
+test("local foundation migration applies once and is checksum protected", (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-migrations-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const db = openEncryptedDatabase(path.join(folder, "test.db"), randomBytes(32));
+  t.after(() => { if (db.open) db.close(); });
+
+  const migrationsDir = path.join(__dirname, "../migrations");
+  const first = runMigrations(db, migrationsDir);
+  assert.equal(first.length, 1);
+  assert.equal(first[0].version, "0001");
+  assert.equal(runMigrations(db, migrationsDir).length, 1);
+  assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='patients'").get());
+  assert.equal(db.pragma("foreign_keys", { simple: true }), 1);
+});
+
+test("migration checksum mismatch stops startup instead of silently applying edits", (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-migration-checksum-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const migrationsDir = path.join(folder, "migrations");
+  fs.mkdirSync(migrationsDir);
+  const filename = path.join(migrationsDir, "0001_test.sql");
+  fs.writeFileSync(filename, "CREATE TABLE first_version (id TEXT PRIMARY KEY);");
+  const db = openEncryptedDatabase(path.join(folder, "test.db"), randomBytes(32));
+  t.after(() => { if (db.open) db.close(); });
+  runMigrations(db, migrationsDir);
+  fs.writeFileSync(filename, "CREATE TABLE changed_version (id TEXT PRIMARY KEY);");
+  assert.throws(() => runMigrations(db, migrationsDir), /has changed/);
+});
