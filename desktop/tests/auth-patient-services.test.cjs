@@ -81,7 +81,7 @@ test("patient writes require an authenticated local session and valid input", (t
   assert.throws(() => patients.register({ fullName: "Test Patient", phone: "9000000001" }), /Sign in/);
   auth.bootstrapOwner(ownerInput);
   assert.throws(() => patients.register({ fullName: "X", phone: "123" }), /patient name/i);
-  assert.throws(() => patients.register({ fullName: "Valid Patient", phone: "123" }), /valid phone/);
+  assert.throws(() => patients.register({ fullName: "Valid Patient", phone: "123" }), /valid 10 to 13 digit phone/);
 });
 
 test("duplicate name and phone are blocked while family members may share a phone", (t) => {
