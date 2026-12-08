@@ -65,6 +65,7 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/OFFLINE-PARITY-ACCEPTANCE-MATRIX.md`
 - `docs/windows-offline/WINDOWS-LOCAL-FIRST-ARCHITECTURE.md`
 - `docs/windows-offline/SQLITE-SCHEMA-BLUEPRINT-DRAFT.md`
+- `docs/windows-offline/SOURCE-CALLSITE-INVENTORY.md`
 - `docs/windows-offline/ROADMAP.md`
 
 ## Resume instructions
@@ -105,3 +106,12 @@ When continuing this project:
 - Added `OFFLINE-PARITY-ACCEPTANCE-MATRIX.md` with synthetic-only tests for security, clinic isolation, clinical history, billing, stock, laboratory, RVG, backup, sync and licensing.
 - Added `WINDOWS-LOCAL-FIRST-ARCHITECTURE.md` proposing a hardened Electron shell, narrow IPC, SQLite adapter, private file vault, durable outbox, independent backup and signed offline licensing.
 - Overall Phase 0 remains IN PROGRESS: source dependency mapping, architecture proof and schema/sync contract still need validation. No Windows executable or offline runtime exists yet.
+
+
+## Automated source inventory checkpoint — 2026-12-08
+
+- Successful expanded scanner run: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48032805636
+- Artifact: `windows-offline-dependency-audit`, including JSON and Markdown output (artifact ID 16155655192; expires 2027-01-07).
+- Confirmed 38 contiguous SQL migrations, 40 web source files scanned and 32 files with Supabase-related signals.
+- The scanner now captures literal table targets, RPC targets, private storage bucket names and exported functions/actions. Reviewed baseline: `SOURCE-CALLSITE-INVENTORY.md`.
+- Static matching remains incomplete for dynamic/indirect queries and is not a substitute for full behavior review.
