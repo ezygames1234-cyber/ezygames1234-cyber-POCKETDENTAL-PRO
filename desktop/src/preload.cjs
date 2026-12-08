@@ -22,6 +22,7 @@ const api = Object.freeze({
   listDentists: () => ipcRenderer.invoke("pocketdental:list-dentists"),
   createAppointment: (input) => ipcRenderer.invoke("pocketdental:create-appointment", input),
   updateAppointmentStatus: (input) => ipcRenderer.invoke("pocketdental:update-appointment-status", input),
+  rescheduleAppointment: (input) => ipcRenderer.invoke("pocketdental:reschedule-appointment", input),
   listChartSessions: (patientId) => ipcRenderer.invoke("pocketdental:list-chart-sessions", patientId),
   createChartSession: (input) => ipcRenderer.invoke("pocketdental:create-chart-session", input),
   listSurfaceItems: (input) => ipcRenderer.invoke("pocketdental:list-surface-items", input),
