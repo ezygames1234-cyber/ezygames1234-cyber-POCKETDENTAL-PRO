@@ -57,6 +57,7 @@ jobs:
             "docs/windows-offline/OFFLINE-PARITY-ACCEPTANCE-MATRIX.md"
             "docs/windows-offline/WINDOWS-LOCAL-FIRST-ARCHITECTURE.md"
             "docs/windows-offline/SQLITE-SCHEMA-BLUEPRINT-DRAFT.md"
+            "docs/windows-offline/SOURCE-CALLSITE-INVENTORY.md"
           )
           for file in "${files[@]}"; do
             test -s "$file" || { echo "::error file=$file::Required project document missing or empty"; exit 1; }
