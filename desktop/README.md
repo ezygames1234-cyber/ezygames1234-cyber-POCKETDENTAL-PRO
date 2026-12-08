@@ -258,3 +258,6 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 
 
 - The appointment list also exposes its local audit timeline (created, status changes and reschedules), showing the actor and event details. The history is read from clinic-scoped immutable audit records; no event can be edited from the desktop UI.
+
+
+- The Windows appointment schedule now supports inclusive India-local date filtering, status and branch filters, plus search by patient name/code/mobile, dentist or visit reason. Quick date windows cover Today, This week, This month and All dates; schedule entries are grouped by local calendar day. A visual month-grid calendar remains outstanding.
