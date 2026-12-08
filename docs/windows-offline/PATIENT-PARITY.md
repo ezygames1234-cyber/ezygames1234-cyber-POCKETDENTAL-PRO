@@ -1,6 +1,6 @@
 # Patient registration parity — Windows offline POC
 
-**Reviewed against:** `web/supabase/migrations/0004_patient_registration.sql` and `web/src/app/patients/actions.ts`.  
+**Reviewed against:** `web/supabase/migrations/0004_patient_registration.sql` and `web/src/app/patients/actions.ts`.
 **Local implementation:** `desktop/migrations/0001_local_foundation.sql`, `0002_patient_registration_parity.sql`, `src/patient-service.cjs`.
 
 ## Field mapping
