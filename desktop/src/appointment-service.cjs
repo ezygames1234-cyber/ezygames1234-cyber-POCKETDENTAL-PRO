@@ -167,7 +167,7 @@ class AppointmentService {
       FROM audit_logs a JOIN local_users u ON u.id=a.actor_user_id
       WHERE a.practice_id=? AND a.entity_type='appointment' AND a.entity_id=?
         AND a.action IN ('APPOINTMENT_CREATED','APPOINTMENT_STATUS_UPDATED','APPOINTMENT_RESCHEDULED')
-      ORDER BY a.created_at DESC,a.id DESC
+      ORDER BY a.created_at DESC,a.rowid DESC
       LIMIT 100
     `).all(actor.practiceId,id).map(row=>({...row,details:JSON.parse(row.detailsJson||"{}")}));
   }
