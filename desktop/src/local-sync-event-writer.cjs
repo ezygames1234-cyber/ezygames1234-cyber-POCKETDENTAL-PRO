@@ -1,0 +1,37 @@
+const { createHash, randomUUID } = require("node:crypto");
+
+const MAX_EVENT_BYTES = 256 * 1024;
+
+// Call only from the same synchronous SQLite transaction as the business write.
+// This deliberately has no auth/session side effects: the caller supplies its
+// already-authorized actor and the outbox row commits or rolls back with the record.
+function enqueueSyncEventInTransaction(db, actor, input) {
+  if (!actor || !actor.practiceId || !actor.userId) throw new Error("A verified clinic actor is required for an offline sync event.");
+  const aggregateType = String(input && input.aggregateType || "").trim().toUpperCase();
+  const aggregateId = String(input && input.aggregateId || "").trim();
+  const eventType = String(input && input.eventType || "").trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]{1,39}$/.test(aggregateType) ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(aggregateId) ||
+      !/^[A-Z][A-Z0-9_]{1,79}$/.test(eventType)) {
+    throw new Error("Invalid offline synchronization event identity.");
+  }
+  const payloadJson = JSON.stringify(input.payload);
+  if (!payloadJson || payloadJson === "null" || Buffer.byteLength(payloadJson, "utf8") > MAX_EVENT_BYTES) {
+    throw new Error("Offline synchronization payload is invalid or too large.");
+  }
+  const now = String(input.createdAt || new Date().toISOString());
+  const id = randomUUID();
+  const idempotencyKey = randomUUID();
+  const payloadSha256 = createHash("sha256").update(payloadJson).digest("hex");
+  db.prepare(`
+    INSERT INTO local_sync_outbox(
+      id, practice_id, aggregate_type, aggregate_id, event_type, idempotency_key,
+      payload_json, payload_sha256, status, attempt_count, next_attempt_at,
+      created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, ?, ?, ?)
+  `).run(id, actor.practiceId, aggregateType, aggregateId, eventType, idempotencyKey,
+    payloadJson, payloadSha256, now, now, now);
+  return { id, idempotencyKey };
+}
+
+module.exports = { enqueueSyncEventInTransaction };
