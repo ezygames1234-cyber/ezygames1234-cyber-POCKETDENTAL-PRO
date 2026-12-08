@@ -50,6 +50,21 @@ test("outbox enqueue is clinic-scoped, encrypted-at-rest by database and idempot
   assert.throws(() => outbox.enqueue({ ...input, payload: { fullName: "Different patient" } }), /different event/);
 });
 
+
+test("claim refuses a payload whose stored SHA-256 fingerprint no longer matches", (t) => {
+  const { db, outbox } = createOutbox(t);
+  const saved = outbox.enqueue(eventInput());
+  // Simulate disk-level/logical corruption while bypassing the normal immutability trigger.
+  db.exec("DROP TRIGGER local_sync_outbox_identity_immutable");
+  db.prepare("UPDATE local_sync_outbox SET payload_json=? WHERE id=?")
+    .run(JSON.stringify({ fullName: "Altered synthetic patient" }), saved.id);
+  assert.throws(() => outbox.claimBatch(), /payload integrity check/);
+  const row = db.prepare("SELECT status, attempt_count, lease_token FROM local_sync_outbox WHERE id=?").get(saved.id);
+  assert.equal(row.status, "PENDING");
+  assert.equal(row.attempt_count, 0);
+  assert.equal(row.lease_token, null);
+});
+
 test("outbox claims due events with leases and rejects stale lease tokens", (t) => {
   const { outbox } = createOutbox(t);
   const input = eventInput();
