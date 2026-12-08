@@ -12,7 +12,7 @@ const radiographService = fs.readFileSync(path.join(root, "desktop/src/radiograp
 const radiographMigration = fs.readFileSync(path.join(root, "desktop/migrations/0006_encrypted_radiograph_vault.sql"), "utf8");
 
 test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
-  for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
+  for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listTreatmentPlans", "createTreatmentPlan", "updateTreatmentPlanStatus", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
     assert.match(preload, new RegExp(method + ":"));
     assert.match(bridgeTypes, new RegExp(method + "\\("));
   }
@@ -45,6 +45,10 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.match(page, /RVG and dental images/);
   assert.match(page, /importLocalRadiograph/);
   assert.match(page, /AES-256-GCM/);
+  assert.match(page, /Treatment plans and estimates/);
+  assert.match(page, /createLocalTreatmentPlan/);
+  assert.match(page, /Save treatment plan/);
+  assert.match(page, /changeTreatmentPlanStatus/);
   assert.match(page, /createLocalAppointment/);
   assert.match(page, /changeAppointmentStatus/);
   assert.match(page, /refreshAppointments\(auth\.session\.role\)/);
