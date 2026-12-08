@@ -2,17 +2,59 @@
   "name": "pocketdental-pro-windows",
   "version": "0.1.0",
   "private": true,
-  "description": "POCKETDENTAL PRO standalone Windows desktop proof of concept",
+  "description": "POCKETDENTAL PRO standalone Windows desktop",
   "main": "src/main.cjs",
   "scripts": {
     "test": "node --test",
     "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/local-database.cjs && node --check src/local-key-manager.cjs && node --check renderer/app.js && node --check renderer/chart-visual.js && node --check tests/security-contract.test.cjs && node --check tests/encrypted-database.test.cjs && node --check tests/electron-sqlite-smoke.cjs && node --check tests/local-key-manager.test.cjs && node --check tests/electron-key-storage-smoke.cjs && node --check src/migration-runner.cjs && node --check src/local-auth-service.cjs && node --check src/patient-service.cjs && node --check tests/migration-runner.test.cjs && node --check tests/auth-patient-services.test.cjs && node --check src/backup-service.cjs && node --check tests/backup-service.test.cjs && node --check src/data-directory.cjs && node --check tests/data-directory.test.cjs && node --check src/clinic-data-swap.cjs && node --check tests/clinic-data-swap.test.cjs && node --check tests/electron-renderer-smoke.cjs && node --check tests/electron-app-smoke.cjs && node --check src/clinical-note-service.cjs && node --check tests/clinical-note-service.test.cjs && node --check src/appointment-service.cjs && node --check tests/appointment-service.test.cjs && node --check src/tooth-chart-service.cjs && node --check tests/tooth-chart-service.test.cjs",
-    "start": "electron ."
+    "start": "electron .",
+    "build:web": "node scripts/build-web.cjs",
+    "build:desktop:assets": "npm run build:web"
   },
   "devDependencies": {
-    "electron": "45.6.1"
+    "electron": "45.6.1",
+    "electron-builder": "26.0.12"
   },
   "dependencies": {
     "better-sqlite3-multiple-ciphers": "13.2.0"
+  },
+  "build": {
+    "appId": "com.svanamsofts.pocketdentalpro",
+    "productName": "POCKETDENTAL PRO",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "migrations/**/*",
+      "package.json",
+      "build/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "build/web",
+        "to": "web",
+        "filter": ["**/*"]
+      }
+    ],
+    "asar": true,
+    "npmRebuild": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "POCKETDENTAL-PRO-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
