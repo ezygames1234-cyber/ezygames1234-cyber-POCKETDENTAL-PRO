@@ -88,7 +88,7 @@ app.whenReady().then(async () => {
     assert.equal(owner.role, "owner");
 
     const patient = await window.webContents.executeJavaScript(
-      "window.pocketDental.registerPatient({fullName:'Synthetic E2E Patient',phone:'9000000003'})"
+      "window.pocketDental.registerPatient({fullName:'Synthetic E2E Patient',phone:'9000000003',gender:'Female'})"
     );
     assert.match(patient.patientCode, /^PD-[A-F0-9]{8}$/);
 
