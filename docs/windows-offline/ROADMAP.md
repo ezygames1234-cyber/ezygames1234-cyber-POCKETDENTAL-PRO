@@ -307,3 +307,8 @@ Windows CI [48038612010](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 ### Appointment vertical slice validated
 
 Windows CI [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48040411039) passed **32/32 tests**. The real Electron main process bootstrapped a clinic, registered a patient, created an unsigned clinical note and booked an appointment through IPC, replayed the submission key, updated status and verified persisted rows/audit events after reopening encrypted SQLite. Appointment overlap, back-to-back, cancellation and role tests passed.
+
+### Phase 0 SQL review progress
+
+- Migrations 0001–0012 and 0013–0024 have been manually reviewed and documented.
+- Migrations 0025–0038 remain for manual semantic review. FDI surface lifecycle and RVG/storage authorization are priority review topics.
