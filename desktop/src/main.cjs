@@ -1,12 +1,15 @@
 const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("node:path");
+const fs = require("node:fs");
+const { randomUUID } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
-const { getOrCreateDatabaseKey } = require("./local-key-manager.cjs");
+const { getOrCreateDatabaseKey, storeDatabaseKey } = require("./local-key-manager.cjs");
+const { resolveClinicDataDirectory } = require("./data-directory.cjs");
 const { openEncryptedDatabase } = require("./local-database.cjs");
 const { runMigrations } = require("./migration-runner.cjs");
 const { LocalAuthService } = require("./local-auth-service.cjs");
 const { PatientService } = require("./patient-service.cjs");
-const { createBackup, verifyBackup } = require("./backup-service.cjs");
+const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
 const RENDERER_URL = pathToFileURL(path.join(__dirname, "../renderer/index.html")).href;
@@ -18,6 +21,8 @@ app.setAppUserModelId(APP_ID);
 let localDatabase = null;
 let databaseKeyBuffer = null;
 let databasePath = null;
+let userDataPath = null;
+let clinicDataPath = null;
 let authService = null;
 let patientService = null;
 
@@ -82,6 +87,72 @@ function registerIpcHandlers() {
     if (choice.canceled || !choice.filePaths[0]) return { cancelled: true };
     return { cancelled: false, ...verifyBackup(choice.filePaths[0], input && input.passphrase) };
   });
+
+  ipcMain.handle("pocketdental:restore-backup", async (event, input) => {
+    assertTrustedRenderer(event);
+    const passphrase = input && input.passphrase;
+    const choice = await dialog.showOpenDialog({
+      title: "Select the POCKETDENTAL PRO backup to restore",
+      properties: ["openDirectory"]
+    });
+    if (choice.canceled || !choice.filePaths[0]) return { cancelled: true };
+
+    const backupPath = choice.filePaths[0];
+    const verified = verifyBackup(backupPath, passphrase);
+    const confirmation = await dialog.showMessageBox({
+      type: "warning",
+      title: "Replace the current clinic workspace?",
+      message: "Restore this backup and restart POCKETDENTAL PRO?",
+      detail: "A safety backup of the current clinic will be created first. The current encrypted data folder will also be retained. After restart, sign in with the owner account contained in the selected backup.",
+      buttons: ["Cancel", "Create safety backup and restore"],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true
+    });
+    if (confirmation.response !== 1) return { cancelled: true };
+
+    const safetyBackup = createBackup(
+      localDatabase, databasePath, databaseKeyBuffer,
+      path.join(userDataPath, "pre-restore-backups"), passphrase, app.getVersion()
+    );
+    const stagingDirectory = path.join(userDataPath, "clinic-data.restore-staging-" + randomUUID());
+    let previousDirectory = null;
+
+    try {
+      const restored = restoreBackupToDirectory(backupPath, passphrase, stagingDirectory);
+      await storeDatabaseKey(stagingDirectory, restored.databaseKey);
+
+      localDatabase.close();
+      localDatabase = null;
+      previousDirectory = clinicDataPath + ".pre-restore-" + new Date().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID().slice(0, 8);
+      fs.renameSync(clinicDataPath, previousDirectory);
+      try {
+        fs.renameSync(stagingDirectory, clinicDataPath);
+      } catch (error) {
+        fs.renameSync(previousDirectory, clinicDataPath);
+        previousDirectory = null;
+        throw error;
+      }
+
+      app.relaunch();
+      app.exit(0);
+      return { cancelled: false, restarting: true, safetyBackupName: path.basename(safetyBackup.backupPath), sourceCreatedAt: verified.createdAt };
+    } catch (error) {
+      if (!fs.existsSync(clinicDataPath) && previousDirectory && fs.existsSync(previousDirectory)) {
+        fs.renameSync(previousDirectory, clinicDataPath);
+      }
+      if (!localDatabase && fs.existsSync(clinicDataPath)) {
+        databaseKeyBuffer = await getOrCreateDatabaseKey(clinicDataPath);
+        databasePath = path.join(clinicDataPath, "clinic.sqlite");
+        localDatabase = openEncryptedDatabase(databasePath, databaseKeyBuffer);
+        runMigrations(localDatabase, path.join(__dirname, "../migrations"));
+        authService = new LocalAuthService(localDatabase);
+        patientService = new PatientService(localDatabase, authService);
+      }
+      if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
+      throw error;
+    }
+  });
 }
 
 function createMainWindow() {
@@ -114,9 +185,10 @@ function createMainWindow() {
 
 app.whenReady().then(async () => {
   try {
-    const userDataPath = app.getPath("userData");
-    databaseKeyBuffer = await getOrCreateDatabaseKey(userDataPath);
-    databasePath = path.join(userDataPath, "clinic.sqlite");
+    userDataPath = app.getPath("userData");
+    clinicDataPath = resolveClinicDataDirectory(userDataPath);
+    databaseKeyBuffer = await getOrCreateDatabaseKey(clinicDataPath);
+    databasePath = path.join(clinicDataPath, "clinic.sqlite");
     localDatabase = openEncryptedDatabase(databasePath, databaseKeyBuffer);
     runMigrations(localDatabase, path.join(__dirname, "../migrations"));
     authService = new LocalAuthService(localDatabase);
