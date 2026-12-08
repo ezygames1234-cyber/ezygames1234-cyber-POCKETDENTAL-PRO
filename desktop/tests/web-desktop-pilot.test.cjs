@@ -12,6 +12,8 @@ const radiographService = fs.readFileSync(path.join(root, "desktop/src/radiograp
 const radiographMigration = fs.readFileSync(path.join(root, "desktop/migrations/0006_encrypted_radiograph_vault.sql"), "utf8");
 const treatmentPlanService = fs.readFileSync(path.join(root, "desktop/src/treatment-plan-service.cjs"), "utf8");
 const treatmentPlanMigration = fs.readFileSync(path.join(root, "desktop/migrations/0008_treatment_plan_lifecycle_guards.sql"), "utf8");
+const inventoryService = fs.readFileSync(path.join(root, "desktop/src/inventory-service.cjs"), "utf8");
+const inventoryMigration = fs.readFileSync(path.join(root, "desktop/migrations/0011_local_inventory.sql"), "utf8");
 
 test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
   for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listTreatmentPlans", "createTreatmentPlan", "updateTreatmentPlanStatus", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
@@ -90,4 +92,15 @@ test("treatment plans use clinic-scoped local service and database lifecycle gua
   assert.match(page, /createLabOrder/);
   assert.match(page, /updateLabOrderStatus/);
   assert.match(preload, /pocketdental:list-lab-orders/);
+
+  for (const method of ["listInventoryItems", "createInventoryItem", "moveInventoryStock", "listInventoryMovements", "consumeLabInventory"]) {
+    assert.match(preload, new RegExp(method + ":"));
+    assert.match(bridgeTypes, new RegExp(method + "\\\\("));
+  }
+  assert.match(main, /pocketdental:consume-lab-inventory/);
+  assert.match(page, /Local inventory and stock control/);
+  assert.match(page, /consumeLabStock/);
+  assert.match(inventoryService, /insufficient inventory stock/);
+  assert.match(inventoryMigration, /local_inventory_movement_no_delete/);
+  assert.match(inventoryMigration, /local_inventory_lab_consumption_once/);
 });
