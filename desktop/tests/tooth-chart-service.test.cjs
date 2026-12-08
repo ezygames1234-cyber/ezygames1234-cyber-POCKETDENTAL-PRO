@@ -42,6 +42,10 @@ test("dated FDI chart sessions save surface findings and append immutable events
   assert.ok(created.id);
   assert.equal(chart.listSurfaceItems(patient.id, session.id).length, 1);
   assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events WHERE session_id=?").get(session.id).count, 1);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "BASELINE"
+  }), /cannot be reset to baseline/);
 
   chart.saveSurfaceItem(patient.id, {
     sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
@@ -55,6 +59,7 @@ test("dated FDI chart sessions save surface findings and append immutable events
   }), /cannot be moved backwards/);
   assert.throws(() => db.prepare("DELETE FROM tooth_surface_items WHERE id=?").run(created.id), /cannot be deleted/);
   assert.throws(() => db.prepare("UPDATE tooth_surface_item_events SET new_notes='tampered' WHERE session_id=?").run(session.id), /append-only/);
+  assert.throws(() => db.prepare("DELETE FROM tooth_surface_item_events WHERE session_id=?").run(session.id), /append-only/);
 });
 
 test("signed examinations are frozen and copy-forward creates a new open session", (t) => {
