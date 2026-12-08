@@ -216,3 +216,13 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - Restore verifies the backup, prompts through a native confirmation dialog, creates a safety backup of the current clinic, preserves the previous data directory and restarts into the restored clinic.
 - The recovery passphrase is never stored by the renderer. Keep it separately; without it, a portable backup cannot be recovered.
 - Existing synthetic backup-service tests cover encryption, recovery, integrity verification, wrong passphrases and restore safety. Current schema expectations have been advanced to migration 0012. Windows execution remains pending.
+
+
+## Local clinic settings and branch management — implementation added, Windows test pending
+
+- Added migration 0013 for clinic address, phone, email, timezone and currency. Defaults are Asia/Kolkata and INR.
+- Added owner-controlled clinic identity/contact settings and owner/admin branch creation, rename, deactivate and reactivate operations in the Windows local workspace.
+- Branch names are unique within a clinic (case-insensitive); branches are retained rather than deleted. At least one active branch must remain.
+- Branch deactivation is blocked while active patients or scheduled/arrived/in-treatment appointments still reference it. This avoids leaving active clinic workflows attached to a disabled branch.
+- Clinic and branch changes are written to the immutable local audit log. All operations are scoped to the signed-in practice.
+- Added service tests for clinic settings, duplicate branch prevention, role restrictions, audit entries and last-active-branch protection. Windows runtime execution and TypeScript compilation are still pending.
