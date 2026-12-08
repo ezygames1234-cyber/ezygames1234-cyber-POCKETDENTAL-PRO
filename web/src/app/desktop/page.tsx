@@ -36,6 +36,8 @@ export default function DesktopWorkspacePage() {
   const [treatmentPlans, setTreatmentPlans] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
   const [paymentDraft, setPaymentDraft] = useState({ invoiceId: "", amountRupees: "", paymentMethod: "UPI", reference: "" });
+  const [labOrders, setLabOrders] = useState<any[]>([]);
+  const [labDraft, setLabDraft] = useState({ workType: "Zirconia Crown", restorationMaterial: "Zirconia", shade: "", fdiCode: "", labName: "", technicianName: "", dueDate: "", feeRupees: "0", instructions: "", treatmentPlanId: "" });
   const [planDraft, setPlanDraft] = useState({ title: "Treatment Plan", procedureName: "", fdiCode: "", quantity: "1", feeRupees: "0", notes: "" });
   const [selectedRadiograph, setSelectedRadiograph] = useState<any>(null);
   const [radiographLabel, setRadiographLabel] = useState("Intraoral RVG");
@@ -117,7 +119,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       const canReadClinical = ["owner", "admin", "dentist", "assistant"].includes(session?.role || "");
-      const [detail, notes, sessions, images, plans, invoiceRows] = await Promise.all([
+      const [detail, notes, sessions, images, plans, invoiceRows, labRows] = await Promise.all([
         api.getPatient(patientId),
         canReadClinical ? api.listClinicalNotes(patientId) : Promise.resolve([]),
         canReadClinical ? api.listChartSessions(patientId) : Promise.resolve([]),
@@ -127,7 +129,7 @@ export default function DesktopWorkspacePage() {
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
       setSelectedPatientId(patientId); setPatientDetail(detail); setClinicalNotes(notes);
-      setChartSessions(sessions); setSurfaceItems(findings); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans); setInvoices(invoiceRows);
+      setChartSessions(sessions); setSurfaceItems(findings); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans); setInvoices(invoiceRows); setLabOrders(labRows);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
     } finally { setBusy(false); }
@@ -158,6 +160,36 @@ export default function DesktopWorkspacePage() {
       setTreatmentPlans(plans);
       setNotice("Treatment plan status updated locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update the treatment plan."); }
+    finally { setBusy(false); }
+  }
+
+  async function createLocalLabOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const fee = Number(labDraft.feeRupees);
+      if (!Number.isFinite(fee) || fee < 0 || fee > 1000000000) throw new Error("Enter a valid laboratory fee in rupees.");
+      await window.pocketDental?.createLabOrder({
+        patientId: selectedPatientId, workType: labDraft.workType, restorationMaterial: labDraft.restorationMaterial,
+        shade: labDraft.shade, fdiCode: labDraft.fdiCode || null, labName: labDraft.labName,
+        technicianName: labDraft.technicianName, dueDate: labDraft.dueDate,
+        feePaise: Math.round(fee * 100), instructions: labDraft.instructions,
+        treatmentPlanId: labDraft.treatmentPlanId || null
+      });
+      setLabOrders(await window.pocketDental?.listLabOrders(selectedPatientId) || []);
+      setNotice("Laboratory order saved in the local clinic database.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create laboratory order."); }
+    finally { setBusy(false); }
+  }
+  async function changeLabOrderStatus(orderId: string, status: string) {
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.updateLabOrderStatus({ patientId: selectedPatientId, orderId, status });
+      setLabOrders(await window.pocketDental?.listLabOrders(selectedPatientId) || []);
+      setNotice("Laboratory order status and history updated locally.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update laboratory order."); }
     finally { setBusy(false); }
   }
 
@@ -482,6 +514,31 @@ export default function DesktopWorkspacePage() {
             <button type="button" disabled={busy} onClick={()=>setPaymentDraft(v=>({...v,invoiceId:""}))} style={buttonSecondary}>Close</button>
           </form>}
           <p style={{fontSize:12,color:"#64748B"}}>Invoices are generated from active/completed treatment plans. Payment entries are append-only; overpayments are blocked. This milestone does not yet calculate GST, issue a statutory tax invoice, or integrate a payment gateway.</p>
+          <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
+          <h3>Laboratory orders</h3>
+          <form onSubmit={createLocalLabOrder} style={formGrid}>
+            <Field label="Work type"><select value={labDraft.workType} onChange={e=>setLabDraft(v=>({...v,workType:e.target.value}))} style={fieldStyle}><option>Zirconia Crown</option><option>PFM Crown</option><option>Metal Crown</option><option>Full Denture</option><option>Removable Partial Denture</option><option>Implant Crown</option><option>Bridge</option><option>Inlay / Onlay</option><option>Veneer</option><option>Orthodontic Appliance</option><option>Night Guard</option><option>Other</option></select></Field>
+            <Field label="Material"><input maxLength={100} value={labDraft.restorationMaterial} onChange={e=>setLabDraft(v=>({...v,restorationMaterial:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Shade"><input maxLength={40} placeholder="e.g. A2" value={labDraft.shade} onChange={e=>setLabDraft(v=>({...v,shade:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="FDI tooth (optional)"><select value={labDraft.fdiCode} onChange={e=>setLabDraft(v=>({...v,fdiCode:e.target.value}))} style={fieldStyle}><option value="">Not specified</option>{[...ADULT_FDI_OPTIONS,...PRIMARY_FDI_OPTIONS].map(tooth=><option key={tooth}>{tooth}</option>)}</select></Field>
+            <Field label="Dental laboratory"><input required minLength={2} maxLength={160} value={labDraft.labName} onChange={e=>setLabDraft(v=>({...v,labName:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Technician"><input maxLength={120} value={labDraft.technicianName} onChange={e=>setLabDraft(v=>({...v,technicianName:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Due date"><input required type="date" value={labDraft.dueDate} onChange={e=>setLabDraft(v=>({...v,dueDate:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Lab fee (₹)"><input required type="number" min="0" step="0.01" value={labDraft.feeRupees} onChange={e=>setLabDraft(v=>({...v,feeRupees:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Treatment plan (optional)"><select value={labDraft.treatmentPlanId} onChange={e=>setLabDraft(v=>({...v,treatmentPlanId:e.target.value}))} style={fieldStyle}><option value="">No linked plan</option>{treatmentPlans.filter(p=>["ACTIVE","COMPLETED"].includes(p.status)).map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></Field>
+            <Field label="Instructions"><input maxLength={3000} value={labDraft.instructions} onChange={e=>setLabDraft(v=>({...v,instructions:e.target.value}))} style={fieldStyle}/></Field>
+            {["owner","admin","dentist","receptionist"].includes(session.role) && <button disabled={busy} style={buttonPrimary}>Create laboratory order</button>}
+          </form>
+          {labOrders.length ? labOrders.map(order=><div key={order.id} style={{padding:"12px 0",borderTop:"1px solid #E2E8F0"}}>
+            <strong>{order.orderNumber}</strong> · {order.workType} · {order.status}
+            <div style={{fontSize:12,color:"#52627A"}}>{order.labName}{order.technicianName ? " · "+order.technicianName : ""} · Tooth {order.fdiCode || "—"} · Due {order.dueDate} · {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(order.feePaise/100)}</div>
+            {order.shade ? <div style={{fontSize:12,color:"#52627A"}}>Shade: {order.shade} · Material: {order.restorationMaterial || "—"}</div> : null}
+            <div style={{fontSize:12,color:"#64748B"}}>{order.instructions} · {order.eventCount} history events</div>
+            {["owner","admin","dentist","receptionist"].includes(session.role) && <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:6}}>
+              {({DRAFT:["SENT_TO_LAB","CANCELLED"],SENT_TO_LAB:["IN_PROGRESS","READY","CANCELLED"],IN_PROGRESS:["READY","CANCELLED"],READY:["DELIVERED","IN_PROGRESS"]} as Record<string,string[]>)[order.status]?.map(next=><button key={next} type="button" disabled={busy} onClick={()=>void changeLabOrderStatus(order.id,next)} style={buttonSecondary}>{next.replaceAll("_"," ")}</button>)}
+            </div>}
+          </div>) : <p>No laboratory orders recorded for this patient.</p>}
+          <p style={{fontSize:12,color:"#64748B"}}>Orders and status history are stored locally. Dispatch, technician updates, ready-for-collection and delivery are tracked; inventory consumption and supplier integration are not yet connected.</p>
           <p style={{fontSize:12,color:"#64748B"}}>Patient, clinical note, FDI chart, RVG image, appointment and treatment-plan records in this workspace are stored locally.</p>
         </Panel>}
       </>}
