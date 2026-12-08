@@ -123,3 +123,11 @@ When continuing this project:
 - Security baseline: local renderer only, exact-origin navigation/IPC check, context isolation, sandbox, disabled Node integration, web security, restrictive CSP and one narrow preload API.
 - Added Windows CI workflow `.github/workflows/windows-offline-desktop-poc.yml` to install Electron, run syntax checks, execute static security-contract tests and report runtime version.
 - POC is not the offline product: no SQLite, encryption, authentication, patient workflows, RVG vault, backup, sync, licence or installer yet. Do not use real patient data.
+
+## Verified Windows shell CI — 2026-12-08
+
+- Successful Windows push workflow: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48033252699
+- Verified Electron runtime output: `v45.6.1`.
+- JavaScript syntax checks and all static security-contract tests passed on `windows-latest`.
+- The POC runs a local-file renderer and blocks network connections in its CSP. This does not yet prove the GUI was launched interactively or certify a packaged installer.
+- Latest PR checks for the current documentation head were still running at this checkpoint.
