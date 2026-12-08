@@ -75,7 +75,8 @@ export default function DesktopWorkspacePage() {
   const [appointmentFilters, setAppointmentFilters] = useState({from:new Date(Date.now()-7*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}),to:new Date(Date.now()+90*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}),status:"all",branchId:"",query:""});
   const appointmentFiltersRef = useRef(appointmentFilters);
   appointmentFiltersRef.current = appointmentFilters;
-  const [appointmentView, setAppointmentView] = useState<"list"|"day">("list");
+  const [appointmentView, setAppointmentView] = useState<"list"|"day"|"calendar">("list");
+  const [calendarMonth, setCalendarMonth] = useState(new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}).slice(0,7));
   const [appointmentPatients, setAppointmentPatients] = useState<any[]>([]);
   const [appointmentBranches, setAppointmentBranches] = useState<Branch[]>([]);
   const [dentists, setDentists] = useState<any[]>([]);
@@ -173,20 +174,35 @@ export default function DesktopWorkspacePage() {
     try { await refreshAppointments(session?.role,appointmentFilters);setNotice("Appointment schedule filters applied."); }
     catch(cause){setError(cause instanceof Error?cause.message:"Could not load the appointment schedule.");}finally{setBusy(false);}
   }
-  function setAppointmentPreset(preset:"today"|"week"|"month"|"all") {
+  function setAppointmentPreset(preset:"today"|"week"|"month"|"all"|"calendar") {
     const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
-    let from="",to="",view:"list"|"day"="list";
+    let from="",to="",view:"list"|"day"|"calendar"="list";
     if(preset==="today"){from=today;to=today;view="day";}
     else if(preset==="week"){
       const shifted=new Date(Date.now()+330*60000);const offset=(shifted.getUTCDay()+6)%7;
       const monday=new Date(shifted.getTime()-offset*86400000).toISOString().slice(0,10);
       from=monday;to=new Date(Date.parse(monday+"T00:00:00Z")+6*86400000).toISOString().slice(0,10);
-    } else if(preset==="month"){
-      from=today.slice(0,7)+"-01";const [year,month]=today.slice(0,7).split("-").map(Number);
+    } else if(preset==="month" || preset==="calendar"){
+      const monthKey=preset==="calendar"?calendarMonth:today.slice(0,7);
+      from=monthKey+"-01";const [year,month]=monthKey.split("-").map(Number);
       to=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
+      if(preset==="calendar"){view="calendar";setCalendarMonth(monthKey);}
     }
     const next={...appointmentFiltersRef.current,from,to};
     setAppointmentFilters(next);setAppointmentView(view);void refreshAppointments(session?.role,next);
+  }
+
+  function navigateCalendarMonth(offset:number) {
+    const [year,month]=calendarMonth.split("-").map(Number);
+    const nextDate=new Date(Date.UTC(year,month-1+offset,1));
+    const nextMonth=nextDate.toISOString().slice(0,7);
+    const [nextYear,nextMonthNumber]=nextMonth.split("-").map(Number);
+    const next={...appointmentFiltersRef.current,from:nextMonth+"-01",to:new Date(Date.UTC(nextYear,nextMonthNumber,0)).toISOString().slice(0,10)};
+    setCalendarMonth(nextMonth);setAppointmentFilters(next);void refreshAppointments(session?.role,next);
+  }
+  function selectCalendarDay(day:string) {
+    const next={...appointmentFiltersRef.current,from:day,to:day};
+    setAppointmentFilters(next);setAppointmentView("day");void refreshAppointments(session?.role,next);
   }
 
   async function saveAppointmentReschedule(event:FormEvent<HTMLFormElement>) {
