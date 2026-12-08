@@ -466,13 +466,13 @@ export default function DesktopWorkspacePage() {
           <h3>Local billing and payments</h3>
           {treatmentPlans.filter(p=>["ACTIVE","COMPLETED"].includes(p.status)).map(plan=><div key={plan.id} style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",marginBottom:8}}>
             <span>{plan.title} · {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(plan.totalAmountPaise/100)}</span>
-            <button type="button" disabled={busy} onClick={()=>void createLocalInvoice(plan.id)} style={buttonSecondary}>Create draft invoice</button>
+            {["owner","admin","dentist","receptionist"].includes(session.role) && <button type="button" disabled={busy} onClick={()=>void createLocalInvoice(plan.id)} style={buttonSecondary}>Create draft invoice</button>}
           </div>)}
           {invoices.length ? invoices.map(invoice=><div key={invoice.id} style={{padding:"10px 0",borderTop:"1px solid #E2E8F0"}}>
             <strong>{invoice.invoiceNumber}</strong> · {invoice.status} · <b>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(invoice.totalPaise/100)}</b>
             <div style={{fontSize:12,color:"#52627A"}}>Paid {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(invoice.paidPaise/100)} · Balance {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format((invoice.totalPaise-invoice.paidPaise)/100)}</div>
-            {invoice.status === "DRAFT" && <button type="button" disabled={busy} onClick={()=>void issueLocalInvoice(invoice.id)} style={{...buttonSecondary,marginTop:6}}>Issue invoice</button>}
-            {["ISSUED","PARTIALLY_PAID"].includes(invoice.status) && <button type="button" disabled={busy} onClick={()=>setPaymentDraft(v=>({...v,invoiceId:invoice.id,amountRupees:((invoice.totalPaise-invoice.paidPaise)/100).toFixed(2)}))} style={{...buttonSecondary,marginTop:6}}>Record payment</button>}
+            {invoice.status === "DRAFT" && ["owner","admin","dentist","receptionist"].includes(session.role) && <button type="button" disabled={busy} onClick={()=>void issueLocalInvoice(invoice.id)} style={{...buttonSecondary,marginTop:6}}>Issue invoice</button>}
+            {["ISSUED","PARTIALLY_PAID"].includes(invoice.status) && ["owner","admin","dentist","receptionist"].includes(session.role) && <button type="button" disabled={busy} onClick={()=>setPaymentDraft(v=>({...v,invoiceId:invoice.id,amountRupees:((invoice.totalPaise-invoice.paidPaise)/100).toFixed(2)}))} style={{...buttonSecondary,marginTop:6}}>Record payment</button>}
           </div>) : <p>No local invoices yet.</p>}
           {paymentDraft.invoiceId && <form onSubmit={recordLocalPayment} style={{...formGrid,marginTop:12}}>
             <Field label="Payment amount (₹)"><input required type="number" min="0.01" step="0.01" value={paymentDraft.amountRupees} onChange={e=>setPaymentDraft(v=>({...v,amountRupees:e.target.value}))} style={fieldStyle}/></Field>
