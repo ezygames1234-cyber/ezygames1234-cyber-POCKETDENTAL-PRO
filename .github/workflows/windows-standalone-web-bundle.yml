@@ -1,0 +1,90 @@
+name: POCKETDENTAL PRO Windows Standalone Web Bundle
+
+on:
+  push:
+    branches:
+      - feature/windows-offline-desktop
+    paths:
+      - "desktop/package.json"
+      - "desktop/scripts/**"
+      - "web/package.json"
+      - "web/next.config.ts"
+      - "web/src/**"
+      - "web/app/**"
+      - "web/public/**"
+      - ".github/workflows/windows-standalone-web-bundle.yml"
+  pull_request:
+    branches:
+      - feature/patient-tooth-explanation
+    paths:
+      - "desktop/package.json"
+      - "desktop/scripts/**"
+      - "web/package.json"
+      - "web/next.config.ts"
+      - "web/src/**"
+      - "web/app/**"
+      - "web/public/**"
+      - ".github/workflows/windows-standalone-web-bundle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-standalone-web-bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standalone-web:
+    name: Build and stage the real web application for Windows
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            desktop/package.json
+            web/package.json
+
+      - name: Install Electron and Windows packaging dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Check desktop source and tests
+        working-directory: desktop
+        run: |
+          npm run check
+          npm test
+
+      - name: Build and stage Next.js standalone runtime
+        working-directory: desktop
+        env:
+          POCKETDENTAL_DESKTOP_BUILD: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build:web
+
+      - name: Verify staged standalone runtime
+        shell: pwsh
+        run: |
+          $server = "desktop/build/web/server.js"
+          if (-not (Test-Path $server)) {
+            throw "Standalone Next.js server.js was not staged."
+          }
+          if (-not (Test-Path "desktop/build/web/.next/static")) {
+            throw "Next.js static assets were not staged."
+          }
+          Write-Host "Standalone web runtime and static assets are staged."
+
+      - name: Upload standalone web runtime artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketdental-pro-windows-web-runtime
+          path: desktop/build/web/
+          if-no-files-found: error
+          retention-days: 7
