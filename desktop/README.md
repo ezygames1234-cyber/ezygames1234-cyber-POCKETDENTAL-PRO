@@ -247,3 +247,11 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - Import is transactional: if a record is invalid or duplicates an existing patient, the entire import is rolled back. Import/export actions are owner/admin only and audited.
 - The patient transfer file is limited to 25 MB and 5,000 patients. It transfers demographics only, not linked clinical notes, FDI charts, radiographs, treatment plans, invoices, laboratory orders or audit history. Use the encrypted full-clinic backup for complete clinic migration.
 - Added encrypted transfer service tests for successful transfer, wrong passphrase, invalid/oversized files, atomic duplicate rejection and role restrictions. Windows runtime execution remains pending.
+
+
+### Appointment rescheduling — implementation added, Windows runtime test pending
+
+- Scheduled local appointments can be rescheduled to a new India-local date/time, duration, branch and active dentist, with the visit reason editable.
+- The service revalidates clinic/patient/branch/dentist scope, supported durations, future time and dentist overlap inside a database transaction. It rejects attempts to reschedule appointments that have already arrived, entered treatment, completed, been cancelled or marked no-show.
+- Rescheduling updates the existing appointment (no duplicate booking) and writes an immutable audit event containing the new schedule details. A concurrent status change is detected and prevents a stale reschedule from being reported as successful.
+- Added desktop UI controls, IPC bridge typing and service tests for successful rescheduling, conflict rejection, status restrictions and audit history. Windows runtime execution remains pending.
