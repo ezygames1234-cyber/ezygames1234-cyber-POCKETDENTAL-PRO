@@ -134,3 +134,22 @@ npm run build:win
 ```
 
 This command runs desktop checks and tests, builds/stages the web app, then invokes electron-builder for a Windows x64 NSIS installer. It must not be treated as a distributable release until the full local data adapter, offline acceptance, backup/restore, licensing, security and on-device tests pass.
+
+## Current desktop integration checkpoint — 8 December 2026
+
+The Electron web shell now opens the dedicated `/desktop` local workspace. This is a separate Windows-only route; the normal Supabase-backed PWA route is not changed.
+
+Implemented local workflow surfaces in the desktop workspace:
+- First local clinic owner setup and username/password sign-in; no Google authentication.
+- Patient registration, list and patient-detail view backed by the encrypted local SQLite database.
+- Append-only unsigned clinical notes with local audit records.
+- Adult and primary FDI examination creation, anatomically filtered surface selection, finding entry, signing/locking and copy-forward into a new open examination.
+- Local appointment booking and schedule, India-local date/time validation, optional dentist assignment, overlap protection and status updates.
+
+The UI uses the existing main-process IPC services through the narrow preload bridge. It does not call Supabase for these pilot workflows. The FDI chart service validates FDI codes and anatomy; the appointment service validates booking roles, clinic scope, idempotency and dentist overlaps.
+
+Still not implemented or verified: RVG/radiograph vault, treatment plans, billing, laboratory, inventory, reports, team/settings parity, complete offline conversion of every existing web screen, cloud sync, 90-day trial/licensing, installer execution and code signing. Do not enter real patient data or distribute this build.
+
+Latest source commit: `f3c1b2baec490649cd65088d269c5a93f707c4c0` (follow-up UI fixes may advance the branch). PR #12 remains draft and unmerged.
+
+The latest Windows standalone workflow run [48062505846](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48062505846) again returned a failed job without step details or retrievable logs. This does not establish a source-code failure, but it also does not verify the latest changes. A successful Windows build and installer are still outstanding.
