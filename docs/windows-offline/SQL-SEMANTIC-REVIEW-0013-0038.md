@@ -1,6 +1,6 @@
 # SQL semantic review — migrations 0013–0038
 
-**Status:** Manual source review of migrations 0013–0038 on `feature/windows-offline-desktop`. Together with `SQL-SEMANTIC-REVIEW-0001-0012.md`, this completes a first-pass review of all 38 checked-in migrations. It is not yet a tested parity implementation or live-database schema certification.  
+**Status:** Manual source review of migrations 0013–0038 on `feature/windows-offline-desktop`. Together with `SQL-SEMANTIC-REVIEW-0001-0012.md`, this completes a first-pass review of all 38 checked-in migrations. It is not yet a tested parity implementation or live-database schema certification.
 **Boundary:** No Supabase connection, production/staging schema, secrets or patient data were accessed.
 
 ## 0013–0022 — grants, appointments and invitations
