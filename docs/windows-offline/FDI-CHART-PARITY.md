@@ -1,0 +1,49 @@
+# FDI chart parity — Windows offline POC
+
+**Reviewed against:** web migrations 0023, 0027 and 0029 plus `saveToothSurfaceItem`, `createToothChartSession` and `signToothChartSession` server actions.  
+**Local implementation:** `desktop/migrations/0005_fdi_chart_sessions_and_history.sql`, `src/tooth-chart-service.cjs`.
+
+## Implemented data rules
+
+- Adult FDI teeth: 11–18, 21–28, 31–38, 41–48.
+- Primary FDI teeth: 51–55, 61–65, 71–75, 81–85.
+- Surfaces: M, D, O, I, B, F, L, P, WHOLE.
+- Findings: CARIES, RESTORATION, FRACTURE, SEALANT, RCT, CROWN, EXTRACTION, IMPLANT, OTHER.
+- Lifecycle: BASELINE, PLANNED, COMPLETED.
+- Anatomical surface checks match the web action: incisal/facial for anterior teeth; occlusal/buccal for posterior teeth; palatal for upper arch; lingual for lower arch; mesial/distal/whole-tooth for either.
+- Notes max 1,500 characters; unique finding key is session + dentition + FDI + surface + finding.
+- Assistant can read; owner/admin/dentist can create/edit/sign.
+- Planned findings cannot return to baseline. Completed findings cannot move backwards.
+- Surface findings cannot be deleted. Corrections require a separately authorized workflow.
+
+## Dated sessions
+
+- Sessions are OPEN or SIGNED; title max 160 characters; examination date cannot be in the future (Asia/Kolkata).
+- Session creation and optional copy-forward run in one immediate transaction. Source session is not modified.
+- Copy-forward duplicates the source session's findings into a new OPEN session and records the source session ID.
+- Signing records local signer and timestamp, freezes the session and prevents ordinary edits.
+- A signed session cannot be reopened or deleted. Create a new session for subsequent changes.
+
+## Immutable event history
+
+- Every surface finding insert/update creates an event snapshot with old/new values, actor, session and timestamp.
+- Current-state rows and event rows are written in the same SQLite transaction.
+- Event rows reject update/delete and are not foreign-key-cascaded away with patient deletion.
+
+## UI
+
+- Patient record includes dated examination selector, create/copy-forward form, FDI tooth/surface/finding/lifecycle editor, finding list and sign/freeze control.
+- Signed sessions are read-only. Assistant role sees chart history without write controls.
+- This is a structured POC editor, not yet the full 2D odontogram visualization.
+
+## Remaining chart parity
+
+- 2D interactive adult/primary odontogram with tooth/surface highlighting and patient-facing explanation popup.
+- Whole-tooth `tooth_states` integration alongside surface-level chart items.
+- Session-linked RVG and signed-session radiograph immutability.
+- Treatment-plan handoff from PLANNED findings and invoice handoff from COMPLETED findings.
+- Historical chart/session import and legacy date handling.
+- Correction workflow for erroneous completed findings and signed examinations.
+- Full role matrix and concurrency tests against every original PostgreSQL trigger/RLS behavior.
+
+All Windows chart fixtures are synthetic.
