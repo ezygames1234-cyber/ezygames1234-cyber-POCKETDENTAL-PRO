@@ -115,3 +115,11 @@ When continuing this project:
 - Confirmed 38 contiguous SQL migrations, 40 web source files scanned and 32 files with Supabase-related signals.
 - The scanner now captures literal table targets, RPC targets, private storage bucket names and exported functions/actions. Reviewed baseline: `SOURCE-CALLSITE-INVENTORY.md`.
 - Static matching remains incomplete for dynamic/indirect queries and is not a substitute for full behavior review.
+
+
+## Desktop shell POC checkpoint — 2026-12-08
+
+- Added `desktop/` Electron proof-of-concept using pinned Electron 45.6.1.
+- Security baseline: local renderer only, exact-origin navigation/IPC check, context isolation, sandbox, disabled Node integration, web security, restrictive CSP and one narrow preload API.
+- Added Windows CI workflow `.github/workflows/windows-offline-desktop-poc.yml` to install Electron, run syntax checks, execute static security-contract tests and report runtime version.
+- POC is not the offline product: no SQLite, encryption, authentication, patient workflows, RVG vault, backup, sync, licence or installer yet. Do not use real patient data.
