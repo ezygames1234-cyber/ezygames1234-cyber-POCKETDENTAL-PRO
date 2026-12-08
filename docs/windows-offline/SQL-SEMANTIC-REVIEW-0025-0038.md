@@ -1,6 +1,6 @@
 # SQL semantic review — migrations 0025–0038
 
-**Status:** Manually reviewed from the checked-in SQL source on `feature/windows-offline-desktop`.  
+**Status:** Manually reviewed from the checked-in SQL source on `feature/windows-offline-desktop`.
 **Scope:** Migrations 0025–0038. No live Supabase connection or patient data was accessed.
 
 ## 0025 — private patient radiographs / RVG
