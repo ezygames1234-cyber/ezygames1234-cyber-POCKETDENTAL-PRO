@@ -175,17 +175,18 @@ export default function DesktopWorkspacePage() {
   }
   function setAppointmentPreset(preset:"today"|"week"|"month"|"all") {
     const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
-    if(preset==="all"){setAppointmentFilters(v=>({...v,from:"",to:""}));setAppointmentView("list");return;}
-    if(preset==="today"){setAppointmentFilters(v=>({...v,from:today,to:today}));setAppointmentView("day");return;}
-    if(preset==="week"){
+    let from="",to="",view:"list"|"day"="list";
+    if(preset==="today"){from=today;to=today;view="day";}
+    else if(preset==="week"){
       const shifted=new Date(Date.now()+330*60000);const offset=(shifted.getUTCDay()+6)%7;
       const monday=new Date(shifted.getTime()-offset*86400000).toISOString().slice(0,10);
-      const sunday=new Date(Date.parse(monday+"T00:00:00Z")+6*86400000).toISOString().slice(0,10);
-      setAppointmentFilters(v=>({...v,from:monday,to:sunday}));setAppointmentView("list");return;
+      from=monday;to=new Date(Date.parse(monday+"T00:00:00Z")+6*86400000).toISOString().slice(0,10);
+    } else if(preset==="month"){
+      from=today.slice(0,7)+"-01";const [year,month]=today.slice(0,7).split("-").map(Number);
+      to=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
     }
-    const monthStart=today.slice(0,7)+"-01";const [year,month]=today.slice(0,7).split("-").map(Number);
-    const monthEnd=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
-    setAppointmentFilters(v=>({...v,from:monthStart,to:monthEnd}));setAppointmentView("list");
+    const next={...appointmentFiltersRef.current,from,to};
+    setAppointmentFilters(next);setAppointmentView(view);void refreshAppointments(session?.role,next);
   }
 
   async function saveAppointmentReschedule(event:FormEvent<HTMLFormElement>) {
@@ -754,7 +755,7 @@ export default function DesktopWorkspacePage() {
             <Field label="Reason"><input maxLength={300} value={booking.reason} onChange={e=>setBooking(v=>({...v,reason:e.target.value}))} style={fieldStyle}/></Field>
             <button disabled={busy || !booking.patientId || !booking.branchId} style={buttonPrimary}>Book appointment locally</button>
           </form>}
-          {appointments.length ? appointments.map(a=><div key={a.id} style={{padding:"12px 0",borderTop:"1px solid #E2E8F0"}}>
+          {appointments.length ? appointments.map((a,index)=><div key={a.id} style={{padding:"12px 0",borderTop:"1px solid #E2E8F0"}}>
             <strong>{new Date(a.startsAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · {a.patientName}</strong>
             <div style={{color:"#52627A",fontSize:13}}>{a.patientCode} · {a.branchName} · {a.dentistName || "Unassigned"} · {a.status.replaceAll("_"," ")}</div>
             {a.reason && <div>{a.reason}</div>}
