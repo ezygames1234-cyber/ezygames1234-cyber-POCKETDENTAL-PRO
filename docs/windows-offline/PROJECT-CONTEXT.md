@@ -1,0 +1,70 @@
+# POCKETDENTAL PRO — Separate project context: Windows Offline Software
+
+> This file is the durable project brief for future conversations and contributors. Treat this as a distinct workstream from the hosted PWA and Android wrapper.
+
+## Project identity
+- Product: POCKETDENTAL PRO — Standalone Windows Offline Edition.
+- Repository: `ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO`.
+- Dedicated branch: `feature/windows-offline-desktop`.
+- Tracking draft PR: #12 — `https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/pull/12`.
+- Project docs: `docs/windows-offline/`.
+- Current phase: Phase 0 repository/data/behavior audit. No Windows offline product code or installer has been delivered yet.
+
+## User-approved requirements
+1. One Windows computer per clinic for initial release.
+2. Core application must work when the internet is unavailable, including patient records, appointments, FDI dental chart, clinical records, treatment plans, RVG/X-rays, billing, inventory, laboratory and reports.
+3. Optional cloud synchronization resumes when internet returns.
+4. 90-day trial.
+5. Paid licences bound to a Windows device/hardware fingerprint.
+6. Trial/licence state stored locally and protected against casual modification.
+7. Trial extension can be activated offline using an issuer-signed, device-bound extension token.
+8. Preserve existing POCKETDENTAL PRO features and clinical/financial data semantics.
+9. Never delete or corrupt clinic data on trial/licence expiry. Keep activation, backup and data export paths available.
+10. Keep this work on a separate unmerged branch. Do not merge PR #12 or any child PR without explicit user approval.
+11. Do not alter the current PWA, Android app, production database or staging database as part of this workstream.
+12. No Google authentication requirement; do not reintroduce Google login.
+
+## Agreed technical direction (proposal to validate)
+- Electron desktop shell with hardened renderer and explicit IPC allow-list.
+- Reuse current Next.js/React UI and domain logic where practical.
+- Local application service and SQLite data store; evaluate SQLCipher or equivalent encryption and Windows DPAPI key protection.
+- Local files for radiographs, documents, exports and backups.
+- Local authentication, roles, clinic bootstrap and audit.
+- Explicit data adapters: existing Supabase adapter for PWA; local adapter for Windows.
+- Durable transactional outbox and idempotent optional sync; conflict review for sensitive data.
+- Signed licence claims; private signing key held outside repository and desktop binary; public verification key embedded in app.
+- Windows installer `.exe`, signed update strategy and tested backup/restore.
+
+These are architecture proposals, not completed implementation. Validate dependency compatibility, security and licensing behavior before final selection.
+
+## Existing application facts discovered
+- Web app is Next.js 15 / React 19 / TypeScript with Supabase JS and Supabase SSR.
+- Web modules include dashboard, patients, appointments, clinical records, FDI chart/surfaces, chart sessions, treatment plans, billing, inventory, laboratory, reports, team, settings and RVG/radiograph workflows.
+- Checked-in Supabase migrations in the audited feature branch: 0001–0038 (38 migration files).
+- Key domain entities include practices, practice_members, branches, patients, appointments, clinical_notes, tooth_states, tooth_surface_items, tooth_surface_item_events, tooth_chart_sessions, treatment_plans, patient_radiographs, invoices, invoice_payments, inventory_items, inventory_suppliers, inventory_movements, lab_orders, lab_order_events, practice_invitations and audit_logs.
+- Current RVG images use private Supabase Storage bucket `pocketdental-rvg`.
+- Existing Postgres functions, triggers, constraints and RLS policies encode business/security rules; they must be mapped and reproduced locally, not bypassed.
+- Android code is a separate Kotlin/Compose app and is not the source of truth for desktop feature parity.
+
+## Working preferences and guardrails
+- Automate repository workflows and grouped checks as much as possible; avoid asking the user to run repeated tiny shell commands.
+- Provide meaningful status only, and clearly state what is verified versus planned.
+- Prefer GitHub Actions for CI, tests and Windows artifact builds.
+- Keep Windows workflows separate from PWA staging deployment and Android workflows.
+- Draft PRs and feature branches are acceptable; no automatic merge, production deploy, live migration, licence issuance or public installer release without explicit user authorization.
+- Do not claim access to the user's local Windows computer or physical device.
+- Do not claim offline support, tests, green CI, deployment or installer creation unless the corresponding evidence exists.
+
+## Source documents
+- `docs/windows-offline/REPOSITORY-AND-DATABASE-AUDIT.md`
+- `docs/windows-offline/ROUTE-DATA-DEPENDENCY-MATRIX.md`
+- `docs/windows-offline/ROADMAP.md`
+
+## Resume instructions
+When continuing this project:
+1. Read this file and the roadmap first.
+2. Fetch the latest `feature/windows-offline-desktop` branch and PR #12 status.
+3. Continue Phase 0: exhaustive SQL schema/function/trigger/policy/storage audit and complete Supabase SDK call scan.
+4. Produce the local schema and synchronization contract before implementing persistence.
+5. Preserve the PWA and Android branches unchanged.
+6. Update this context and roadmap as decisions or verified milestones change.
