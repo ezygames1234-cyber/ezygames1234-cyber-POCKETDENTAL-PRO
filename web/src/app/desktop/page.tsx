@@ -26,6 +26,8 @@ export default function DesktopWorkspacePage() {
   const [teamResetPasswords, setTeamResetPasswords] = useState<Record<string,string>>({});
   const [backupPassphrase, setBackupPassphrase] = useState("");
   const [backupStatus, setBackupStatus] = useState("");
+  const [patientTransferPassphrase, setPatientTransferPassphrase] = useState("");
+  const [patientTransferStatus, setPatientTransferStatus] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [username, setUsername] = useState("");
@@ -451,6 +453,18 @@ export default function DesktopWorkspacePage() {
     finally { setBusy(false); }
   }
 
+  async function exportLocalPatients() {
+    setBusy(true);setError("");setNotice("");setPatientTransferStatus("");
+    try { if(patientTransferPassphrase.length<12)throw new Error("Use a patient export passphrase of at least 12 characters.");const result=await window.pocketDental?.exportPatients({passphrase:patientTransferPassphrase});if(!result||result.cancelled){setPatientTransferStatus("Patient export cancelled.");return;}setPatientTransferStatus("Encrypted patient export saved: "+result.fileName+" · "+result.count+" patient records.");setNotice("Patient data was exported in an encrypted file. Keep its passphrase separately."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not export patient records.");}finally{setBusy(false);}
+  }
+  async function importLocalPatients() {
+    if(!window.confirm("Import an encrypted patient file? The entire import is atomic: if a duplicate or invalid record is found, no imported records are added. Existing records are not overwritten."))return;
+    setBusy(true);setError("");setNotice("");setPatientTransferStatus("");
+    try { if(patientTransferPassphrase.length<12)throw new Error("Enter the patient export passphrase (minimum 12 characters).");const result=await window.pocketDental?.importPatients({passphrase:patientTransferPassphrase});if(!result||result.cancelled){setPatientTransferStatus("Patient import cancelled.");return;}await refreshPatients();await refreshLocalReport(reportRange.from,reportRange.to,session?.role||"");setPatientTransferStatus("Imported "+result.importedCount+" patient records. New local patient IDs were assigned.");setNotice("Encrypted patient import completed and audited locally."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Could not import patient records.");}finally{setBusy(false);}
+  }
+
   async function createEncryptedBackup() {
     setBusy(true); setError(""); setNotice(""); setBackupStatus("");
     try {
@@ -642,6 +656,13 @@ export default function DesktopWorkspacePage() {
             {session.role==="owner" && <button type="button" disabled={busy || backupPassphrase.length<12} onClick={()=>void restoreEncryptedBackup()} style={buttonSecondary}>Restore backup</button>}
           </div>
           {backupStatus && <p role="status" style={{fontSize:13,color:"#166534",marginTop:10}}>{backupStatus}</p>}
+        </Panel>}
+        {["owner","admin"].includes(session.role) && <Panel>
+          <h2 style={{marginTop:0}}>Encrypted patient import and export</h2>
+          <p style={muted}>Transfer patient demographics between POCKETDENTAL PRO installations using an AES-256-GCM encrypted file. The 12–128 character passphrase is never stored. Clinical notes, images, charts, invoices and other linked history remain in the original clinic backup.</p>
+          <Field label="Patient transfer passphrase (12–128 characters)"><input type="password" minLength={12} maxLength={128} autoComplete="new-password" value={patientTransferPassphrase} onChange={e=>setPatientTransferPassphrase(e.target.value)} style={fieldStyle}/></Field>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" disabled={busy||patientTransferPassphrase.length<12} onClick={()=>void exportLocalPatients()} style={buttonPrimary}>Export encrypted patients</button><button type="button" disabled={busy||patientTransferPassphrase.length<12} onClick={()=>void importLocalPatients()} style={buttonSecondary}>Import encrypted patients</button></div>
+          {patientTransferStatus && <p role="status" style={{fontSize:13,color:"#166534",marginTop:10}}>{patientTransferStatus}</p>}
         </Panel>}
         <Panel>
           <h2>Register patient</h2>
