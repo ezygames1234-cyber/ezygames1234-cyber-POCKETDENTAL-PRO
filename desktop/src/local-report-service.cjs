@@ -1,5 +1,5 @@
 const REPORT_ROLES=new Set(["owner","admin","dentist","accountant"]);
-function validDay(value){const day=String(value||"");if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(day))return false;const d=new Date(day+"T00:00:00.000Z");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===day;}
+function validDay(value){const day=String(value||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;const d=new Date(day+"T00:00:00.000Z");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===day;}
 function nextDay(day){return new Date(Date.parse(day+"T00:00:00.000Z")+86400000).toISOString().slice(0,10);}
 class LocalReportService{
  constructor(db,auth){this.db=db;this.auth=auth;}
