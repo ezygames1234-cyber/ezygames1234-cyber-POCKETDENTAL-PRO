@@ -264,8 +264,8 @@ export default function DesktopWorkspacePage() {
           </div>) : <p>No local dental examinations recorded yet.</p>}
           {chartSessions[0]?.status === "OPEN" && ["owner","admin","dentist"].includes(session.role) && <form onSubmit={saveLocalFinding} style={{...formGrid,marginTop:18}}>
             <Field label="Dentition"><select value={chartDraft.dentitionType} onChange={e=>setChartDraft(v=>({...v,dentitionType:e.target.value,fdiCode:e.target.value==="ADULT"?"11":"51"}))} style={fieldStyle}><option value="ADULT">Adult</option><option value="PRIMARY">Primary</option></select></Field>
-            <Field label="FDI tooth"><input required value={chartDraft.fdiCode} onChange={e=>setChartDraft(v=>({...v,fdiCode:e.target.value.replace(/[^0-9]/g,"").slice(0,2)}))} maxLength={2} style={fieldStyle}/></Field>
-            <Field label="Surface"><select value={chartDraft.surfaceCode} onChange={e=>setChartDraft(v=>({...v,surfaceCode:e.target.value}))} style={fieldStyle}>{["WHOLE","M","D","O","I","B","F","L","P"].map(x=><option key={x}>{x}</option>)}</select></Field>
+            <Field label="FDI tooth"><select required value={chartDraft.fdiCode} onChange={e=>setChartDraft(v=>({...v,fdiCode:e.target.value,surfaceCode:"WHOLE"}))} style={fieldStyle}>{(chartDraft.dentitionType === "ADULT" ? ADULT_FDI_OPTIONS : PRIMARY_FDI_OPTIONS).map(code=><option key={code} value={code}>{code}</option>)}</select></Field>
+            <Field label="Surface"><select value={chartDraft.surfaceCode} onChange={e=>setChartDraft(v=>({...v,surfaceCode:e.target.value}))} style={fieldStyle}>{validSurfaces(chartDraft.fdiCode).map(x=><option key={x}>{x}</option>)}</select></Field>
             <Field label="Finding"><select value={chartDraft.findingCode} onChange={e=>setChartDraft(v=>({...v,findingCode:e.target.value}))} style={fieldStyle}>{["CARIES","RESTORATION","FRACTURE","SEALANT","RCT","CROWN","EXTRACTION","IMPLANT","OTHER"].map(x=><option key={x}>{x}</option>)}</select></Field>
             <Field label="Lifecycle"><select value={chartDraft.lifecycleState} onChange={e=>setChartDraft(v=>({...v,lifecycleState:e.target.value}))} style={fieldStyle}><option value="BASELINE">Baseline</option><option value="PLANNED">Planned</option><option value="COMPLETED">Completed</option></select></Field>
             <Field label="Notes"><input maxLength={1500} value={chartDraft.notes} onChange={e=>setChartDraft(v=>({...v,notes:e.target.value}))} style={fieldStyle}/></Field>
@@ -281,6 +281,14 @@ export default function DesktopWorkspacePage() {
   </main>;
 }
 
+const ADULT_FDI_OPTIONS = Array.from({length:4},(_,quadrant)=>Array.from({length:8},(_,index)=>String((quadrant+1)*10+index+1))).flat();
+const PRIMARY_FDI_OPTIONS = ["51","52","53","54","55","61","62","63","64","65","71","72","73","74","75","81","82","83","84","85"];
+function validSurfaces(fdiCode: string) {
+  const tooth = String(fdiCode);
+  const anterior = Number(tooth[1]) <= 3;
+  const upperArch = ["1","2","5","6"].includes(tooth[0]);
+  return ["WHOLE","M","D",...(anterior ? ["I","F"] : ["O","B"]),...(upperArch ? ["P"] : ["L"])];
+}
 function Panel({children}:{children:ReactNode}) { return <section style={{background:"#FFFFFF",border:"1px solid #DCE4EF",borderRadius:14,padding:22,marginBottom:18,boxShadow:"0 4px 18px rgba(11,31,68,.04)"}}>{children}</section>; }
 function Field({label,children}:{label:string;children:React.ReactNode}) { return <label style={{display:"flex",flexDirection:"column",gap:7,fontSize:13,fontWeight:600}}>{label}{children}</label>; }
 const formGrid: CSSProperties = {display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:16,alignItems:"end"};
