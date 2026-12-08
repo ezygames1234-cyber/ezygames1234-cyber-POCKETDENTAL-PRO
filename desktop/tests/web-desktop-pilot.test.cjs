@@ -234,3 +234,10 @@ test("clinic profile and branch management use the protected local service and r
   assert.match(clinicSettingsService, /active appointments/);
   assert.match(clinicSettingsMigration, /branches_no_delete/);
 });
+
+test("clinic settings service is initialized exactly once on normal and recovery startup", () => {
+  const initializations = main.match(/clinicSettingsService = new ClinicSettingsService\\(localDatabase, authService\\)/g) || [];
+  assert.equal(initializations.length, 2);
+  assert.match(main, /teamService = new LocalTeamService\\(localDatabase, authService\\);\\s+clinicSettingsService = new ClinicSettingsService\\(localDatabase, authService\\);\\s+localDatabase\\.exec/);
+  assert.match(main, /teamService = new LocalTeamService\\(localDatabase, authService\\);\\s+clinicSettingsService = new ClinicSettingsService\\(localDatabase, authService\\);\\s+\\}/);
+});
