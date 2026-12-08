@@ -15,7 +15,7 @@ declare global {
       updatePatient(input: { patientId: string; fullName: string; phone: string; dateOfBirth?: string; gender: string; address?: string; emergencyContact?: string; phoneRelationLabel?: string; medicalAlerts?: string[]; whatsappOptOut?: boolean; branchId: string }): Promise<{ id: string; patientCode: string; fullName: string; phone: string; dateOfBirth: string | null; gender: string; address: string | null; emergencyContact: string | null; phoneRelationLabel: string; medicalAlerts: string[]; whatsappOptOut: boolean; branchId: string; branchName: string | null }>;
       archivePatient(patientId: string): Promise<{ id: string; archived: boolean; archivedAt: string }>;
       listBranches(): Promise<Array<{ id: string; name: string }>>;
-      listAppointments(): Promise<Array<{ id: string; branchId: string; startsAt: string; endsAt: string; status: string; reason: string | null; dentistUserId: string | null; patientName: string; patientPhone: string; patientCode: string; branchName: string; dentistName: string | null }>>;
+      listAppointments(filters?: { from?: string; to?: string; status?: string; branchId?: string; query?: string }): Promise<Array<{ id: string; branchId: string; startsAt: string; endsAt: string; status: string; reason: string | null; dentistUserId: string | null; patientName: string; patientPhone: string; patientCode: string; branchName: string; dentistName: string | null }>>;
       listAppointmentPatients(): Promise<Array<{ id: string; patientCode: string; fullName: string; phone: string }>>;
       listAppointmentBranches(): Promise<Array<{ id: string; name: string }>>;
       listDentists(): Promise<Array<{ userId: string; fullName: string }>>;
