@@ -68,3 +68,16 @@ When continuing this project:
 4. Produce the local schema and synchronization contract before implementing persistence.
 5. Preserve the PWA and Android branches unchanged.
 6. Update this context and roadmap as decisions or verified milestones change.
+
+
+## Latest verified workflow checkpoint — 2026-12-08
+
+- Static audit script: `.github/scripts/audit-offline-dependencies.mjs`.
+- CI workflow: `.github/workflows/windows-offline-project-checks.yml`.
+- Successful GitHub Actions push run: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48031400015
+- PR check run for the same head also completed successfully.
+- Actual scan: 38 migration files found in sequence; 40 web source files scanned; 32 files contain Supabase-related signals.
+- Artifact: `windows-offline-dependency-audit` (JSON + Markdown; 30-day retention).
+- Scanner is read-only and static; no Supabase connection, clinic data, or patient data was accessed.
+- The first scanner implementation failed its CI syntax check; the script was corrected and the latest push + PR workflow runs passed. Keep this history transparent; do not count the failed attempts as passes.
+- CI currently validates the planning docs and produces a static inventory. It is not a desktop build, SQL behavior parity test, or Windows acceptance test.
