@@ -8,6 +8,8 @@ const page = fs.readFileSync(path.join(root, "web/src/app/desktop/page.tsx"), "u
 const bridgeTypes = fs.readFileSync(path.join(root, "web/src/types/pocketdental-desktop.d.ts"), "utf8");
 const preload = fs.readFileSync(path.join(root, "desktop/src/preload.cjs"), "utf8");
 const main = fs.readFileSync(path.join(root, "desktop/src/main.cjs"), "utf8");
+const radiographService = fs.readFileSync(path.join(root, "desktop/src/radiograph-service.cjs"), "utf8");
+const radiographMigration = fs.readFileSync(path.join(root, "desktop/migrations/0006_encrypted_radiograph_vault.sql"), "utf8");
 
 test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
   for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
@@ -51,4 +53,16 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.match(page, /signChartSession/);
   assert.match(page, /\[session\?\.role\]/);
   assert.match(page, /local encrypted database/);
+});
+
+test("radiograph vault is exposed only through the native file picker and authenticated local service", () => {
+  assert.match(main, /pocketdental:import-radiograph/);
+  assert.match(main, /dialog\.showOpenDialog/);
+  assert.match(main, /radiographService\.addFromFile/);
+  assert.match(main, /radiographService\.get/);
+  assert.match(radiographService, /aes-256-gcm/);
+  assert.match(radiographService, /hkdfSync/);
+  assert.match(radiographService, /MAX_BYTES = 20 \* 1024 \* 1024/);
+  assert.match(radiographMigration, /patient_radiographs_immutable_update/);
+  assert.match(radiographMigration, /patient_radiographs_no_delete/);
 });
