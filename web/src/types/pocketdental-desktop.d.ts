@@ -48,6 +48,9 @@ declare global {
       updateTeamMemberRole(input: { memberId: string; role: string }): Promise<{ memberId: string; role: string; active: number }>;
       setTeamMemberActive(input: { memberId: string; active: boolean }): Promise<{ memberId: string; active: number }>;
       resetTeamMemberPassword(input: { memberId: string; password: string }): Promise<{ memberId: string; reset: boolean }>;
+      createBackup(input: { passphrase: string }): Promise<{ cancelled: boolean; folderName?: string; createdAt?: string; schemaVersion?: string | null }>;
+      verifyBackup(input: { passphrase: string }): Promise<{ cancelled: boolean; valid?: boolean; createdAt?: string; appVersion?: string; schemaVersion?: string; integrity?: string; fileCount?: number }>;
+      restoreBackup(input: { passphrase: string }): Promise<{ cancelled: boolean; restarting?: boolean; safetyBackupName?: string; sourceCreatedAt?: string }>;
       registerPatient(input: { fullName: string; phone: string; dateOfBirth?: string; gender: string; address?: string; emergencyContact?: string; phoneRelationLabel?: string; medicalAlerts?: string[]; branchId?: string }): Promise<{ id: string; patientCode: string; fullName: string; phone: string; branchId: string; createdAt: string }>;
     };
   }
