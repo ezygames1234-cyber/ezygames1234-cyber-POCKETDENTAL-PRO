@@ -200,3 +200,28 @@ Current status: Phase 0 **IN PROGRESS**. This roadmap is a plan, not a claim tha
 - Migrations **0001–0012** have now been read and their local invariants recorded in `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`.
 - Covered clinic tenancy/membership, branch and patient registration, FDI tooth-state rules, append-only clinical notes, treatment-plan consent/idempotency, paise/GST billing and atomic payments, team role-management restrictions, inventory stock-ledger transactions, and laboratory state transitions/event immutability.
 - Migrations **0013–0038** remain for manual semantic review. Do not treat the full SQL audit as complete yet.
+
+
+## Workflow checkpoint — 2026-12-08 (continued)
+
+### Completed in this work session
+- First-pass manual semantic review of all SQL migrations **0001–0038**. Documents: `SQL-SEMANTIC-REVIEW-0001-0012.md` and `SQL-SEMANTIC-REVIEW-0013-0038.md`.
+- Mapped major web actions/pages to local-first use cases and repository ports in `WEB-WORKFLOW-SERVICE-MAP.md`.
+- Defined minimum security, domain, crash-recovery, backup, sync, RVG and licence acceptance tests in `OFFLINE-PARITY-ACCEPTANCE-MATRIX.md`.
+- Drafted a hardened local-first architecture in `WINDOWS-LOCAL-FIRST-ARCHITECTURE.md`.
+
+### Phase 0 status
+**First-pass SQL semantic review: COMPLETE.**  
+**Workflow/service mapping: IN PROGRESS.**  
+**Architecture review and schema freeze: NOT STARTED.**  
+Overall Phase 0 remains **IN PROGRESS** until all source dependencies are verified, architecture decisions are proven, and the canonical local schema/sync contract is reviewed.
+
+### Next execution sequence
+1. Complete route/page source inventory, including every direct Supabase call outside the initial source scan and generated/client-side helpers.
+2. Build a normalized domain dictionary (fields, types, defaults, constraints, indexes, role matrix, immutable history and file dependencies).
+3. Define local schema draft with stable IDs, FK constraints, append-only ledgers, outbox and schema migrations.
+4. Define sync event envelope, idempotent apply contract, conflict policy and file transfer protocol.
+5. Implement Electron proof-of-concept with hardened IPC and offline local DB, without touching PWA routes or production/staging.
+6. Add one vertical slice and run the parity matrix before expanding modules.
+
+No application runtime, SQLite schema, Electron shell or installer has been delivered yet. PR #12 remains draft/unmerged.
