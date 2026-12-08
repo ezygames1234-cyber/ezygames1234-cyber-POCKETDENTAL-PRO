@@ -39,3 +39,10 @@ test("renderer calls only the narrow preload bridge", () => {
   assert.match(renderer, /window\.pocketDental\.getRuntimeInfo\(\)/);
   assert.doesNotMatch(renderer, /require\(|ipcRenderer|process\.env|fetch\(/);
 });
+
+test("offline CSV report export uses the explicit preload bridge and native save dialog", () => {
+  assert.match(preload, /exportLocalDashboardReportCsv:\s*\(input\)\s*=>\s*ipcRenderer\.invoke\("pocketdental:export-local-dashboard-report-csv", input\)/);
+  assert.match(main, /pocketdental:export-local-dashboard-report-csv/);
+  assert.match(main, /dialog\.showSaveDialog/);
+  assert.match(main, /reportService\.toCsv\(report\)/);
+});
