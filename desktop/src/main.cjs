@@ -21,6 +21,7 @@ const { LabOrderService } = require("./lab-order-service.cjs");
 const { InventoryService } = require("./inventory-service.cjs");
 const { LocalReportService } = require("./local-report-service.cjs");
 const { LocalTeamService } = require("./local-team-service.cjs");
+const { ClinicSettingsService } = require("./clinic-settings-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("./backup-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
@@ -47,6 +48,7 @@ let labOrderService = null;
 let inventoryService = null;
 let reportService = null;
 let teamService = null;
+let clinicSettingsService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
@@ -222,6 +224,11 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:consume-lab-inventory", (event, input) => { assertTrustedRenderer(event); return inventoryService.consumeForLabOrder(input && input.patientId, input && input.orderId, input); });
   ipcMain.handle("pocketdental:get-local-dashboard-report", (event, input) => { assertTrustedRenderer(event); return reportService.dashboard(input || {}); });
   ipcMain.handle("pocketdental:list-team-members", (event) => { assertTrustedRenderer(event); return teamService.list(); });
+  ipcMain.handle("pocketdental:get-clinic-settings", (event) => { assertTrustedRenderer(event); return clinicSettingsService.get(); });
+  ipcMain.handle("pocketdental:update-clinic-settings", (event, input) => { assertTrustedRenderer(event); return clinicSettingsService.update(input); });
+  ipcMain.handle("pocketdental:create-branch", (event, input) => { assertTrustedRenderer(event); return clinicSettingsService.createBranch(input); });
+  ipcMain.handle("pocketdental:rename-branch", (event, input) => { assertTrustedRenderer(event); return clinicSettingsService.renameBranch(input); });
+  ipcMain.handle("pocketdental:set-branch-active", (event, input) => { assertTrustedRenderer(event); return clinicSettingsService.setBranchActive(input); });
   ipcMain.handle("pocketdental:create-team-member", (event, input) => { assertTrustedRenderer(event); return teamService.create(input); });
   ipcMain.handle("pocketdental:update-team-member-role", (event, input) => { assertTrustedRenderer(event); return teamService.updateRole(input && input.memberId, input && input.role); });
   ipcMain.handle("pocketdental:set-team-member-active", (event, input) => { assertTrustedRenderer(event); return teamService.setActive(input && input.memberId, input && input.active); });
@@ -322,6 +329,8 @@ function registerIpcHandlers() {
         inventoryService = new InventoryService(localDatabase, authService);
         reportService = new LocalReportService(localDatabase, authService);
         teamService = new LocalTeamService(localDatabase, authService);
+    clinicSettingsService = new ClinicSettingsService(localDatabase, authService);
+        clinicSettingsService = new ClinicSettingsService(localDatabase, authService);
       }
       if (fs.existsSync(stagingDirectory)) fs.rmSync(stagingDirectory, { recursive: true, force: true });
       throw error;
