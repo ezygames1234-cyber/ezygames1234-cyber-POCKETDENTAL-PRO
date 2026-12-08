@@ -255,6 +255,18 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:list-inventory-movements", (event, itemId) => { assertTrustedRenderer(event); return inventoryService.movements(itemId); });
   ipcMain.handle("pocketdental:consume-lab-inventory", (event, input) => { assertTrustedRenderer(event); return inventoryService.consumeForLabOrder(input && input.patientId, input && input.orderId, input); });
   ipcMain.handle("pocketdental:get-local-dashboard-report", (event, input) => { assertTrustedRenderer(event); return reportService.dashboard(input || {}); });
+  ipcMain.handle("pocketdental:export-local-dashboard-report-csv", async (event, input) => {
+    assertTrustedRenderer(event);
+    const report = reportService.dashboard(input || {});
+    const choice = await dialog.showSaveDialog({
+      title: "Export offline clinic report as CSV",
+      defaultPath: `POCKETDENTAL-Clinic-Report-${report.from}-to-${report.to}.csv`,
+      filters: [{ name: "CSV spreadsheet", extensions: ["csv"] }]
+    });
+    if (choice.canceled || !choice.filePath) return { cancelled: true };
+    fs.writeFileSync(choice.filePath, reportService.toCsv(report), { encoding: "utf8", flag: "w", mode: 0o600 });
+    return { cancelled: false, fileName: path.basename(choice.filePath), from: report.from, to: report.to };
+  });
   ipcMain.handle("pocketdental:list-team-members", (event) => { assertTrustedRenderer(event); return teamService.list(); });
   ipcMain.handle("pocketdental:get-sync-summary", (event) => { assertTrustedRenderer(event); return syncOutboxService.summary(); });
   ipcMain.handle("pocketdental:get-clinic-settings", (event) => { assertTrustedRenderer(event); return clinicSettingsService.get(); });
