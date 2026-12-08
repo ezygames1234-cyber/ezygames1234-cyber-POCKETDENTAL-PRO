@@ -61,12 +61,12 @@ export default function DesktopWorkspacePage() {
   const [examTitle, setExamTitle] = useState("Routine Examination");
   const [chartDraft, setChartDraft] = useState({ dentitionType: "ADULT", fdiCode: "11", surfaceCode: "WHOLE", findingCode: "CARIES", lifecycleState: "BASELINE", notes: "" });
 
-  async function refreshLocalReport(from = reportRange.from, to = reportRange.to, role = session?.role) {
-    if (!window.pocketDental || !["owner","admin","dentist","accountant"].includes(role || "")) return;
+  const refreshLocalReport = useCallback(async (from: string, to: string, role: string) => {
+    if (!window.pocketDental || !["owner","admin","dentist","accountant"].includes(role)) return;
     setReportBusy(true);
     try { setDashboardReport(await window.pocketDental.getLocalDashboardReport({ from, to })); }
     finally { setReportBusy(false); }
-  }
+  }, []);
   const refreshPatients = useCallback(async () => {
     const api = window.pocketDental;
     if (!api) return;
@@ -99,7 +99,7 @@ export default function DesktopWorkspacePage() {
         setAvailable(runtime.platform === "win32" && runtime.mode === "desktop-web-shell");
         setHasOwner(auth.hasOwner);
         setSession(auth.session);
-        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); await refreshLocalReport(undefined, undefined, auth.session.role); }
+        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); await refreshLocalReport(reportRange.from, reportRange.to, auth.session.role); }
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : "Could not initialize local clinic storage.");
       } finally {
@@ -108,12 +108,12 @@ export default function DesktopWorkspacePage() {
     }
     void initialize();
     return () => { alive = false; };
-  }, [refreshPatients, refreshAppointments]);
+  }, [refreshPatients, refreshAppointments, refreshLocalReport]);
   async function createLocalAppointment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
       await window.pocketDental?.createAppointment({ ...booking, duration: Number(booking.duration), submissionKey: window.crypto.randomUUID() });
-      await refreshAppointments(); await refreshLocalReport();
+      await refreshAppointments(); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
       setNotice("Appointment saved to the local clinic schedule.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the appointment."); }
     finally { setBusy(false); }
@@ -436,12 +436,12 @@ export default function DesktopWorkspacePage() {
         {["owner","admin","dentist","accountant"].includes(session.role) && <Panel>
           <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
             <div><h2 style={{marginTop:0,marginBottom:4}}>Offline clinic dashboard and reports</h2><p style={{margin:0,color:"#64748B",fontSize:13}}>Summary calculated from this clinic's encrypted local records</p></div>
-            <button type="button" disabled={reportBusy} onClick={()=>void refreshLocalReport()} style={buttonSecondary}>{reportBusy?"Updating…":"Refresh reports"}</button>
+            <button type="button" disabled={reportBusy} onClick={()=>void refreshLocalReport(reportRange.from,reportRange.to,session.role)} style={buttonSecondary}>{reportBusy?"Updating…":"Refresh reports"}</button>
           </div>
           <div style={{...formGrid,marginTop:14}}>
             <Field label="From date"><input type="date" value={reportRange.from} max={reportRange.to} onChange={e=>setReportRange(v=>({...v,from:e.target.value}))} style={fieldStyle}/></Field>
             <Field label="To date"><input type="date" value={reportRange.to} min={reportRange.from} onChange={e=>setReportRange(v=>({...v,to:e.target.value}))} style={fieldStyle}/></Field>
-            <button type="button" disabled={reportBusy || !reportRange.from || !reportRange.to} onClick={()=>void refreshLocalReport(reportRange.from,reportRange.to)} style={buttonPrimary}>Apply date range</button>
+            <button type="button" disabled={reportBusy || !reportRange.from || !reportRange.to} onClick={()=>void refreshLocalReport(reportRange.from,reportRange.to,session.role)} style={buttonPrimary}>Apply date range</button>
           </div>
           {dashboardReport ? <>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:10,marginTop:18}}>
