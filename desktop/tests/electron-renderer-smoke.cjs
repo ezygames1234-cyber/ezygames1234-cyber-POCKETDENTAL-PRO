@@ -36,6 +36,8 @@ app.whenReady().then(async () => {
       clinicalNoteForm: Boolean(document.getElementById("clinicalNoteForm")),
       appointmentsPanel: Boolean(document.getElementById("appointmentsPanel")),
       appointmentForm: Boolean(document.getElementById("appointmentForm")),
+      chartSessionForm: Boolean(document.getElementById("chartSessionForm")),
+      surfaceForm: Boolean(document.getElementById("surfaceForm")),
       bridge: typeof window.pocketDental?.getRuntimeInfo,
       nodeRequire: typeof window.require,
       processObject: typeof window.process,
@@ -50,6 +52,8 @@ app.whenReady().then(async () => {
     assert.equal(result.clinicalNoteForm, true);
     assert.equal(result.appointmentsPanel, true);
     assert.equal(result.appointmentForm, true);
+    assert.equal(result.chartSessionForm, true);
+    assert.equal(result.surfaceForm, true);
     assert.equal(result.bridge, "function");
     assert.equal(result.nodeRequire, "undefined");
     assert.equal(result.processObject, "undefined");
