@@ -1,19 +1,20 @@
 const REPORT_ROLES=new Set(["owner","admin","dentist","accountant"]);
 function validDay(value){const day=String(value||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;const d=new Date(day+"T00:00:00.000Z");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===day;}
-function nextDay(day){return new Date(Date.parse(day+"T00:00:00.000Z")+86400000).toISOString().slice(0,10);}
+function indiaToday(){return new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});}
+function indiaBoundary(day){return new Date(day+"T00:00:00+05:30").toISOString();}
 class LocalReportService{
  constructor(db,auth){this.db=db;this.auth=auth;}
  dashboard(input={}){
   const actor=this.auth.requireActiveSession();if(!REPORT_ROLES.has(actor.role))throw new Error("Your clinic role cannot view financial and clinical reports.");
-  const today=new Date().toISOString().slice(0,10),from=String(input.from||new Date(Date.now()-29*86400000).toISOString().slice(0,10)),to=String(input.to||today);
+  const today=indiaToday(),from=String(input.from||new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})),to=String(input.to||today);
   if(!validDay(from)||!validDay(to)||from>to||Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z")>366*86400000)throw new Error("Choose a valid report date range of no more than 367 days.");
-  const practice=actor.practiceId,start=from+"T00:00:00.000Z",end=nextDay(to)+"T00:00:00.000Z";
+  const practice=actor.practiceId,start=indiaBoundary(from),end=new Date(Date.parse(indiaBoundary(to))+86400000).toISOString();
   const scalar=(sql,...args)=>this.db.prepare(sql).get(...args);
   const patients=scalar("SELECT COUNT(*) AS total, SUM(CASE WHEN created_at>=? AND created_at<? THEN 1 ELSE 0 END) AS newInRange FROM patients WHERE practice_id=? AND active=1 AND archived_at IS NULL",start,end,practice);
   const appointments=this.db.prepare("SELECT status,COUNT(*) AS count FROM appointments WHERE practice_id=? AND starts_at>=? AND starts_at<? GROUP BY status ORDER BY status").all(practice,start,end);
   const invoices=scalar("SELECT COALESCE(SUM(CASE WHEN status NOT IN ('DRAFT','CANCELLED') AND created_at>=? AND created_at<? THEN total_paise ELSE 0 END),0) AS billedPaise,COALESCE(SUM(CASE WHEN status IN ('ISSUED','PARTIALLY_PAID') THEN total_paise-(SELECT COALESCE(SUM(p.amount_paise),0) FROM local_invoice_payments p WHERE p.invoice_id=local_invoices.id) ELSE 0 END),0) AS outstandingPaise,COUNT(CASE WHEN status NOT IN ('DRAFT','CANCELLED') AND created_at>=? AND created_at<? THEN 1 END) AS issuedCount FROM local_invoices WHERE practice_id=?",start,end,start,end,practice);
   const collected=scalar("SELECT COALESCE(SUM(amount_paise),0) AS totalPaise,COUNT(*) AS paymentCount FROM local_invoice_payments WHERE practice_id=? AND received_at>=? AND received_at<?",practice,start,end);
-  const revenueByDay=this.db.prepare("SELECT substr(received_at,1,10) AS day,SUM(amount_paise) AS amountPaise,COUNT(*) AS payments FROM local_invoice_payments WHERE practice_id=? AND received_at>=? AND received_at<? GROUP BY substr(received_at,1,10) ORDER BY day").all(practice,start,end);
+  const revenueByDay=this.db.prepare("SELECT date(received_at, '+5 hours', '+30 minutes') AS day,SUM(amount_paise) AS amountPaise,COUNT(*) AS payments FROM local_invoice_payments WHERE practice_id=? AND received_at>=? AND received_at<? GROUP BY date(received_at, '+5 hours', '+30 minutes') ORDER BY day").all(practice,start,end);
   const treatmentPlans=this.db.prepare("SELECT status,COUNT(*) AS count,COALESCE(SUM(total_amount_paise),0) AS totalPaise FROM treatment_plans WHERE practice_id=? AND created_at>=? AND created_at<? GROUP BY status ORDER BY status").all(practice,start,end);
   const labOrders=this.db.prepare("SELECT status,COUNT(*) AS count,COALESCE(SUM(fee_paise),0) AS feePaise FROM local_lab_orders WHERE practice_id=? AND created_at>=? AND created_at<? GROUP BY status ORDER BY status").all(practice,start,end);
   const inventory=this.db.prepare("SELECT COUNT(*) AS itemCount,COALESCE(SUM(CASE WHEN current_quantity_milli<=reorder_level_milli THEN 1 ELSE 0 END),0) AS lowStockCount FROM local_inventory_items WHERE practice_id=? AND active=1").get(practice);
