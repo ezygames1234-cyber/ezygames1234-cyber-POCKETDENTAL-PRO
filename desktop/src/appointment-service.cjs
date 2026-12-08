@@ -84,8 +84,11 @@ class AppointmentService {
     }
     if (branchId) { conditions.push("a.branch_id = ?"); params.push(branchId); }
     if (query) {
-      conditions.push("(instr(lower(p.full_name),lower(?))>0 OR instr(lower(p.patient_code),lower(?))>0 OR instr(p.phone,?)>0 OR instr(lower(coalesce(u.full_name,'')),lower(?))>0 OR instr(lower(coalesce(a.reason,'')),lower(?))>0)");
-      params.push(query, query, query.replace(/\\D/g, ""), query, query);
+      const textMatches = ["instr(lower(p.full_name),lower(?))>0", "instr(lower(p.patient_code),lower(?))>0", "instr(lower(coalesce(u.full_name,'')),lower(?))>0", "instr(lower(coalesce(a.reason,'')),lower(?))>0"];
+      params.push(query, query, query, query);
+      const phoneDigits = query.replace(/\\D/g, "");
+      if (phoneDigits) { textMatches.push("instr(p.phone,?)>0"); params.push(phoneDigits); }
+      conditions.push("(" + textMatches.join(" OR ") + ")");
     }
     return this.db.prepare(`
       SELECT a.id, a.branch_id AS branchId, a.starts_at AS startsAt, a.ends_at AS endsAt,
