@@ -152,3 +152,24 @@ A domain can move to **PASS** only when:
 6. Evidence (run URL, test report and build SHA) is attached to the PR.
 
 Do not use live patient data for any test. All fixtures must be synthetic.
+
+
+## Windows desktop local foundation — implementation tracking
+
+The following items have source-level implementations and targeted tests, but remain **NOT RUNTIME-VERIFIED** until the Windows runner executes the current branch and the desktop acceptance flow is completed.
+
+| ID | Scenario | Current implementation / required evidence |
+|---|---|---|
+| CLINIC-001 | Owner updates clinic identity and contact details | Local service + atomic audit event; service test; Windows SQLite run pending |
+| CLINIC-002 | Administrator attempts to change clinic identity | Rejected; targeted role test; Windows SQLite run pending |
+| BRANCH-001 | Owner/admin create and rename branch | Local service, case-insensitive duplicate checks and audit events; Windows SQLite run pending |
+| BRANCH-002 | Deactivate final active branch | Rejected; targeted service test |
+| BRANCH-003 | Deactivate branch with active patients or active appointments | Rejected; targeted service tests |
+| BRANCH-004 | Reactivate inactive branch | Allowed and audited; targeted service test |
+| AUTH-001 | Five failed local sign-ins within 15 minutes | Persisted lockout record in encrypted SQLite |
+| AUTH-002 | Restart app while account is locked | New auth-service instance remains locked; runtime test pending |
+| AUTH-003 | Successful sign-in after lockout expiry | Clears matching hashed-username failure record |
+| AUTH-004 | Local session idle for more than 30 minutes | Main-process session check clears session and requires sign-in |
+| AUTH-005 | Google/hosted OAuth absent from local Windows sign-in | Local username/password route; static bridge checks |
+
+These rows are not release PASS states. The GitHub Actions runs for the latest changes are failing before job steps begin (steps are null and runner name is empty); this is not evidence that the tests themselves passed or failed.
