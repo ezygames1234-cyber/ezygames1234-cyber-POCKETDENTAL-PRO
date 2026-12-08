@@ -7,7 +7,9 @@ const api = Object.freeze({
   login: (input) => ipcRenderer.invoke("pocketdental:login", input),
   logout: () => ipcRenderer.invoke("pocketdental:logout"),
   listPatients: () => ipcRenderer.invoke("pocketdental:list-patients"),
-  registerPatient: (input) => ipcRenderer.invoke("pocketdental:register-patient", input)
+  registerPatient: (input) => ipcRenderer.invoke("pocketdental:register-patient", input),
+  createBackup: (input) => ipcRenderer.invoke("pocketdental:create-backup", input),
+  verifyBackup: (input) => ipcRenderer.invoke("pocketdental:verify-backup", input)
 });
 
 contextBridge.exposeInMainWorld("pocketDental", api);
