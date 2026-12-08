@@ -15,7 +15,7 @@ export default function DesktopWorkspacePage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [busy, setBusy] = useState(false);
-  const [reportRange, setReportRange] = useState({ from: new Date(Date.now()-29*86400000).toISOString().slice(0,10), to: new Date().toISOString().slice(0,10) });
+  const [reportRange, setReportRange] = useState({ from: new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), to: new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}) });
   const [dashboardReport, setDashboardReport] = useState<any>(null);
   const [reportBusy, setReportBusy] = useState(false);
   const [error, setError] = useState("");
@@ -99,7 +99,7 @@ export default function DesktopWorkspacePage() {
         setAvailable(runtime.platform === "win32" && runtime.mode === "desktop-web-shell");
         setHasOwner(auth.hasOwner);
         setSession(auth.session);
-        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); await refreshLocalReport(new Date(Date.now()-29*86400000).toISOString().slice(0,10), new Date().toISOString().slice(0,10), auth.session.role); }
+        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); await refreshLocalReport(new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), auth.session.role); }
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : "Could not initialize local clinic storage.");
       } finally {
