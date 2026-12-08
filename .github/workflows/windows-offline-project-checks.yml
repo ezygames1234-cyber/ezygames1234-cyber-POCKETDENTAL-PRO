@@ -1,0 +1,66 @@
+name: POCKETDENTAL PRO Windows Offline Project Checks
+
+on:
+  push:
+    branches:
+      - feature/windows-offline-desktop
+    paths:
+      - "docs/windows-offline/**"
+      - ".github/workflows/windows-offline-project-checks.yml"
+  pull_request:
+    branches:
+      - feature/patient-tooth-explanation
+    paths:
+      - "docs/windows-offline/**"
+      - ".github/workflows/windows-offline-project-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-offline-project-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit-docs:
+    name: Validate roadmap and project context
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check whitespace and patch integrity
+        run: git diff --check
+
+      - name: Validate required project documents and decisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            "docs/windows-offline/PROJECT-CONTEXT.md"
+            "docs/windows-offline/ROADMAP.md"
+            "docs/windows-offline/REPOSITORY-AND-DATABASE-AUDIT.md"
+            "docs/windows-offline/ROUTE-DATA-DEPENDENCY-MATRIX.md"
+          )
+          for file in "${files[@]}"; do
+            test -s "$file" || { echo "::error file=$file::Required project document missing or empty"; exit 1; }
+          done
+          grep -q "One Windows computer per clinic" docs/windows-offline/PROJECT-CONTEXT.md
+          grep -q "90-day trial" docs/windows-offline/PROJECT-CONTEXT.md
+          grep -q "optional cloud" docs/windows-offline/PROJECT-CONTEXT.md
+          grep -q "Phase 0" docs/windows-offline/ROADMAP.md
+          grep -q "Phase 8" docs/windows-offline/ROADMAP.md
+          echo "Windows offline project documents and agreed requirements are present."
+
+      - name: Publish audit status
+        if: always()
+        run: |
+          {
+            echo "## POCKETDENTAL PRO — Windows Offline workstream"
+            echo ""
+            echo "- Project context, roadmap, repository audit and dependency matrix are checked."
+            echo "- This workflow validates project planning documents only."
+            echo "- It does not build or certify a Windows application; desktop build/test jobs will be added with the desktop source."
+          } >> "$GITHUB_STEP_SUMMARY"
