@@ -24,6 +24,10 @@ test("local migration set applies once and is checksum protected", (t) => {
   assert.equal(first[3].version, "0004");
   assert.equal(runMigrations(db, migrationsDir).length, 13);
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='patients'").get());
+  const practiceColumns = db.pragma("table_info(practices)").map((column) => column.name);
+  assert.ok(practiceColumns.includes("address"));
+  assert.ok(practiceColumns.includes("timezone"));
+  assert.ok(practiceColumns.includes("currency"));
   assert.equal(db.pragma("foreign_keys", { simple: true }), 1);
 });
 
