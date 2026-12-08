@@ -54,7 +54,7 @@ test("local login rejects wrong password and logout clears the in-memory session
 test("patient registration and audit event commit together and list is clinic scoped", (t) => {
   const { db, auth, patients } = createServices(t);
   auth.bootstrapOwner(ownerInput);
-  const patient = patients.register({ fullName: "Synthetic Patient", phone: "+91 90000 00001" });
+  const patient = patients.register({ fullName: "Synthetic Patient", phone: "+91 90000 00001", gender: "Prefer not to say" });
   assert.match(patient.patientCode, /^PD-[A-F0-9]{8}$/);
   assert.equal(patients.list().length, 1);
   assert.equal(patients.list()[0].fullName, "Synthetic Patient");
