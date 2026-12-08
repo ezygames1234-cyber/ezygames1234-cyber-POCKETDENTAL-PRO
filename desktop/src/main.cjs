@@ -211,6 +211,11 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return labOrderService.updateStatus(input && input.patientId, input && input.orderId, input && input.status, input && input.note);
   });
+  ipcMain.handle("pocketdental:list-inventory-items", (event) => { assertTrustedRenderer(event); return inventoryService.list(); });
+  ipcMain.handle("pocketdental:create-inventory-item", (event, input) => { assertTrustedRenderer(event); return inventoryService.create(input); });
+  ipcMain.handle("pocketdental:move-inventory-stock", (event, input) => { assertTrustedRenderer(event); return inventoryService.move(input && input.itemId, input); });
+  ipcMain.handle("pocketdental:list-inventory-movements", (event, itemId) => { assertTrustedRenderer(event); return inventoryService.movements(itemId); });
+  ipcMain.handle("pocketdental:consume-lab-inventory", (event, input) => { assertTrustedRenderer(event); return inventoryService.consumeForLabOrder(input && input.patientId, input && input.orderId, input); });
   ipcMain.handle("pocketdental:register-patient", (event, input) => {
     assertTrustedRenderer(event);
     return patientService.register(input);
