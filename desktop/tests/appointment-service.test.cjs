@@ -156,6 +156,7 @@ test("appointment schedule filters by inclusive India dates, status, branch and 
   assert.equal(appointments.list({from:day,to:day,query:"Appointment Fixture"}).length,2);
   assert.equal(appointments.list({from:day,to:day,query:patient.patientCode}).length,2);
   assert.equal(appointments.list({from:day,to:day,query:"9000000011"}).length,2);
+  assert.equal(appointments.list({from:day,to:day,query:"+91 90000 00011"}).length,2);
   assert.equal(appointments.list({from:day,to:day,query:"Crown consultation"}).length,1);
 });
 test("appointment schedule filters reject invalid dates, reversed ranges and unknown statuses", (t) => {
