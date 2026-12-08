@@ -34,6 +34,8 @@ export default function DesktopWorkspacePage() {
   const [surfaceItems, setSurfaceItems] = useState<any[]>([]);
   const [radiographs, setRadiographs] = useState<any[]>([]);
   const [treatmentPlans, setTreatmentPlans] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [paymentDraft, setPaymentDraft] = useState({ invoiceId: "", amountRupees: "", paymentMethod: "UPI", reference: "" });
   const [planDraft, setPlanDraft] = useState({ title: "Treatment Plan", procedureName: "", fdiCode: "", quantity: "1", feeRupees: "0", notes: "" });
   const [selectedRadiograph, setSelectedRadiograph] = useState<any>(null);
   const [radiographLabel, setRadiographLabel] = useState("Intraoral RVG");
@@ -115,7 +117,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       const canReadClinical = ["owner", "admin", "dentist", "assistant"].includes(session?.role || "");
-      const [detail, notes, sessions, images, plans] = await Promise.all([
+      const [detail, notes, sessions, images, plans, invoiceRows] = await Promise.all([
         api.getPatient(patientId),
         canReadClinical ? api.listClinicalNotes(patientId) : Promise.resolve([]),
         canReadClinical ? api.listChartSessions(patientId) : Promise.resolve([]),
@@ -125,7 +127,7 @@ export default function DesktopWorkspacePage() {
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
       setSelectedPatientId(patientId); setPatientDetail(detail); setClinicalNotes(notes);
-      setChartSessions(sessions); setSurfaceItems(findings); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans);
+      setChartSessions(sessions); setSurfaceItems(findings); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans); setInvoices(invoiceRows);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
     } finally { setBusy(false); }
@@ -156,6 +158,41 @@ export default function DesktopWorkspacePage() {
       setTreatmentPlans(plans);
       setNotice("Treatment plan status updated locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update the treatment plan."); }
+    finally { setBusy(false); }
+  }
+
+  async function createLocalInvoice(planId: string) {
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.createInvoice({ patientId: selectedPatientId, treatmentPlanId: planId });
+      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []);
+      setNotice("Draft invoice created locally from the treatment plan.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create invoice."); }
+    finally { setBusy(false); }
+  }
+  async function issueLocalInvoice(invoiceId: string) {
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.issueInvoice({ patientId: selectedPatientId, invoiceId });
+      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []);
+      setNotice("Invoice issued and recorded locally.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not issue invoice."); }
+    finally { setBusy(false); }
+  }
+  async function recordLocalPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedPatientId || !paymentDraft.invoiceId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const amount = Number(paymentDraft.amountRupees);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) throw new Error("Enter a valid payment amount.");
+      await window.pocketDental?.recordInvoicePayment({ patientId: selectedPatientId, invoiceId: paymentDraft.invoiceId, amountPaise: Math.round(amount * 100), paymentMethod: paymentDraft.paymentMethod, reference: paymentDraft.reference });
+      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []);
+      setPaymentDraft(v => ({ ...v, amountRupees: "", reference: "" }));
+      setNotice("Payment received and added to the immutable local payment ledger.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not record payment."); }
     finally { setBusy(false); }
   }
 
@@ -425,7 +462,26 @@ export default function DesktopWorkspacePage() {
             {plan.status === "DRAFT" && ["owner","admin","dentist"].includes(session.role) && <button type="button" disabled={busy} onClick={()=>void changeTreatmentPlanStatus(plan.id,"ACTIVE")} style={{...buttonSecondary,marginTop:6}}>Activate plan</button>}
             {plan.status === "ACTIVE" && ["owner","admin","dentist"].includes(session.role) && <div style={{display:"flex",gap:6,marginTop:6}}><button type="button" disabled={busy} onClick={()=>void changeTreatmentPlanStatus(plan.id,"COMPLETED")} style={buttonSecondary}>Mark completed</button><button type="button" disabled={busy} onClick={()=>void changeTreatmentPlanStatus(plan.id,"CANCELLED")} style={buttonSecondary}>Cancel</button></div>}
           </div>) : <p>No local treatment plans recorded.</p>}
-          <p style={{fontSize:12,color:"#64748B"}}>Treatment plan amounts are estimates in INR. Billing and GST invoicing are separate and not yet connected.</p>
+          <p style={{fontSize:12,color:"#64748B"}}>Treatment plan amounts are estimates in INR. Billing is now connected to local invoice and payment records.</p>          <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
+          <h3>Local billing and payments</h3>
+          {treatmentPlans.filter(p=>["ACTIVE","COMPLETED"].includes(p.status)).map(plan=><div key={plan.id} style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",marginBottom:8}}>
+            <span>{plan.title} · {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(plan.totalAmountPaise/100)}</span>
+            <button type="button" disabled={busy} onClick={()=>void createLocalInvoice(plan.id)} style={buttonSecondary}>Create draft invoice</button>
+          </div>)}
+          {invoices.length ? invoices.map(invoice=><div key={invoice.id} style={{padding:"10px 0",borderTop:"1px solid #E2E8F0"}}>
+            <strong>{invoice.invoiceNumber}</strong> · {invoice.status} · <b>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(invoice.totalPaise/100)}</b>
+            <div style={{fontSize:12,color:"#52627A"}}>Paid {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(invoice.paidPaise/100)} · Balance {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format((invoice.totalPaise-invoice.paidPaise)/100)}</div>
+            {invoice.status === "DRAFT" && <button type="button" disabled={busy} onClick={()=>void issueLocalInvoice(invoice.id)} style={{...buttonSecondary,marginTop:6}}>Issue invoice</button>}
+            {["ISSUED","PARTIALLY_PAID"].includes(invoice.status) && <button type="button" disabled={busy} onClick={()=>setPaymentDraft(v=>({...v,invoiceId:invoice.id,amountRupees:((invoice.totalPaise-invoice.paidPaise)/100).toFixed(2)}))} style={{...buttonSecondary,marginTop:6}}>Record payment</button>}
+          </div>) : <p>No local invoices yet.</p>}
+          {paymentDraft.invoiceId && <form onSubmit={recordLocalPayment} style={{...formGrid,marginTop:12}}>
+            <Field label="Payment amount (₹)"><input required type="number" min="0.01" step="0.01" value={paymentDraft.amountRupees} onChange={e=>setPaymentDraft(v=>({...v,amountRupees:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Method"><select value={paymentDraft.paymentMethod} onChange={e=>setPaymentDraft(v=>({...v,paymentMethod:e.target.value}))} style={fieldStyle}><option value="UPI">UPI</option><option value="CASH">Cash</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option><option value="OTHER">Other</option></select></Field>
+            <Field label="Reference (optional)"><input maxLength={160} value={paymentDraft.reference} onChange={e=>setPaymentDraft(v=>({...v,reference:e.target.value}))} style={fieldStyle}/></Field>
+            <button disabled={busy} style={buttonPrimary}>Save payment</button>
+            <button type="button" disabled={busy} onClick={()=>setPaymentDraft(v=>({...v,invoiceId:""}))} style={buttonSecondary}>Close</button>
+          </form>}
+          <p style={{fontSize:12,color:"#64748B"}}>Invoices are generated from active/completed treatment plans. Payment entries are append-only; overpayments are blocked. This milestone does not yet calculate GST, issue a statutory tax invoice, or integrate a payment gateway.</p>
           <p style={{fontSize:12,color:"#64748B"}}>Patient, clinical note, FDI chart, RVG image, appointment and treatment-plan records in this workspace are stored locally.</p>
         </Panel>}
       </>}
