@@ -33,3 +33,7 @@
 - Full role matrix tests against all current RLS policies and migration behavior.
 
 All test appointments use synthetic clinic records.
+
+## Latest verification
+
+Windows CI [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48040411039) passed 32/32 tests. The actual Electron main-process smoke test created and persisted a clinic, patient, clinical note and appointment, verified idempotent booking replay and appointment status update, and checked the encrypted database/audit records after shutdown.
