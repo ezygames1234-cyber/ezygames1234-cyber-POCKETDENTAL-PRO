@@ -1,0 +1,35 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const desktopRoot = path.resolve(__dirname, "..");
+const packageJson = JSON.parse(fs.readFileSync(path.join(desktopRoot, "package.json"), "utf8"));
+
+test("Windows installer targets the supported x64 NSIS format", () => {
+  assert.deepEqual(packageJson.build.win.target, [{ target: "nsis", arch: ["x64"] }]);
+  assert.equal(packageJson.build.productName, "POCKETDENTAL PRO");
+  assert.equal(packageJson.build.appId, "com.svanamsofts.pocketdentalpro");
+});
+
+test("packaged app includes the real standalone web application as an external resource", () => {
+  assert.ok(packageJson.build.extraResources.some((resource) =>
+    resource.from === "build/web" && resource.to === "web" &&
+    Array.isArray(resource.filter) && resource.filter.includes("**/*")
+  ));
+  assert.ok(packageJson.build.files.includes("src/**/*"));
+  assert.ok(packageJson.build.files.includes("migrations/**/*"));
+  assert.ok(packageJson.build.files.includes("package.json"));
+});
+
+test("native encrypted SQLite dependency is declared for Electron rebuild", () => {
+  assert.equal(packageJson.dependencies["better-sqlite3-multiple-ciphers"], "13.2.0");
+  assert.equal(packageJson.build.npmRebuild, true);
+});
+
+test("packaged startup refuses to silently fall back when web bundle is missing", () => {
+  const mainSource = fs.readFileSync(path.join(desktopRoot, "src", "main.cjs"), "utf8");
+  assert.match(mainSource, /if\s*\(app\.isPackaged\)\s*\{[\s\S]*?packaged POCKETDENTAL PRO web application is missing/);
+});
