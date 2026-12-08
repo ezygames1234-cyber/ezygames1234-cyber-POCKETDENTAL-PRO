@@ -139,3 +139,13 @@ When continuing this project:
 - Verified encrypted SQLite create/write/read, wrong-key rejection, and no plaintext synthetic sentinel in database/WAL/SHM files.
 - Verified Electron `safeStorage` DPAPI key wrapping on `win32`: generated key is recoverable under the same Windows user profile and database opens with it.
 - All tests used synthetic fixtures only. This does not certify recovery from Windows profile loss, production encryption security, backup portability, clinical workflows or an installer.
+
+## First local patient vertical slice implementation — 2026-12-08
+
+- Added local migration `desktop/migrations/0001_local_foundation.sql` for practices, local users, memberships, patients, immutable audit logs and migration checksums.
+- Added migration runner with SHA-256 checksum enforcement; changing an already-applied migration stops startup.
+- Added first-run owner/clinic bootstrap, local username/password login using scrypt hashes, in-memory local session, and sign-out.
+- Added patient register/list service; patient insert and audit event share one SQLite transaction.
+- Added narrow preload IPC commands and a basic setup/login/patient UI. Renderer receives no SQL connection, key material or filesystem path.
+- Windows CI is currently running against this first patient vertical slice. It has not yet been marked passed.
+- This remains a limited synthetic POC. Full patient fields, edit/archive, robust persistent lockout, account recovery, backup, appointments, clinical chart, RVG and all remaining modules are not implemented.
