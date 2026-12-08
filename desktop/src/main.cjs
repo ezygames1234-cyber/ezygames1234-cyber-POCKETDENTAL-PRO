@@ -3,6 +3,9 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { getOrCreateDatabaseKey } = require("./local-key-manager.cjs");
 const { openEncryptedDatabase } = require("./local-database.cjs");
+const { runMigrations } = require("./migration-runner.cjs");
+const { LocalAuthService } = require("./local-auth-service.cjs");
+const { PatientService } = require("./patient-service.cjs");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
 const RENDERER_URL = pathToFileURL(path.join(__dirname, "../renderer/index.html")).href;
@@ -12,12 +15,18 @@ const CHANNELS = Object.freeze({
 
 app.setAppUserModelId(APP_ID);
 let localDatabase = null;
+let authService = null;
+let patientService = null;
+
+function assertTrustedRenderer(event) {
+  if (!event.senderFrame || event.senderFrame.url !== RENDERER_URL) {
+    throw new Error("Untrusted renderer origin.");
+  }
+}
 
 function registerIpcHandlers() {
   ipcMain.handle(CHANNELS.getRuntimeInfo, (event) => {
-    if (!event.senderFrame || event.senderFrame.url !== RENDERER_URL) {
-      throw new Error("Untrusted renderer origin.");
-    }
+    assertTrustedRenderer(event);
     return {
       appName: "POCKETDENTAL PRO",
       appVersion: app.getVersion(),
@@ -25,6 +34,31 @@ function registerIpcHandlers() {
       mode: "offline-desktop-poc",
       persistence: "encrypted-sqlite-ready"
     };
+  });
+
+  ipcMain.handle("pocketdental:get-auth-state", (event) => {
+    assertTrustedRenderer(event);
+    return authService.getAuthState();
+  });
+  ipcMain.handle("pocketdental:bootstrap-owner", (event, input) => {
+    assertTrustedRenderer(event);
+    return authService.bootstrapOwner(input);
+  });
+  ipcMain.handle("pocketdental:login", (event, input) => {
+    assertTrustedRenderer(event);
+    return authService.login(input);
+  });
+  ipcMain.handle("pocketdental:logout", (event) => {
+    assertTrustedRenderer(event);
+    return authService.logout();
+  });
+  ipcMain.handle("pocketdental:list-patients", (event) => {
+    assertTrustedRenderer(event);
+    return patientService.list();
+  });
+  ipcMain.handle("pocketdental:register-patient", (event, input) => {
+    assertTrustedRenderer(event);
+    return patientService.register(input);
   });
 }
 
@@ -61,6 +95,9 @@ app.whenReady().then(async () => {
     const userDataPath = app.getPath("userData");
     const databaseKey = await getOrCreateDatabaseKey(userDataPath);
     localDatabase = openEncryptedDatabase(path.join(userDataPath, "clinic.sqlite"), databaseKey);
+    runMigrations(localDatabase, path.join(__dirname, "../migrations"));
+    authService = new LocalAuthService(localDatabase);
+    patientService = new PatientService(localDatabase, authService);
     localDatabase.exec(`
       CREATE TABLE IF NOT EXISTS local_app_metadata (
         metadata_key TEXT PRIMARY KEY,
