@@ -1,4 +1,5 @@
 const { randomUUID } = require("node:crypto");
+const { enqueueSyncEventInTransaction } = require("./local-sync-event-writer.cjs");
 
 const NOTE_ROLES = new Set(["owner", "admin", "dentist", "assistant"]);
 const NOTE_FIELDS = ["subjective", "objective", "assessment", "planText", "prescriptionSummary"];
@@ -63,6 +64,10 @@ class ClinicalNoteService {
         INSERT INTO audit_logs(id, practice_id, actor_user_id, action, entity_type, entity_id, details_json, created_at)
         VALUES (?, ?, ?, 'CLINICAL_NOTE_ADDED', 'patient', ?, ?, ?)
       `).run(auditId, actor.practiceId, actor.userId, patient.id, JSON.stringify({ noteId: id, signed: false }), now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "CLINICAL_NOTE", aggregateId: id, eventType: "CLINICAL_NOTE_ADDED", createdAt: now,
+        payload: { noteId: id, patientId: patient.id, ...values, signed: false, createdAt: now, authorUserId: actor.userId }
+      });
     });
     insert();
     return { id, patientId: patient.id, signed: false, createdAt: now };
