@@ -49,6 +49,12 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.match(page, /validSurfaces\(chartDraft\.fdiCode\)/);
   assert.match(page, /Sign & lock/);
   assert.match(page, /Book appointment locally/);
+  assert.match(main, /pocketdental:reschedule-appointment/);
+  assert.match(preload, /rescheduleAppointment:/);
+  assert.ok(bridgeTypes.includes("rescheduleAppointment("));
+  assert.match(page, /Reschedule appointment/);
+  assert.match(page, /saveAppointmentReschedule/);
+  assert.match(page, /dentist conflict validation/);
   assert.match(page, /RVG and dental images/);
   assert.match(page, /importLocalRadiograph/);
   assert.match(page, /AES-256-GCM/);
