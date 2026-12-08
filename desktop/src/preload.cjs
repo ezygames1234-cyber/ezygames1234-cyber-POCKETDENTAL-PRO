@@ -7,6 +7,7 @@ const api = Object.freeze({
   login: (input) => ipcRenderer.invoke("pocketdental:login", input),
   logout: () => ipcRenderer.invoke("pocketdental:logout"),
   listPatients: () => ipcRenderer.invoke("pocketdental:list-patients"),
+  listBranches: () => ipcRenderer.invoke("pocketdental:list-branches"),
   registerPatient: (input) => ipcRenderer.invoke("pocketdental:register-patient", input),
   createBackup: (input) => ipcRenderer.invoke("pocketdental:create-backup", input),
   verifyBackup: (input) => ipcRenderer.invoke("pocketdental:verify-backup", input),
