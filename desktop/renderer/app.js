@@ -4,6 +4,7 @@ const loginPanel = document.getElementById("loginPanel");
 const workspacePanel = document.getElementById("workspacePanel");
 const runtime = document.getElementById("runtime");
 let activePatientId = null;
+let canManageAppointments = false;
 
 function showNotice(message, isError = false) {
   notice.textContent = message || "";
@@ -236,29 +237,36 @@ async function loadAppointments() {
     details.append(patient, meta, reason);
     const actions = document.createElement("div");
     actions.className = "appointment-item-actions";
-    const select = document.createElement("select");
-    select.setAttribute("aria-label", "Appointment status");
-    for (const [value, label] of statuses) {
-      const option = document.createElement("option");
-      option.value = value;
-      option.textContent = label;
-      select.append(option);
-    }
-    select.value = appointment.status;
-    const save = document.createElement("button");
-    save.type = "button";
-    save.className = "secondary";
-    save.textContent = "Update";
-    save.addEventListener("click", async () => {
-      try {
-        await window.pocketDental.updateAppointmentStatus({ appointmentId: appointment.id, status: select.value });
-        showNotice("Appointment status updated.");
-        await loadAppointments();
-      } catch (error) {
-        showNotice(error.message || "Appointment status could not be updated.", true);
+    if (canManageAppointments) {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "Appointment status");
+      for (const [value, label] of statuses) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        select.append(option);
       }
-    });
-    actions.append(select, save);
+      select.value = appointment.status;
+      const save = document.createElement("button");
+      save.type = "button";
+      save.className = "secondary";
+      save.textContent = "Update";
+      save.addEventListener("click", async () => {
+        try {
+          await window.pocketDental.updateAppointmentStatus({ appointmentId: appointment.id, status: select.value });
+          showNotice("Appointment status updated.");
+          await loadAppointments();
+        } catch (error) {
+          showNotice(error.message || "Appointment status could not be updated.", true);
+        }
+      });
+      actions.append(select, save);
+    } else {
+      const status = document.createElement("span");
+      status.className = "appointment-readonly-status";
+      status.textContent = statuses.find(([value]) => value === appointment.status)?.[1] || appointment.status;
+      actions.append(status);
+    }
     item.append(details, actions);
     list.append(item);
   }
@@ -267,7 +275,10 @@ async function loadAppointments() {
 async function showAppointments() {
   showNotice("");
   try {
-    await loadAppointmentChoices();
+    const authState = await window.pocketDental.getAuthState();
+    canManageAppointments = Boolean(authState.session && ["owner", "admin", "dentist", "receptionist"].includes(authState.session.role));
+    setVisible(document.getElementById("appointmentBookingPanel"), canManageAppointments);
+    if (canManageAppointments) await loadAppointmentChoices();
     await loadAppointments();
     setVisible(document.getElementById("patientBrowseGrid"), false);
     setVisible(document.getElementById("backupPanel"), false);
@@ -297,6 +308,7 @@ async function refreshApp() {
       setVisible(document.getElementById("patientBrowseGrid"), true);
       setVisible(document.getElementById("backupPanel"), true);
       setVisible(document.getElementById("appointmentsPanel"), false);
+      canManageAppointments = false;
     }
   } catch (error) {
     showNotice(error.message || "Could not load local clinic workspace.", true);
@@ -319,7 +331,7 @@ document.getElementById("backToWorkspace").addEventListener("click", () => {
 
 document.getElementById("refreshAppointments").addEventListener("click", async () => {
   try {
-    await loadAppointmentChoices();
+    if (canManageAppointments) await loadAppointmentChoices();
     await loadAppointments();
     showNotice("Appointment schedule refreshed.");
   } catch (error) {
