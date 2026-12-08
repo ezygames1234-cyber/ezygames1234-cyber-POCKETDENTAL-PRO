@@ -51,7 +51,12 @@ function waitForHttpServer(url, child, timeoutMs) {
         return;
       }
       const request = http.get(url, (response) => {
+        const statusCode = response.statusCode || 0;
         response.resume();
+        if (statusCode >= 500) {
+          timer = setTimeout(poll, 250);
+          return;
+        }
         finish();
       });
       request.setTimeout(1200, () => request.destroy());
