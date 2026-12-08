@@ -57,6 +57,15 @@ app.on("before-quit", (event) => {
 
 require("../src/main.cjs");
 
+const startupTimeout = setTimeout(() => {
+  if (!flowPassed && !finalized) {
+    console.error("Electron main-process smoke test timed out waiting for the local renderer workflow.");
+    process.exitCode = 1;
+    app.quit();
+  }
+}, 60000);
+startupTimeout.unref();
+
 function waitForMainWindow() {
   if (mainWindow) return Promise.resolve(mainWindow);
   return new Promise((resolve) => app.once("browser-window-created", (_event, window) => {
