@@ -1,6 +1,6 @@
 # Appointment parity — Windows offline POC
 
-**Reviewed against:** `web/src/app/appointments/actions.ts`, `web/src/app/appointments/page.tsx`, and migrations `0016_dentist_appointment_overlap_guard.sql`, `0017_appointment_write_grants.sql`, `0018_appointment_submission_idempotency.sql`.  
+**Reviewed against:** `web/src/app/appointments/actions.ts`, `web/src/app/appointments/page.tsx`, and migrations `0016_dentist_appointment_overlap_guard.sql`, `0017_appointment_write_grants.sql`, `0018_appointment_submission_idempotency.sql`.
 **Local implementation:** `desktop/migrations/0004_appointments.sql`, `src/appointment-service.cjs`.
 
 ## Implemented
