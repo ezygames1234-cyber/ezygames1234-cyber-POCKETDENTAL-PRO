@@ -15,6 +15,9 @@ export default function DesktopWorkspacePage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [busy, setBusy] = useState(false);
+  const [reportRange, setReportRange] = useState({ from: new Date(Date.now()-29*86400000).toISOString().slice(0,10), to: new Date().toISOString().slice(0,10) });
+  const [dashboardReport, setDashboardReport] = useState<any>(null);
+  const [reportBusy, setReportBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [username, setUsername] = useState("");
@@ -58,6 +61,12 @@ export default function DesktopWorkspacePage() {
   const [examTitle, setExamTitle] = useState("Routine Examination");
   const [chartDraft, setChartDraft] = useState({ dentitionType: "ADULT", fdiCode: "11", surfaceCode: "WHOLE", findingCode: "CARIES", lifecycleState: "BASELINE", notes: "" });
 
+  async function refreshLocalReport(from = reportRange.from, to = reportRange.to, role = session?.role) {
+    if (!window.pocketDental || !["owner","admin","dentist","accountant"].includes(role || "")) return;
+    setReportBusy(true);
+    try { setDashboardReport(await window.pocketDental.getLocalDashboardReport({ from, to })); }
+    finally { setReportBusy(false); }
+  }
   const refreshPatients = useCallback(async () => {
     const api = window.pocketDental;
     if (!api) return;
@@ -90,7 +99,7 @@ export default function DesktopWorkspacePage() {
         setAvailable(runtime.platform === "win32" && runtime.mode === "desktop-web-shell");
         setHasOwner(auth.hasOwner);
         setSession(auth.session);
-        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); }
+        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); await refreshLocalReport(undefined, undefined, auth.session.role); }
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : "Could not initialize local clinic storage.");
       } finally {
@@ -104,7 +113,7 @@ export default function DesktopWorkspacePage() {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
       await window.pocketDental?.createAppointment({ ...booking, duration: Number(booking.duration), submissionKey: window.crypto.randomUUID() });
-      await refreshAppointments();
+      await refreshAppointments(); await refreshLocalReport();
       setNotice("Appointment saved to the local clinic schedule.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the appointment."); }
     finally { setBusy(false); }
@@ -113,7 +122,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       await window.pocketDental?.updateAppointmentStatus({ appointmentId, status });
-      await refreshAppointments();
+      await refreshAppointments(); await refreshLocalReport();
       setNotice("Appointment status updated locally.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update appointment status."); }
     finally { setBusy(false); }
@@ -132,7 +141,8 @@ export default function DesktopWorkspacePage() {
         canReadClinical ? api.listRadiographs(patientId) : Promise.resolve([]),
         canReadClinical ? api.listTreatmentPlans(patientId) : Promise.resolve([]),
         api.listInvoices(patientId),
-        api.listLabOrders(patientId)
+        api.listLabOrders(patientId),
+        api.listInventoryItems()
       ]);
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
@@ -181,7 +191,7 @@ export default function DesktopWorkspacePage() {
       const reorder = Number(inventoryDraft.reorderQuantity);
       if (!Number.isFinite(reorder) || reorder < 0 || reorder > 100000000) throw new Error("Enter a valid reorder threshold.");
       await window.pocketDental?.createInventoryItem({ itemName: inventoryDraft.itemName, category: inventoryDraft.category, unit: inventoryDraft.unit, reorderLevelMilli: Math.round(reorder * 1000) });
-      await refreshInventory(); setInventoryDraft(v => ({ ...v, itemName: "" }));
+      await refreshInventory(); await refreshLocalReport(); setInventoryDraft(v => ({ ...v, itemName: "" }));
       setNotice("Inventory item created in the encrypted local stock ledger.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create inventory item."); }
     finally { setBusy(false); }
@@ -192,7 +202,7 @@ export default function DesktopWorkspacePage() {
       const quantity = Number(stockDraft.quantity);
       if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000) throw new Error("Enter a valid stock quantity.");
       await window.pocketDental?.moveInventoryStock({ itemId: stockDraft.itemId, movementType: stockDraft.movementType as "STOCK_IN" | "STOCK_OUT" | "ADJUSTMENT", quantityMilli: Math.round(quantity * 1000), notes: stockDraft.notes });
-      await refreshInventory(); setNotice("Stock movement saved with an immutable audit entry.");
+      await refreshInventory(); await refreshLocalReport(); setNotice("Stock movement saved with an immutable audit entry.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update stock."); }
     finally { setBusy(false); }
   }
@@ -202,7 +212,7 @@ export default function DesktopWorkspacePage() {
       const quantity = Number(consumeDraft.quantity);
       if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000) throw new Error("Enter a valid material quantity.");
       await window.pocketDental?.consumeLabInventory({ patientId: selectedPatientId, orderId: consumeDraft.orderId, itemId: consumeDraft.itemId, quantityMilli: Math.round(quantity * 1000), notes: consumeDraft.notes });
-      await refreshInventory(); setConsumeDraft({ orderId: "", itemId: "", quantity: "1", notes: "" });
+      await refreshInventory(); await refreshLocalReport(); setConsumeDraft({ orderId: "", itemId: "", quantity: "1", notes: "" });
       setNotice("Material consumption linked to the laboratory order and deducted from stock.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not consume laboratory stock."); }
     finally { setBusy(false); }
@@ -243,7 +253,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       await window.pocketDental?.createInvoice({ patientId: selectedPatientId, treatmentPlanId: planId });
-      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []);
+      setInvoices(await window.pocketDental?.listInvoices(selectedPatientId) || []); await refreshLocalReport();
       setNotice("Draft invoice created locally from the treatment plan.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create invoice."); }
     finally { setBusy(false); }
@@ -424,6 +434,38 @@ export default function DesktopWorkspacePage() {
           <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><h2 style={{marginTop:0}}>{session.clinicName}</h2><p style={{marginBottom:0,color:"#52627A"}}>Welcome, {session.fullName} · {session.role}</p></div><span style={localTag}>LOCAL DATABASE MODE</span></div>
         </Panel>
         <Panel>
+        {["owner","admin","dentist","accountant"].includes(session.role) && <Panel>
+          <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
+            <div><h2 style={{marginTop:0,marginBottom:4}}>Offline clinic dashboard and reports</h2><p style={{margin:0,color:"#64748B",fontSize:13}}>Summary calculated from this clinic's encrypted local records</p></div>
+            <button type="button" disabled={reportBusy} onClick={()=>void refreshLocalReport()} style={buttonSecondary}>{reportBusy?"Updating…":"Refresh reports"}</button>
+          </div>
+          <div style={{...formGrid,marginTop:14}}>
+            <Field label="From date"><input type="date" value={reportRange.from} max={reportRange.to} onChange={e=>setReportRange(v=>({...v,from:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="To date"><input type="date" value={reportRange.to} min={reportRange.from} onChange={e=>setReportRange(v=>({...v,to:e.target.value}))} style={fieldStyle}/></Field>
+            <button type="button" disabled={reportBusy || !reportRange.from || !reportRange.to} onClick={()=>void refreshLocalReport(reportRange.from,reportRange.to)} style={buttonPrimary}>Apply date range</button>
+          </div>
+          {dashboardReport ? <>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:10,marginTop:18}}>
+              <ReportMetric label="Active patients" value={dashboardReport.patients.total}/>
+              <ReportMetric label="New patients in range" value={dashboardReport.patients.newInRange}/>
+              <ReportMetric label="Invoices issued" value={dashboardReport.invoices.issuedCount}/>
+              <ReportMetric label="Billed in range" value={formatINR(dashboardReport.invoices.billedPaise)}/>
+              <ReportMetric label="Collected in range" value={formatINR(dashboardReport.collected.totalPaise)}/>
+              <ReportMetric label="Outstanding balance" value={formatINR(dashboardReport.invoices.outstandingPaise)}/>
+              <ReportMetric label="Low-stock items" value={dashboardReport.inventory.lowStockCount}/>
+              <ReportMetric label="Inventory items" value={dashboardReport.inventory.itemCount}/>
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:16,marginTop:18}}>
+              <div><h3>Appointments by status</h3>{dashboardReport.appointments.length?dashboardReport.appointments.map((r:any)=><div key={r.status} style={reportRow}><span>{r.status.replaceAll("_"," ")}</span><strong>{r.count}</strong></div>):<p style={muted}>No appointments in this date range.</p>}</div>
+              <div><h3>Laboratory orders</h3>{dashboardReport.labOrders.length?dashboardReport.labOrders.map((r:any)=><div key={r.status} style={reportRow}><span>{r.status.replaceAll("_"," ")}</span><strong>{r.count} · {formatINR(r.feePaise)}</strong></div>):<p style={muted}>No lab orders in this date range.</p>}</div>
+              <div><h3>Treatment plans</h3>{dashboardReport.treatmentPlans.length?dashboardReport.treatmentPlans.map((r:any)=><div key={r.status} style={reportRow}><span>{r.status}</span><strong>{r.count} · {formatINR(r.totalPaise)}</strong></div>):<p style={muted}>No treatment plans in this date range.</p>}</div>
+              <div><h3>Low-stock watch</h3>{dashboardReport.inventory.lowStockItems.length?dashboardReport.inventory.lowStockItems.map((item:any)=><div key={item.itemName} style={reportRow}><span>{item.itemName}</span><strong>{item.currentQuantityMilli/1000} / {item.reorderLevelMilli/1000} {item.unit}</strong></div>):<p style={muted}>No items at or below reorder level.</p>}</div>
+            </div>
+            <h3>Daily collections</h3>
+            {dashboardReport.revenueByDay.length?<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}><thead><tr><th style={tableHead}>Date</th><th style={tableHead}>Payments</th><th style={tableHead}>Collected</th></tr></thead><tbody>{dashboardReport.revenueByDay.map((r:any)=><tr key={r.day}><td style={tableCell}>{r.day}</td><td style={tableCell}>{r.payments}</td><td style={tableCell}>{formatINR(r.amountPaise)}</td></tr>)}</tbody></table></div>:<p style={muted}>No payments received in this date range.</p>}
+            <p style={muted}>Outstanding balance includes all currently issued or partially paid invoices, independent of the selected date range. Reports are local summaries, not GST statutory statements.</p>
+          </>:<p style={muted}>Reports will appear after local clinic sign-in.</p>}
+        </Panel>}
           <h2>Register patient</h2>
           <form onSubmit={submitPatient} style={formGrid}>
             <Field label="Full name"><input required minLength={2} maxLength={120} value={patientName} onChange={e=>setPatientName(e.target.value)} style={fieldStyle}/></Field>
@@ -621,7 +663,7 @@ export default function DesktopWorkspacePage() {
       </>}
       {error && <p role="alert" style={{background:"#FEE2E2",color:"#991B1B",padding:12,borderRadius:8}}>{error}</p>}
       {notice && <p role="status" style={{background:"#DCFCE7",color:"#166534",padding:12,borderRadius:8}}>{notice}</p>}
-      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, clinical notes, FDI chart examinations, appointments, encrypted RVG images, treatment plans, invoices, payments, laboratory orders and inventory movements. Reports, team and settings are not yet migrated to local storage.</p>
+      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, clinical notes, FDI chart examinations, appointments, encrypted RVG images, treatment plans, invoices, payments, laboratory orders and inventory movements. Team and settings are not yet migrated to local storage.</p>
     </div>
   </main>;
 }
@@ -634,6 +676,10 @@ function validSurfaces(fdiCode: string) {
   const upperArch = ["1","2","5","6"].includes(tooth[0]);
   return ["WHOLE","M","D",...(anterior ? ["I","F"] : ["O","B"]),...(upperArch ? ["P"] : ["L"])];
 }
+function ReportMetric({label,value}:{label:string;value:string|number}) { return <div style={{padding:13,border:"1px solid #DCE4EF",borderRadius:10,background:"#F8FAFC"}}><div style={{fontSize:12,color:"#64748B"}}>{label}</div><strong style={{display:"block",fontSize:19,color:"#0B1F44",marginTop:5}}>{value}</strong></div>; }
+function formatINR(paise:number) { return (paise/100).toLocaleString("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}); }
+const reportRow: CSSProperties = {display:"flex",justifyContent:"space-between",gap:10,padding:"7px 0",borderBottom:"1px solid #E2E8F0",fontSize:13};
+const muted: CSSProperties = {color:"#64748B",fontSize:12};
 function Panel({children}:{children:ReactNode}) { return <section style={{background:"#FFFFFF",border:"1px solid #DCE4EF",borderRadius:14,padding:22,marginBottom:18,boxShadow:"0 4px 18px rgba(11,31,68,.04)"}}>{children}</section>; }
 function Field({label,children}:{label:string;children:React.ReactNode}) { return <label style={{display:"flex",flexDirection:"column",gap:7,fontSize:13,fontWeight:600}}>{label}{children}</label>; }
 const formGrid: CSSProperties = {display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:16,alignItems:"end"};
