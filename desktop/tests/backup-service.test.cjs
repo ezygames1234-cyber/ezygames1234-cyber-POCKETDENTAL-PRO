@@ -34,6 +34,8 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
   assert.ok(fs.existsSync(path.join(result.backupPath, "clinic.sqlite")));
   assert.ok(fs.existsSync(path.join(result.backupPath, "key.recovery.json")));
   assert.ok(fs.existsSync(path.join(result.backupPath, "manifest.json")));
+  const recoveryEnvelopeText = fs.readFileSync(path.join(result.backupPath, "key.recovery.json"), "utf8");
+  assert.equal(recoveryEnvelopeText.includes(databaseKey.toString("base64")), false, "backup must not store the raw database key");
 
   const recovered = verifyBackup(result.backupPath, passphrase);
   assert.equal(recovered.valid, true);
