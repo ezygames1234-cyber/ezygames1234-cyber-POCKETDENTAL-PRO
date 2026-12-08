@@ -18,6 +18,9 @@ export default function DesktopWorkspacePage() {
   const [reportRange, setReportRange] = useState({ from: new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), to: new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}) });
   const [dashboardReport, setDashboardReport] = useState<any>(null);
   const [reportBusy, setReportBusy] = useState(false);
+  const [teamMembers, setTeamMembers] = useState<any[]>([]);
+  const [teamDraft, setTeamDraft] = useState({ username: "", fullName: "", role: "dentist", password: "" });
+  const [teamResetPasswords, setTeamResetPasswords] = useState<Record<string,string>>({});
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [username, setUsername] = useState("");
@@ -67,6 +70,10 @@ export default function DesktopWorkspacePage() {
     try { setDashboardReport(await window.pocketDental.getLocalDashboardReport({ from, to })); }
     finally { setReportBusy(false); }
   }, []);
+  async function refreshTeamMembers(role = session?.role) {
+    if (!window.pocketDental || !["owner","admin"].includes(role || "")) { setTeamMembers([]); return; }
+    setTeamMembers(await window.pocketDental.listTeamMembers());
+  }
   const refreshPatients = useCallback(async () => {
     const api = window.pocketDental;
     if (!api) return;
@@ -99,7 +106,7 @@ export default function DesktopWorkspacePage() {
         setAvailable(runtime.platform === "win32" && runtime.mode === "desktop-web-shell");
         setHasOwner(auth.hasOwner);
         setSession(auth.session);
-        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); await refreshLocalReport(new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), auth.session.role); }
+        if (auth.session) { await refreshPatients(); await refreshAppointments(auth.session.role); await refreshLocalReport(new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), auth.session.role); await refreshTeamMembers(auth.session.role); }
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : "Could not initialize local clinic storage.");
       } finally {
@@ -383,10 +390,45 @@ export default function DesktopWorkspacePage() {
       setSession(next); setHasOwner(true); setPassword("");
       await refreshPatients();
       await refreshAppointments(next.role);
+      await refreshTeamMembers(next.role);
+      await refreshLocalReport(new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), next.role);
       setNotice("Signed in to the encrypted local clinic workspace.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Local sign-in failed.");
     } finally { setBusy(false); }
+  }
+
+  async function createLocalTeamMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.createTeamMember(teamDraft);
+      await refreshTeamMembers(session?.role);
+      setTeamDraft({ username:"",fullName:"",role:"dentist",password:"" });
+      setNotice("Team member created with a local password account.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create the team member."); }
+    finally { setBusy(false); }
+  }
+  async function changeLocalTeamRole(memberId: string, role: string) {
+    setBusy(true); setError(""); setNotice("");
+    try { await window.pocketDental?.updateTeamMemberRole({memberId,role}); await refreshTeamMembers(session?.role); setNotice("Team member role updated."); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update team role."); }
+    finally { setBusy(false); }
+  }
+  async function toggleLocalTeamMember(memberId: string, active: boolean) {
+    setBusy(true); setError(""); setNotice("");
+    try { await window.pocketDental?.setTeamMemberActive({memberId,active}); await refreshTeamMembers(session?.role); setNotice(active?"Team member reactivated.":"Team member deactivated."); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update team access."); }
+    finally { setBusy(false); }
+  }
+  async function resetLocalTeamPassword(memberId: string) {
+    const password = teamResetPasswords[memberId] || "";
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.resetTeamMemberPassword({memberId,password});
+      setTeamResetPasswords(v=>({...v,[memberId]:""}));
+      setNotice("Team member password reset. Share the new password securely with that person.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not reset the team member password."); }
+    finally { setBusy(false); }
   }
 
   async function submitPatient(event: FormEvent<HTMLFormElement>) {
@@ -409,7 +451,7 @@ export default function DesktopWorkspacePage() {
 
   async function signOut() {
     setBusy(true); setError("");
-    try { await window.pocketDental?.logout(); setSession(null); setPatients([]); setNotice("Signed out."); }
+    try { await window.pocketDental?.logout(); setSession(null); setPatients([]); setTeamMembers([]); setDashboardReport(null); setNotice("Signed out."); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not sign out."); }
     finally { setBusy(false); }
   }
@@ -464,6 +506,23 @@ export default function DesktopWorkspacePage() {
             {dashboardReport.revenueByDay.length?<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}><thead><tr><th style={tableHead}>Date</th><th style={tableHead}>Payments</th><th style={tableHead}>Collected</th></tr></thead><tbody>{dashboardReport.revenueByDay.map((r:any)=><tr key={r.day}><td style={tableCell}>{r.day}</td><td style={tableCell}>{r.payments}</td><td style={tableCell}>{formatINR(r.amountPaise)}</td></tr>)}</tbody></table></div>:<p style={muted}>No payments received in this date range.</p>}
             <p style={muted}>Outstanding balance includes all currently issued or partially paid invoices, independent of the selected date range. Reports are local summaries, not GST statutory statements.</p>
           </>:<p style={muted}>Reports will appear after local clinic sign-in.</p>}
+        </Panel>}
+        {["owner","admin"].includes(session.role) && <Panel>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><div><h2 style={{marginTop:0,marginBottom:4}}>Local team management</h2><p style={{margin:0,color:"#64748B",fontSize:13}}>Staff accounts and roles stored on this computer</p></div><strong>{teamMembers.length} members</strong></div>
+          <form onSubmit={createLocalTeamMember} style={{...formGrid,marginTop:16}}>
+            <Field label="Full name"><input required minLength={2} maxLength={120} value={teamDraft.fullName} onChange={e=>setTeamDraft(v=>({...v,fullName:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Username"><input required minLength={3} maxLength={64} value={teamDraft.username} onChange={e=>setTeamDraft(v=>({...v,username:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Clinic role"><select value={teamDraft.role} onChange={e=>setTeamDraft(v=>({...v,role:e.target.value}))} style={fieldStyle}>{(session.role==="owner"?["admin","dentist","receptionist","assistant","accountant"]:["dentist","receptionist","assistant","accountant"]).map(role=><option key={role} value={role}>{role}</option>)}</select></Field>
+            <Field label="Temporary password (12–128 characters)"><input required minLength={12} maxLength={128} type="password" value={teamDraft.password} onChange={e=>setTeamDraft(v=>({...v,password:e.target.value}))} style={fieldStyle}/></Field>
+            <button disabled={busy} style={buttonPrimary}>Create local staff account</button>
+          </form>
+          {teamMembers.map(member=><div key={member.memberId} style={{padding:"13px 0",borderTop:"1px solid #E2E8F0",display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,alignItems:"center"}}>
+            <div><strong>{member.fullName}</strong><div style={{fontSize:12,color:"#64748B"}}>{member.username} · {member.active?"Active":"Inactive"}</div></div>
+            <div>{member.role==="owner"?<strong>Owner · protected</strong>:<Field label="Role"><select disabled={busy || member.userId===session.userId || (session.role==="admin"&&member.role==="admin")} value={member.role} onChange={e=>void changeLocalTeamRole(member.memberId,e.target.value)} style={fieldStyle}>{(session.role==="owner"?["admin","dentist","receptionist","assistant","accountant"]:["dentist","receptionist","assistant","accountant"]).map(role=><option key={role}>{role}</option>)}</select></Field>}</div>
+            {member.role!=="owner" && member.userId!==session.userId && <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={busy || (session.role==="admin"&&member.role==="admin")} onClick={()=>void toggleLocalTeamMember(member.memberId,!member.active)} style={buttonSecondary}>{member.active?"Deactivate":"Reactivate"}</button></div>}
+            {member.role!=="owner" && member.userId!==session.userId && !(session.role==="admin"&&member.role==="admin") && <div style={{display:"flex",gap:6}}><input type="password" minLength={12} maxLength={128} placeholder="New password" value={teamResetPasswords[member.memberId]||""} onChange={e=>setTeamResetPasswords(v=>({...v,[member.memberId]:e.target.value}))} style={fieldStyle}/><button type="button" disabled={busy || (teamResetPasswords[member.memberId]||"").length<12} onClick={()=>void resetLocalTeamPassword(member.memberId)} style={buttonSecondary}>Reset</button></div>}
+          </div>)}
+          <p style={muted}>Owner membership is protected. Administrators cannot assign admin privileges, change their own role, or manage another administrator. Staff passwords are salted and hashed locally.</p>
         </Panel>}
         <Panel>
           <h2>Register patient</h2>
@@ -663,7 +722,7 @@ export default function DesktopWorkspacePage() {
       </>}
       {error && <p role="alert" style={{background:"#FEE2E2",color:"#991B1B",padding:12,borderRadius:8}}>{error}</p>}
       {notice && <p role="status" style={{background:"#DCFCE7",color:"#166534",padding:12,borderRadius:8}}>{notice}</p>}
-      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, clinical notes, FDI chart examinations, appointments, encrypted RVG images, treatment plans, invoices, payments, laboratory orders and inventory movements. Team and settings are not yet migrated to local storage.</p>
+      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, clinical notes, FDI chart examinations, appointments, encrypted RVG images, treatment plans, invoices, payments, laboratory orders and inventory movements. Settings and the remaining full-app screens are not yet migrated to local storage.</p>
     </div>
   </main>;
 }
