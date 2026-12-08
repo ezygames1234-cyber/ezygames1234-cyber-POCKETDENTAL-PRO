@@ -22,6 +22,7 @@ declare global {
       createAppointment(input: { patientId: string; branchId: string; dentistUserId?: string; startsAt: string; duration: number; reason?: string; submissionKey: string }): Promise<{ id: string; idempotent: boolean }>;
       updateAppointmentStatus(input: { appointmentId: string; status: string }): Promise<{ id: string; status: string }>;
       rescheduleAppointment(input: { appointmentId: string; branchId: string; dentistUserId?: string; startsAt: string; duration: number; reason?: string }): Promise<{ id: string; startsAt: string; endsAt: string; status: string }>;
+      getAppointmentHistory(appointmentId: string): Promise<Array<{ id: string; action: string; detailsJson: string; details: Record<string,unknown>; createdAt: string; actorName: string }>>;
       getPatient(patientId: string): Promise<{ id: string; patientCode: string; fullName: string; phone: string; dateOfBirth: string | null; gender: string; address: string | null; emergencyContact: string | null; medicalAlerts: string[]; branchName: string | null }>;
       listClinicalNotes(patientId: string): Promise<Array<{ id: string; subjective: string | null; objective: string | null; assessment: string | null; planText: string | null; prescriptionSummary: string | null; signed: boolean; createdAt: string; authorName: string }>>;
       addClinicalNote(input: { patientId: string; subjective?: string; objective?: string; assessment?: string; planText?: string; prescriptionSummary?: string }): Promise<{ id: string; patientId: string; signed: boolean; createdAt: string }>;
