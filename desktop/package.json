@@ -6,7 +6,7 @@
   "main": "src/main.cjs",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check renderer/app.js",
+    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/local-database.cjs && node --check renderer/app.js && node --check tests/security-contract.test.cjs && node --check tests/encrypted-database.test.cjs && node --check tests/electron-sqlite-smoke.cjs",
     "start": "electron ."
   },
   "devDependencies": {
