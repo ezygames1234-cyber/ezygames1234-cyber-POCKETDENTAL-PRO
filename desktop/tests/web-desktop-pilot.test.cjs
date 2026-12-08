@@ -55,6 +55,11 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.match(page, /Reschedule appointment/);
   assert.match(page, /saveAppointmentReschedule/);
   assert.match(page, /Save reschedule/);
+  assert.match(main, /pocketdental:get-appointment-history/);
+  assert.match(preload, /getAppointmentHistory:/);
+  assert.ok(bridgeTypes.includes("getAppointmentHistory("));
+  assert.match(page, /Appointment history/);
+  assert.match(page, /toggleAppointmentHistory/);
   assert.match(page, /RVG and dental images/);
   assert.match(page, /importLocalRadiograph/);
   assert.match(page, /AES-256-GCM/);
