@@ -381,7 +381,7 @@ export default function DesktopWorkspacePage() {
       </>}
       {error && <p role="alert" style={{background:"#FEE2E2",color:"#991B1B",padding:12,borderRadius:8}}>{error}</p>}
       {notice && <p role="status" style={{background:"#DCFCE7",color:"#166534",padding:12,borderRadius:8}}>{notice}</p>}
-      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, patient details, clinical notes, FDI chart examinations and local appointments. RVG, treatment plans, billing, laboratory, inventory, reports, team and settings are not yet migrated to local storage.</p>
+      <p style={{color:"#64748B",fontSize:12,marginTop:24}}>Development milestone: local authentication, patient registration, patient details, clinical notes, FDI chart examinations and local appointments. Treatment plans, billing, laboratory, inventory, reports, team and settings are not yet migrated to local storage.</p>
     </div>
   </main>;
 }
