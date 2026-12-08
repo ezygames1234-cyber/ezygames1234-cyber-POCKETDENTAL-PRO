@@ -31,7 +31,8 @@ The first run downloads the pinned Electron runtime. Internet is needed for inst
 - Key recovery after loss of the Windows user profile is not implemented; do not store real patient data.
 - First-run local owner/clinic bootstrap and username/password sign-in are implemented in the POC.
 - A synthetic patient register/list vertical slice is implemented with clinic-scoped IDs and an atomic audit event.
-- No existing full POCKETDENTAL clinical workflows are ported yet.
+- Patient registration includes DOB, gender, address, emergency contact, phone relationship, medical alerts, WhatsApp opt-out and active branch selection; duplicate detection matches clinic + normalized name + normalized phone.
+- No existing full POCKETDENTAL clinical workflows are ported yet. Patient edit/archive/search/import-export and branch management are also pending.
 - No RVG file vault, backup, cloud sync or licensing implementation exists.
 - No installer or code signing is configured.
 
@@ -70,3 +71,7 @@ Windows workflow [48034788904](https://github.com/ezygames1234-cyber/ezygames123
 ## End-to-end POC validation
 
 Windows CI [48036837205](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48036837205) passed 24/24 Node tests and exercised the actual Electron main process and renderer. The test bootstrapped a synthetic clinic/owner, registered a synthetic patient via the real preload IPC, listed the patient, shut down the app, reopened the encrypted database and verified the patient plus audit event persisted. Renderer security, SQLite and DPAPI smoke tests also passed.
+
+## Latest Windows CI
+
+[Run 48037784649](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48037784649) passed **26/26 Node tests**. The actual Electron renderer and main process booted, created a synthetic clinic and owner, registered/listed a synthetic patient through IPC, shut down, and verified persisted patient/audit data after reopening the encrypted database. DPAPI, SQLite and backup tests also passed.
