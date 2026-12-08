@@ -14,12 +14,12 @@ test("desktop pilot uses only the exposed local IPC bridge for auth and patient 
     assert.match(preload, new RegExp(method + ":"));
     assert.match(bridgeTypes, new RegExp(method + "\\("));
   }
-  assert.match(page, /window\\.pocketDental/);
-  assert.match(main, /new URL\\("\/desktop", localWebServer\\.origin\\)/);
+  assert.match(page, /window\.pocketDental/);
+  assert.match(main, /new URL\("\/desktop", localWebServer\.origin\)/);
 });
 
 test("desktop pilot is explicitly separate from the Supabase PWA path", () => {
   assert.doesNotMatch(page, /supabase/i);
   assert.match(page, /Windows desktop runtime required/);
-  assert.match(page, /normal web\\/PWA version is unchanged/);
+  assert.match(page, /normal web\/PWA version is unchanged/);
 });
