@@ -59,6 +59,7 @@ These are architecture proposals, not completed implementation. Validate depende
 - `docs/windows-offline/REPOSITORY-AND-DATABASE-AUDIT.md`
 - `docs/windows-offline/ROUTE-DATA-DEPENDENCY-MATRIX.md`
 - `docs/windows-offline/STATIC-INVENTORY-BASELINE.md`
+- `docs/windows-offline/PATIENT-PARITY.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md`
 - `docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0038.md`
 - `docs/windows-offline/WEB-WORKFLOW-SERVICE-MAP.md`
@@ -178,3 +179,14 @@ When continuing this project:
 - Native SQLite addon, Windows DPAPI safeStorage and encrypted database smoke tests passed.
 - Portable backup restore service, recovery-key rewrap and atomic clinic-data directory swap are covered by component tests. The active restore button/confirmation/restart orchestration has not yet been exercised end-to-end.
 - All records were synthetic. This is still a limited POC, not the full clinic app, signed installer or production security certification.
+
+## Patient registration parity expansion — Windows CI passed
+
+- Added local migration `0002_patient_registration_parity.sql`: DOB, gender, address, emergency contact, phone relationship, medical alerts, WhatsApp opt-out, branch linkage, archived timestamp and normalized-name duplicate key.
+- Clinic bootstrap creates a Main Branch. Patient registration validates an active branch within the same clinic.
+- Registration role allow-list matches the existing web action: owner, admin, dentist, assistant, receptionist.
+- Duplicate safeguard blocks same clinic + normalized name + normalized phone while allowing family members with different names to share a phone.
+- Successful Windows workflow: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48037784649
+- **26/26 Node tests passed**; Electron renderer and actual main-process clinic/patient IPC smoke tests passed; encrypted SQLite and Windows DPAPI tests passed.
+- Reviewed field mapping: `docs/windows-offline/PATIENT-PARITY.md`.
+- Patient edit/archive/search/import-export, branch management and full patient detail remain unfinished.
