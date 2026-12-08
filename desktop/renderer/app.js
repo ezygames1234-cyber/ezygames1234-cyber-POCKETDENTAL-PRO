@@ -203,6 +203,7 @@ async function loadChartSessions(patientId, preferredSessionId) {
     setVisible(document.getElementById("signChartSessionButton"), false);
     setVisible(document.getElementById("surfaceForm"), false);
     document.getElementById("chartItemsList").replaceChildren();
+    window.dispatchEvent(new CustomEvent("pocketdental:chart-items", { detail: { items: [], editable: false } }));
     const empty = document.createElement("li");
     empty.className = "empty";
     empty.textContent = "Create an examination to begin the FDI chart.";
