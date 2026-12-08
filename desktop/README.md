@@ -226,3 +226,14 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - Branch deactivation is blocked while active patients or scheduled/arrived/in-treatment appointments still reference it. This avoids leaving active clinic workflows attached to a disabled branch.
 - Clinic and branch changes are written to the immutable local audit log. All operations are scoped to the signed-in practice.
 - Added service tests for clinic settings, duplicate branch prevention, role restrictions, audit entries and last-active-branch protection. Windows runtime execution and TypeScript compilation are still pending.
+
+
+## Local patient register parity — implementation added, Windows runtime test pending
+
+- Patient register now supports local search by patient name, POCKETDENTAL patient code or mobile number, with clinic scope and branch filtering support in the service.
+- Patient demographics can be edited locally: name, mobile, date of birth, gender, address, emergency contact, phone relationship, medical alerts, WhatsApp opt-out and branch assignment.
+- Owner/admin can view archived records and archive patients. Archiving is blocked while scheduled, arrived or in-treatment appointments remain active.
+- Archiving sets the patient inactive and records an archive timestamp; it does not delete patient data or linked clinical, chart, RVG, treatment, billing, laboratory or audit history. The database now rejects direct patient deletion.
+- Patient edits and archives create immutable audit events. Duplicate name/mobile pairs and inactive or cross-clinic branch assignments are rejected.
+- Added migration 0014 and service/integration tests for search, edits, duplicate validation, active-appointment protection, archival visibility and retained history.
+- Windows execution, the complete Node test suite and TypeScript compilation remain pending. Do not use this milestone with real patient data until those checks pass.
