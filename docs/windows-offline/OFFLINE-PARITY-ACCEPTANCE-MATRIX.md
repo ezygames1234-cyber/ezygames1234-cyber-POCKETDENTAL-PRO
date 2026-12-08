@@ -58,6 +58,8 @@ This is the minimum test contract for the Windows edition. Tests must use synthe
 | APT-009 | Reschedule scheduled appointment | New branch/dentist/time/duration validated and updated atomically; audit event committed |
 | APT-010 | Reschedule into overlapping dentist slot or after appointment has progressed | Rejected; original appointment and history remain unchanged |
 | APT-011 | Open appointment history | Clinic-scoped create/status/reschedule events shown with actor/time; no mutation route exists |
+| APT-012 | Filter appointments by India date range, status, branch and patient/dentist/reason search | Only matching clinic appointments appear; date bounds are inclusive; invalid ranges/statuses are rejected |
+| APT-013 | Navigate month calendar and select a date | Month grid counts match active filters; previous/next navigation reloads month; selecting a day opens that day's schedule |
 
 ## Clinical chart, notes and examinations
 
