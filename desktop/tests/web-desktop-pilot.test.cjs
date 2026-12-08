@@ -17,6 +17,8 @@ const inventoryMigration = fs.readFileSync(path.join(root, "desktop/migrations/0
 const reportService = fs.readFileSync(path.join(root, "desktop/src/local-report-service.cjs"), "utf8");
 const teamService = fs.readFileSync(path.join(root, "desktop/src/local-team-service.cjs"), "utf8");
 const teamMigration = fs.readFileSync(path.join(root, "desktop/migrations/0012_local_team_management.sql"), "utf8");
+const clinicSettingsService = fs.readFileSync(path.join(root, "desktop/src/clinic-settings-service.cjs"), "utf8");
+const clinicSettingsMigration = fs.readFileSync(path.join(root, "desktop/migrations/0013_local_clinic_settings.sql"), "utf8");
 
 test("desktop pilot uses only the exposed local IPC bridge for auth and patient operations", () => {
   for (const method of ["getRuntimeInfo", "getAuthState", "bootstrapOwner", "login", "logout", "listPatients", "searchPatients", "updatePatient", "archivePatient", "listBranches", "registerPatient", "getPatient", "listClinicalNotes", "addClinicalNote", "listChartSessions", "listSurfaceItems", "createChartSession", "saveSurfaceItem", "signChartSession", "listRadiographs", "getRadiograph", "importRadiograph", "listTreatmentPlans", "createTreatmentPlan", "updateTreatmentPlanStatus", "listAppointments", "listAppointmentPatients", "listAppointmentBranches", "listDentists", "createAppointment", "updateAppointmentStatus"]) {
@@ -210,4 +212,25 @@ test("patient transfer uses encrypted files, native dialogs and owner/admin perm
   assert.match(page,/AES-256-GCM encrypted file/);
   assert.match(page,/Export encrypted patients/);
   assert.match(page,/Import encrypted patients/);
+});
+
+test("clinic profile and branch management use the protected local service and retention-safe schema", () => {
+  for (const method of ["getClinicSettings", "updateClinicSettings", "createBranch", "renameBranch", "setBranchActive"]) {
+    assert.ok(preload.includes(method + ":"));
+    assert.ok(bridgeTypes.includes(method + "("));
+  }
+  for (const channel of ["get-clinic-settings", "update-clinic-settings", "create-branch", "rename-branch", "set-branch-active"]) {
+    assert.match(main, new RegExp("pocketdental:" + channel));
+  }
+  assert.match(page, /Clinic settings and branches/);
+  assert.match(page, /Branch management/);
+  assert.match(page, /saveClinicSettings/);
+  assert.match(page, /addLocalBranch/);
+  assert.match(page, /toggleLocalBranch/);
+  assert.match(clinicSettingsService, /Only the clinic owner can change clinic identity/);
+  assert.match(clinicSettingsService, /Only the clinic owner or an administrator/);
+  assert.match(clinicSettingsService, /at least one active branch/);
+  assert.match(clinicSettingsService, /active patients/);
+  assert.match(clinicSettingsService, /active appointments/);
+  assert.match(clinicSettingsMigration, /branches_no_delete/);
 });
