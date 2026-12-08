@@ -62,7 +62,7 @@ class AppointmentService {
     const actor = this.authService.requireActiveSession();
     const since = new Date(Date.now() - 7 * 86400000).toISOString();
     return this.db.prepare(`
-      SELECT a.id, a.starts_at AS startsAt, a.ends_at AS endsAt,
+      SELECT a.id, a.branch_id AS branchId, a.starts_at AS startsAt, a.ends_at AS endsAt,
              a.status, a.reason, a.dentist_user_id AS dentistUserId,
              p.full_name AS patientName, p.phone AS patientPhone,
              p.patient_code AS patientCode, b.name AS branchName,
@@ -155,6 +155,52 @@ class AppointmentService {
       }
       throw error;
     }
+  }
+
+  reschedule(input) {
+    const actor = this.requireManager();
+    const appointmentId = String(input && input.appointmentId || "").trim();
+    const branchId = String(input && input.branchId || "").trim();
+    const dentistId = String(input && input.dentistUserId || "").trim() || null;
+    const duration = Number(input && input.duration);
+    const reason = String(input && input.reason || "").trim();
+    if (!appointmentId || !branchId || !DURATIONS.has(duration)) throw new Error("Choose a valid appointment, branch and duration.");
+    if (reason.length > 300) throw new Error("Appointment reason must be 300 characters or fewer.");
+    const start = parseIndiaLocalDateTime(input && input.startsAt);
+    const end = new Date(start.getTime() + duration * 60000);
+    const startsAt = start.toISOString();
+    const endsAt = end.toISOString();
+    const appointment = this.db.prepare("SELECT id,status,patient_id AS patientId FROM appointments WHERE id=? AND practice_id=?")
+      .get(appointmentId, actor.practiceId);
+    if (!appointment) throw new Error("Appointment not found in the active clinic.");
+    if (appointment.status !== "scheduled") throw new Error("Only scheduled appointments can be rescheduled. Update the appointment status first if appropriate.");
+    const branch = this.db.prepare("SELECT id FROM branches WHERE id=? AND practice_id=? AND is_active=1").get(branchId, actor.practiceId);
+    if (!branch) throw new Error("Choose an active branch from this clinic.");
+    const patient = this.db.prepare("SELECT id FROM patients WHERE id=? AND practice_id=? AND active=1 AND archived_at IS NULL").get(appointment.patientId, actor.practiceId);
+    if (!patient) throw new Error("The appointment patient is no longer active.");
+    if (dentistId) {
+      const dentist = this.db.prepare("SELECT m.local_user_id FROM practice_members m JOIN local_users u ON u.id=m.local_user_id WHERE m.practice_id=? AND m.local_user_id=? AND m.role='dentist' AND m.active=1 AND u.active=1 LIMIT 1").get(actor.practiceId, dentistId);
+      if (!dentist) throw new Error("Choose an active dentist from this clinic.");
+    }
+    const auditId = randomUUID();
+    const now = new Date().toISOString();
+    const update = this.db.transaction(() => {
+      if (dentistId) {
+        const conflict = this.db.prepare("SELECT id FROM appointments WHERE practice_id=? AND dentist_user_id=? AND id<>? AND status NOT IN ('cancelled','no_show') AND starts_at<? AND ends_at>? LIMIT 1")
+          .get(actor.practiceId, dentistId, appointmentId, endsAt, startsAt);
+        if (conflict) throw new Error("This dentist already has an appointment during that time.");
+      }
+      this.db.prepare("UPDATE appointments SET branch_id=?,dentist_user_id=?,starts_at=?,ends_at=?,reason=? WHERE id=? AND practice_id=? AND status='scheduled'")
+        .run(branchId, dentistId, startsAt, endsAt, reason || null, appointmentId, actor.practiceId);
+      this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'APPOINTMENT_RESCHEDULED','appointment',?,?,?)")
+        .run(auditId, actor.practiceId, actor.userId, appointmentId, JSON.stringify({ branchId, dentistUserId: dentistId, startsAt, endsAt, durationMinutes: duration, reason }), now);
+    });
+    try { update.immediate(); }
+    catch (error) {
+      if (String(error.message).includes("dentist appointment overlaps")) throw new Error("This dentist's schedule was just booked for an overlapping time. Refresh and choose another time.");
+      throw error;
+    }
+    return { id: appointmentId, startsAt, endsAt, status: "scheduled" };
   }
 
   updateStatus(input) {
