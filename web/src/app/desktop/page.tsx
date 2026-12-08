@@ -38,6 +38,11 @@ export default function DesktopWorkspacePage() {
   const [branchId, setBranchId] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [medicalAlerts, setMedicalAlerts] = useState("");
+  const [patientAddress, setPatientAddress] = useState("");
+  const [emergencyContact, setEmergencyContact] = useState("");
+  const [phoneRelationLabel, setPhoneRelationLabel] = useState("Self");
+  const [whatsappOptOut, setWhatsappOptOut] = useState(false);
+  const [patientSearchBranch, setPatientSearchBranch] = useState("");
   const [selectedPatientId, setSelectedPatientId] = useState("");
   const [patientSearch, setPatientSearch] = useState("");
   const [includeArchivedPatients, setIncludeArchivedPatients] = useState(false);
@@ -502,7 +507,7 @@ export default function DesktopWorkspacePage() {
 
   async function searchLocalPatients(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
-    try { const rows=await window.pocketDental?.searchPatients({query:patientSearch,includeArchived:includeArchivedPatients,limit:500}); if(rows)setPatients(rows as Patient[]); }
+    try { const rows=await window.pocketDental?.searchPatients({query:patientSearch,branchId:patientSearchBranch,includeArchived:includeArchivedPatients,limit:500}); if(rows)setPatients(rows as Patient[]); }
     catch(cause){setError(cause instanceof Error?cause.message:"Patient search failed.");} finally{setBusy(false);}
   }
   async function savePatientEdits(event: FormEvent<HTMLFormElement>) {
@@ -524,10 +529,10 @@ export default function DesktopWorkspacePage() {
       if (!api) throw new Error("The local desktop bridge is unavailable.");
       await api.registerPatient({
         fullName: patientName, phone, gender, branchId,
-        dateOfBirth: dateOfBirth || undefined,
+        dateOfBirth: dateOfBirth || undefined, address: patientAddress, emergencyContact, phoneRelationLabel, whatsappOptOut,
         medicalAlerts: medicalAlerts.split(",").map(value => value.trim()).filter(Boolean)
       });
-      setPatientName(""); setPhone(""); setDateOfBirth(""); setMedicalAlerts("");
+      setPatientName(""); setPhone(""); setDateOfBirth(""); setMedicalAlerts(""); setPatientAddress(""); setEmergencyContact(""); setPhoneRelationLabel("Self"); setWhatsappOptOut(false);
       await refreshPatients();
       setNotice("Patient saved to this computer's encrypted clinic database.");
     } catch (cause) {
@@ -646,7 +651,11 @@ export default function DesktopWorkspacePage() {
             <Field label="Date of birth"><input type="date" value={dateOfBirth} onChange={e=>setDateOfBirth(e.target.value)} style={fieldStyle}/></Field>
             <Field label="Gender"><select value={gender} onChange={e=>setGender(e.target.value)} style={fieldStyle}><option>Female</option><option>Male</option><option>Other</option><option>Prefer not to say</option></select></Field>
             <Field label="Branch"><select value={branchId} onChange={e=>setBranchId(e.target.value)} style={fieldStyle}><option value="">Default branch</option>{branches.map(branch=><option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></Field>
+            <Field label="Address"><input maxLength={500} value={patientAddress} onChange={e=>setPatientAddress(e.target.value)} style={fieldStyle}/></Field>
+            <Field label="Emergency contact"><input maxLength={120} value={emergencyContact} onChange={e=>setEmergencyContact(e.target.value)} style={fieldStyle}/></Field>
+            <Field label="Phone belongs to"><input maxLength={40} value={phoneRelationLabel} onChange={e=>setPhoneRelationLabel(e.target.value)} style={fieldStyle}/></Field>
             <Field label="Medical alerts (comma separated)"><input value={medicalAlerts} onChange={e=>setMedicalAlerts(e.target.value)} style={fieldStyle}/></Field>
+            <label style={{display:"flex",alignItems:"center",gap:8}}><input type="checkbox" checked={whatsappOptOut} onChange={e=>setWhatsappOptOut(e.target.checked)}/> Opt out of WhatsApp messages</label>
             <button disabled={busy} style={buttonPrimary}>{busy ? "Saving…" : "Save patient locally"}</button>
           </form>
         </Panel>
@@ -675,9 +684,10 @@ export default function DesktopWorkspacePage() {
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><h2 style={{marginTop:0}}>Patient register</h2><strong>{patients.length} records shown</strong></div>
           <form onSubmit={searchLocalPatients} style={{display:"flex",gap:10,alignItems:"end",flexWrap:"wrap",marginBottom:14}}>
             <Field label="Search name, patient ID or mobile"><input value={patientSearch} onChange={e=>setPatientSearch(e.target.value)} placeholder="Enter name, PD code or phone" style={fieldStyle}/></Field>
+            <Field label="Filter by branch"><select value={patientSearchBranch} onChange={e=>setPatientSearchBranch(e.target.value)} style={fieldStyle}><option value="">All branches</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
             {["owner","admin"].includes(session.role) && <label style={{display:"flex",alignItems:"center",gap:6,fontSize:13}}><input type="checkbox" checked={includeArchivedPatients} onChange={e=>setIncludeArchivedPatients(e.target.checked)}/> Include archived</label>}
             <button disabled={busy} style={buttonPrimary}>Search patients</button>
-            <button type="button" disabled={busy} onClick={()=>{setPatientSearch("");setIncludeArchivedPatients(false);void refreshPatients();}} style={buttonSecondary}>Clear</button>
+            <button type="button" disabled={busy} onClick={()=>{setPatientSearch("");setPatientSearchBranch("");setIncludeArchivedPatients(false);void refreshPatients();}} style={buttonSecondary}>Clear</button>
           </form>
           {patients.length ? <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}><thead><tr>{["Patient","Patient ID","Mobile","Branch","Medical alerts"].map(x=><th key={x} style={tableHead}>{x}</th>)}</tr></thead><tbody>{patients.map((patient:any)=><tr key={patient.id}><td style={tableCell}><strong>{patient.fullName}</strong>{patient.archived && <div style={{color:"#B45309",fontSize:12}}>Archived · {patient.archivedAt ? new Date(patient.archivedAt).toLocaleDateString("en-IN") : ""}</div>}<div>{!patient.archived && <button type="button" onClick={() => void openLocalPatient(patient.id)} disabled={busy} style={{...buttonSecondary,minHeight:32,padding:"6px 10px",marginTop:6}}>Open local record</button>}</div></td><td style={tableCell}>{patient.patientCode}</td><td style={tableCell}>{patient.phone}</td><td style={tableCell}>{patient.branchName||"—"}</td><td style={tableCell}>{patient.medicalAlerts.join(", ")||"None"}</td></tr>)}</tbody></table></div> : <p style={{color:"#64748B"}}>No local patients yet. Register a test patient to verify this workflow.</p>}
         </Panel>
