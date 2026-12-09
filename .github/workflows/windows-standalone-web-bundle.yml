@@ -6,22 +6,14 @@ on:
       - feature/windows-offline-desktop
     paths:
       - "desktop/**"
-      - "web/package.json"
-      - "web/next.config.ts"
-      - "web/src/**"
-      - "web/app/**"
-      - "web/public/**"
+      - "web/**"
       - ".github/workflows/windows-standalone-web-bundle.yml"
   pull_request:
     branches:
       - feature/patient-tooth-explanation
     paths:
       - "desktop/**"
-      - "web/package.json"
-      - "web/next.config.ts"
-      - "web/src/**"
-      - "web/app/**"
-      - "web/public/**"
+      - "web/**"
       - ".github/workflows/windows-standalone-web-bundle.yml"
   workflow_dispatch:
 
