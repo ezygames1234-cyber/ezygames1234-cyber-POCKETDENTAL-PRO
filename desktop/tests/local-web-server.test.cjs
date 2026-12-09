@@ -74,12 +74,11 @@ test("local web server launches a staged Node web bundle and serves over loopbac
     assert.match(response.body, /POCKETDENTAL PRO test shell/);
   } finally {
     if (running) {
-      const exited = new Promise((resolve) => {
-        if (running.child.exitCode !== null || running.child.signalCode !== null) resolve();
-        else running.child.once("exit", resolve);
-      });
-      running.stop();
-      await exited;
+      await running.stop();
+      assert.ok(
+        running.child.exitCode !== null || running.child.signalCode !== null,
+        "stop() should wait until the local web-server child has exited."
+      );
     }
     fs.rmSync(temporaryRoot, { recursive: true, force: true });
   }
