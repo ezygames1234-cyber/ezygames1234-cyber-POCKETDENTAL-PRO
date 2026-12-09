@@ -57,6 +57,15 @@ copyIfPresent(
   path.join(stagedWeb, ".next", "static")
 );
 copyIfPresent(path.join(webRoot, "public"), path.join(stagedWeb, "public"));
+// Next standalone tracing can leave the server entrypoint externalized while
+// omitting the Next package itself. Bundle the exact installed Next runtime
+// explicitly so server.js can resolve require("next") after NSIS installation.
+copyIfPresent(path.join(webRoot, "node_modules", "next"), path.join(stagedWeb, "node_modules", "next"));
+const nextPackage = path.join(stagedWeb, "node_modules", "next", "package.json");
+if (!fs.existsSync(nextPackage)) {
+  throw new Error("The staged standalone web runtime is missing node_modules/next/package.json.");
+}
+console.log(`[desktop-build] Verified bundled Next.js runtime ${JSON.parse(fs.readFileSync(nextPackage, "utf8")).version}.`);
 
 console.log("[desktop-build] Standalone web runtime staged at desktop/build/web.");
 console.log("[desktop-build] This step prepares assets only; Electron runtime integration and offline data parity remain separate release gates.");
