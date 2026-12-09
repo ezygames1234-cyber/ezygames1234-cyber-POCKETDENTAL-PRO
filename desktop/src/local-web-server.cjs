@@ -39,10 +39,13 @@ function waitForHttpServer(url, child, timeoutMs) {
       settled = true;
       clearTimeout(timer);
       child.removeListener("exit", onExit);
+      child.removeListener("error", onError);
       error ? reject(error) : resolve();
     };
     const onExit = (code, signal) => finish(new Error(`Local POCKETDENTAL web server exited before becoming ready (code ${code}, signal ${signal || "none"}).`));
+    const onError = (error) => finish(new Error(`Could not start the local POCKETDENTAL PRO web server: ${error.message}`));
     child.once("exit", onExit);
+    child.once("error", onError);
 
     const poll = () => {
       if (settled) return;
