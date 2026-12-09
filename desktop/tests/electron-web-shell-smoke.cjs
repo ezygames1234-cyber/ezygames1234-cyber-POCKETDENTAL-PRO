@@ -24,7 +24,19 @@ function get(url) {
   try {
     await app.whenReady();
     const bundleDirectory = path.resolve(__dirname, "../build/web");
-    server = await startLocalWebServer({ bundleDirectory, timeoutMs: 45000 });
+    server = await startLocalWebServer({
+      bundleDirectory,
+      timeoutMs: 45000,
+      // The desktop pilot is local-first. Supply non-secret, deliberately
+      // unreachable Supabase test settings so shared server modules that
+      // initialize Supabase do not crash the standalone server at startup.
+      // The /desktop workspace itself must remain usable without cloud auth.
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:1",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_desktop_smoke_test_key",
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ""
+      }
+    });
     // Test the actual local-first workspace route loaded by Electron, not just the site's root page.
     const workspaceUrl = new URL("/desktop", server.origin).toString();
     const response = await get(workspaceUrl);
