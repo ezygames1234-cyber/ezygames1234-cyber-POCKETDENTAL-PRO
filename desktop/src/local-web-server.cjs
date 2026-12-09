@@ -79,7 +79,7 @@ async function startLocalWebServer(options = {}) {
 
   const port = await reserveLoopbackPort();
   const origin = `http://127.0.0.1:${port}`;
-  const executable = options.executable || process.execPath;
+  const executable = options.executable || process.env.npm_node_execpath || process.execPath;
   const spawnProcess = options.spawn || spawn;
   const child = spawnProcess(executable, [path.join(bundleDirectory, "server.js")], {
     cwd: bundleDirectory,
@@ -92,7 +92,7 @@ async function startLocalWebServer(options = {}) {
       PORT: String(port),
       NEXT_TELEMETRY_DISABLED: "1"
     },
-    stdio: "ignore",
+    stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true
   });
 
@@ -110,7 +110,7 @@ async function startLocalWebServer(options = {}) {
     await waitForHttpServer(origin, child, options.timeoutMs || 30000);
   } catch (error) {
     if (child && !child.killed) child.kill();
-    if (childOutput) error.message += `\\nLocal web-server output:\\n${childOutput}`;
+    if (childOutput) error.message += `\nLocal web-server output:\n${childOutput}`;
     throw error;
   }
 
