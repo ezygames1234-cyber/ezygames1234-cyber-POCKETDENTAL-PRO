@@ -46,6 +46,13 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "build/web/node_modules/styled-jsx",
+        "to": "web/node_modules/styled-jsx",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "asar": true,
