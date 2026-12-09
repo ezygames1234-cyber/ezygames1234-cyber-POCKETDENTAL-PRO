@@ -61,11 +61,20 @@ copyIfPresent(path.join(webRoot, "public"), path.join(stagedWeb, "public"));
 // omitting the Next package itself. Bundle the exact installed Next runtime
 // explicitly so server.js can resolve require("next") after NSIS installation.
 copyIfPresent(path.join(webRoot, "node_modules", "next"), path.join(stagedWeb, "node_modules", "next"));
+// Next.js loads styled-jsx as a package-level runtime dependency. Standalone
+// tracing may omit it when Next is explicitly copied above, so stage it beside
+// Next to keep the packaged server self-contained after installation.
+copyIfPresent(path.join(webRoot, "node_modules", "styled-jsx"), path.join(stagedWeb, "node_modules", "styled-jsx"));
 const nextPackage = path.join(stagedWeb, "node_modules", "next", "package.json");
 if (!fs.existsSync(nextPackage)) {
   throw new Error("The staged standalone web runtime is missing node_modules/next/package.json.");
 }
 console.log(`[desktop-build] Verified bundled Next.js runtime ${JSON.parse(fs.readFileSync(nextPackage, "utf8")).version}.`);
+const styledJsxPackage = path.join(stagedWeb, "node_modules", "styled-jsx", "package.json");
+if (!fs.existsSync(styledJsxPackage)) {
+  throw new Error("The staged standalone web runtime is missing node_modules/styled-jsx/package.json.");
+}
+console.log(`[desktop-build] Verified bundled styled-jsx runtime ${JSON.parse(fs.readFileSync(styledJsxPackage, "utf8")).version}.`);
 
 console.log("[desktop-build] Standalone web runtime staged at desktop/build/web.");
 console.log("[desktop-build] This step prepares assets only; Electron runtime integration and offline data parity remain separate release gates.");
