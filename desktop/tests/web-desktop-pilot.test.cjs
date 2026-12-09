@@ -21,10 +21,10 @@ const clinicSettingsService = fs.readFileSync(path.join(root, "desktop/src/clini
 const clinicSettingsMigration = fs.readFileSync(path.join(root, "desktop/migrations/0013_local_clinic_settings.sql"), "utf8");
 
 test("local sync queue summary is initialized on startup and exposed only through protected IPC", () => {
-  assert.equal((main.match(/syncOutboxService = new LocalSyncOutboxService\\(localDatabase, authService\\)/g) || []).length, 2);
+  assert.equal((main.match(/syncOutboxService = new LocalSyncOutboxService\(localDatabase, authService\)/g) || []).length, 2);
   assert.match(main, /pocketdental:get-sync-summary/);
-  assert.match(main, /return syncOutboxService\\.summary\\(\\)/);
-  assert.match(preload, /getSyncSummary: \\(\\) => ipcRenderer\\.invoke\\("pocketdental:get-sync-summary"\\)/);
+  assert.match(main, /return syncOutboxService\.summary\(\)/);
+  assert.match(preload, /getSyncSummary: \(\) => ipcRenderer\.invoke\("pocketdental:get-sync-summary"\)/);
   assert.ok(bridgeTypes.includes("getSyncSummary(): Promise<{ total: number; byStatus: Record<string, number> }>"));
   assert.match(page, /Offline synchronization queue/);
   assert.match(page, /Cloud sync transport is not connected yet/);

@@ -11,6 +11,7 @@ test("inventory item creation rolls back item and audit when outbox enqueue fail
  const{db,inventory}=fixture(t);
  const before=db.prepare("SELECT count(*) AS count FROM local_inventory_items").get().count;
  const outboxBefore=db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+ const auditBefore=db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='INVENTORY_ITEM_CREATED'").get().count;
   db.exec(`
     CREATE TRIGGER synthetic_reject_sync_event
     BEFORE INSERT ON local_sync_outbox
@@ -18,7 +19,7 @@ test("inventory item creation rolls back item and audit when outbox enqueue fail
   `);
  assert.throws(()=>inventory.create({itemName:"Rejected synthetic stock",category:"Test",unit:"PCS",reorderLevelMilli:1000}),/synthetic sync writer failure/);
  assert.equal(db.prepare("SELECT count(*) AS count FROM local_inventory_items").get().count,before);
- assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='INVENTORY_ITEM_CREATED'").get().count,0);
+ assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='INVENTORY_ITEM_CREATED'").get().count,auditBefore);
  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count,outboxBefore);
 });
 

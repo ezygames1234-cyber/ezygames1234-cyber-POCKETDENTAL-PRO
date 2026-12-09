@@ -19,8 +19,8 @@ test("Electron renderer uses isolated, sandboxed and non-Node web preferences", 
 test("renderer navigation and new windows are denied outside local file origin", () => {
   assert.match(main, /setWindowOpenHandler\(\(\)\s*=>\s*\(\{\s*action:\s*"deny"/);
   assert.match(main, /will-navigate/);
-  assert.match(main, /targetUrl !== RENDERER_URL/);
-  assert.match(main, /event\.senderFrame\.url !== RENDERER_URL/);
+  assert.match(main, /trustedRendererOrigin/);
+  assert.match(main, /senderOrigin !== trustedRendererOrigin/);
 });
 
 test("preload exposes one explicit runtime method and no raw IPC", () => {

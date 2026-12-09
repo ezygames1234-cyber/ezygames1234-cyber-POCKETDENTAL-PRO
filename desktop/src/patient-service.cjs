@@ -156,7 +156,10 @@ class PatientService {
     if (branchId) { where.push("p.branch_id = ?"); params.push(branchId); }
     if (query) {
       const pattern = "%" + query + "%";
-      const phonePattern = "%" + (normalizePhone(query) || query) + "%";
+      const phoneDigits = normalizePhone(query);
+      // Accept Indian mobile searches with or without the +91 country prefix.
+      const phoneQuery = phoneDigits.length === 12 && phoneDigits.startsWith("91") ? phoneDigits.slice(2) : phoneDigits;
+      const phonePattern = "%" + (phoneQuery || query) + "%";
       where.push("(p.full_name LIKE ? OR p.patient_code LIKE ? OR p.phone_normalized LIKE ?)");
       params.push(pattern, pattern, phonePattern);
     }
