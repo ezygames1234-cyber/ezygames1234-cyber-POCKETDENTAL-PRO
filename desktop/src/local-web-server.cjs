@@ -117,7 +117,7 @@ async function startLocalWebServer(options = {}) {
     stop() {
       if (stopped) return Promise.resolve();
       stopped = true;
-      if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+      if (!child || child.exitCode != null || child.signalCode != null) return Promise.resolve();
       return new Promise((resolve) => {
         let timer;
         const finish = () => {
