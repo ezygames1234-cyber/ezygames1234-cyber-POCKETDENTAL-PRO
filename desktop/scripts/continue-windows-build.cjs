@@ -96,6 +96,11 @@ try {
     throw new Error("Packaged Windows application is missing resources/web/node_modules/next/package.json; refusing to publish an installer that cannot start its local web server.");
   }
   log(`PASS packaged Next.js runtime ${JSON.parse(fs.readFileSync(unpackedNextRuntime, "utf8")).version}`);
+  const unpackedStyledJsx = path.join(root, "release", "win-unpacked", "resources", "web", "node_modules", "styled-jsx", "package.json");
+  if (!fs.existsSync(unpackedStyledJsx)) {
+    throw new Error("Packaged Windows application is missing resources/web/node_modules/styled-jsx/package.json; refusing to publish an installer that cannot start its local web server.");
+  }
+  log(`PASS packaged styled-jsx runtime ${JSON.parse(fs.readFileSync(unpackedStyledJsx, "utf8")).version}`);
 
   const releaseDir = path.join(root, "release");
   const installers = fs.existsSync(releaseDir)
