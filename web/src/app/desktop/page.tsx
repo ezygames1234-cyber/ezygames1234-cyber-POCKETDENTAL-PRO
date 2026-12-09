@@ -6,6 +6,7 @@ import type { CSSProperties, FormEvent, ReactNode } from "react";
 type LocalSession = { userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string };
 type Patient = { id: string; patientCode: string; fullName: string; phone: string; dateOfBirth: string | null; gender: string; medicalAlerts: string[]; branchName: string | null; createdAt: string };
 type Branch = { id: string; name: string };
+type LocalPaymentMethod = "CASH" | "UPI" | "CARD" | "BANK_TRANSFER" | "OTHER";
 
 export default function DesktopWorkspacePage() {
   const [available, setAvailable] = useState(false);
@@ -59,7 +60,7 @@ export default function DesktopWorkspacePage() {
   const [radiographs, setRadiographs] = useState<any[]>([]);
   const [treatmentPlans, setTreatmentPlans] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
-  const [paymentDraft, setPaymentDraft] = useState({ invoiceId: "", amountRupees: "", paymentMethod: "UPI", reference: "" });
+  const [paymentDraft, setPaymentDraft] = useState<{ invoiceId: string; amountRupees: string; paymentMethod: LocalPaymentMethod; reference: string }>({ invoiceId: "", amountRupees: "", paymentMethod: "UPI", reference: "" });
   const [labOrders, setLabOrders] = useState<any[]>([]);
   const [inventoryItems, setInventoryItems] = useState<any[]>([]);
   const [inventoryMovements, setInventoryMovements] = useState<any[]>([]);
