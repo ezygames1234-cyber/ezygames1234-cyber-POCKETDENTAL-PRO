@@ -81,6 +81,9 @@ try {
   log("PASS staged real Next.js web application");
 
   runStage("Electron web-shell smoke test", npx, ["electron", "tests/electron-web-shell-smoke.cjs"]);
+  runStage("Electron native encrypted SQLite smoke test", npx, ["electron", "tests/electron-sqlite-smoke.cjs"]);
+  runStage("Windows protected-key storage and encrypted database smoke test", npx, ["electron", "tests/electron-key-storage-smoke.cjs"]);
+  runStage("Electron main-process clinic workflow smoke test", npx, ["electron", "tests/electron-app-smoke.cjs"]);
   runStage("x64 NSIS installer packaging", npx, ["electron-builder", "--win", "nsis", "--x64"]);
 
   const releaseDir = path.join(root, "release");
