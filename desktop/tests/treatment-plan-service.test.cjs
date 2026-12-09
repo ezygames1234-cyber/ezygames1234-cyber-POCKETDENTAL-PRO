@@ -36,7 +36,7 @@ test("treatment plans save multiple priced items and audit the total",t=>{
 });
 
 test("treatment plan status transitions are one-way and audited",t=>{
-  const {patient,service}=fixture(t);
+  const {db,patient,service}=fixture(t);
   const plan=service.create(patient.id,{title:"Crown plan",items:[{procedureName:"Crown",fdiCode:"16",quantity:1,unitFeePaise:2500000}]});
   assert.equal(service.updateStatus(patient.id,plan.id,"ACTIVE").status,"ACTIVE");
   assert.equal(service.updateStatus(patient.id,plan.id,"COMPLETED").status,"COMPLETED");

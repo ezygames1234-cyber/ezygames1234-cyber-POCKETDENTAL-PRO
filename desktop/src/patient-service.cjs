@@ -145,7 +145,7 @@ class PatientService {
 
   search(input = {}) {
     const actor = this.authService.requireActiveSession();
-    const query = String(input.query || "").trim().replace(/\\s+/g, " ").slice(0, 120);
+    const query = String(input.query || "").trim().replace(/\s+/g, " ").slice(0, 120);
     const branchId = String(input.branchId || "").trim();
     const includeArchived = Boolean(input.includeArchived) && ["owner", "admin"].includes(actor.role);
     const limit = Math.max(1, Math.min(500, Number.isInteger(input.limit) ? input.limit : 100));
@@ -184,7 +184,7 @@ class PatientService {
     const actor = this.authService.requireActiveSession();
     if (!["owner", "admin", "receptionist"].includes(actor.role)) throw new Error("Your local clinic role cannot edit patient demographics.");
     const patientId = String(input && input.patientId || "").trim();
-    const fullName = String(input && input.fullName || "").trim().replace(/\\s+/g, " ");
+    const fullName = String(input && input.fullName || "").trim().replace(/\s+/g, " ");
     const fullNameNormalized = normalizeName(fullName);
     const phoneNormalized = normalizePhone(input && input.phone);
     const dateOfBirth = validateDateOfBirth(input && input.dateOfBirth);
