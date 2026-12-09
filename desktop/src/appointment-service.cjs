@@ -69,7 +69,7 @@ class AppointmentService {
     const branchId = String(filters && filters.branchId || "").trim();
     const query = String(filters && filters.query || "").trim().slice(0, 100);
     const dateBoundary = (day, addDay = false) => {
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day)) throw new Error("Choose valid appointment filter dates.");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("Choose valid appointment filter dates.");
       const [year, month, date] = day.split("-").map(Number);
       const utc = Date.UTC(year, month - 1, date);
       const check = new Date(utc).toISOString().slice(0, 10);
@@ -87,7 +87,7 @@ class AppointmentService {
     if (query) {
       const textMatches = ["instr(lower(p.full_name),lower(?))>0", "instr(lower(p.patient_code),lower(?))>0", "instr(lower(coalesce(u.full_name,'')),lower(?))>0", "instr(lower(coalesce(a.reason,'')),lower(?))>0"];
       params.push(query, query, query, query);
-      let phoneDigits = query.replace(/\\D/g, "");
+      let phoneDigits = query.replace(/\D/g, "");
       if (phoneDigits.length === 12 && phoneDigits.startsWith("91")) phoneDigits = phoneDigits.slice(2);
       else if (phoneDigits.length === 11 && phoneDigits.startsWith("0")) phoneDigits = phoneDigits.slice(1);
       if (phoneDigits) { textMatches.push("instr(p.phone,?)>0"); params.push(phoneDigits); }
