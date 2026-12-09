@@ -56,6 +56,8 @@ let syncOutboxService = null;
 let localWebServer = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
+let shutdownStarted = false;
+let shutdownComplete = false;
 
 function assertTrustedRenderer(event) {
   if (!event.senderFrame) throw new Error("Untrusted renderer origin.");
@@ -466,7 +468,16 @@ app.whenReady().then(async () => {
       desktopDirectory: path.resolve(__dirname, "..")
     });
     if (fs.existsSync(path.join(webBundleDirectory, "server.js"))) {
-      localWebServer = await startLocalWebServer({ bundleDirectory: webBundleDirectory });
+      localWebServer = await startLocalWebServer({
+        bundleDirectory: webBundleDirectory,
+        onError: (error) => {
+          console.error("POCKETDENTAL PRO local web-server process error:", error);
+          if (!shutdownStarted) {
+            dialog.showErrorBox("POCKETDENTAL PRO local service error", error.message);
+            app.quit();
+          }
+        }
+      });
       trustedRendererOrigin = localWebServer.origin;
       activeRendererUrl = new URL("/desktop", localWebServer.origin).toString();
     } else if (app.isPackaged) {
@@ -485,15 +496,35 @@ app.whenReady().then(async () => {
   }
 });
 
-app.on("before-quit", () => {
-  if (localWebServer) {
-    localWebServer.stop();
-    localWebServer = null;
-  }
-  if (localDatabase) {
-    localDatabase.close();
-    localDatabase = null;
-  }
+app.on("before-quit", (event) => {
+  if (shutdownComplete) return;
+  event.preventDefault();
+  if (shutdownStarted) return;
+  shutdownStarted = true;
+
+  (async () => {
+    try {
+      if (localWebServer) {
+        await localWebServer.stop();
+        localWebServer = null;
+      }
+    } finally {
+      if (localDatabase) {
+        localDatabase.close();
+        localDatabase = null;
+      }
+      shutdownComplete = true;
+      app.quit();
+    }
+  })().catch((error) => {
+    console.error("POCKETDENTAL PRO shutdown error:", error);
+    if (localDatabase) {
+      try { localDatabase.close(); } catch (closeError) { console.error(closeError); }
+      localDatabase = null;
+    }
+    shutdownComplete = true;
+    app.exit(1);
+  });
 });
 
 app.on("window-all-closed", () => {
