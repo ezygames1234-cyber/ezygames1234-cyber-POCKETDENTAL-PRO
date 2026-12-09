@@ -24,6 +24,12 @@ test("packaged app includes the real standalone web application as an external r
   assert.ok(packageJson.build.files.includes("package.json"));
 });
 
+test("web staging explicitly includes the Next.js runtime required by standalone server.js", () => {
+  const buildSource = fs.readFileSync(path.join(desktopRoot, "scripts", "build-web.cjs"), "utf8");
+  assert.match(buildSource, /node_modules",\s*"next"/);
+  assert.match(buildSource, /missing node_modules\/next\/package\.json/);
+});
+
 test("native encrypted SQLite dependency is declared for Electron rebuild", () => {
   assert.equal(packageJson.dependencies["better-sqlite3-multiple-ciphers"], "13.2.0");
   assert.equal(packageJson.build.npmRebuild, true);
