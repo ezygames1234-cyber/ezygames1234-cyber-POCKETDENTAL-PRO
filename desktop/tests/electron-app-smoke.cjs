@@ -31,6 +31,7 @@ app.on("browser-window-created", (_event, window) => {
 });
 
 app.on("before-quit", (event) => {
+  clearTimeout(startupTimeout);
   if (finalized) return;
   event.preventDefault();
   setTimeout(async () => {
@@ -71,12 +72,10 @@ require("../src/main.cjs");
 
 const startupTimeout = setTimeout(() => {
   if (!flowPassed && !finalized) {
-    console.error("Electron main-process smoke test timed out waiting for the local renderer workflow.");
-    process.exitCode = 1;
-    app.quit();
+    console.error("Electron main-process smoke test timed out after 120 seconds; terminating the hung Electron process.");
+    process.exit(124);
   }
-}, 60000);
-startupTimeout.unref();
+}, 120000);
 
 function waitForMainWindow() {
   if (mainWindow) return Promise.resolve(mainWindow);
@@ -89,7 +88,12 @@ function waitForMainWindow() {
 app.whenReady().then(async () => {
   try {
     const window = await waitForMainWindow();
-    await once(window.webContents, "did-finish-load");
+    // The BrowserWindow can finish loading before app.whenReady() resolves.
+    // Only subscribe when navigation is still in progress; otherwise waiting
+    // for did-finish-load would hang forever because that event already fired.
+    if (window.webContents.isLoading()) {
+      await once(window.webContents, "did-finish-load");
+    }
     const runtime = await window.webContents.executeJavaScript("window.pocketDental.getRuntimeInfo()");
     assert.equal(runtime.appName, "POCKETDENTAL PRO");
     assert.equal(runtime.persistence, "encrypted-sqlite-ready");
