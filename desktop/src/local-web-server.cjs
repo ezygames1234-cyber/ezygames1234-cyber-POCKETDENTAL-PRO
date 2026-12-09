@@ -97,6 +97,12 @@ async function startLocalWebServer(options = {}) {
   });
 
   let stopped = false;
+  let childOutput = "";
+  const appendChildOutput = (stream, chunk) => {
+    childOutput = (childOutput + `[${stream}] ${String(chunk)}`).slice(-8000);
+  };
+  if (child.stdout) child.stdout.on("data", (chunk) => appendChildOutput("stdout", chunk));
+  if (child.stderr) child.stderr.on("data", (chunk) => appendChildOutput("stderr", chunk));
   const reportRuntimeError = (error) => {
     if (typeof options.onError === "function") options.onError(error);
   };
@@ -104,6 +110,7 @@ async function startLocalWebServer(options = {}) {
     await waitForHttpServer(origin, child, options.timeoutMs || 30000);
   } catch (error) {
     if (child && !child.killed) child.kill();
+    if (childOutput) error.message += `\\nLocal web-server output:\\n${childOutput}`;
     throw error;
   }
 
