@@ -3,7 +3,6 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { randomBytes } = require("node:crypto");
-const { app } = require("electron");
 const { openEncryptedDatabase } = require("../src/local-database.cjs");
 
 assert.ok(process.versions.electron, "must run inside Electron");
@@ -24,8 +23,8 @@ try {
     if (db) db.close();
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
-    // Electron remains alive after a synchronous smoke test unless explicitly exited.
-    // Without this, CI waits until the job timeout despite the database test passing.
-    app.exit(exitCode);
+    // This test is launched with ELECTRON_RUN_AS_NODE=1, so Electron's app
+    // module is unavailable. Exit the Node-compatible Electron runtime directly.
+    process.exit(exitCode);
   }
 }
