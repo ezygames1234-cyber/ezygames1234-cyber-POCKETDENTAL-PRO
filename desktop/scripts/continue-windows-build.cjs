@@ -91,6 +91,12 @@ try {
   runStage("Windows protected-key storage and encrypted database smoke test", npx, ["electron", "tests/electron-key-storage-smoke.cjs"]);
   runStage("x64 NSIS installer packaging", npx, ["electron-builder", "--win", "nsis", "--x64"]);
 
+  const unpackedNextRuntime = path.join(root, "release", "win-unpacked", "resources", "web", "node_modules", "next", "package.json");
+  if (!fs.existsSync(unpackedNextRuntime)) {
+    throw new Error("Packaged Windows application is missing resources/web/node_modules/next/package.json; refusing to publish an installer that cannot start its local web server.");
+  }
+  log(`PASS packaged Next.js runtime ${JSON.parse(fs.readFileSync(unpackedNextRuntime, "utf8")).version}`);
+
   const releaseDir = path.join(root, "release");
   const installers = fs.existsSync(releaseDir)
     ? fs.readdirSync(releaseDir).filter(name => name.toLowerCase().endsWith(".exe"))
