@@ -976,7 +976,7 @@ export default function DesktopWorkspacePage() {
           </div>) : <p>No local invoices yet.</p>}
           {paymentDraft.invoiceId && <form onSubmit={recordLocalPayment} style={{...formGrid,marginTop:12}}>
             <Field label="Payment amount (₹)"><input required type="number" min="0.01" step="0.01" value={paymentDraft.amountRupees} onChange={e=>setPaymentDraft(v=>({...v,amountRupees:e.target.value}))} style={fieldStyle}/></Field>
-            <Field label="Method"><select value={paymentDraft.paymentMethod} onChange={e=>setPaymentDraft(v=>({...v,paymentMethod:e.target.value}))} style={fieldStyle}><option value="UPI">UPI</option><option value="CASH">Cash</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option><option value="OTHER">Other</option></select></Field>
+            <Field label="Method"><select value={paymentDraft.paymentMethod} onChange={e=>setPaymentDraft(v=>({...v,paymentMethod:e.target.value as LocalPaymentMethod}))} style={fieldStyle}><option value="UPI">UPI</option><option value="CASH">Cash</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option><option value="OTHER">Other</option></select></Field>
             <Field label="Reference (optional)"><input maxLength={160} value={paymentDraft.reference} onChange={e=>setPaymentDraft(v=>({...v,reference:e.target.value}))} style={fieldStyle}/></Field>
             <button disabled={busy} style={buttonPrimary}>Save payment</button>
             <button type="button" disabled={busy} onClick={()=>setPaymentDraft(v=>({...v,invoiceId:""}))} style={buttonSecondary}>Close</button>
