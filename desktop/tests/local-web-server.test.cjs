@@ -84,3 +84,28 @@ test("local web server launches a staged Node web bundle and serves over loopbac
     fs.rmSync(temporaryRoot, { recursive: true, force: true });
   }
 });
+
+test("local web server reports process spawn errors without an unhandled child error", async () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const { EventEmitter } = require("node:events");
+  const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-web-spawn-error-"));
+  fs.writeFileSync(path.join(temporaryRoot, "server.js"), "/* test bundle */");
+  const child = new EventEmitter();
+  child.killed = false;
+  child.kill = () => { child.killed = true; };
+  try {
+    const start = startLocalWebServer({
+      bundleDirectory: temporaryRoot,
+      spawn: () => {
+        process.nextTick(() => child.emit("error", new Error("simulated spawn failure")));
+        return child;
+      },
+      timeoutMs: 1000
+    });
+    await assert.rejects(start, /Could not start the local POCKETDENTAL PRO web server: simulated spawn failure/);
+    assert.equal(child.killed, true);
+  } finally {
+    fs.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
