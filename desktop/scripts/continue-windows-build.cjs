@@ -67,6 +67,12 @@ function runStage(name, command, args, env = process.env) {
 try {
   runStage("desktop source checks", npm, ["run", "check"]);
   runStage("automated desktop tests", npm, ["test"]);
+  // Run the main-process IPC workflow before staging the Next.js bundle. Once
+  // build/web/server.js exists, main.cjs intentionally launches the integrated
+  // web shell; that renderer has a different hydration lifecycle from the
+  // legacy fixture used by this IPC smoke test. The separate web-shell smoke
+  // below validates the staged /desktop route after the bundle is built.
+  runStage("Electron main-process clinic workflow smoke test", npx, ["electron", "tests/electron-app-smoke.cjs"]);
   runStage("Next.js standalone web build and staging", npm, ["run", "build:web"], {
     ...process.env,
     POCKETDENTAL_DESKTOP_BUILD: "1",
@@ -83,7 +89,6 @@ try {
   runStage("Electron web-shell smoke test", npx, ["electron", "tests/electron-web-shell-smoke.cjs"]);
   runStage("Electron native encrypted SQLite smoke test", npx, ["electron", "tests/electron-sqlite-smoke.cjs"]);
   runStage("Windows protected-key storage and encrypted database smoke test", npx, ["electron", "tests/electron-key-storage-smoke.cjs"]);
-  runStage("Electron main-process clinic workflow smoke test", npx, ["electron", "tests/electron-app-smoke.cjs"]);
   runStage("x64 NSIS installer packaging", npx, ["electron-builder", "--win", "nsis", "--x64"]);
 
   const releaseDir = path.join(root, "release");
