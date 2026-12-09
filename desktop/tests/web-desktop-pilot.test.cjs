@@ -103,7 +103,7 @@ test("desktop patient detail reads local patient, clinical-note and FDI chart se
   assert.match(page, /Copy forward/);
   assert.match(page, /signChartSession/);
   assert.match(page, /\[session\?\.role\]/);
-  assert.match(page, /local encrypted database/);
+  assert.match(main, /openEncryptedDatabase\\(databasePath, databaseKeyBuffer\\)/);
 });
 
 test("radiograph vault is exposed only through the native file picker and authenticated local service", () => {
