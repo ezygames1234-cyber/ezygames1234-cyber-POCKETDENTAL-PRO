@@ -96,6 +96,10 @@ async function startLocalWebServer(options = {}) {
     windowsHide: true
   });
 
+  let stopped = false;
+  const reportRuntimeError = (error) => {
+    if (typeof options.onError === "function") options.onError(error);
+  };
   try {
     await waitForHttpServer(origin, child, options.timeoutMs || 30000);
   } catch (error) {
@@ -103,11 +107,40 @@ async function startLocalWebServer(options = {}) {
     throw error;
   }
 
+  // Keep an error listener after readiness: ChildProcess can emit a later
+  // asynchronous error (for example, a failed termination request).
+  child.on("error", reportRuntimeError);
+
   return {
     origin,
     child,
     stop() {
-      if (child && !child.killed) child.kill();
+      if (stopped) return Promise.resolve();
+      stopped = true;
+      if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+      return new Promise((resolve) => {
+        let timer;
+        const finish = () => {
+          clearTimeout(timer);
+          child.removeListener("exit", finish);
+          resolve();
+        };
+        child.once("exit", finish);
+        timer = setTimeout(() => {
+          // Do not hold application shutdown forever if Windows fails to
+          // deliver an exit event; the process has already received kill().
+          child.removeListener("exit", finish);
+          resolve();
+        }, options.stopTimeoutMs || 5000);
+        if (!child.killed) {
+          try {
+            child.kill();
+          } catch (error) {
+            reportRuntimeError(error);
+            finish();
+          }
+        }
+      });
     }
   };
 }
