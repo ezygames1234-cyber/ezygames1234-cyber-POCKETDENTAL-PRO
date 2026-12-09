@@ -27,6 +27,8 @@ test("packaged app includes the real standalone web application as an external r
 test("native encrypted SQLite dependency is declared for Electron rebuild", () => {
   assert.equal(packageJson.dependencies["better-sqlite3-multiple-ciphers"], "13.2.0");
   assert.equal(packageJson.build.npmRebuild, true);
+  assert.equal(packageJson.build.asar, true);
+  assert.ok(packageJson.build.asarUnpack.includes("node_modules/better-sqlite3-multiple-ciphers/**"));
 });
 
 test("packaged startup refuses to silently fall back when web bundle is missing", () => {
