@@ -86,6 +86,11 @@ try {
   }
   log("PASS staged real Next.js web application");
 
+  // Re-run the complete Electron main-process workflow with the real staged
+  // Next.js bundle present. The earlier run validates the legacy renderer;
+  // this one exercises the exact integrated startup path used by the installer,
+  // including the desktop-only Supabase placeholders passed to the local server.
+  runStage("Electron integrated Next.js desktop startup and clinic workflow smoke test", npx, ["electron", "tests/electron-app-smoke.cjs"]);
   runStage("Electron web-shell smoke test", npx, ["electron", "tests/electron-web-shell-smoke.cjs"]);
   runStage("Electron native encrypted SQLite smoke test", npx, ["electron", "tests/electron-sqlite-smoke.cjs"]);
   runStage("Windows protected-key storage and encrypted database smoke test", npx, ["electron", "tests/electron-key-storage-smoke.cjs"]);
