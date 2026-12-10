@@ -65,6 +65,9 @@ copyIfPresent(path.join(webRoot, "node_modules", "next"), path.join(stagedWeb, "
 // tracing may omit it when Next is explicitly copied above, so stage it beside
 // Next to keep the packaged server self-contained after installation.
 copyIfPresent(path.join(webRoot, "node_modules", "styled-jsx"), path.join(stagedWeb, "node_modules", "styled-jsx"));
+// Next server bundles import SWC helper functions at runtime. Include the
+// helper package explicitly because standalone tracing may omit this edge.
+copyIfPresent(path.join(webRoot, "node_modules", "@swc", "helpers"), path.join(stagedWeb, "node_modules", "@swc", "helpers"));
 const nextPackage = path.join(stagedWeb, "node_modules", "next", "package.json");
 if (!fs.existsSync(nextPackage)) {
   throw new Error("The staged standalone web runtime is missing node_modules/next/package.json.");
@@ -75,6 +78,11 @@ if (!fs.existsSync(styledJsxPackage)) {
   throw new Error("The staged standalone web runtime is missing node_modules/styled-jsx/package.json.");
 }
 console.log(`[desktop-build] Verified bundled styled-jsx runtime ${JSON.parse(fs.readFileSync(styledJsxPackage, "utf8")).version}.`);
+const swcHelpersPackage = path.join(stagedWeb, "node_modules", "@swc", "helpers", "package.json");
+if (!fs.existsSync(swcHelpersPackage)) {
+  throw new Error("The staged standalone web runtime is missing node_modules/@swc/helpers/package.json.");
+}
+console.log(`[desktop-build] Verified bundled @swc/helpers runtime ${JSON.parse(fs.readFileSync(swcHelpersPackage, "utf8")).version}.`);
 
 console.log("[desktop-build] Standalone web runtime staged at desktop/build/web.");
 console.log("[desktop-build] This step prepares assets only; Electron runtime integration and offline data parity remain separate release gates.");
