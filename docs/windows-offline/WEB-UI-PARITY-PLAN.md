@@ -7,7 +7,7 @@
 - The existing product UI lives under web/src/app and includes dashboard, patients and patient detail, appointments, clinical records, FDI chart, radiographs, treatment plans, billing, laboratory, inventory, reports, team, settings, login and clinic setup.
 - The Windows installer currently stages the Next.js standalone build, but Electron currently opens the local /desktop route.
 - web/src/app/desktop/page.tsx is a separate, locally backed UI. It is not the same interface as the normal web application.
-- The regular web application uses Supabase SSR in server components, middleware and server actions. A packaged Next.js server alone does not make those Supabase-backed flows work offline.
+- The regular web application uses Supabase SSR in server components, middleware and server actions. Desktop mode now bypasses Supabase session refresh in middleware and the server Supabase adapter throws if accidentally called; each migrated route must still select its local screen before invoking Supabase. A packaged Next.js server alone does not make those flows work offline.
 - Electron main process owns the encrypted SQLite database and domain services. Existing local services cover several core entities, but this is not yet a complete adapter for every web workflow.
 
 ## Target architecture
@@ -57,4 +57,4 @@
 
 ## Current status
 
-**IN PROGRESS — architecture decision recorded.** Repository inspection confirmed that the Windows build packages the real Next.js app but opens the separate /desktop pilot route. The shared web UI still depends on Supabase server components/actions/middleware, so full Windows parity requires the data-boundary and local-service work above. No feature-complete Windows build is claimed.
+**IN PROGRESS — route migration and desktop isolation underway.** The Windows build still opens the transitional /desktop workspace, which now links to local-data screens for patient, appointment, clinical-record, treatment, billing, laboratory, inventory, report, team and settings routes. Middleware bypass and server-adapter guards prevent normal Supabase session access in desktop mode. These are interim local screens, not full visual/workflow parity. The complete typed adapter, full workflow coverage, network-blocked acceptance and release gates remain open. No feature-complete Windows build is claimed.
