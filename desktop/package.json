@@ -48,6 +48,27 @@
         ]
       },
       {
+        "from": "build/web/node_modules/react",
+        "to": "web/node_modules/react",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "build/web/node_modules/react-dom",
+        "to": "web/node_modules/react-dom",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "build/web/node_modules/scheduler",
+        "to": "web/node_modules/scheduler",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
         "from": "build/web/node_modules/@next/env",
         "to": "web/node_modules/@next/env",
         "filter": [
