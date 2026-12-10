@@ -101,6 +101,11 @@ try {
     throw new Error("Packaged Windows application is missing resources/web/node_modules/styled-jsx/package.json; refusing to publish an installer that cannot start its local web server.");
   }
   log(`PASS packaged styled-jsx runtime ${JSON.parse(fs.readFileSync(unpackedStyledJsx, "utf8")).version}`);
+  const unpackedSwcHelpers = path.join(root, "release", "win-unpacked", "resources", "web", "node_modules", "@swc", "helpers", "package.json");
+  if (!fs.existsSync(unpackedSwcHelpers)) {
+    throw new Error("Packaged Windows application is missing resources/web/node_modules/@swc/helpers/package.json; refusing to publish an installer that cannot start its local web server.");
+  }
+  log(`PASS packaged @swc/helpers runtime ${JSON.parse(fs.readFileSync(unpackedSwcHelpers, "utf8")).version}`);
 
   const releaseDir = path.join(root, "release");
   const installers = fs.existsSync(releaseDir)
