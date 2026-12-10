@@ -30,9 +30,9 @@ test("web staging explicitly includes the Next.js runtime required by standalone
   assert.match(buildSource, /missing node_modules\/next\/package\.json/);
   for (const packageName of ["react", "react-dom", "scheduler"]) {
     assert.ok(buildSource.includes(`path.join(webRoot, "node_modules", packageName)`));
-    assert.ok(buildSource.includes(`node_modules/\${packageName}/package.json`));
+    assert.ok(buildSource.includes("node_modules/${packageName}/package.json"));
     assert.ok(packageJson.build.extraResources.some((resource) =>
-      resource.from === `build/web/node_modules/\${packageName}` && resource.to === `web/node_modules/\${packageName}`
+      resource.from === "build/web/node_modules/" + packageName && resource.to === "web/node_modules/" + packageName
     ));
   }
   assert.ok(buildSource.includes('path.join(webRoot, "node_modules", "@next", "env")'));
