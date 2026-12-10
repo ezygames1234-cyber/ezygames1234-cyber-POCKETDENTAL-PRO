@@ -38,6 +38,10 @@ function runStage(name, command, args, env = process.env) {
       env: { ...env, CSC_IDENTITY_AUTO_DISCOVERY: "false" },
       encoding: "utf8",
       maxBuffer: 20 * 1024 * 1024,
+      // Bound every child process so a stuck Electron/packaging process cannot
+      // consume an entire hosted Windows runner without a diagnostic failure.
+      timeout: /Electron/.test(name) ? 180000 : /NSIS|packaging/i.test(name) ? 1200000 : 900000,
+      killSignal: "SIGTERM",
       shell: process.platform === "win32"
     });
     const output = [result.stdout, result.stderr].filter(Boolean).join("");
@@ -46,7 +50,8 @@ function runStage(name, command, args, env = process.env) {
       fs.appendFileSync(logFile, output + (output.endsWith(os.EOL) ? "" : os.EOL));
     }
     if (result.error) {
-      log(`FAIL ${name}: ${result.error.message}`);
+      const reason = result.error.code === "ETIMEDOUT" ? `exceeded its bounded timeout (${/Electron/.test(name) ? "3" : /NSIS|packaging/i.test(name) ? "20" : "15"} minutes)` : result.error.message;
+      log(`FAIL ${name}: ${reason}`);
       throw new Error(`${name} could not start. See ${logFile}`);
     }
     if (result.status === 0) {
@@ -86,12 +91,11 @@ try {
   }
   log("PASS staged real Next.js web application");
 
-  // Re-run the complete Electron main-process workflow with the real staged
-  // Next.js bundle present. The earlier run validates the legacy renderer;
-  // this one exercises the exact integrated startup path used by the installer,
-  // including the desktop-only Supabase placeholders passed to the local server.
-  runStage("Electron integrated Next.js desktop startup and clinic workflow smoke test", npx, ["electron", "tests/electron-app-smoke.cjs"]);
-  runStage("Electron web-shell smoke test", npx, ["electron", "tests/electron-web-shell-smoke.cjs"]);
+  // The legacy IPC fixture above must run before the web bundle is staged.
+  // After staging, validate the actual /desktop route through Electron and the
+  // local Next.js server; do not rerun the legacy-renderer fixture against the
+  // new web-shell renderer.
+  runStage("Electron staged Next.js /desktop web-shell smoke test", npx, ["electron", "tests/electron-web-shell-smoke.cjs"]);
   runStage("Electron native encrypted SQLite smoke test", npx, ["electron", "tests/electron-sqlite-smoke.cjs"]);
   runStage("Windows protected-key storage and encrypted database smoke test", npx, ["electron", "tests/electron-key-storage-smoke.cjs"]);
   runStage("x64 NSIS installer packaging", npx, ["electron-builder", "--win", "nsis", "--x64"]);
