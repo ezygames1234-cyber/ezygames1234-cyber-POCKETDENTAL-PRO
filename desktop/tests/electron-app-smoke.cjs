@@ -118,10 +118,19 @@ app.whenReady().then(async () => {
     assert.equal(notes.length, 1);
     assert.equal(notes[0].signed, false);
     const branches = await window.webContents.executeJavaScript("window.pocketDental.listAppointmentBranches()");
+    // Use a deterministic local clinic time two days ahead so this
+    // acceptance test never expires as the calendar moves forward.
+    const appointmentDay = new Date();
+    appointmentDay.setDate(appointmentDay.getDate() + 2);
+    const appointmentDate = [
+      appointmentDay.getFullYear(),
+      String(appointmentDay.getMonth() + 1).padStart(2, "0"),
+      String(appointmentDay.getDate()).padStart(2, "0")
+    ].join("-");
     const appointmentInput = {
       patientId: patient.id,
       branchId: branches[0].id,
-      startsAt: "2026-12-10T10:00",
+      startsAt: appointmentDate + "T10:00",
       duration: 30,
       reason: "Synthetic E2E appointment",
       submissionKey: randomUUID()
