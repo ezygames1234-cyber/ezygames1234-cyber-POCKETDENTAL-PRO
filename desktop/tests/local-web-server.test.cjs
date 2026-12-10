@@ -51,8 +51,9 @@ test("local web server launches a staged Node web bundle and serves over loopbac
   fs.writeFileSync(path.join(bundleDirectory, "server.js"), [
     "const http = require('node:http');",
     "const server = http.createServer((request, response) => {",
+    "  if (request.url !== '/desktop') { response.writeHead(500); response.end('cloud route disabled'); return; }",
     "  response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });",
-    "  response.end('<!doctype html><title>POCKETDENTAL PRO test shell</title>');",
+    "  response.end('<!doctype html><title>POCKETDENTAL PRO desktop test shell</title>');",
     "});",
     "server.listen(Number(process.env.PORT), '127.0.0.1');"
   ].join("\n"));
@@ -61,7 +62,7 @@ test("local web server launches a staged Node web bundle and serves over loopbac
   try {
     running = await startLocalWebServer({ bundleDirectory, timeoutMs: 10000 });
     const response = await new Promise((resolve, reject) => {
-      const request = http.get(new URL("/", running.origin), (result) => {
+      const request = http.get(new URL("/desktop", running.origin), (result) => {
         let body = "";
         result.setEncoding("utf8");
         result.on("data", (chunk) => { body += chunk; });
@@ -71,7 +72,7 @@ test("local web server launches a staged Node web bundle and serves over loopbac
       request.setTimeout(5000, () => request.destroy(new Error("Loopback test request timed out.")));
     });
     assert.equal(response.statusCode, 200);
-    assert.match(response.body, /POCKETDENTAL PRO test shell/);
+    assert.match(response.body, /POCKETDENTAL PRO desktop test shell/);
   } finally {
     if (running) {
       await running.stop();

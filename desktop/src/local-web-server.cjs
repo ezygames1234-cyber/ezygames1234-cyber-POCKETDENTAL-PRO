@@ -107,7 +107,9 @@ async function startLocalWebServer(options = {}) {
     if (typeof options.onError === "function") options.onError(error);
   };
   try {
-    await waitForHttpServer(origin, child, options.timeoutMs || 30000);
+    // The root route is the cloud/Supabase app and intentionally fails in desktop mode.
+    // Probe the local-first workspace route actually loaded by the Electron window.
+    await waitForHttpServer(new URL("/desktop", origin).toString(), child, options.timeoutMs || 30000);
   } catch (error) {
     if (child && !child.killed) child.kill();
     if (childOutput) error.message += `\nLocal web-server output:\n${childOutput}`;
