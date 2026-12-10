@@ -19,6 +19,7 @@ export default function DesktopTreatmentPlansPage(){
   const api=window.pocketDental;if(!api)throw new Error("The Windows local data service is unavailable.");
   const auth=await api.getAuthState();if(!auth.session)throw new Error("Your local clinic session has expired. Sign in again.");
   setRole(auth.session.role);
+  if(!["owner","admin","dentist","assistant"].includes(auth.session.role))throw new Error("Your clinic role cannot view treatment plans.");
   const rows=await api.searchPatients({includeArchived:false,limit:500});
   setPatients(rows);
   const groups=await Promise.all(rows.map(async patient=>(await api.listTreatmentPlans(patient.id)).map(plan=>({patient,plan}))));
