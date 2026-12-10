@@ -1,7 +1,7 @@
 const {randomUUID}=require("node:crypto");
 const {enqueueSyncEventInTransaction}=require("./local-sync-event-writer.cjs");
-const READ_ROLES=new Set(["owner","admin","dentist","assistant","receptionist"]);
-const WRITE_ROLES=new Set(["owner","admin","dentist","receptionist"]);
+const READ_ROLES=new Set(["owner","admin","dentist","assistant","receptionist","accountant"]);
+const WRITE_ROLES=new Set(["owner","admin","dentist","receptionist","accountant"]);
 class BillingService {
   constructor(db,authService){this.db=db;this.authService=authService;}
   scope(patientId,write=false){
@@ -70,6 +70,12 @@ class BillingService {
     const amountPaise=Number(input&&input.amountPaise),method=String(input&&input.paymentMethod||"").toUpperCase();
     const reference=String(input&&input.reference||"").trim(),notes=String(input&&input.notes||"").trim();
     if(!Number.isSafeInteger(amountPaise)||amountPaise<1||amountPaise>100000000000||!["CASH","UPI","CARD","BANK_TRANSFER","OTHER"].includes(method)||reference.length>160||notes.length>1000) throw new Error("Enter a valid payment amount and method.");
+    const invoice=this.db.prepare(`SELECT i.id,i.status,i.total_paise AS total,
+      COALESCE((SELECT SUM(p.amount_paise) FROM local_invoice_payments p WHERE p.invoice_id=i.id),0) AS paid
+      FROM local_invoices i WHERE i.id=? AND i.practice_id=? AND i.patient_id=?`).get(invoiceId,actor.practiceId,patient.id);
+    if(!invoice) throw new Error("Invoice not found for this patient.");
+    if(!["ISSUED","PARTIALLY_PAID"].includes(invoice.status)) throw new Error("Only an issued invoice with a balance can receive payment.");
+    if(!Number.isSafeInteger(invoice.total)||amountPaise>invoice.total-invoice.paid) throw new Error("Payment exceeds the remaining invoice balance.");
     const id=randomUUID(),now=new Date().toISOString();
     this.db.transaction(()=>{
       this.db.prepare("INSERT INTO local_invoice_payments(id,practice_id,patient_id,invoice_id,amount_paise,payment_method,reference,notes,received_by,received_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
