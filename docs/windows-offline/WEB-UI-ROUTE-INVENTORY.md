@@ -1,0 +1,46 @@
+# Shared web UI route inventory — Windows parity baseline
+
+This inventory is derived from the checked-in Next.js App Router source on feature/windows-offline-desktop. It records the current route surface; it is not proof that every route is fully migrated to local storage.
+
+| Route | Source | Current data dependency | Windows parity target |
+|---|---|---|---|
+| / | web/src/app/page.tsx | Supabase SSR auth, membership, dashboard queries | Same dashboard UI backed by local adapter |
+| /login | web/src/app/login/page.tsx | Supabase authentication | Local Windows login; preserve Supabase login on PWA |
+| /forgot-password | web/src/app/forgot-password/page.tsx | Supabase password recovery | Desktop-specific local account recovery/help; no Google login |
+| /reset-password | web/src/app/reset-password/page.tsx | Supabase password reset | Desktop-specific local credential change/recovery |
+| /setup/clinic | web/src/app/setup/clinic/page.tsx | Supabase owner/clinic bootstrap | Local owner/clinic bootstrap |
+| /patients | web/src/app/patients/page.tsx | Supabase patient list/search/actions | Same patient UI backed by local database |
+| /patients/[id] | web/src/app/patients/[id]/page.tsx | Supabase patient, notes, chart, treatment and radiograph queries | Same patient detail UI backed by local services and file vault |
+| /appointments | web/src/app/appointments/page.tsx | Supabase appointments, branches, patients, dentists and actions | Same appointment UI with local conflict checks and audit |
+| /clinical-records | web/src/app/clinical-records/page.tsx | Clinical record data/actions | Same clinical-record UI backed by local clinical history |
+| /treatment-plans | web/src/app/treatment-plans/page.tsx | Supabase treatment plans and actions | Same treatment plan UI backed by local service |
+| /billing | web/src/app/billing/page.tsx | Supabase invoices, payments and actions | Same billing UI with atomic local financial ledger |
+| /laboratory | web/src/app/laboratory/page.tsx | Supabase lab orders and actions | Same lab UI with local event history |
+| /inventory | web/src/app/inventory/page.tsx | Supabase stock, items and movements | Same inventory UI with transactional local stock ledger |
+| /reports | web/src/app/reports/page.tsx | Supabase report queries | Same reports UI from local records; label statutory limitations accurately |
+| /team | web/src/app/team/page.tsx | Supabase memberships, roles and invitations | Same team UI with local role enforcement |
+| /settings | web/src/app/settings/page.tsx | Supabase practice/branch settings and actions | Same settings UI backed by local settings service |
+| /auth/callback | web/src/app/auth/callback/route.ts | Supabase OAuth/session callback | Not used for local Windows sign-in; PWA callback unchanged |
+| /desktop | web/src/app/desktop/page.tsx | Electron preload API and local services | Transitional pilot only; not the final Windows UI |
+
+## Shared UI components and workflows
+
+- Shared shell: web/src/app/layout.tsx and web/src/app/globals.css.
+- Dashboard UI: web/src/app/dashboard-client.tsx.
+- Patient chart components: dental-chart.tsx, fdi-surface-chart.tsx, fdi-chart-comparison.tsx and tooth-3d-viewer.tsx.
+- RVG components/actions: radiographs.tsx and radiograph-actions.ts.
+- Appointment, billing, inventory, laboratory, team and settings server actions live beside their respective routes.
+- Examination title and searchable picker components are shared UI and must remain available in Windows mode.
+
+## Known architectural blockers before switching the Windows entry route
+
+1. The root route calls Supabase auth and database queries directly in a server component.
+2. The middleware currently performs Supabase session refresh when Supabase environment variables exist.
+3. Most module actions use Supabase server client calls; simply loading / in Electron will still invoke the cloud adapter.
+4. The patient detail page and RVG flow include private object-storage operations; these need a local encrypted file-vault adapter.
+5. Some client components use the Supabase browser client. These calls must be routed through an explicit desktop-safe server boundary without changing the PWA path.
+6. Existing local SQLite services are not yet a complete replacement for every query, RPC, trigger, RLS rule, storage policy or transaction.
+
+## Acceptance rule
+
+Every route above must render the shared web UI in Windows mode and complete its required synthetic workflows with network access disabled. A route is not marked PASS merely because it returns HTML or because its page can be opened. PWA regression tests must continue to pass.
