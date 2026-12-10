@@ -48,6 +48,13 @@
         ]
       },
       {
+        "from": "build/web/node_modules/@next/env",
+        "to": "web/node_modules/@next/env",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
         "from": "build/web/node_modules/styled-jsx",
         "to": "web/node_modules/styled-jsx",
         "filter": [
