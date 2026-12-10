@@ -35,7 +35,7 @@ This inventory is derived from the checked-in Next.js App Router source on featu
 ## Known architectural blockers before switching the Windows entry route
 
 1. The root route calls Supabase auth and database queries directly in a server component.
-2. The middleware currently performs Supabase session refresh when Supabase environment variables exist.
+2. Desktop middleware bypass and a server Supabase-client guard are now implemented. Continue route/action testing to prove every Windows path stays on local services.
 3. Most module actions use Supabase server client calls; simply loading / in Electron will still invoke the cloud adapter.
 4. The patient detail page and RVG flow include private object-storage operations; these need a local encrypted file-vault adapter.
 5. Some client components use the Supabase browser client. These calls must be routed through an explicit desktop-safe server boundary without changing the PWA path.
@@ -63,7 +63,7 @@ The following routes now have desktop-mode branches that render local-data scree
 | /team | `team/desktop-page.tsx` | Local staff creation, roles, activation and password reset | Audit review and role-by-role acceptance tests |
 | /settings | `settings/desktop-page.tsx` | Local clinic profile and branch management | Branch contact/address fields, complete preferences and settings acceptance tests |
 
-The transitional `/desktop` route now links to these module routes after local sign-in. Electron still opens `/desktop`; do not switch the entry route until shared navigation, route authorization, local adapter coverage and offline acceptance are complete.
+The transitional `/desktop` route now links to these module routes after local sign-in. Electron still opens `/desktop`; do not switch the entry route until the shared application shell, route authorization, local adapter coverage and offline acceptance are complete. Middleware bypasses Supabase session refresh in desktop mode, and the server Supabase adapter rejects accidental calls.
 
 ### Verification boundary
 
