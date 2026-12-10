@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type Session = { role: string; clinicName: string; username: string; fullName: string };
@@ -102,7 +103,7 @@ export default function DesktopPatientsPage() {
       <div className="patients-card-head"><div><h2>Recent patients</h2><p>Latest 100 patient records stored on this computer.</p></div></div>
       <div className="patient-form"><div><label htmlFor="patient-search">Search patients</label><input id="patient-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Name, patient code or mobile number" /></div><button className="patient-submit" type="button" onClick={() => { setLoading(true); setError(""); void load(query).catch(cause => setError(cause instanceof Error ? cause.message : "Search failed.")).finally(() => setLoading(false)); }}>Search</button></div>
       <div className="patient-table-wrap"><table className="patient-table"><thead><tr><th>Patient</th><th>Mobile</th><th>Date of birth</th><th>Medical alerts</th></tr></thead><tbody>
-        {loading ? <tr><td colSpan={4} className="patient-empty">Loading local patient records…</td></tr> : patients.map(patient => <tr key={patient.id}><td><strong>{patient.fullName}</strong><small>{patient.patientCode} · Patient detail screen is being migrated next</small></td><td>{patient.phone || "—"}</td><td>{patient.dateOfBirth ? new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeZone:"Asia/Kolkata"}).format(new Date(patient.dateOfBirth + "T00:00:00+05:30")) : "—"}</td><td>{patient.medicalAlerts.length ? <span className="patient-alert">{patient.medicalAlerts.join(", ")}</span> : <span className="patient-muted">None recorded</span>}</td></tr>)}
+        {loading ? <tr><td colSpan={4} className="patient-empty">Loading local patient records…</td></tr> : patients.map(patient => <tr key={patient.id}><td><Link href={`/patients/${patient.id}`} className="patient-record-link"><strong>{patient.fullName}</strong><small>{patient.patientCode} · Open patient workspace →</small></Link></td><td>{patient.phone || "—"}</td><td>{patient.dateOfBirth ? new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeZone:"Asia/Kolkata"}).format(new Date(patient.dateOfBirth + "T00:00:00+05:30")) : "—"}</td><td>{patient.medicalAlerts.length ? <span className="patient-alert">{patient.medicalAlerts.join(", ")}</span> : <span className="patient-muted">None recorded</span>}</td></tr>)}
         {!loading && !patients.length && <tr><td colSpan={4} className="patient-empty">No patients found in this local clinic.</td></tr>}
       </tbody></table></div>
     </section>

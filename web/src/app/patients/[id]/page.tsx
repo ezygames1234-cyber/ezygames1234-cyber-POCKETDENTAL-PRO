@@ -6,10 +6,12 @@ import FdiSurfaceChart from "./fdi-surface-chart";
 import PatientRadiographs from "./radiographs";
 import FdiChartComparison from "./fdi-chart-comparison";
 import ExaminationTitleField from "../../components/ExaminationTitleField";
+import DesktopPatientWorkspace from "./desktop-page";
 
 
 export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string}>}) {
   const {id} = await params;
+  if (process.env.POCKETDENTAL_DESKTOP_MODE === "1") return <DesktopPatientWorkspace patientId={id} />;
   const query = await searchParams;
   const supabase = await createClient();
   const {data:{user},error:authError} = await supabase.auth.getUser();
