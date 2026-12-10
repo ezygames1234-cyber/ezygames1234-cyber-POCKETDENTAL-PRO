@@ -90,6 +90,7 @@ try {
   runStage("Electron native encrypted SQLite smoke test", npx, ["electron", "tests/electron-sqlite-smoke.cjs"]);
   runStage("Windows protected-key storage and encrypted database smoke test", npx, ["electron", "tests/electron-key-storage-smoke.cjs"]);
   runStage("x64 NSIS installer packaging", npx, ["electron-builder", "--win", "nsis", "--x64"]);
+  runStage("Packaged Windows local web-server startup and /desktop HTTP smoke test", process.execPath, ["tests/packaged-web-server-smoke.cjs"]);
 
   const unpackedNextRuntime = path.join(root, "release", "win-unpacked", "resources", "web", "node_modules", "next", "package.json");
   if (!fs.existsSync(unpackedNextRuntime)) {
