@@ -61,6 +61,10 @@ copyIfPresent(path.join(webRoot, "public"), path.join(stagedWeb, "public"));
 // omitting the Next package itself. Bundle the exact installed Next runtime
 // explicitly so server.js can resolve require("next") after NSIS installation.
 copyIfPresent(path.join(webRoot, "node_modules", "next"), path.join(stagedWeb, "node_modules", "next"));
+// The Next server imports @next/env from its runtime config loader. This package
+// is not guaranteed to be traced into standalone output when Next is copied
+// explicitly, so stage it alongside Next for the packaged Windows server.
+copyIfPresent(path.join(webRoot, "node_modules", "@next", "env"), path.join(stagedWeb, "node_modules", "@next", "env"));
 // Next.js loads styled-jsx as a package-level runtime dependency. Standalone
 // tracing may omit it when Next is explicitly copied above, so stage it beside
 // Next to keep the packaged server self-contained after installation.
@@ -73,6 +77,11 @@ if (!fs.existsSync(nextPackage)) {
   throw new Error("The staged standalone web runtime is missing node_modules/next/package.json.");
 }
 console.log(`[desktop-build] Verified bundled Next.js runtime ${JSON.parse(fs.readFileSync(nextPackage, "utf8")).version}.`);
+const nextEnvPackage = path.join(stagedWeb, "node_modules", "@next", "env", "package.json");
+if (!fs.existsSync(nextEnvPackage)) {
+  throw new Error("The staged standalone web runtime is missing node_modules/@next/env/package.json.");
+}
+console.log(`[desktop-build] Verified bundled @next/env runtime ${JSON.parse(fs.readFileSync(nextEnvPackage, "utf8")).version}.`);
 const styledJsxPackage = path.join(stagedWeb, "node_modules", "styled-jsx", "package.json");
 if (!fs.existsSync(styledJsxPackage)) {
   throw new Error("The staged standalone web runtime is missing node_modules/styled-jsx/package.json.");
