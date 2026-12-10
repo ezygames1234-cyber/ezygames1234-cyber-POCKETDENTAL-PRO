@@ -44,3 +44,30 @@ This inventory is derived from the checked-in Next.js App Router source on featu
 ## Acceptance rule
 
 Every route above must render the shared web UI in Windows mode and complete its required synthetic workflows with network access disabled. A route is not marked PASS merely because it returns HTML or because its page can be opened. PWA regression tests must continue to pass.
+
+## Interim Windows route implementation status — 2026-12-10
+
+The following routes now have desktop-mode branches that render local-data screens through the typed `window.pocketDental` bridge. These are **functional migration screens, not yet visual or workflow parity with the complete PWA screens**. The regular PWA branch remains the existing Supabase implementation.
+
+| Route | Windows-local screen | Current coverage | Important remaining parity work |
+|---|---|---|---|
+| /patients | `patients/desktop-page.tsx` | Local patient search and registration/list | Match full web patient list, filters, edit/archive UX and validation |
+| /patients/[id] | `patients/[id]/desktop-page.tsx` | Patient detail, notes, basic FDI findings, RVG, plan/invoice/lab summaries | Full editable demographics, visual 2D FDI chart, 3D explanation, complete RVG comparison and CRUD handoffs |
+| /appointments | `appointments/desktop-page.tsx` | Local booking, filters, status changes and history | Visual calendar/day views and complete reschedule workflow parity |
+| /clinical-records | `clinical-records/desktop-page.tsx` | Read-only index of local notes, linked to patient | Search/filter and full record/signature workflow |
+| /treatment-plans | `treatment-plans/desktop-page.tsx` | Create one-procedure plans; activate/complete | Multi-item editing, sittings, consent, chart handoff and richer estimate workflow |
+| /billing | `billing/desktop-page.tsx` | Issue invoice from approved plan; receive payments | GST/tax particulars, invoice print/PDF, receipts, void/credit-note and chart-source validation |
+| /laboratory | `laboratory/desktop-page.tsx` | Create patient-linked order, plan link, status transitions | Multiple work types per order, full event review, lab dispatch/receipt/fit workflow and inventory consumption |
+| /inventory | `inventory/desktop-page.tsx` | Item register, reorder levels, stock movements/history | Supplier/purchase orders, category/stock valuation parity and lab consumption UX |
+| /reports | `reports/desktop-page.tsx` | Local operational summaries and CSV export | Full report catalogue, filters, print/PDF and reconciliation parity |
+| /team | `team/desktop-page.tsx` | Local staff creation, roles, activation and password reset | Audit review and role-by-role acceptance tests |
+| /settings | `settings/desktop-page.tsx` | Local clinic profile and branch management | Branch contact/address fields, complete preferences and settings acceptance tests |
+
+The transitional `/desktop` route now links to these module routes after local sign-in. Electron still opens `/desktop`; do not switch the entry route until shared navigation, route authorization, local adapter coverage and offline acceptance are complete.
+
+### Verification boundary
+
+- A successful offline-project documentation/audit workflow is not a web typecheck or UI acceptance test.
+- The Windows installer workflow compiles/packages the current app, but a successful package alone does not prove all clinical workflows or visual parity.
+- All new module screens must pass TypeScript/build checks and synthetic offline interaction tests before their rows can be marked PASS.
+- No production/staging database, PWA deployment, Android build or live patient data is changed by this migration.
