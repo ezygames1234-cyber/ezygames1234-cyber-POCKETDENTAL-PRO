@@ -53,6 +53,13 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "build/web/node_modules/@swc/helpers",
+        "to": "web/node_modules/@swc/helpers",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "asar": true,
