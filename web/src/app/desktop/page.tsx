@@ -668,6 +668,11 @@ export default function DesktopWorkspacePage() {
         <div><p style={{margin:0,color:"#007BFF",fontWeight:700,letterSpacing:2,fontSize:12}}>SVANAM SOFTS</p><h1 style={{margin:"6px 0",fontSize:30}}>POCKETDENTAL PRO</h1><p style={{margin:0,color:"#52627A"}}>Windows offline workspace · Local encrypted storage</p></div>
         {session && <button onClick={signOut} disabled={busy} style={buttonSecondary}>Sign out</button>}
       </header>
+      {session && <nav aria-label="Clinic modules" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,marginBottom:22}}>
+        {[
+          ["/patients","Patients"],["/appointments","Appointments"],["/clinical-records","Clinical records"],["/treatment-plans","Treatment plans"],["/billing","Billing & payments"],["/laboratory","Laboratory"],["/inventory","Inventory"],["/reports","Reports"],["/team","Team & access"],["/settings","Clinic settings"]
+        ].map(([href,label])=><a key={href} href={href} style={{display:"block",padding:"13px 15px",border:"1px solid #D9E3F0",borderRadius:12,background:"#FFFFFF",color:"#0B1F44",fontWeight:700,textDecoration:"none",boxShadow:"0 2px 8px rgba(11,31,68,.04)"}}>{label} <span aria-hidden="true" style={{color:"#007BFF"}}>→</span></a>)}
+      </nav>}
       {session && ["owner","admin"].includes(session.role) && <Panel>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
           <div><h2 style={{marginTop:0,marginBottom:4}}>Offline synchronization queue</h2><p style={{margin:0,color:"#64748B",fontSize:13}}>Local changes are safely queued on this computer. Cloud sync transport is not connected yet.</p></div>
