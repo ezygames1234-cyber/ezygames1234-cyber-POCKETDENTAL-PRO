@@ -61,6 +61,15 @@ copyIfPresent(path.join(webRoot, "public"), path.join(stagedWeb, "public"));
 // omitting the Next package itself. Bundle the exact installed Next runtime
 // explicitly so server.js can resolve require("next") after NSIS installation.
 copyIfPresent(path.join(webRoot, "node_modules", "next"), path.join(stagedWeb, "node_modules", "next"));
+// The explicitly staged Next runtime resolves React from the same node_modules root.
+// Standalone tracing can omit these peer/runtime packages, so stage the exact
+// versions installed by the web app rather than relying on the build machine.
+for (const packageName of ["react", "react-dom", "scheduler"]) {
+  copyIfPresent(
+    path.join(webRoot, "node_modules", packageName),
+    path.join(stagedWeb, "node_modules", packageName)
+  );
+}
 // The Next server imports @next/env from its runtime config loader. This package
 // is not guaranteed to be traced into standalone output when Next is copied
 // explicitly, so stage it alongside Next for the packaged Windows server.
@@ -77,6 +86,13 @@ if (!fs.existsSync(nextPackage)) {
   throw new Error("The staged standalone web runtime is missing node_modules/next/package.json.");
 }
 console.log(`[desktop-build] Verified bundled Next.js runtime ${JSON.parse(fs.readFileSync(nextPackage, "utf8")).version}.`);
+for (const packageName of ["react", "react-dom", "scheduler"]) {
+  const packageFile = path.join(stagedWeb, "node_modules", packageName, "package.json");
+  if (!fs.existsSync(packageFile)) {
+    throw new Error(`The staged standalone web runtime is missing node_modules/${packageName}/package.json.`);
+  }
+  console.log(`[desktop-build] Verified bundled ${packageName} runtime ${JSON.parse(fs.readFileSync(packageFile, "utf8")).version}.`);
+}
 const nextEnvPackage = path.join(stagedWeb, "node_modules", "@next", "env", "package.json");
 if (!fs.existsSync(nextEnvPackage)) {
   throw new Error("The staged standalone web runtime is missing node_modules/@next/env/package.json.");
