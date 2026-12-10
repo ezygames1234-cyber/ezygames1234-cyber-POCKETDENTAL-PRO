@@ -28,6 +28,11 @@ test("web staging explicitly includes the Next.js runtime required by standalone
   const buildSource = fs.readFileSync(path.join(desktopRoot, "scripts", "build-web.cjs"), "utf8");
   assert.match(buildSource, /node_modules",\s*"next"/);
   assert.match(buildSource, /missing node_modules\/next\/package\.json/);
+  assert.ok(buildSource.includes('path.join(webRoot, "node_modules", "@next", "env")'));
+  assert.ok(buildSource.includes("missing node_modules/@next/env/package.json"));
+  assert.ok(packageJson.build.extraResources.some((resource) =>
+    resource.from === "build/web/node_modules/@next/env" && resource.to === "web/node_modules/@next/env"
+  ));
   assert.ok(buildSource.includes('path.join(webRoot, "node_modules", "styled-jsx")'));
   assert.ok(buildSource.includes("missing node_modules/styled-jsx/package.json"));
   assert.ok(buildSource.includes('path.join(webRoot, "node_modules", "@swc", "helpers")'));
