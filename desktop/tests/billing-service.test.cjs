@@ -3,7 +3,7 @@ const {openEncryptedDatabase}=require("../src/local-database.cjs"),{runMigration
 function fixture(t){const folder=fs.mkdtempSync(path.join(os.tmpdir(),"pocketdental-billing-")),db=openEncryptedDatabase(path.join(folder,"clinic.db"),randomBytes(32));t.after(()=>{if(db.open)db.close();fs.rmSync(folder,{recursive:true,force:true});});runMigrations(db,path.join(__dirname,"../migrations"));const auth=new LocalAuthService(db);auth.bootstrapOwner({clinicName:"Synthetic Billing Clinic",fullName:"Synthetic Dentist",username:"billing.owner",password:"Synthetic-Billing-Password-123"});const patient=new PatientService(db,auth).register({fullName:"Synthetic Billing Patient",phone:"9000000092",gender:"Female"});const plans=new TreatmentPlanService(db,auth),plan=plans.create(patient.id,{title:"Synthetic treatment",items:[{procedureName:"Restoration",fdiCode:"36",quantity:1,unitFeePaise:125000}]});plans.updateStatus(patient.id,plan.id,"ACTIVE");return {db,patient,plan,service:new BillingService(db,auth)};}
 test("invoice is generated from active treatment plan and audited",t=>{const {db,patient,plan,service}=fixture(t),invoice=service.create(patient.id,{treatmentPlanId:plan.id,notes:"Synthetic only"});assert.equal(invoice.totalPaise,125000);assert.equal(invoice.status,"DRAFT");assert.equal(db.prepare("SELECT action FROM audit_logs WHERE action='INVOICE_CREATED'").get().action,"INVOICE_CREATED");});
 test("issue invoice and accept partial then final payments",t=>{const {patient,plan,service}=fixture(t),invoice=service.create(patient.id,{treatmentPlanId:plan.id});service.issue(patient.id,invoice.id);let result=service.recordPayment(patient.id,invoice.id,{amountPaise:50000,paymentMethod:"UPI",reference:"SYNTHETIC-UPI"});assert.equal(result.status,"PARTIALLY_PAID");assert.equal(result.balancePaise,75000);result=service.recordPayment(patient.id,invoice.id,{amountPaise:75000,paymentMethod:"CASH"});assert.equal(result.status,"PAID");assert.equal(result.balancePaise,0);assert.equal(result.payments.length,2);});
-test("cannot overpay, pay draft invoices or mutate payment history",t=>{const {db,patient,plan,service}=fixture(t),invoice=service.create(patient.id,{treatmentPlanId:plan.id});assert.throws(()=>service.recordPayment(patient.id,invoice.id,{amountPaise:1,paymentMethod:"CASH"}),/payment exceeds/);service.issue(patient.id,invoice.id);assert.throws(()=>service.recordPayment(patient.id,invoice.id,{amountPaise:125001,paymentMethod:"CASH"}),/payment exceeds/);service.recordPayment(patient.id,invoice.id,{amountPaise:1000,paymentMethod:"CASH"});const payment=db.prepare("SELECT id FROM local_invoice_payments").get();assert.throws(()=>db.prepare("DELETE FROM local_invoice_payments WHERE id=?").run(payment.id),/cannot be deleted/);assert.throws(()=>db.prepare("UPDATE local_invoice_payments SET amount_paise=2 WHERE id=?").run(payment.id),/immutable/);});
+test("cannot overpay, pay draft invoices or mutate payment history",t=>{const {db,patient,plan,service}=fixture(t),invoice=service.create(patient.id,{treatmentPlanId:plan.id});assert.throws(()=>service.recordPayment(patient.id,invoice.id,{amountPaise:1,paymentMethod:"CASH"}),/issued invoice/);service.issue(patient.id,invoice.id);assert.throws(()=>service.recordPayment(patient.id,invoice.id,{amountPaise:125001,paymentMethod:"CASH"}),/remaining invoice balance/);service.recordPayment(patient.id,invoice.id,{amountPaise:1000,paymentMethod:"CASH"});const payment=db.prepare("SELECT id FROM local_invoice_payments").get();assert.throws(()=>db.prepare("DELETE FROM local_invoice_payments WHERE id=?").run(payment.id),/cannot be deleted/);assert.throws(()=>db.prepare("UPDATE local_invoice_payments SET amount_paise=2 WHERE id=?").run(payment.id),/immutable/);});
 test("rejects invoice for draft treatment plan",t=>{const {patient,service,db}=fixture(t);const row=db.prepare("SELECT id FROM patients").get();assert.throws(()=>service.create(patient.id,{treatmentPlanId:"missing"}),/active or completed/);});
 
 
@@ -62,4 +62,20 @@ test("payment receipt, invoice balance and audit roll back when outbox enqueue f
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_invoice_payments").get().count,0);
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='INVOICE_PAYMENT_RECEIVED'").get().count,0);
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count,outboxBefore);
+});
+
+
+test("accountant role can read billing and receive payments within the remaining balance",t=>{
+  const {db,patient,plan,auth,service}=fixture(t);
+  const {LocalTeamService}=require("../src/local-team-service.cjs");
+  new LocalTeamService(db,auth).create({username:"billing.accountant",fullName:"Synthetic Accountant",role:"accountant",password:"Synthetic-Accountant-Password-123"});
+  const invoice=service.create(patient.id,{treatmentPlanId:plan.id});
+  service.issue(patient.id,invoice.id);
+  auth.logout();
+  auth.login({username:"billing.accountant",password:"Synthetic-Accountant-Password-123"});
+  const accountantBilling=new BillingService(db,auth);
+  assert.equal(accountantBilling.list(patient.id).length,1);
+  const receipt=accountantBilling.recordPayment(patient.id,invoice.id,{amountPaise:25000,paymentMethod:"UPI"});
+  assert.equal(receipt.status,"PARTIALLY_PAID");
+  assert.equal(receipt.balancePaise,100000);
 });
