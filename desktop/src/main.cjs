@@ -470,6 +470,18 @@ app.whenReady().then(async () => {
     if (fs.existsSync(path.join(webBundleDirectory, "server.js"))) {
       localWebServer = await startLocalWebServer({
         bundleDirectory: webBundleDirectory,
+        // The Windows edition is a local-first application and does not use
+        // Supabase for authentication or clinic storage. Next.js still loads
+        // shared server modules (including the web auth callback) that expect
+        // these public settings to exist. Supply deliberately unreachable,
+        // non-secret local placeholders so those modules cannot block startup
+        // or accidentally connect to a real cloud project.
+        env: {
+          POCKETDENTAL_DESKTOP_MODE: "1",
+          NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:1",
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_desktop_local_only",
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ""
+        },
         onError: (error) => {
           console.error("POCKETDENTAL PRO local web-server process error:", error);
           if (!shutdownStarted) {
