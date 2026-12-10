@@ -28,6 +28,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
   const [notice, setNotice] = useState("");
   const [noteDraft, setNoteDraft] = useState({ subjective: "", objective: "", assessment: "", planText: "", prescriptionSummary: "" });
   const [examDraft, setExamDraft] = useState({ examinationDate: today(), title: "Routine Examination" });
+  const [customExamTitle, setCustomExamTitle] = useState("");
   const [findingDraft, setFindingDraft] = useState({ fdiCode: "11", surfaceCode: "WHOLE", dentitionType: "ADULT", findingCode: "CARIES", lifecycleState: "PLANNED", notes: "" });
   const [imagePreview, setImagePreview] = useState("");
 
@@ -75,17 +76,18 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
 
     <section className="patients-card"><div className="patients-card-head"><div><h2>Dental examinations · FDI chart</h2><p>Each examination is stored separately. Signing locks the selected examination.</p></div></div>
       <div className="patient-form"><label>Examination<select value={activeSession} onChange={async e => { const id=e.target.value; setActiveSession(id); if(id) setFindings(await window.pocketDental!.listSurfaceItems({patientId,sessionId:id})); }}>{sessions.map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title} · {s.status}</option>)}</select></label></div>
-      <form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(async()=>{const s=await window.pocketDental!.createChartSession({patientId,...examDraft,copyFromSessionId:activeSession||undefined});setActiveSession(s.id);},"New examination created locally.");}}>
+      <form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(async()=>{const title = examDraft.title === "Other" ? customExamTitle.trim() : examDraft.title; if (title.length < 2) throw new Error("Enter a custom examination title."); const s=await window.pocketDental!.createChartSession({patientId,examinationDate:examDraft.examinationDate,title,copyFromSessionId:activeSession||undefined});setActiveSession(s.id);},"New examination created locally.");}}>
         <label>Date<input type="date" value={examDraft.examinationDate} max={today()} onChange={e=>setExamDraft({...examDraft,examinationDate:e.target.value})} required/></label>
-        <label>Examination title<select value={examDraft.title} onChange={e=>setExamDraft({...examDraft,title:e.target.value})}><option>Routine Examination</option><option>Emergency Examination</option><option>Review</option><option>Other</option></select></label>
+        <label>Examination title<select value={examDraft.title} onChange={e=>setExamDraft({...examDraft,title:e.target.value})}><option>Routine Examination</option><option>Emergency Examination</option><option>Review</option><option>Other</option></select></label>{examDraft.title === "Other" && <label>Custom examination title<input value={customExamTitle} onChange={e=>setCustomExamTitle(e.target.value)} maxLength={120} required placeholder="Enter examination title"/></label>}
         <button className="patient-submit" disabled={busy}>Create examination (copy current findings)</button>
       </form>
       {activeSession && <><form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(()=>window.pocketDental!.saveSurfaceItem({patientId,sessionId:activeSession,...findingDraft}),"FDI finding saved to encrypted local storage.");}}>
         <h3>Record tooth finding</h3>
-        <label>FDI tooth<input value={findingDraft.fdiCode} maxLength={2} onChange={e=>setFindingDraft({...findingDraft,fdiCode:e.target.value.replace(/\D/g,"").slice(0,2)})} required/></label>
-        <label>Surface<select value={findingDraft.surfaceCode} onChange={e=>setFindingDraft({...findingDraft,surfaceCode:e.target.value})}>{["WHOLE","O","M","D","B","L","I"].map(x=><option key={x}>{x}</option>)}</select></label>
-        <label>Finding<select value={findingDraft.findingCode} onChange={e=>setFindingDraft({...findingDraft,findingCode:e.target.value})}>{["CARIES","RESTORATION","MISSING","FRACTURE","CROWN","RCT","IMPLANT","OTHER"].map(x=><option key={x}>{x}</option>)}</select></label>
-        <label>Status<select value={findingDraft.lifecycleState} onChange={e=>setFindingDraft({...findingDraft,lifecycleState:e.target.value})}>{["BASELINE","PLANNED","IN_PROGRESS","COMPLETED","CANCELLED"].map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Dentition<select value={findingDraft.dentitionType} onChange={e=>setFindingDraft({...findingDraft,dentitionType:e.target.value,fdiCode:e.target.value === "ADULT" ? "11" : "51"})}><option value="ADULT">Permanent</option><option value="PRIMARY">Primary</option></select></label>
+        <label>FDI tooth<input value={findingDraft.fdiCode} maxLength={2} inputMode="numeric" pattern="[1-8][1-8]" onChange={e=>setFindingDraft({...findingDraft,fdiCode:e.target.value.replace(/\D/g,"").slice(0,2)})} required/></label>
+        <label>Surface<select value={findingDraft.surfaceCode} onChange={e=>setFindingDraft({...findingDraft,surfaceCode:e.target.value})}>{["WHOLE","M","D","O","I","B","F","L","P"].map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Finding<select value={findingDraft.findingCode} onChange={e=>setFindingDraft({...findingDraft,findingCode:e.target.value})}>{["CARIES","RESTORATION","FRACTURE","SEALANT","RCT","CROWN","EXTRACTION","IMPLANT","OTHER"].map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Status<select value={findingDraft.lifecycleState} onChange={e=>setFindingDraft({...findingDraft,lifecycleState:e.target.value})}>{["BASELINE","PLANNED","COMPLETED"].map(x=><option key={x}>{x}</option>)}</select></label>
         <label>Notes<input value={findingDraft.notes} onChange={e=>setFindingDraft({...findingDraft,notes:e.target.value})}/></label>
         <button className="patient-submit" disabled={busy}>Save tooth finding</button>
       </form>
