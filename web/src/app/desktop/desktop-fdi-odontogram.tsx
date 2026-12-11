@@ -41,9 +41,14 @@ function Tooth({ code, dentition, items, selectedTooth, selectedSurface, disable
   const sideSurface = upper ? "P" : "L";
   const centerSurface = anterior ? "I" : "O";
   const facialSurface = anterior ? "F" : "B";
+  // FDI mesial direction follows the patient midline: it flips on the
+  // opposite side of each arch. The SVG is viewed from the front.
+  const mesialOnRight = ["1","4","5","8"].includes(code[0]);
+  const leftSurface = "2,2 14,8 14,22 2,28";
+  const rightSurface = "26,2 38,2 38,28 26,22";
   const surfaces = [
-    {code:"M",points:"2,2 14,8 14,22 2,28"},
-    {code:"D",points:"26,2 38,2 38,28 26,22"},
+    {code:"M",points:mesialOnRight?rightSurface:leftSurface},
+    {code:"D",points:mesialOnRight?leftSurface:rightSurface},
     {code:centerSurface,points:"14,8 26,8 26,22 14,22"},
     {code:facialSurface,points:"2,2 14,8 26,8 38,2 26,0 14,0"},
     {code:sideSurface,points:"2,28 14,22 26,22 38,28 26,34 14,34"},
