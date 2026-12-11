@@ -44,3 +44,12 @@ test("patient search does not reload on every keystroke and successful registrat
   assert.match(source, /const load = useCallback\(async \(search: string\) =>[\s\S]*?\}, \[\]\);/);
   assert.match(source, /await api\.registerPatient\([\s\S]*?try \{\s*await load\(""\);[\s\S]*?Patient registered successfully\. The patient list could not refresh; use Search to reload\./);
 });
+
+
+test("patient workspace retains clinical note drafts on write failure and distinguishes refresh failure", () => {
+  const source = read("patients/[id]/desktop-page.tsx");
+  assert.match(source, /async function run\(action: \(\) => Promise<unknown>, message: string\): Promise<boolean>/);
+  assert.match(source, /return true;[\s\S]*?catch \(e\) \{[\s\S]*?return false;/);
+  assert.match(source, /The record was saved, but this screen could not refresh/);
+  assert.match(source, /addClinicalNote\(\{patientId,\.\.\.noteDraft\}\)[\s\S]*?\.then\(saved=>\{if\(saved\)setNoteDraft/);
+});

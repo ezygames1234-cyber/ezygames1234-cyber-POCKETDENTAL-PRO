@@ -67,11 +67,23 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
     return () => { alive = false; };
   }, [refresh]);
 
-  async function run(action: () => Promise<unknown>, message: string) {
+  async function run(action: () => Promise<unknown>, message: string): Promise<boolean> {
     setBusy(true); setError(""); setNotice("");
-    try { const result = await action(); const preferredSessionId = typeof result === "string" ? result : undefined; await refresh(preferredSessionId); if (!preferredSessionId && comparisonSessionId && activeSession) await loadComparisonSession(comparisonSessionId); setNotice(message); }
-    catch (e) { setError(e instanceof Error ? e.message : "The local operation failed."); }
-    finally { setBusy(false); }
+    try {
+      const result = await action();
+      const preferredSessionId = typeof result === "string" ? result : undefined;
+      try {
+        await refresh(preferredSessionId);
+        if (!preferredSessionId && comparisonSessionId && activeSession) await loadComparisonSession(comparisonSessionId);
+        setNotice(message);
+      } catch {
+        setNotice(message + " The record was saved, but this screen could not refresh; reload the patient workspace.");
+      }
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The local operation failed.");
+      return false;
+    } finally { setBusy(false); }
   }
 
   async function openImage(id: string) {
@@ -179,7 +191,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
     </section>
 
     <section className="patients-card"><div className="patients-card-head"><div><h2>Clinical notes</h2><p>New notes are appended as unsigned entries.</p></div></div>
-      <form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(()=>window.pocketDental!.addClinicalNote({patientId,...noteDraft}),"Clinical note saved locally.");setNoteDraft({subjective:"",objective:"",assessment:"",planText:"",prescriptionSummary:""});}}>
+      <form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(()=>window.pocketDental!.addClinicalNote({patientId,...noteDraft}),"Clinical note saved locally.").then(saved=>{if(saved)setNoteDraft({subjective:"",objective:"",assessment:"",planText:"",prescriptionSummary:""});});}}>
         {(["subjective","objective","assessment","planText","prescriptionSummary"] as const).map((key)=><label key={key}>{({subjective:"Subjective / complaint",objective:"Objective / findings",assessment:"Assessment / diagnosis",planText:"Plan",prescriptionSummary:"Prescription"} as const)[key]}<textarea rows={2} value={noteDraft[key]} onChange={e=>setNoteDraft({...noteDraft,[key]:e.target.value})}/></label>)}
         <button className="patient-submit" disabled={busy}>Save clinical note</button>
       </form>
