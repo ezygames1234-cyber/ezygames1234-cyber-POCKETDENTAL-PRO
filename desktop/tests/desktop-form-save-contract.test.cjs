@@ -37,3 +37,10 @@ test("desktop save helper reports success only after the write resolves", () => 
     assert.match(source, /return false;\}finally\{setBusy\(false\);\}/);
   }
 });
+
+
+test("patient search does not reload on every keystroke and successful registration survives refresh failure", () => {
+  const source = read("patients/desktop-page.tsx");
+  assert.match(source, /const load = useCallback\(async \(search: string\) =>[\s\S]*?\}, \[\]\);/);
+  assert.match(source, /await api\.registerPatient\([\s\S]*?try \{\s*await load\(""\);[\s\S]*?Patient registered successfully\. The patient list could not refresh; use Search to reload\./);
+});

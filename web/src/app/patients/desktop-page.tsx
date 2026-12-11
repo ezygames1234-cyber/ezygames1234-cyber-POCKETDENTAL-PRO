@@ -26,7 +26,7 @@ export default function DesktopPatientsPage() {
     address: "", emergencyContact: "", phoneRelationLabel: "Self", medicalAlerts: ""
   });
 
-  const load = useCallback(async (search = query) => {
+  const load = useCallback(async (search: string) => {
     const api = window.pocketDental;
     if (!api) throw new Error("The Windows local data service is unavailable.");
     const [auth, rows, branchRows] = await Promise.all([
@@ -43,7 +43,7 @@ export default function DesktopPatientsPage() {
     })));
     setBranches(branchRows);
     setDraft(current => ({ ...current, branchId: current.branchId || branchRows[0]?.id || "" }));
-  }, [query]);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -70,8 +70,12 @@ export default function DesktopPatientsPage() {
         branchId: draft.branchId || undefined
       });
       setDraft(current => ({ ...current, fullName: "", phone: "", dateOfBirth: "", gender: "", address: "", emergencyContact: "", medicalAlerts: "" }));
-      await load("");
-      setNotice("Patient registered successfully in the encrypted local clinic database.");
+      try {
+        await load("");
+        setNotice("Patient registered successfully in the encrypted local clinic database.");
+      } catch {
+        setNotice("Patient registered successfully. The patient list could not refresh; use Search to reload.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Patient registration failed.");
     } finally { setSaving(false); }
