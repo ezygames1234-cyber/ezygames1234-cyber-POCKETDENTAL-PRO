@@ -31,6 +31,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
   const [comparisonImages, setComparisonImages] = useState<{previous:any[];current:any[]}>({previous:[],current:[]});
   const [comparisonBusy, setComparisonBusy] = useState(false);
   const comparisonRequestRef = useRef(0);
+  const sessionLoadRequestRef = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -43,6 +44,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
   const refresh = useCallback(async (preferredSessionId?: string) => {
     const api = window.pocketDental;
     if (!api) throw new Error("The Windows local data service is unavailable.");
+    const requestId = ++sessionLoadRequestRef.current;
     const [auth, p, n, s, r, t, i, l] = await Promise.all([
       api.getAuthState(), api.getPatient(patientId), api.listClinicalNotes(patientId),
       api.listChartSessions(patientId), api.listRadiographs(patientId),
@@ -50,9 +52,11 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
     ]);
     if (!auth.session) throw new Error("Your local clinic session has expired. Sign in again.");
     setPatient(p); setNotes(n); setSessions(s); setRadiographs(r); setPlans(t); setInvoices(i); setLabs(l);
+    if (requestId !== sessionLoadRequestRef.current) return;
     const chosen = s.find(x => x.id === preferredSessionId) || s.find(x => x.id === activeSession) || s[0];
     setActiveSession(chosen?.id || "");
-    setFindings(chosen ? await api.listSurfaceItems({ patientId, sessionId: chosen.id }) : []);
+    const nextFindings = chosen ? await api.listSurfaceItems({ patientId, sessionId: chosen.id }) : [];
+    if (requestId === sessionLoadRequestRef.current) setFindings(nextFindings);
   }, [patientId, activeSession]);
 
   useEffect(() => {
@@ -114,7 +118,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
     {patient && <section className="patients-card"><div className="patients-card-head"><div><h2>Patient information</h2><p>{patient.gender} · DOB: {patient.dateOfBirth || "Not recorded"}</p></div></div><p>{patient.address || "Address not recorded"}</p><p>Emergency contact: {patient.emergencyContact || "Not recorded"}</p><p>Medical alerts: {patient.medicalAlerts?.join(", ") || "None recorded"}</p></section>}
 
     <section className="patients-card"><div className="patients-card-head"><div><h2>Dental examinations · FDI chart</h2><p>Each examination is stored separately. Signing locks the selected examination.</p></div></div>
-      <div className="patient-form"><label>Examination<select value={activeSession} onChange={async e => { const id=e.target.value; comparisonRequestRef.current += 1; setComparisonBusy(false); setActiveSession(id); setComparisonSessionId(""); setComparisonItems([]); setComparisonImages({previous:[],current:[]}); if(id) setFindings(await window.pocketDental!.listSurfaceItems({patientId,sessionId:id})); }}>{sessions.map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title} · {s.status}</option>)}</select></label></div>
+      <div className="patient-form"><label>Examination<select value={activeSession} onChange={async e => { const id=e.target.value; const requestId=++sessionLoadRequestRef.current; comparisonRequestRef.current += 1; setComparisonBusy(false); setActiveSession(id); setComparisonSessionId(""); setComparisonItems([]); setComparisonImages({previous:[],current:[]}); if(!id){setFindings([]);return;} try { const nextFindings=await window.pocketDental!.listSurfaceItems({patientId,sessionId:id}); if(requestId===sessionLoadRequestRef.current)setFindings(nextFindings); } catch(error) { if(requestId===sessionLoadRequestRef.current)setError(error instanceof Error?error.message:"Could not load the selected examination."); } }}>{sessions.map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title} · {s.status}</option>)}</select></label></div>
       <form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(async()=>{const title = examDraft.title === "Other" ? customExamTitle.trim() : examDraft.title; if (title.length < 2) throw new Error("Enter a custom examination title."); const s=await window.pocketDental!.createChartSession({patientId,examinationDate:examDraft.examinationDate,title,copyFromSessionId:activeSession||undefined});comparisonRequestRef.current += 1;setComparisonBusy(false);setComparisonSessionId("");setComparisonItems([]);setComparisonImages({previous:[],current:[]});return s.id;},"New examination created locally.");}}>
         <label>Date<input type="date" value={examDraft.examinationDate} max={today()} onChange={e=>setExamDraft({...examDraft,examinationDate:e.target.value})} required/></label>
         <label>Examination title<select value={examDraft.title} onChange={e=>setExamDraft({...examDraft,title:e.target.value})}><option>Routine Examination</option><option>Emergency Examination</option><option>Review</option><option>Other</option></select></label>{examDraft.title === "Other" && <label>Custom examination title<input value={customExamTitle} onChange={e=>setCustomExamTitle(e.target.value)} maxLength={120} required placeholder="Enter examination title"/></label>}

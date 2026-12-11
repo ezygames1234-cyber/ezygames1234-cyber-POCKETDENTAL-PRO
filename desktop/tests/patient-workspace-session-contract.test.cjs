@@ -16,3 +16,11 @@ test("stale comparison requests cannot overwrite a newer examination selection",
   assert.ok(source.includes("if (requestId === comparisonRequestRef.current) setComparisonBusy(false)"));
   assert.ok(source.includes("comparisonRequestRef.current += 1; setComparisonBusy(false); setActiveSession"));
 });
+
+
+test("late chart loads cannot replace findings after a newer examination selection", () => {
+  assert.ok(source.includes("const sessionLoadRequestRef = useRef(0)"));
+  assert.ok(source.includes("const requestId = ++sessionLoadRequestRef.current"));
+  assert.ok(source.includes("if (requestId === sessionLoadRequestRef.current) setFindings(nextFindings)"));
+  assert.ok(source.includes("if(requestId===sessionLoadRequestRef.current)setFindings(nextFindings)"));
+});
