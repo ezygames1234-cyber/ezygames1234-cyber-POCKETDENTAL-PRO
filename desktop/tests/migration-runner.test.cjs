@@ -14,7 +14,7 @@ test("local migration set applies once and is checksum protected", (t) => {
 
   const migrationsDir = path.join(__dirname, "../migrations");
   const first = runMigrations(db, migrationsDir);
-  assert.equal(first.length, 16);
+  assert.equal(first.length, 17);
   assert.equal(first[0].version, "0001");
   assert.equal(first[1].version, "0002");
   assert.equal(first[2].version, "0003");
@@ -22,8 +22,8 @@ test("local migration set applies once and is checksum protected", (t) => {
   assert.equal(first[4].version, "0005");
   assert.equal(first[5].version, "0006");
   assert.equal(first[3].version, "0004");
-  assert.equal(first.at(-1).version, "0016");
-  assert.equal(runMigrations(db, migrationsDir).length, 16);
+  assert.equal(first.at(-1).version, "0017");
+  assert.equal(runMigrations(db, migrationsDir).length, 17);
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='patients'").get());
   const practiceColumns = db.pragma("table_info(practices)").map((column) => column.name);
   assert.ok(practiceColumns.includes("address"));

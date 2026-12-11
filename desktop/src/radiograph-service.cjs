@@ -50,8 +50,13 @@ class RadiographService {
     const imageType = String(input && input.imageType || "RVG").trim().toUpperCase() || "RVG";
     const label = String(input && input.label || "").trim() || "Dental radiograph";
     const fdiCode = String(input && input.fdiCode || "").trim() || null;
+    const chartSessionId = String(input && input.chartSessionId || "").trim() || null;
     if (!IMAGE_TYPES.has(imageType) || label.length > 160) throw new Error("Choose a supported image type and keep the label within 160 characters.");
     if (fdiCode && !ADULT_FDI.has(fdiCode) && !PRIMARY_FDI.has(fdiCode)) throw new Error("Enter a valid adult or primary FDI tooth number.");
+    if (chartSessionId) {
+      const session = this.db.prepare("SELECT id FROM tooth_chart_sessions WHERE id=? AND practice_id=? AND patient_id=? AND status='OPEN'").get(chartSessionId, actor.practiceId, patient.id);
+      if (!session) throw new Error("Choose an open examination belonging to this patient before linking the X-ray.");
+    }
     const id = randomUUID();
     const iv = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", this.encryptionKey, iv);
@@ -63,26 +68,26 @@ class RadiographService {
     const insert = this.db.transaction(() => {
       this.db.prepare(`INSERT INTO patient_radiographs(
         id, practice_id, patient_id, fdi_code, image_type, label, mime_type, byte_size,
-        iv, auth_tag, ciphertext, sha256, uploaded_by, uploaded_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        iv, auth_tag, ciphertext, sha256, uploaded_by, uploaded_at, tooth_chart_session_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
         id, actor.practiceId, patient.id, fdiCode, imageType, label, mimeType, buffer.length,
-        iv, authTag, ciphertext, digest, actor.userId, now
+        iv, authTag, ciphertext, digest, actor.userId, now, chartSessionId
       );
       this.db.prepare(`INSERT INTO audit_logs(id, practice_id, actor_user_id, action, entity_type, entity_id, details_json, created_at)
         VALUES (?, ?, ?, 'RADIOGRAPH_UPLOADED', 'patient', ?, ?, ?)`).run(
         auditId, actor.practiceId, actor.userId, patient.id,
-        JSON.stringify({ radiographId: id, imageType, mimeType, byteSize: buffer.length, fdiCode }), now
+        JSON.stringify({ radiographId: id, imageType, mimeType, byteSize: buffer.length, fdiCode, chartSessionId }), now
       );
     });
     insert.immediate();
-    return { id, patientId: patient.id, imageType, label, mimeType, byteSize: buffer.length, fdiCode, sha256: digest, uploadedAt: now };
+    return { id, patientId: patient.id, imageType, label, mimeType, byteSize: buffer.length, fdiCode, chartSessionId, sha256: digest, uploadedAt: now };
   }
 
   list(patientId) {
     const { actor, patient } = this.requirePatient(patientId);
     return this.db.prepare(`SELECT r.id, r.fdi_code AS fdiCode, r.image_type AS imageType,
       r.label, r.mime_type AS mimeType, r.byte_size AS byteSize, r.sha256,
-      r.uploaded_at AS uploadedAt, u.full_name AS uploadedBy
+      r.tooth_chart_session_id AS chartSessionId, r.uploaded_at AS uploadedAt, u.full_name AS uploadedBy
       FROM patient_radiographs r JOIN local_users u ON u.id = r.uploaded_by
       WHERE r.practice_id = ? AND r.patient_id = ?
       ORDER BY r.uploaded_at DESC LIMIT 200`).all(actor.practiceId, patient.id);
@@ -92,7 +97,7 @@ class RadiographService {
     const { actor, patient } = this.requirePatient(patientId);
     const row = this.db.prepare(`SELECT id, fdi_code AS fdiCode, image_type AS imageType,
       label, mime_type AS mimeType, byte_size AS byteSize, iv, auth_tag AS authTag,
-      ciphertext, sha256, uploaded_at AS uploadedAt
+      ciphertext, sha256, tooth_chart_session_id AS chartSessionId, uploaded_at AS uploadedAt
       FROM patient_radiographs WHERE id = ? AND practice_id = ? AND patient_id = ?`)
       .get(String(radiographId || ""), actor.practiceId, patient.id);
     if (!row) throw new Error("Radiograph not found for this patient.");
@@ -103,7 +108,7 @@ class RadiographService {
       if (image.length !== row.byteSize || createHash("sha256").update(image).digest("hex") !== row.sha256) {
         throw new Error("Radiograph integrity check failed.");
       }
-      return { id: row.id, fdiCode: row.fdiCode, imageType: row.imageType, label: row.label, mimeType: row.mimeType, byteSize: row.byteSize, uploadedAt: row.uploadedAt, base64: image.toString("base64") };
+      return { id: row.id, fdiCode: row.fdiCode, imageType: row.imageType, label: row.label, mimeType: row.mimeType, byteSize: row.byteSize, chartSessionId: row.chartSessionId, uploadedAt: row.uploadedAt, base64: image.toString("base64") };
     } catch {
       throw new Error("Radiograph decryption or integrity verification failed.");
     }

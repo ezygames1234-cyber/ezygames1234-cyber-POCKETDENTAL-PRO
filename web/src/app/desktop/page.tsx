@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
+import DesktopFdiOdontogram from "./desktop-fdi-odontogram";
+import DesktopFdiComparison from "./desktop-fdi-comparison";
+import Tooth3DViewer from "../patients/[id]/tooth-3d-viewer";
 
 type LocalSession = { userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string };
 type Patient = { id: string; patientCode: string; fullName: string; phone: string; dateOfBirth: string | null; gender: string; medicalAlerts: string[]; branchName: string | null; createdAt: string };
@@ -11,6 +14,8 @@ type LocalPaymentMethod = "CASH" | "UPI" | "CARD" | "BANK_TRANSFER" | "OTHER";
 export default function DesktopWorkspacePage() {
   const [available, setAvailable] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpTopic, setHelpTopic] = useState("daily");
   const [hasOwner, setHasOwner] = useState(false);
   const [session, setSession] = useState<LocalSession | null>(null);
   const [patients, setPatients] = useState<Patient[]>([]);
@@ -57,6 +62,9 @@ export default function DesktopWorkspacePage() {
   const [clinicalNotes, setClinicalNotes] = useState<any[]>([]);
   const [chartSessions, setChartSessions] = useState<any[]>([]);
   const [surfaceItems, setSurfaceItems] = useState<any[]>([]);
+  const [comparisonSessionId, setComparisonSessionId] = useState("");
+  const [comparisonItems, setComparisonItems] = useState<any[]>([]);
+  const [comparisonBusy, setComparisonBusy] = useState(false);
   const [radiographs, setRadiographs] = useState<any[]>([]);
   const [treatmentPlans, setTreatmentPlans] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -69,11 +77,18 @@ export default function DesktopWorkspacePage() {
   const [stockDraft, setStockDraft] = useState({ itemId: "", movementType: "STOCK_IN", quantity: "1", notes: "" });
   const [consumeDraft, setConsumeDraft] = useState({ orderId: "", itemId: "", quantity: "1", notes: "" });
   const [labDraft, setLabDraft] = useState({ workType: "Zirconia Crown", restorationMaterial: "Zirconia", shade: "", fdiCode: "", labName: "", technicianName: "", dueDate: "", feeRupees: "0", instructions: "", treatmentPlanId: "" });
+  const [selectedLabWorkTypes, setSelectedLabWorkTypes] = useState<string[]>(["Zirconia Crown"]);
+  const [customLabWorkType, setCustomLabWorkType] = useState("");
+  const [labMaterialPreset, setLabMaterialPreset] = useState("Zirconia");
+  const [customLabMaterial, setCustomLabMaterial] = useState("");
+  const [customProcedureName, setCustomProcedureName] = useState("");
   const [planDraft, setPlanDraft] = useState({ title: "Treatment Plan", procedureName: "", fdiCode: "", quantity: "1", feeRupees: "0", notes: "" });
   const [selectedRadiograph, setSelectedRadiograph] = useState<any>(null);
   const [radiographLabel, setRadiographLabel] = useState("Intraoral RVG");
   const [radiographType, setRadiographType] = useState("RVG");
   const [radiographFdi, setRadiographFdi] = useState("");
+  const [radiographSessionId, setRadiographSessionId] = useState("");
+  const [comparisonImages, setComparisonImages] = useState<{previous:any[];current:any[]}>({previous:[],current:[]});
   const [noteDraft, setNoteDraft] = useState({ subjective: "", objective: "", assessment: "", planText: "", prescriptionSummary: "" });
   const [appointments, setAppointments] = useState<any[]>([]);
   const [appointmentFilters, setAppointmentFilters] = useState({from:new Date(Date.now()-7*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}),to:new Date(Date.now()+90*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}),status:"all",branchId:"",query:""});
@@ -278,7 +293,7 @@ export default function DesktopWorkspacePage() {
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
       setSelectedPatientId(patientId); setPatientDetail(detail); setClinicalNotes(notes);
-      setChartSessions(sessions); setSurfaceItems(findings); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans); setInvoices(invoiceRows); setLabOrders(labRows); setInventoryItems(inventoryRows);
+      setChartSessions(sessions); setSurfaceItems(findings); setComparisonSessionId(""); setComparisonItems([]); setComparisonImages({previous:[],current:[]}); setRadiographSessionId(sessions.find((s:any)=>s.status==="OPEN")?.id || ""); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans); setInvoices(invoiceRows); setLabOrders(labRows); setInventoryItems(inventoryRows);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
     } finally { setBusy(false); }
@@ -290,9 +305,11 @@ export default function DesktopWorkspacePage() {
     try {
       const fee = Number(planDraft.feeRupees);
       if (!Number.isFinite(fee) || fee < 0 || fee > 10000000) throw new Error("Enter a valid item fee in rupees.");
+      const procedureName = planDraft.procedureName === "Other" ? customProcedureName.trim() : planDraft.procedureName;
+      if (!procedureName) throw new Error("Choose a predefined procedure or enter a custom procedure name.");
       await window.pocketDental?.createTreatmentPlan({
         patientId: selectedPatientId, title: planDraft.title, notes: planDraft.notes,
-        items: [{ procedureName: planDraft.procedureName, fdiCode: planDraft.fdiCode || null, quantity: Number(planDraft.quantity), unitFeePaise: Math.round(fee * 100) }]
+        items: [{ procedureName, fdiCode: planDraft.fdiCode || null, quantity: Number(planDraft.quantity), unitFeePaise: Math.round(fee * 100) }]
       });
       const plans = await window.pocketDental?.listTreatmentPlans(selectedPatientId) || [];
       setTreatmentPlans(plans); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
@@ -356,8 +373,12 @@ export default function DesktopWorkspacePage() {
     try {
       const fee = Number(labDraft.feeRupees);
       if (!Number.isFinite(fee) || fee < 0 || fee > 1000000000) throw new Error("Enter a valid laboratory fee in rupees.");
+      const workType = [...selectedLabWorkTypes.filter(x=>x!=="Other"), ...(selectedLabWorkTypes.includes("Other") && customLabWorkType.trim() ? [customLabWorkType.trim()] : [])].join(" + ");
+      if (!workType) throw new Error("Select at least one laboratory work type.");
+      const restorationMaterial = labMaterialPreset === "Other" ? customLabMaterial.trim() : labMaterialPreset;
+      if (!restorationMaterial) throw new Error("Choose or enter the restoration material.");
       await window.pocketDental?.createLabOrder({
-        patientId: selectedPatientId, workType: labDraft.workType, restorationMaterial: labDraft.restorationMaterial,
+        patientId: selectedPatientId, workType, restorationMaterial,
         shade: labDraft.shade, fdiCode: labDraft.fdiCode || null, labName: labDraft.labName,
         technicianName: labDraft.technicianName, dueDate: labDraft.dueDate,
         feePaise: Math.round(fee * 100), instructions: labDraft.instructions,
@@ -419,7 +440,7 @@ export default function DesktopWorkspacePage() {
     if (!selectedPatientId) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await window.pocketDental?.importRadiograph({ patientId: selectedPatientId, imageType: radiographType, label: radiographLabel, fdiCode: radiographFdi });
+      const result = await window.pocketDental?.importRadiograph({ patientId: selectedPatientId, imageType: radiographType, label: radiographLabel, fdiCode: radiographFdi, chartSessionId: radiographSessionId || undefined });
       if (result?.cancelled) return;
       const rows = await window.pocketDental?.listRadiographs(selectedPatientId) || [];
       setRadiographs(rows); setSelectedRadiograph(null);
@@ -435,6 +456,31 @@ export default function DesktopWorkspacePage() {
       setSelectedRadiograph(image || null);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not open the dental image."); }
     finally { setBusy(false); }
+  }
+
+  async function loadComparisonSession(sessionId: string) {
+    setComparisonSessionId(sessionId);
+    setComparisonItems([]);
+    if (!sessionId || !selectedPatientId) return;
+    setComparisonBusy(true); setError("");
+    try {
+      const [rows, allImages] = await Promise.all([
+        window.pocketDental?.listSurfaceItems({ patientId: selectedPatientId, sessionId }) || [],
+        window.pocketDental?.listRadiographs(selectedPatientId) || []
+      ]);
+      const currentSessionId = chartSessions[0]?.id;
+      const previousImages = allImages.filter((image:any)=>image.chartSessionId===sessionId);
+      const currentImages = allImages.filter((image:any)=>image.chartSessionId===currentSessionId);
+      const [previousFull,currentFull] = await Promise.all([
+        Promise.all(previousImages.map((image:any)=>window.pocketDental!.getRadiograph({patientId:selectedPatientId,radiographId:image.id}))),
+        Promise.all(currentImages.map((image:any)=>window.pocketDental!.getRadiograph({patientId:selectedPatientId,radiographId:image.id})))
+      ]);
+      setComparisonItems(rows);
+      setComparisonImages({previous:previousFull,current:currentFull});
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load the earlier examination for comparison.");
+      setComparisonSessionId("");
+    } finally { setComparisonBusy(false); }
   }
 
   async function signLocalExam(sessionId: string) {
@@ -668,8 +714,32 @@ export default function DesktopWorkspacePage() {
     <div style={{maxWidth:1080,margin:"0 auto"}}>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap",marginBottom:28}}>
         <div><p style={{margin:0,color:"#007BFF",fontWeight:700,letterSpacing:2,fontSize:12}}>SVANAM SOFTS</p><h1 style={{margin:"6px 0",fontSize:30}}>POCKETDENTAL PRO</h1><p style={{margin:0,color:"#52627A"}}>Windows offline workspace · Local encrypted storage</p></div>
-        {session && <button onClick={signOut} disabled={busy} style={buttonSecondary}>Sign out</button>}
+        {session && <div style={{display:"flex",gap:8,alignItems:"center"}}><button type="button" onClick={()=>setHelpOpen(true)} style={buttonSecondary}>Help & walkthrough</button><button onClick={signOut} disabled={busy} style={buttonSecondary}>Sign out</button></div>}
       </header>
+      {helpOpen && <div role="presentation" onClick={()=>setHelpOpen(false)} style={{position:"fixed",inset:0,zIndex:1000,background:"rgba(11,31,68,.48)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+        <section role="dialog" aria-modal="true" aria-labelledby="desktop-help-title" onClick={e=>e.stopPropagation()} style={{width:"min(900px,100%)",maxHeight:"88vh",overflow:"auto",background:"#FFFFFF",borderRadius:16,padding:20,boxShadow:"0 24px 80px rgba(11,31,68,.28)"}}>
+          <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center"}}><div><p style={{margin:0,fontSize:11,fontWeight:700,letterSpacing:1.5,color:"#007BFF"}}>SVANAM SOFTS · PRODUCT GUIDE</p><h2 id="desktop-help-title" style={{margin:"5px 0 0"}}>POCKETDENTAL PRO help & walkthrough</h2></div><button type="button" onClick={()=>setHelpOpen(false)} style={buttonSecondary}>Close</button></div>
+          <p style={{fontSize:13,color:"#52627A",lineHeight:1.6}}>Contextual guidance adapted from the Product Guidance & Module Walkthrough PDF (v1.0). This Windows edition stores clinic records locally; where the cloud/PWA guide differs, follow the instructions shown in this offline workspace.</p>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:7,margin:"14px 0"}}>
+            {[[ "daily","Daily workflow"],["patients","Patients"],["appointments","Appointments"],["clinical","Clinical notes & FDI"],["rvg","RVG & X-rays"],["treatments","Treatment plans"],["laboratory","Laboratory"],["billing","Billing & payments"],["inventory","Inventory"],["reports","Reports"],["team","Team & access"],["settings","Clinic settings & backup"]].map(([id,label])=><button key={id} type="button" onClick={()=>setHelpTopic(id)} aria-pressed={helpTopic===id} style={{...buttonSecondary,textAlign:"left",borderColor:helpTopic===id?"#007BFF":"#D9E3F0",background:helpTopic===id?"#EFF6FF":"#FFFFFF"}}>{label}</button>)}
+          </div>
+          <div style={{padding:16,borderRadius:12,background:"#F8FAFC",border:"1px solid #E2E8F0",lineHeight:1.65,fontSize:14}}>
+            {helpTopic==="daily" && <><h3 style={{marginTop:0}}>Recommended daily sequence</h3><ol><li>Confirm clinic profile, active branch and staff access.</li><li>Search for the patient before registering; avoid duplicate records.</li><li>Book the visit against the correct patient, branch and dentist.</li><li>Document the visit in that patient's clinical record.</li><li>Create a dated FDI examination and record verified tooth/surface findings.</li><li>Prepare treatment and laboratory plans; issue invoices and record only payments actually received.</li><li>Update appointment/lab status, review stock and check reports.</li></ol><b>Core rule:</b> enter information once in the correct clinic and patient record. Never invent clinical findings or payment entries.</>}
+            {helpTopic==="patients" && <><h3 style={{marginTop:0}}>Patient registration & records</h3><ol><li>Search by name, mobile or patient code first.</li><li>Confirm full name, phone and gender with the patient.</li><li>Enter DOB, branch, address, emergency contact and medical alerts only when verified.</li><li>Open the saved patient record for clinical notes, charts, images, plans and billing.</li><li>Archive rather than deleting a record; historical clinical and audit information is retained.</li></ol></>}
+            {helpTopic==="appointments" && <><h3 style={{marginTop:0}}>Appointments</h3><ol><li>Choose the correct patient and branch.</li><li>Select a dentist when assignment is known.</li><li>Enter the confirmed local date/time and visit duration.</li><li>Use filters and Today / Week / Month views to find visits.</li><li>Update status only when the patient actually arrives, completes or misses the visit. Reschedules are audited.</li></ol></>}
+            {helpTopic==="clinical" && <><h3 style={{marginTop:0}}>Clinical notes & FDI chart</h3><ol><li>Open the correct patient and create a dated examination.</li><li>Choose Adult or Primary dentition; select a tooth and surface on the odontogram or in the form.</li><li>Choose the finding and lifecycle state; add concise clinical notes.</li><li>Review every entry before signing. Signing locks the examination; use Copy forward for a later visit.</li><li>Do not interpret a finding absent from a later chart as clinically resolved.</li></ol></>}
+            {helpTopic==="rvg" && <><h3 style={{marginTop:0}}>RVG & dental images</h3><ol><li>Choose RVG, OPG, CBCT, intraoral photo or Other.</li><li>Choose an open examination only when the image belongs to that visit; leave it unassigned if uncertain.</li><li>Tag the FDI tooth when applicable and give the image a useful label.</li><li>Import genuine JPEG, PNG or WebP images up to 20 MB.</li><li>Images are encrypted locally. The comparison view shows only images explicitly linked to the selected examinations.</li></ol></>}
+            {helpTopic==="treatments" && <><h3 style={{marginTop:0}}>Treatment plans</h3><ol><li>Choose a predefined procedure or enter a custom procedure.</li><li>Set the relevant FDI tooth, quantity and unit estimate.</li><li>Review the total before saving the draft plan.</li><li>Activate only after discussing the plan with the patient; mark completed only when the work is done.</li><li>Create an invoice from the appropriate active/completed plan.</li></ol></>}
+            {helpTopic==="laboratory" && <><h3 style={{marginTop:0}}>Laboratory orders</h3><ol><li>Select one or more work types in the multi-select list (hold Ctrl on Windows to choose several).</li><li>Choose the restoration material or enter a custom material.</li><li>Confirm FDI tooth, shade, lab, technician, due date and quoted fee.</li><li>Write clear instructions and link the treatment plan when appropriate.</li><li>Update order status at each actual handoff; record material consumption against the order.</li></ol><b>Before dispatch:</b> verify patient, tooth, shade, design and attachments.</>}
+            {helpTopic==="billing" && <><h3 style={{marginTop:0}}>Billing & payments</h3><ol><li>Create a draft invoice from the correct treatment plan.</li><li>Review patient, line items and amount before issuing.</li><li>Record payment only after funds are received; choose the actual method and add a reference when available.</li><li>Check outstanding balance and payment history. Entries are retained in the local ledger.</li></ol></>}
+            {helpTopic==="inventory" && <><h3 style={{marginTop:0}}>Inventory</h3><ol><li>Create an item with a consistent name, category, unit and reorder threshold.</li><li>Record purchases as stock-in.</li><li>Record usage as stock-out; use adjustments only with a clear reason.</li><li>Link laboratory material consumption to the correct order.</li><li>Review low-stock alerts before reordering. The app blocks stock balances below zero.</li></ol></>}
+            {helpTopic==="reports" && <><h3 style={{marginTop:0}}>Reports</h3><ol><li>Select the date range in India local time.</li><li>Review patient, appointment, treatment, laboratory, billing and stock summaries.</li><li>Use CSV export when a working file is needed.</li><li>Keep exported reports secure; they may contain confidential clinic information.</li></ol></>}
+            {helpTopic==="team" && <><h3 style={{marginTop:0}}>Team & access</h3><ol><li>Create an individual local account for each staff member.</li><li>Assign only the role needed for their duties.</li><li>Review access when responsibilities change and deactivate access when employment ends.</li><li>Never share passwords or use another staff member's account.</li></ol></>}
+            {helpTopic==="settings" && <><h3 style={{marginTop:0}}>Clinic settings, backup & recovery</h3><ol><li>Set the clinic name, contact details, timezone and currency.</li><li>Keep branch names consistent across patient and appointment records.</li><li>Create an encrypted backup regularly and store its passphrase separately.</li><li>Verify a backup before relying on it for recovery.</li><li>Keep backups in a secure location separate from the computer.</li></ol></>}
+          </div>
+          <p style={{fontSize:11,color:"#64748B",marginBottom:0}}>Training guidance only. Follow clinic policy, role permissions and the treating dentist's clinical judgment. Protect patient confidentiality.</p>
+        </section>
+      </div>}
       {session && <nav aria-label="Clinic modules" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,marginBottom:22}}>
         {[
           ["/patients","Patients"],["/appointments","Appointments"],["/clinical-records","Clinical records"],["/treatment-plans","Treatment plans"],["/billing","Billing & payments"],["/laboratory","Laboratory"],["/inventory","Inventory"],["/reports","Reports"],["/team","Team & access"],["/settings","Clinic settings"]
@@ -930,6 +1000,41 @@ export default function DesktopWorkspacePage() {
             {chartSession.status !== "OPEN" && <button type="button" disabled={busy || !["owner","admin","dentist"].includes(session.role || "")} onClick={() => void copyForwardExam(chartSession.id)} style={{...buttonSecondary,marginLeft:8}}>Copy forward</button>}
             {chartSession.id === chartSessions[0].id && surfaceItems.length > 0 && <ul>{surfaceItems.map(item=><li key={item.id}>FDI {item.fdiCode} · {item.surfaceCode} · {item.findingCode} · {item.lifecycleState}{item.notes ? " — "+item.notes : ""}</li>)}</ul>}
           </div>) : <p>No local dental examinations recorded yet.</p>}
+          {chartSessions.length > 1 && chartSessions[0] && <section aria-label="Previous and current FDI chart comparison" style={{margin:"20px 0",padding:16,border:"1px solid #DCE4EF",borderRadius:12}}>
+            <h4 style={{marginTop:0}}>2D chart comparison · Previous vs current</h4>
+            <p style={{fontSize:13,color:"#52627A"}}>Compare the active examination with an earlier dated examination for this patient. “Not recorded now” is not interpreted as clinically resolved.</p>
+            <div style={{display:"flex",gap:10,alignItems:"end",flexWrap:"wrap"}}>
+              <div style={{minWidth:260,flex:"1 1 260px"}}>
+                <Field label="Previous examination"><select value={comparisonSessionId} onChange={e=>void loadComparisonSession(e.target.value)} style={fieldStyle}>
+                  <option value="">Select an earlier examination</option>
+                  {chartSessions.slice(1).map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title} · {s.status}</option>)}
+                </select></Field>
+              </div>
+              {comparisonBusy && <span style={{fontSize:12,color:"#52627A"}}>Loading earlier chart…</span>}
+            </div>
+            {comparisonSessionId && !comparisonBusy && <DesktopFdiComparison previousItems={comparisonItems} currentItems={surfaceItems}
+              previousImages={comparisonImages.previous} currentImages={comparisonImages.current}
+              previousSession={chartSessions.find(s=>s.id===comparisonSessionId)} currentSession={chartSessions[0]}/>}
+            {!comparisonSessionId && <p style={{fontSize:12,color:"#64748B",marginBottom:0}}>Choose an earlier examination to view the side-by-side comparison.</p>}
+          </section>}
+          {chartSessions[0] && <section aria-label="Interactive FDI odontogram" style={{margin:"18px 0",padding:16,border:"1px solid #DCE4EF",borderRadius:12,background:"#F8FAFC"}}>
+            <h4 style={{marginTop:0}}>Interactive tooth chart</h4>
+            <p style={{fontSize:13,color:"#52627A"}}>Select a tooth surface to populate the clinical finding form. Recorded findings are highlighted by lifecycle state.</p>
+            <DesktopFdiOdontogram
+              items={surfaceItems}
+              dentitionType={chartDraft.dentitionType}
+              selectedTooth={chartDraft.fdiCode}
+              selectedSurface={chartDraft.surfaceCode}
+              disabled={chartSessions[0].status !== "OPEN" || !["owner","admin","dentist"].includes(session.role)}
+              onSelect={(dentitionType,fdiCode,surfaceCode)=>setChartDraft(current=>({...current,dentitionType,fdiCode,surfaceCode}))}
+            />
+          </section>}
+          {chartSessions[0] && <section aria-label="Individual tooth 3D viewer" style={{margin:"18px 0",padding:16,border:"1px solid #DCE4EF",borderRadius:12}}>
+            <h4 style={{marginTop:0}}>Individual tooth 3D viewer</h4>
+            <p style={{fontSize:13,color:"#52627A"}}>The selected FDI tooth is highlighted in the rotatable educational anatomy model. Drag to rotate and use the wheel or pinch to zoom.</p>
+            <Tooth3DViewer fdiCode={chartDraft.fdiCode} surfaceCode={chartDraft.surfaceCode}/>
+            <p style={{fontSize:11,color:"#64748B",marginBottom:0}}>Educational visualization only; not a diagnostic or treatment-planning model. The supplied anatomy dataset does not include primary teeth or third molars.</p>
+          </section>}
           {chartSessions[0]?.status === "OPEN" && ["owner","admin","dentist"].includes(session.role) && <form onSubmit={saveLocalFinding} style={{...formGrid,marginTop:18}}>
             <Field label="Dentition"><select value={chartDraft.dentitionType} onChange={e=>setChartDraft(v=>({...v,dentitionType:e.target.value,fdiCode:e.target.value==="ADULT"?"11":"51"}))} style={fieldStyle}><option value="ADULT">Adult</option><option value="PRIMARY">Primary</option></select></Field>
             <Field label="FDI tooth"><select required value={chartDraft.fdiCode} onChange={e=>setChartDraft(v=>({...v,fdiCode:e.target.value,surfaceCode:"WHOLE"}))} style={fieldStyle}>{(chartDraft.dentitionType === "ADULT" ? ADULT_FDI_OPTIONS : PRIMARY_FDI_OPTIONS).map(code=><option key={code} value={code}>{code}</option>)}</select></Field>
@@ -944,12 +1049,12 @@ export default function DesktopWorkspacePage() {
           {["owner","admin","dentist","assistant"].includes(session.role) && <form onSubmit={importLocalRadiograph} style={{...formGrid,marginBottom:16}}>
             <Field label="Image type"><select value={radiographType} onChange={e=>setRadiographType(e.target.value)} style={fieldStyle}><option value="RVG">Intraoral RVG</option><option value="OPG">OPG / panoramic</option><option value="CBCT">CBCT export image</option><option value="INTRAORAL_PHOTO">Intraoral photograph</option><option value="OTHER">Other dental image</option></select></Field>
             <Field label="Image label"><input maxLength={160} value={radiographLabel} onChange={e=>setRadiographLabel(e.target.value)} style={fieldStyle}/></Field>
-            <Field label="FDI tooth (optional)"><select value={radiographFdi} onChange={e=>setRadiographFdi(e.target.value)} style={fieldStyle}><option value="">Unassigned / whole mouth</option>{[...ADULT_FDI_OPTIONS,...PRIMARY_FDI_OPTIONS].map(code=><option key={code}>{code}</option>)}</select></Field>
+            <Field label="Examination (optional)"><select value={radiographSessionId} onChange={e=>setRadiographSessionId(e.target.value)} style={fieldStyle}><option value="">Leave unassigned</option>{chartSessions.filter(s=>s.status==="OPEN").map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title}</option>)}</select></Field>\n            <Field label="FDI tooth (optional)"><select value={radiographFdi} onChange={e=>setRadiographFdi(e.target.value)} style={fieldStyle}><option value="">Unassigned / whole mouth</option>{[...ADULT_FDI_OPTIONS,...PRIMARY_FDI_OPTIONS].map(code=><option key={code}>{code}</option>)}</select></Field>
             <button type="submit" disabled={busy} style={buttonPrimary}>Import RVG / image</button>
           </form>}
           {radiographs.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:10}}>
             {radiographs.map(image=><button key={image.id} type="button" onClick={()=>void openLocalRadiograph(image.id)} disabled={busy} style={{...buttonSecondary,textAlign:"left",fontWeight:500}}>
-              <strong>{image.label}</strong><div style={{fontSize:12}}>{image.imageType} · {image.fdiCode ? "FDI "+image.fdiCode : "Unassigned"} · {(image.byteSize/1024).toFixed(0)} KB</div>
+              <strong>{image.label}</strong><div style={{fontSize:12}}>{image.imageType} · {image.fdiCode ? "FDI "+image.fdiCode : "Unassigned"} · {image.chartSessionId ? "Linked to examination" : "Unassigned exam"} · {(image.byteSize/1024).toFixed(0)} KB</div>
               <div style={{fontSize:11,color:"#52627A"}}>{new Date(image.uploadedAt).toLocaleString("en-IN")}</div>
             </button>)}
           </div> : <p>No local dental images uploaded.</p>}
@@ -962,7 +1067,8 @@ export default function DesktopWorkspacePage() {
           <h3>Treatment plans and estimates</h3>
           {["owner","admin","dentist"].includes(session.role) && <form onSubmit={createLocalTreatmentPlan} style={{...formGrid,marginBottom:16}}>
             <Field label="Plan title"><input required minLength={2} maxLength={160} value={planDraft.title} onChange={e=>setPlanDraft(v=>({...v,title:e.target.value}))} style={fieldStyle}/></Field>
-            <Field label="Procedure"><input required minLength={2} maxLength={160} value={planDraft.procedureName} onChange={e=>setPlanDraft(v=>({...v,procedureName:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Procedure"><select required value={planDraft.procedureName} onChange={e=>setPlanDraft(v=>({...v,procedureName:e.target.value}))} style={fieldStyle}><option value="">Choose procedure</option>{["Consultation","Scaling and polishing","Fluoride application","Pit and fissure sealant","Composite restoration","GIC restoration","Amalgam restoration","Root canal treatment - anterior","Root canal treatment - premolar","Root canal treatment - molar","Post and core","Zirconia crown","PFM crown","Metal crown","Ceramic crown","Bridge","Veneer","Inlay / onlay","Complete denture","Removable partial denture","Extraction","Surgical extraction","Implant placement","Implant crown","Orthodontic treatment","Night guard","Other"].map(x=><option key={x}>{x}</option>)}</select></Field>
+            {planDraft.procedureName === "Other" && <Field label="Custom procedure"><input required minLength={2} maxLength={160} value={customProcedureName} onChange={e=>setCustomProcedureName(e.target.value)} style={fieldStyle}/></Field>}
             <Field label="FDI tooth (optional)"><select value={planDraft.fdiCode} onChange={e=>setPlanDraft(v=>({...v,fdiCode:e.target.value}))} style={fieldStyle}><option value="">Not tooth-specific</option>{[...ADULT_FDI_OPTIONS,...PRIMARY_FDI_OPTIONS].map(code=><option key={code}>{code}</option>)}</select></Field>
             <Field label="Quantity"><input required type="number" min="1" max="50" step="1" value={planDraft.quantity} onChange={e=>setPlanDraft(v=>({...v,quantity:e.target.value}))} style={fieldStyle}/></Field>
             <Field label="Unit fee (₹)"><input required type="number" min="0" max="10000000" step="0.01" value={planDraft.feeRupees} onChange={e=>setPlanDraft(v=>({...v,feeRupees:e.target.value}))} style={fieldStyle}/></Field>
@@ -998,8 +1104,10 @@ export default function DesktopWorkspacePage() {
           <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
           <h3>Laboratory orders</h3>
           <form onSubmit={createLocalLabOrder} style={formGrid}>
-            <Field label="Work type"><select value={labDraft.workType} onChange={e=>setLabDraft(v=>({...v,workType:e.target.value}))} style={fieldStyle}><option>Zirconia Crown</option><option>PFM Crown</option><option>Metal Crown</option><option>Full Denture</option><option>Removable Partial Denture</option><option>Implant Crown</option><option>Bridge</option><option>Inlay / Onlay</option><option>Veneer</option><option>Orthodontic Appliance</option><option>Night Guard</option><option>Other</option></select></Field>
-            <Field label="Material"><input maxLength={100} value={labDraft.restorationMaterial} onChange={e=>setLabDraft(v=>({...v,restorationMaterial:e.target.value}))} style={fieldStyle}/></Field>
+            <Field label="Work type (select multiple)"><select multiple value={selectedLabWorkTypes} onChange={e=>setSelectedLabWorkTypes(Array.from(e.target.selectedOptions).map(x=>x.value))} style={{...fieldStyle,minHeight:112}}>{["Zirconia Crown","PFM Crown","Metal Crown","E.max / Lithium Disilicate Crown","Full Denture","Removable Partial Denture","Flexible Denture","Implant Crown","Bridge","Inlay / Onlay","Veneer","Orthodontic Appliance","Night Guard","Sports Mouthguard","Temporary Crown","Maryland Bridge","Other"].map(x=><option key={x}>{x}</option>)}</select><span style={{fontSize:11,color:"#64748B"}}>Hold Ctrl while selecting more than one work type.</span></Field>
+            {selectedLabWorkTypes.includes("Other") && <Field label="Custom work type"><input required value={customLabWorkType} onChange={e=>setCustomLabWorkType(e.target.value)} maxLength={160} style={fieldStyle}/></Field>}
+            <Field label="Restoration material"><select value={labMaterialPreset} onChange={e=>setLabMaterialPreset(e.target.value)} style={fieldStyle}>{["Zirconia","PFM / porcelain fused to metal","E.max / lithium disilicate","Full metal","Cobalt-chromium","Titanium","Acrylic","Flexible nylon","Composite resin","Glass ionomer","PMMA provisional","Ceramic","Other"].map(x=><option key={x}>{x}</option>)}</select></Field>
+            {labMaterialPreset === "Other" && <Field label="Custom material"><input required maxLength={100} value={customLabMaterial} onChange={e=>setCustomLabMaterial(e.target.value)} style={fieldStyle}/></Field>}
             <Field label="Shade"><input maxLength={40} placeholder="e.g. A2" value={labDraft.shade} onChange={e=>setLabDraft(v=>({...v,shade:e.target.value}))} style={fieldStyle}/></Field>
             <Field label="FDI tooth (optional)"><select value={labDraft.fdiCode} onChange={e=>setLabDraft(v=>({...v,fdiCode:e.target.value}))} style={fieldStyle}><option value="">Not specified</option>{[...ADULT_FDI_OPTIONS,...PRIMARY_FDI_OPTIONS].map(tooth=><option key={tooth}>{tooth}</option>)}</select></Field>
             <Field label="Dental laboratory"><input required minLength={2} maxLength={160} value={labDraft.labName} onChange={e=>setLabDraft(v=>({...v,labName:e.target.value}))} style={fieldStyle}/></Field>

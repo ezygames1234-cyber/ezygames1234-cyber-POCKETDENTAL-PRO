@@ -76,3 +76,22 @@ test("radiograph ciphertext tampering fails authenticated decryption", (t) => {
   db.prepare("UPDATE patient_radiographs SET ciphertext = ? WHERE id = ?").run(altered, saved.id);
   assert.throws(() => service.get(patient.id, saved.id), /decryption or integrity verification failed/);
 });
+
+test("radiographs may be linked only to an open examination for the same patient", (t) => {
+  const { db, patient, service } = fixture(t);
+  const auth = service.authService;
+  const { ToothChartService } = require("../src/tooth-chart-service.cjs");
+  const charts = new ToothChartService(db, auth);
+  const session = charts.createSession(patient.id, { examinationDate: new Date().toISOString().slice(0,10), title: "Synthetic RVG comparison" });
+  const linked = service.addBuffer(patient.id, { imageType: "RVG", chartSessionId: session.id }, pngFixture());
+  assert.equal(linked.chartSessionId, session.id);
+  assert.equal(service.list(patient.id)[0].chartSessionId, session.id);
+  assert.equal(service.get(patient.id, linked.id).chartSessionId, session.id);
+  const other = new PatientService(db, auth).register({ fullName: "Other linked fixture", phone: "9000000090", gender: "Other" });
+  assert.throws(() => service.addBuffer(patient.id, { imageType: "RVG", chartSessionId: "missing-session" }, pngFixture()), /open examination belonging to this patient/);
+  const signed = charts.createSession(patient.id, { examinationDate: new Date().toISOString().slice(0,10), title: "To be signed" });
+  charts.signSession(patient.id, signed.id);
+  assert.throws(() => service.addBuffer(patient.id, { imageType: "RVG", chartSessionId: signed.id }, pngFixture()), /open examination belonging to this patient/);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM patient_radiographs WHERE patient_id=?").get(patient.id).n, 1);
+  assert.ok(other.id);
+});
