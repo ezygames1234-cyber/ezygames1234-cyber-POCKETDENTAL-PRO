@@ -697,6 +697,11 @@ export default function DesktopWorkspacePage() {
           <Field label="Password (minimum 12 characters)"><input required minLength={12} maxLength={128} type="password" autoComplete={hasOwner?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value)} style={fieldStyle}/></Field>
           <button disabled={busy} style={buttonPrimary}>{busy ? "Please wait…" : hasOwner ? "Sign in locally" : "Create local clinic"}</button>
         </form>
+        {hasOwner && <div style={{marginTop:22,paddingTop:16,borderTop:"1px solid #E2E8F0"}}>
+          <h3 style={{margin:"0 0 6px",fontSize:16}}>Testing reset</h3>
+          <p style={muted}>Start a new test clinic if the current local login is no longer usable. This permanently deletes all Windows test data and creates no backup. Your cloud/PWA clinic is not affected.</p>
+          <button type="button" disabled={busy} style={buttonSecondary} onClick={async()=>{setBusy(true);setError("");try{await (window.pocketDental as any)?.resetLocalClinic();}catch(cause){setError(cause instanceof Error?cause.message:"Could not reset the local test clinic.");setBusy(false);}}}>Reset local test clinic</button>
+        </div>}
       </Panel> : <>
         <Panel>
           <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><h2 style={{marginTop:0}}>{session.clinicName}</h2><p style={{marginBottom:0,color:"#52627A"}}>Welcome, {session.fullName} · {session.role}</p></div><span style={localTag}>LOCAL DATABASE MODE</span></div>

@@ -101,6 +101,41 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return authService.logout();
   });
+  ipcMain.handle("pocketdental:reset-local-clinic", async (event) => {
+    assertTrustedRenderer(event);
+    if (authService.getAuthState().session) {
+      throw new Error("Sign out before resetting the local test clinic.");
+    }
+    const confirmation = await dialog.showMessageBox({
+      type: "warning",
+      title: "Reset local test clinic",
+      message: "Permanently delete this Windows test clinic?",
+      detail: "This removes the local clinic database, owner login, encryption key, patient records, images and all other local test data. No backup will be created. Cloud/PWA data is not affected.",
+      buttons: ["Cancel", "Delete local test data and restart"],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true
+    });
+    if (confirmation.response !== 1) return { cancelled: true };
+    if (localWebServer) {
+      await localWebServer.stop();
+      localWebServer = null;
+    }
+    if (localDatabase) {
+      localDatabase.close();
+      localDatabase = null;
+    }
+    if (clinicDataPath && fs.existsSync(clinicDataPath)) {
+      fs.rmSync(clinicDataPath, { recursive: true, force: true });
+    }
+    for (const filename of ["clinic.sqlite", "database-key.v1.json", "clinic.sqlite-wal", "clinic.sqlite-shm"]) {
+      const legacyPath = path.join(userDataPath, filename);
+      if (fs.existsSync(legacyPath)) fs.rmSync(legacyPath, { force: true });
+    }
+    app.relaunch();
+    app.exit(0);
+    return { cancelled: false, restarting: true };
+  });
   ipcMain.handle("pocketdental:export-patients", async (event, input) => {
     assertTrustedRenderer(event); patientTransferService.actor();
     const choice = await dialog.showSaveDialog({ title: "Export encrypted POCKETDENTAL patient records", defaultPath: "POCKETDENTAL-Patients.pdp", filters: [{ name: "Encrypted patient export", extensions: ["pdp"] }] });

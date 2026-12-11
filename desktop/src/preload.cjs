@@ -6,6 +6,7 @@ const api = Object.freeze({
   bootstrapOwner: (input) => ipcRenderer.invoke("pocketdental:bootstrap-owner", input),
   login: (input) => ipcRenderer.invoke("pocketdental:login", input),
   logout: () => ipcRenderer.invoke("pocketdental:logout"),
+  resetLocalClinic: () => ipcRenderer.invoke("pocketdental:reset-local-clinic"),
   listPatients: () => ipcRenderer.invoke("pocketdental:list-patients"),
   exportPatients: (input) => ipcRenderer.invoke("pocketdental:export-patients", input),
   importPatients: (input) => ipcRenderer.invoke("pocketdental:import-patients", input),
