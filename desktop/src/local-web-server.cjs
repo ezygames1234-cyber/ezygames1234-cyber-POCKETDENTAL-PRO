@@ -75,6 +75,38 @@ function waitForHttpServer(url, child, timeoutMs) {
   });
 }
 
+function terminateChildAndWait(child, timeoutMs = 5000) {
+  if (!child || child.exitCode != null || child.signalCode != null) return Promise.resolve();
+  // Test doubles do not have an operating-system process to wait for.
+  if (typeof child.pid !== "number") {
+    if (!child.killed) {
+      try { child.kill(); } catch (_) { /* Preserve the startup error. */ }
+    }
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      child.removeListener("exit", finish);
+      resolve();
+    };
+    child.once("exit", finish);
+    timer = setTimeout(finish, timeoutMs);
+    if (!child.killed) {
+      try {
+        child.kill();
+      } catch (_) {
+        // The original startup error is more useful; the bounded wait still applies.
+      }
+    }
+    if (child.exitCode != null || child.signalCode != null) finish();
+  });
+}
+
 async function startLocalWebServer(options = {}) {
   const bundleDirectory = options.bundleDirectory;
   if (typeof bundleDirectory !== "string" || !fs.existsSync(path.join(bundleDirectory, "server.js"))) {
@@ -115,13 +147,13 @@ async function startLocalWebServer(options = {}) {
     // Probe the local-first workspace route actually loaded by the Electron window.
     await waitForHttpServer(new URL("/desktop", origin).toString(), child, options.timeoutMs || 30000);
   } catch (error) {
-    if (child && !child.killed) child.kill();
+    // On Windows, kill() is asynchronous. Wait for the child to exit before
+    // allowing callers to remove its bundle/temp directory or retry startup.
+    await terminateChildAndWait(child, options.stopTimeoutMs || 5000);
     if (childOutput) error.message += `\nLocal web-server output:\n${childOutput}`;
     throw error;
   }
 
-  // Keep an error listener after readiness: ChildProcess can emit a later
-  // asynchronous error (for example, a failed termination request).
   child.on("error", reportRuntimeError);
 
   return {
@@ -130,30 +162,7 @@ async function startLocalWebServer(options = {}) {
     stop() {
       if (stopped) return Promise.resolve();
       stopped = true;
-      if (!child || child.exitCode != null || child.signalCode != null) return Promise.resolve();
-      return new Promise((resolve) => {
-        let timer;
-        const finish = () => {
-          clearTimeout(timer);
-          child.removeListener("exit", finish);
-          resolve();
-        };
-        child.once("exit", finish);
-        timer = setTimeout(() => {
-          // Do not hold application shutdown forever if Windows fails to
-          // deliver an exit event; the process has already received kill().
-          child.removeListener("exit", finish);
-          resolve();
-        }, options.stopTimeoutMs || 5000);
-        if (!child.killed) {
-          try {
-            child.kill();
-          } catch (error) {
-            reportRuntimeError(error);
-            finish();
-          }
-        }
-      });
+      return terminateChildAndWait(child, options.stopTimeoutMs || 5000);
     }
   };
 }
