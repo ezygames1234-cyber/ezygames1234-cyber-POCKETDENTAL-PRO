@@ -6,3 +6,13 @@ test("creating a new Windows chart examination keeps the newly created session s
  assert.match(source,/const result = await action\(\); const preferredSessionId = typeof result === "string" \? result : undefined; await refresh\(preferredSessionId\)/);
  assert.match(source,/setComparisonSessionId\(""\);setComparisonItems\(\[\]\);setComparisonImages\(\{previous:\[\],current:\[\]\}\);return s\.id/);
 });
+
+
+test("stale comparison requests cannot overwrite a newer examination selection", () => {
+  const source = fs.readFileSync(path.resolve(__dirname, "../../web/src/app/patients/[id]/desktop-page.tsx"), "utf8");
+  assert.ok(source.includes("const comparisonRequestRef = useRef(0)"));
+  assert.ok(source.includes("const requestId = ++comparisonRequestRef.current"));
+  assert.ok(source.includes("if (requestId !== comparisonRequestRef.current) return"));
+  assert.ok(source.includes("if (requestId === comparisonRequestRef.current) setComparisonBusy(false)"));
+  assert.ok(source.includes("comparisonRequestRef.current += 1; setComparisonBusy(false); setActiveSession"));
+});
