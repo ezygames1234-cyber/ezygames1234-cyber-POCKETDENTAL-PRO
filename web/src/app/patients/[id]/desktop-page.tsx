@@ -62,7 +62,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
 
   async function run(action: () => Promise<unknown>, message: string) {
     setBusy(true); setError(""); setNotice("");
-    try { await action(); await refresh(); setNotice(message); }
+    try { await action(); await refresh(); if (comparisonSessionId && activeSession) await loadComparisonSession(comparisonSessionId); setNotice(message); }
     catch (e) { setError(e instanceof Error ? e.message : "The local operation failed."); }
     finally { setBusy(false); }
   }
