@@ -3,7 +3,7 @@ const source=fs.readFileSync(path.resolve(__dirname,"../../web/src/app/patients/
 test("creating a new Windows chart examination keeps the newly created session selected after refresh",()=>{
  assert.match(source,/refresh = useCallback\(async \(preferredSessionId\?: string\)/);
  assert.match(source,/s\.find\(x => x\.id === preferredSessionId\) \|\| s\.find\(x => x\.id === activeSession\)/);
- assert.match(source,/const result = await action\(\); const preferredSessionId = typeof result === "string" \? result : undefined; await refresh\(preferredSessionId\)/);
+ assert.match(source,/const result = await action\(\);[\s\S]*?try \{\s*await refresh\(preferredSessionId\);[\s\S]*?return true;/);
  assert.match(source,/setComparisonSessionId\(""\);setComparisonItems\(\[\]\);setComparisonImages\(\{previous:\[\],current:\[\]\}\);return s\.id/);
 });
 
