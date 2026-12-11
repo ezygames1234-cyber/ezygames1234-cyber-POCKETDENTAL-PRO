@@ -20,6 +20,7 @@ export default function DesktopAppointmentsPage(){
   const [role,setRole]=useState("");
   const [draft,setDraft]=useState({patientId:"",branchId:"",dentistUserId:"",startsAt:localDateTime(),duration:"30",reason:""});
   const [filter,setFilter]=useState({from:indiaDate(new Date(Date.now()-7*86400000)),to:"",status:"",query:""});
+  const [filterDraft,setFilterDraft]=useState(filter);
   const [history,setHistory]=useState<{appointmentId:string;events:Awaited<ReturnType<Api["getAppointmentHistory"]>>}|null>(null);
   const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState("");
 
@@ -38,8 +39,21 @@ export default function DesktopAppointmentsPage(){
   },[filter]);
   useEffect(()=>{let alive=true;(async()=>{try{await load();}catch(e){if(alive)setError(e instanceof Error?e.message:"Could not load appointments.");}finally{if(alive)setLoading(false);}})();return()=>{alive=false};},[load]);
   async function refresh(){setLoading(true);setError("");try{await load();}catch(e){setError(e instanceof Error?e.message:"Could not refresh appointments.");}finally{setLoading(false);}}
-  async function act(fn:()=>Promise<unknown>,message:string){setBusy(true);setError("");setNotice("");try{await fn();await load();setNotice(message);}catch(e){setError(e instanceof Error?e.message:"The appointment operation failed.");}finally{setBusy(false);}}
-  async function book(e:React.FormEvent<HTMLFormElement>){e.preventDefault();if(!draft.patientId||!draft.branchId) return;await act(()=>window.pocketDental!.createAppointment({patientId:draft.patientId,branchId:draft.branchId,dentistUserId:draft.dentistUserId||undefined,startsAt:draft.startsAt,duration:Number(draft.duration),reason:draft.reason,submissionKey:crypto.randomUUID()}),"Appointment scheduled in the local clinic.");}
+  async function act(fn:()=>Promise<unknown>,message:string):Promise<boolean>{
+    setBusy(true);setError("");setNotice("");
+    try{
+      await fn();
+      try{await load();setNotice(message);}
+      catch{setNotice(message+" The change was saved, but the schedule could not refresh; use Apply filters to reload.");}
+      return true;
+    }catch(e){setError(e instanceof Error?e.message:"The appointment operation failed.");return false;}
+    finally{setBusy(false);}
+  }
+  async function book(e:React.FormEvent<HTMLFormElement>){
+    e.preventDefault();if(!draft.patientId||!draft.branchId)return;
+    const saved=await act(()=>window.pocketDental!.createAppointment({patientId:draft.patientId,branchId:draft.branchId,dentistUserId:draft.dentistUserId||undefined,startsAt:draft.startsAt,duration:Number(draft.duration),reason:draft.reason,submissionKey:crypto.randomUUID()}),"Appointment scheduled in the local clinic.");
+    if(saved)setDraft(current=>({...current,startsAt:localDateTime(),reason:""}));
+  }
   return <main className="appointments-shell">
     <header className="appointments-header"><div><Link href="/desktop" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC WORKSPACE · WINDOWS OFFLINE</p><h1>Appointments</h1><p className="patients-subtitle">Schedule visits and track each patient's appointment status.</p></div><span className="patients-count">{rows.length} appointments</span></header>
     {error&&<div className="patients-error" role="alert">{error}</div>}{notice&&<div className="patients-success" role="status">{notice}</div>}
@@ -55,7 +69,7 @@ export default function DesktopAppointmentsPage(){
       </form>{!patients.length&&<p className="appointment-hint">Register a patient before booking.</p>}{!branches.length&&<p className="appointment-hint">Add an active branch in clinic settings before booking.</p>}
     </section>}
     <section className="patients-card"><div className="patients-card-head"><div><h2>Appointment schedule</h2><p>Filter the local clinic schedule.</p></div></div>
-      <div className="patient-form"><div><label>From</label><input type="date" value={filter.from} onChange={e=>setFilter({...filter,from:e.target.value})}/></div><div><label>To</label><input type="date" value={filter.to} onChange={e=>setFilter({...filter,to:e.target.value})}/></div><div><label>Status</label><select value={filter.status} onChange={e=>setFilter({...filter,status:e.target.value})}><option value="">All statuses</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></div><div><label>Search</label><input value={filter.query} onChange={e=>setFilter({...filter,query:e.target.value})} placeholder="Patient or phone"/></div><button className="patient-submit" type="button" onClick={()=>void refresh()}>Apply filters</button></div>
+      <div className="patient-form"><div><label>From</label><input type="date" value={filterDraft.from} onChange={e=>setFilterDraft({...filterDraft,from:e.target.value})}/></div><div><label>To</label><input type="date" value={filterDraft.to} onChange={e=>setFilterDraft({...filterDraft,to:e.target.value})}/></div><div><label>Status</label><select value={filterDraft.status} onChange={e=>setFilterDraft({...filterDraft,status:e.target.value})}><option value="">All statuses</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></div><div><label>Search</label><input value={filterDraft.query} onChange={e=>setFilterDraft({...filterDraft,query:e.target.value})} placeholder="Patient or phone"/></div><button className="patient-submit" type="button" onClick={()=>{setFilter(filterDraft);}}>Apply filters</button></div>
       <div className="patient-table-wrap"><table className="patient-table appointment-table"><thead><tr><th>Date & time</th><th>Patient</th><th>Branch</th><th>Dentist</th><th>Status</th>{canManage&&<th>Update</th>}<th>History</th></tr></thead><tbody>
       {loading?<tr><td colSpan={canManage?7:6} className="patient-empty">Loading local appointments…</td></tr>:rows.map(a=><tr key={a.id}><td>{showDate(a.startsAt)}<small>{Math.round((new Date(a.endsAt).getTime()-new Date(a.startsAt).getTime())/60000)} min</small></td><td><strong>{a.patientName}</strong><small>{a.patientCode} · {a.reason||"Visit"}</small></td><td>{a.branchName}</td><td>{a.dentistName||"Unassigned"}</td><td><span className="appointment-status">{labels[a.status]||a.status}</span></td>{canManage&&<td><select aria-label="Appointment status" value={a.status} disabled={busy} onChange={e=>void act(()=>window.pocketDental!.updateAppointmentStatus({appointmentId:a.id,status:e.target.value}),"Appointment status updated.")}>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></td>}<td><button type="button" className="patient-submit" onClick={async()=>{try{const events=await window.pocketDental!.getAppointmentHistory(a.id);setHistory({appointmentId:a.id,events});}catch(e){setError(e instanceof Error?e.message:"Could not load appointment history.");}}}>View</button></td></tr>)}
       {!loading&&!rows.length&&<tr><td colSpan={canManage?7:6} className="patient-empty">No appointments match these filters.</td></tr>}</tbody></table></div>
