@@ -93,7 +93,7 @@ test("local web server rejects a missing or inaccessible desktop workspace route
     "const http = require('node:http');",
     "http.createServer((request, response) => { response.writeHead(404); response.end('route missing'); })",
     "  .listen(Number(process.env.PORT), '127.0.0.1');"
-  ].join("\\n"));
+  ].join("\n"));
   try {
     await assert.rejects(
       startLocalWebServer({ bundleDirectory: temporaryRoot, timeoutMs: 5000 }),
