@@ -19,6 +19,11 @@ test("packaged app includes the real standalone web application as an external r
     resource.from === "build/web" && resource.to === "web" &&
     Array.isArray(resource.filter) && resource.filter.includes("**/*")
   ));
+  const dentalModel = path.resolve(desktopRoot, "../web/public/models/teeth.glb");
+  assert.ok(fs.existsSync(dentalModel), "The individual-tooth 3D GLB asset must exist in web/public/models.");
+  assert.ok(fs.statSync(dentalModel).size > 1024, "The individual-tooth 3D GLB asset must not be empty or a placeholder.");
+  const webBuildSource = fs.readFileSync(path.join(desktopRoot, "scripts", "build-web.cjs"), "utf8");
+  assert.match(webBuildSource, /path\\.join\\(webRoot, "public"\\)/, "The standalone build must stage public model assets.");
   assert.ok(packageJson.build.files.includes("src/**/*"));
   assert.ok(packageJson.build.files.includes("migrations/**/*"));
   assert.ok(packageJson.build.files.includes("package.json"));

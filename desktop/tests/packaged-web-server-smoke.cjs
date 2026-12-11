@@ -8,10 +8,9 @@ const { startLocalWebServer } = require("../src/local-web-server.cjs");
 function request(url) {
   return new Promise((resolve, reject) => {
     const req = http.get(url, (res) => {
-      let body = "";
-      res.setEncoding("utf8");
-      res.on("data", (chunk) => { body += chunk; });
-      res.on("end", () => resolve({ status: res.statusCode || 0, type: res.headers["content-type"] || "", body }));
+      const chunks = [];
+      res.on("data", (chunk) => { chunks.push(Buffer.from(chunk)); });
+      res.on("end", () => resolve({ status: res.statusCode || 0, type: res.headers["content-type"] || "", body: Buffer.concat(chunks) }));
     });
     req.setTimeout(10000, () => req.destroy(new Error("Timed out requesting packaged /desktop route.")));
     req.once("error", reject);
@@ -35,8 +34,12 @@ function request(url) {
     const response = await request(new URL("/desktop", server.origin).toString());
     assert.ok(response.status >= 200 && response.status < 400, `Packaged /desktop returned HTTP ${response.status}`);
     assert.ok(response.type.includes("text/html"), "Packaged /desktop did not return HTML.");
-    assert.match(response.body, /POCKETDENTAL PRO/i);
-    console.log(`PASS packaged Windows local server: GET /desktop -> HTTP ${response.status}`);
+    assert.match(response.body.toString("utf8"), /POCKETDENTAL PRO/i);
+    const modelResponse = await request(new URL("/models/teeth.glb", server.origin).toString());
+    assert.equal(modelResponse.status, 200, `Packaged 3D model returned HTTP ${modelResponse.status}`);
+    assert.ok(modelResponse.body.length > 1024, "Packaged 3D model response is empty or incomplete.");
+    assert.ok(/model\\/gltf-binary|application\\/octet-stream|binary\\/octet-stream/i.test(modelResponse.type), `Unexpected packaged 3D model content type: ${modelResponse.type}`);
+    console.log(`PASS packaged Windows local server: GET /desktop -> HTTP ${response.status}; GET /models/teeth.glb -> HTTP ${modelResponse.status} (${modelResponse.body.length} bytes)`);
   } catch (error) {
     console.error("FAIL packaged Windows local-server startup/HTTP test");
     console.error(error.stack || error);
