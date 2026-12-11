@@ -478,3 +478,7 @@ body{background:#eaf0f8}
 .top-brand:focus-visible,.powered a:focus-visible,.page-footer a:focus-visible{outline:2px solid #007BFF;outline-offset:3px;border-radius:4px}
 .powered a,.page-footer a{color:#007BFF;text-decoration:none;font-weight:700}
 .powered a:hover,.page-footer a:hover{text-decoration:underline}
+
+
+/* Keyboard focus for SVG FDI surface controls (SVG shapes do not inherit button focus styles). */
+.desktop-fdi-surface:focus-visible{outline:none;filter:drop-shadow(0 0 2px #00C6FF);stroke:#007BFF;stroke-width:3}

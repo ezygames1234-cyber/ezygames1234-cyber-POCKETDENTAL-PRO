@@ -67,7 +67,7 @@ function Tooth({ code, dentition, items, selectedTooth, selectedSurface, disable
           role="button" tabIndex={disabled?-1:0} aria-label={`Tooth ${code}, surface ${surface.code}`} aria-pressed={active&&selectedSurface===surface.code}
           onClick={()=>!disabled&&onSelect(dentition,code,surface.code)}
           onKeyDown={event=>{if(!disabled&&(event.key==="Enter"||event.key===" ")){event.preventDefault();onSelect(dentition,code,surface.code);}}}
-          style={{cursor:disabled?"default":"pointer"}}><title>{`Tooth ${code} · ${surface.code}${latest?" · "+latest.findingCode+" · "+latest.lifecycleState:""}`}</title></polygon>;
+          className="desktop-fdi-surface" style={{cursor:disabled?"default":"pointer"}}><title>{`Tooth ${code} · ${surface.code}${latest?" · "+latest.findingCode+" · "+latest.lifecycleState:""}`}</title></polygon>;
       })}
     </svg>
     <small style={{fontSize:9,color:"#52627A"}}>{toothItems.length?toothItems.length+" finding(s)":""}</small>
