@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import DesktopFdiOdontogram from "../../desktop/desktop-fdi-odontogram";
+import DesktopFdiComparison from "../../desktop/desktop-fdi-comparison";
+import Tooth3DViewer from "./tooth-3d-viewer";
 
 type Patient = Awaited<ReturnType<NonNullable<Window["pocketDental"]>["getPatient"]>>;
 type Note = Awaited<ReturnType<NonNullable<Window["pocketDental"]>["listClinicalNotes"]>>[number];
@@ -23,6 +26,10 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
   const [invoices, setInvoices] = useState<Awaited<ReturnType<NonNullable<Window["pocketDental"]>["listInvoices"]>>>([]);
   const [labs, setLabs] = useState<Awaited<ReturnType<NonNullable<Window["pocketDental"]>["listLabOrders"]>>>([]);
   const [activeSession, setActiveSession] = useState("");
+  const [comparisonSessionId, setComparisonSessionId] = useState("");
+  const [comparisonItems, setComparisonItems] = useState<Finding[]>([]);
+  const [comparisonImages, setComparisonImages] = useState<{previous:any[];current:any[]}>({previous:[],current:[]});
+  const [comparisonBusy, setComparisonBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -67,6 +74,31 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
     } catch (e) { setError(e instanceof Error ? e.message : "Could not open the dental image."); }
   }
 
+  async function loadComparisonSession(sessionId: string) {
+    setComparisonSessionId(sessionId);
+    setComparisonItems([]);
+    setComparisonImages({previous:[],current:[]});
+    if (!sessionId || !activeSession) return;
+    setComparisonBusy(true); setError("");
+    try {
+      const [previousRows, allImages] = await Promise.all([
+        window.pocketDental!.listSurfaceItems({patientId,sessionId}),
+        window.pocketDental!.listRadiographs(patientId)
+      ]);
+      const previousImages = allImages.filter(image => image.chartSessionId === sessionId);
+      const currentImages = allImages.filter(image => image.chartSessionId === activeSession);
+      const [previousFull,currentFull] = await Promise.all([
+        Promise.all(previousImages.map(image => window.pocketDental!.getRadiograph({patientId,radiographId:image.id}))),
+        Promise.all(currentImages.map(image => window.pocketDental!.getRadiograph({patientId,radiographId:image.id})))
+      ]);
+      setComparisonItems(previousRows);
+      setComparisonImages({previous:previousFull,current:currentFull});
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load the earlier examination for comparison.");
+      setComparisonSessionId("");
+    } finally { setComparisonBusy(false); }
+  }
+
   if (!patient && !error) return <main className="patients-shell"><p>Loading encrypted patient workspace…</p></main>;
   return <main className="patients-shell">
     <header className="patients-header"><div><Link href="/patients" className="patients-back">← Back to patients</Link><p className="patients-eyebrow">CLINIC WORKSPACE · WINDOWS OFFLINE</p><h1>{patient?.fullName || "Patient workspace"}</h1><p className="patients-subtitle">{patient?.patientCode} · {patient?.phone} · {patient?.branchName || "No branch"}</p></div></header>
@@ -75,13 +107,26 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
     {patient && <section className="patients-card"><div className="patients-card-head"><div><h2>Patient information</h2><p>{patient.gender} · DOB: {patient.dateOfBirth || "Not recorded"}</p></div></div><p>{patient.address || "Address not recorded"}</p><p>Emergency contact: {patient.emergencyContact || "Not recorded"}</p><p>Medical alerts: {patient.medicalAlerts?.join(", ") || "None recorded"}</p></section>}
 
     <section className="patients-card"><div className="patients-card-head"><div><h2>Dental examinations · FDI chart</h2><p>Each examination is stored separately. Signing locks the selected examination.</p></div></div>
-      <div className="patient-form"><label>Examination<select value={activeSession} onChange={async e => { const id=e.target.value; setActiveSession(id); if(id) setFindings(await window.pocketDental!.listSurfaceItems({patientId,sessionId:id})); }}>{sessions.map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title} · {s.status}</option>)}</select></label></div>
+      <div className="patient-form"><label>Examination<select value={activeSession} onChange={async e => { const id=e.target.value; setActiveSession(id); setComparisonSessionId(""); setComparisonItems([]); setComparisonImages({previous:[],current:[]}); if(id) setFindings(await window.pocketDental!.listSurfaceItems({patientId,sessionId:id})); }}>{sessions.map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title} · {s.status}</option>)}</select></label></div>
       <form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(async()=>{const title = examDraft.title === "Other" ? customExamTitle.trim() : examDraft.title; if (title.length < 2) throw new Error("Enter a custom examination title."); const s=await window.pocketDental!.createChartSession({patientId,examinationDate:examDraft.examinationDate,title,copyFromSessionId:activeSession||undefined});setActiveSession(s.id);},"New examination created locally.");}}>
         <label>Date<input type="date" value={examDraft.examinationDate} max={today()} onChange={e=>setExamDraft({...examDraft,examinationDate:e.target.value})} required/></label>
         <label>Examination title<select value={examDraft.title} onChange={e=>setExamDraft({...examDraft,title:e.target.value})}><option>Routine Examination</option><option>Emergency Examination</option><option>Review</option><option>Other</option></select></label>{examDraft.title === "Other" && <label>Custom examination title<input value={customExamTitle} onChange={e=>setCustomExamTitle(e.target.value)} maxLength={120} required placeholder="Enter examination title"/></label>}
         <button className="patient-submit" disabled={busy}>Create examination (copy current findings)</button>
       </form>
-      {activeSession && <><form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(()=>window.pocketDental!.saveSurfaceItem({patientId,sessionId:activeSession,...findingDraft}),"FDI finding saved to encrypted local storage.");}}>
+      {activeSession && <>
+      <section aria-label="Interactive FDI odontogram" style={{margin:"16px 0",padding:14,border:"1px solid #DCE4EF",borderRadius:12,background:"#F8FAFC"}}>
+        <h3>Interactive FDI odontogram</h3>
+        <p>Select a tooth surface to fill the finding editor. Yellow indicates planned findings; green indicates completed findings.</p>
+        <DesktopFdiOdontogram items={findings} dentitionType={findingDraft.dentitionType} selectedTooth={findingDraft.fdiCode} selectedSurface={findingDraft.surfaceCode}
+          disabled={sessions.find(s=>s.id===activeSession)?.status!=="OPEN"}
+          onSelect={(dentitionType,fdiCode,surfaceCode)=>setFindingDraft(current=>({...current,dentitionType,fdiCode,surfaceCode}))}/>
+      </section>
+      <section aria-label="Individual tooth 3D viewer" style={{margin:"16px 0",padding:14,border:"1px solid #DCE4EF",borderRadius:12}}>
+        <h3>Individual tooth 3D viewer</h3>
+        <Tooth3DViewer fdiCode={findingDraft.fdiCode} surfaceCode={findingDraft.surfaceCode}/>
+        <p className="patients-footnote">Educational visualization only. The supplied anatomy dataset does not include primary teeth or third molars.</p>
+      </section>
+      <form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(()=>window.pocketDental!.saveSurfaceItem({patientId,sessionId:activeSession,...findingDraft}),"FDI finding saved to encrypted local storage.");}}>
         <h3>Record tooth finding</h3>
         <label>Dentition<select value={findingDraft.dentitionType} onChange={e=>setFindingDraft({...findingDraft,dentitionType:e.target.value,fdiCode:e.target.value === "ADULT" ? "11" : "51"})}><option value="ADULT">Permanent</option><option value="PRIMARY">Primary</option></select></label>
         <label>FDI tooth<input value={findingDraft.fdiCode} maxLength={2} inputMode="numeric" pattern="[1-8][1-8]" onChange={e=>setFindingDraft({...findingDraft,fdiCode:e.target.value.replace(/\D/g,"").slice(0,2)})} required/></label>
@@ -93,6 +138,18 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
       </form>
       <div className="patient-table-wrap"><table className="patient-table"><thead><tr><th>Tooth</th><th>Surface</th><th>Finding</th><th>Status</th><th>Notes</th></tr></thead><tbody>{findings.map(f=><tr key={f.id}><td>{f.fdiCode}</td><td>{f.surfaceCode}</td><td>{f.findingCode}</td><td>{f.lifecycleState}</td><td>{f.notes}</td></tr>)}{!findings.length&&<tr><td colSpan={5}>No findings recorded in this examination.</td></tr>}</tbody></table></div>
       <button className="patient-submit" disabled={busy || sessions.find(s=>s.id===activeSession)?.status!=="OPEN"} onClick={()=>void run(()=>window.pocketDental!.signChartSession({patientId,sessionId:activeSession}),"Examination signed and locked.")}>Sign and lock examination</button></>}
+      {activeSession && sessions.length>1 && <section aria-label="Previous and current FDI chart comparison" style={{margin:"18px 0",padding:14,border:"1px solid #DCE4EF",borderRadius:12}}>
+        <h3>2D chart comparison · Previous vs current</h3>
+        <p>Compare the selected examination with an earlier dated examination. Missing entries are not interpreted as clinically resolved.</p>
+        <label>Previous examination<select value={comparisonSessionId} onChange={e=>void loadComparisonSession(e.target.value)}>
+          <option value="">Select an earlier examination</option>
+          {sessions.filter(s=>s.id!==activeSession).map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title} · {s.status}</option>)}
+        </select></label>
+        {comparisonBusy && <p role="status">Loading earlier examination…</p>}
+        {comparisonSessionId && !comparisonBusy && <DesktopFdiComparison previousItems={comparisonItems} currentItems={findings}
+          previousImages={comparisonImages.previous} currentImages={comparisonImages.current}
+          previousSession={sessions.find(s=>s.id===comparisonSessionId)} currentSession={sessions.find(s=>s.id===activeSession)}/>}
+      </section>}
     </section>
 
     <section className="patients-card"><div className="patients-card-head"><div><h2>RVG and dental images</h2><p>Images are encrypted in the local clinic vault.</p></div></div><button className="patient-submit" disabled={busy} onClick={()=>void run(()=>window.pocketDental!.importRadiograph({patientId,imageType:"INTRAORAL_RVG",label:"Dental image"}),"Dental image imported.")}>Import dental image</button>
