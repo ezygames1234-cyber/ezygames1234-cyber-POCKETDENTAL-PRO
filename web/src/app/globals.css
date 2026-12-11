@@ -361,7 +361,7 @@
 
 
 /* POCKETDENTAL PRO form visibility and Indian dental catalogue helpers */
-.field-hint{display:block;margin-top:3px;color:#64748b;font-size:10px;line-height:1.45}.patient-form datalist{color:#0B1F44}.clinical-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;border:1px solid #cfe7ff;border-radius:12px;background:#f4faff}.clinical-form>label{display:flex;flex-direction:column;gap:7px;color:#0B1F44;font-size:11px;font-weight:800}.clinical-form input,.clinical-form select{min-width:0;width:100%;height:42px;padding:0 11px;border:1px solid #b8d7f5;border-radius:8px;background:#fff;color:#0B1F44;font:600 12px "DM Sans",sans-serif}.clinical-form .examination-title-field{padding:10px;border:1px solid #8fc9ff;border-radius:10px;background:#eaf5ff}.clinical-form .examination-title-field select{border:2px solid #007BFF;background:#fff;font-weight:800}.clinical-form .examination-title-field input{margin-top:5px}.clinical-form .patient-submit,.clinical-form .patients-footnote{grid-column:1/-1}@media(max-width:650px){.clinical-form{grid-template-columns:1fr}}
+.field-hint{display:block;margin-top:3px;color:#64748b;font-size:10px;line-height:1.45}.patient-form datalist{color:#0B1F44}.clinical-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;border:1px solid #cfe7ff;border-radius:12px;background:#f4faff}.clinical-form>label{display:flex;flex-direction:column;gap:7px;color:#0B1F44;font-size:11px;font-weight:800}.clinical-form input,.clinical-form select{min-width:0;width:100%;height:42px;padding:0 11px;border:1px solid #b8d7f5;border-radius:8px;background:#fff;color:#0B1F44;font:600 12px system-ui,sans-serif}.clinical-form .examination-title-field{padding:10px;border:1px solid #8fc9ff;border-radius:10px;background:#eaf5ff}.clinical-form .examination-title-field select{border:2px solid #007BFF;background:#fff;font-weight:800}.clinical-form .examination-title-field input{margin-top:5px}.clinical-form .patient-submit,.clinical-form .patients-footnote{grid-column:1/-1}@media(max-width:650px){.clinical-form{grid-template-columns:1fr}}
 
 /* POCKETDENTAL PRO visual identity — Deep Navy / SOFTS Blue / Sky Blue */
 :root{
@@ -428,7 +428,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .search-picker{display:flex;flex-direction:column;gap:6px;min-width:0;position:relative}
 .search-picker>label,.examination-title-field>label{font-size:11px;font-weight:800;color:#0B1F44}
 .search-picker-control{position:relative;min-width:0}
-.search-picker-control>input{width:100%;height:42px;padding:0 12px;border:1px solid #b8d7f5;border-radius:8px;background:#fff;color:#0B1F44;font:600 12px "DM Sans",sans-serif}
+.search-picker-control>input{width:100%;height:42px;padding:0 12px;border:1px solid #b8d7f5;border-radius:8px;background:#fff;color:#0B1F44;font:600 12px system-ui,sans-serif}
 .search-picker-control>input:focus,.examination-title-field input:focus,.examination-title-field select:focus{outline:2px solid #00C6FF;outline-offset:1px;border-color:#007BFF}
 .search-picker-options{position:absolute;z-index:80;top:calc(100% + 4px);left:0;right:0;max-height:230px;overflow:auto;background:#fff;border:1px solid #b8d7f5;border-radius:9px;box-shadow:0 12px 30px #0B1F4420;padding:5px}
 .search-picker-options button{display:block;width:100%;padding:9px 10px;text-align:left;border:0;border-radius:6px;background:#fff;color:#0B1F44;font-size:12px}
