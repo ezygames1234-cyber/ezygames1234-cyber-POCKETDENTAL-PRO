@@ -6,7 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 type Api = NonNullable<Window["pocketDental"]>;
 type Patient = Awaited<ReturnType<Api["searchPatients"]>>[number];
 type Plan = Awaited<ReturnType<Api["listTreatmentPlans"]>>[number];
-const PROCEDURE_SUGGESTIONS=["Consultation","Scaling and polishing","Composite restoration","Glass ionomer restoration","Root canal treatment","Post and core","Zirconia crown","PFM crown","Metal crown","Bridge","Complete denture","Removable partial denture","Extraction","Surgical extraction","Implant placement","Whitening","Fluoride application","Pit and fissure sealant","Custom procedure"] as const;\nconst money=(paise:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(paise/100);
+const PROCEDURE_SUGGESTIONS=["Consultation","Scaling and polishing","Composite restoration","Glass ionomer restoration","Root canal treatment","Post and core","Zirconia crown","PFM crown","Metal crown","Bridge","Complete denture","Removable partial denture","Extraction","Surgical extraction","Implant placement","Whitening","Fluoride application","Pit and fissure sealant","Custom procedure"] as const;
+const money=(paise:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(paise/100);
 
 export default function DesktopTreatmentPlansPage(){
  const [patients,setPatients]=useState<Patient[]>([]);

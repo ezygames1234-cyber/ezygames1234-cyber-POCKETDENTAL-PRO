@@ -7,7 +7,9 @@ type Order=Awaited<ReturnType<Api["listLabOrders"]>>[number];
 type Plan=Awaited<ReturnType<Api["listTreatmentPlans"]>>[number];
 const next:Record<string,string[]>={DRAFT:["SENT_TO_LAB","CANCELLED"],SENT_TO_LAB:["IN_PROGRESS","READY","CANCELLED"],IN_PROGRESS:["READY","CANCELLED"],READY:["DELIVERED","IN_PROGRESS"],DELIVERED:[],CANCELLED:[]};
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(n/100);
-const LAB_WORK_SUGGESTIONS=["Crown","Zirconia crown","PFM crown","Metal crown","E.max crown","Bridge","Veneer","Inlay","Onlay","Post and core","Complete denture","Removable partial denture","Flexible denture","Denture repair","Night guard","Retainer","Implant crown","Custom work"] as const;\nconst LAB_MATERIAL_SUGGESTIONS=["Zirconia","E.max lithium disilicate","PFM","Co-Cr metal","Ni-Cr metal","Acrylic","Flexible nylon","PMMA","Composite","Titanium","Other / custom"] as const;\nconst today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+const LAB_WORK_SUGGESTIONS=["Crown","Zirconia crown","PFM crown","Metal crown","E.max crown","Bridge","Veneer","Inlay","Onlay","Post and core","Complete denture","Removable partial denture","Flexible denture","Denture repair","Night guard","Retainer","Implant crown","Custom work"] as const;
+const LAB_MATERIAL_SUGGESTIONS=["Zirconia","E.max lithium disilicate","PFM","Co-Cr metal","Ni-Cr metal","Acrylic","Flexible nylon","PMMA","Composite","Titanium","Other / custom"] as const;
+const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
 export default function DesktopLaboratoryPage(){
  const [patients,setPatients]=useState<Patient[]>([]),[orders,setOrders]=useState<Array<{patient:Patient;order:Order}>>([]),[plans,setPlans]=useState<Plan[]>([]),[role,setRole]=useState("");
  const [draft,setDraft]=useState({patientId:"",planId:"",workType:"Crown",material:"Zirconia",shade:"A2",fdiCode:"",labName:"",technicianName:"",dueDate:today(),fee:"0",instructions:""});
