@@ -26,7 +26,13 @@ export default function DesktopHelp() {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     let active = true;
-    void window.pocketDental?.getRuntimeInfo().then(info => {
+    const runtime = window.pocketDental;
+    if (!runtime?.getRuntimeInfo) {
+      // Browser/PWA users can use the same contextual guide and offline handbook.
+      setEnabled(true);
+      return () => { active = false; };
+    }
+    void runtime.getRuntimeInfo().then(info => {
       if (active) setEnabled(info.platform === "win32" && info.mode === "desktop-web-shell");
     }).catch(() => { if (active) setEnabled(false); });
     return () => { active = false; };
@@ -50,7 +56,7 @@ export default function DesktopHelp() {
     {open && <div role="presentation" onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1200, background: "rgba(11,31,68,.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <section role="dialog" aria-modal="true" aria-labelledby="desktop-global-help-title" onClick={event => event.stopPropagation()} style={{ width: "min(620px,100%)", maxHeight: "85vh", overflow: "auto", background: "#fff", borderRadius: 14, padding: 22, color: "#17365D", boxShadow: "0 24px 80px rgba(11,31,68,.3)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <div><small style={{ color: "#007BFF", fontWeight: 700, letterSpacing: 1 }}>SVANAM SOFTS · WINDOWS GUIDE</small><h2 id="desktop-global-help-title" style={{ margin: "5px 0" }}>{topic.title} · Help</h2></div>
+          <div><small style={{ color: "#007BFF", fontWeight: 700, letterSpacing: 1 }}>SVANAM SOFTS · CLINIC WORKSPACE GUIDE</small><h2 id="desktop-global-help-title" style={{ margin: "5px 0" }}>{topic.title} · Help</h2></div>
           <button ref={closeRef} type="button" onClick={() => setOpen(false)} style={{ border: "1px solid #CBD5E1", borderRadius: 8, background: "#fff", padding: "8px 12px", cursor: "pointer" }}>Close</button>
         </div>
         <ol style={{ paddingLeft: 22, lineHeight: 1.75 }}>{topic.steps.map(step => <li key={step} style={{ marginBottom: 9 }}>{step}</li>)}</ol>

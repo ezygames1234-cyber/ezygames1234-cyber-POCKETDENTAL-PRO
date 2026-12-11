@@ -1,12 +1,8 @@
 name: POCKETDENTAL PRO Windows Desktop POC
 
+# PR validation and packaging run once in windows-standalone-web-bundle.yml.
+# Keep this focused POC workflow manual to avoid repeating the desktop test suites.
 on:
-  pull_request:
-    branches:
-      - feature/patient-tooth-explanation
-    paths:
-      - "desktop/**"
-      - ".github/workflows/windows-offline-desktop-poc.yml"
   workflow_dispatch:
 
 permissions:
