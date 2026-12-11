@@ -1,13 +1,6 @@
 name: POCKETDENTAL PRO Windows Installer Build
 
 on:
-  push:
-    branches:
-      - feature/windows-offline-desktop
-    paths:
-      - "desktop/**"
-      - "web/**"
-      - ".github/workflows/windows-standalone-web-bundle.yml"
   pull_request:
     branches:
       - feature/patient-tooth-explanation

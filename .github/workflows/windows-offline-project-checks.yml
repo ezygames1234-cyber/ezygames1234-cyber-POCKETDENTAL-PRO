@@ -1,16 +1,6 @@
 name: POCKETDENTAL PRO Windows Offline Project Checks
 
 on:
-  push:
-    branches:
-      - feature/windows-offline-desktop
-    paths:
-      - "docs/windows-offline/**"
-      - ".github/workflows/windows-offline-project-checks.yml"
-      - ".github/scripts/audit-offline-dependencies.mjs"
-      - "web/supabase/migrations/**"
-      - "web/src/**"
-      - "web/app/**"
   pull_request:
     branches:
       - feature/patient-tooth-explanation

@@ -1,12 +1,6 @@
 name: POCKETDENTAL PRO Windows Desktop POC
 
 on:
-  push:
-    branches:
-      - feature/windows-offline-desktop
-    paths:
-      - "desktop/**"
-      - ".github/workflows/windows-offline-desktop-poc.yml"
   pull_request:
     branches:
       - feature/patient-tooth-explanation
