@@ -39,7 +39,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
   const [findingDraft, setFindingDraft] = useState({ fdiCode: "11", surfaceCode: "WHOLE", dentitionType: "ADULT", findingCode: "CARIES", lifecycleState: "PLANNED", notes: "" });
   const [imagePreview, setImagePreview] = useState("");
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (preferredSessionId?: string) => {
     const api = window.pocketDental;
     if (!api) throw new Error("The Windows local data service is unavailable.");
     const [auth, p, n, s, r, t, i, l] = await Promise.all([
@@ -49,7 +49,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
     ]);
     if (!auth.session) throw new Error("Your local clinic session has expired. Sign in again.");
     setPatient(p); setNotes(n); setSessions(s); setRadiographs(r); setPlans(t); setInvoices(i); setLabs(l);
-    const chosen = s.find(x => x.id === activeSession) || s[0];
+    const chosen = s.find(x => x.id === preferredSessionId) || s.find(x => x.id === activeSession) || s[0];
     setActiveSession(chosen?.id || "");
     setFindings(chosen ? await api.listSurfaceItems({ patientId, sessionId: chosen.id }) : []);
   }, [patientId, activeSession]);
@@ -62,7 +62,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
 
   async function run(action: () => Promise<unknown>, message: string) {
     setBusy(true); setError(""); setNotice("");
-    try { await action(); await refresh(); if (comparisonSessionId && activeSession) await loadComparisonSession(comparisonSessionId); setNotice(message); }
+    try { const result = await action(); const preferredSessionId = typeof result === "string" ? result : undefined; await refresh(preferredSessionId); if (!preferredSessionId && comparisonSessionId && activeSession) await loadComparisonSession(comparisonSessionId); setNotice(message); }
     catch (e) { setError(e instanceof Error ? e.message : "The local operation failed."); }
     finally { setBusy(false); }
   }
@@ -108,7 +108,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
 
     <section className="patients-card"><div className="patients-card-head"><div><h2>Dental examinations · FDI chart</h2><p>Each examination is stored separately. Signing locks the selected examination.</p></div></div>
       <div className="patient-form"><label>Examination<select value={activeSession} onChange={async e => { const id=e.target.value; setActiveSession(id); setComparisonSessionId(""); setComparisonItems([]); setComparisonImages({previous:[],current:[]}); if(id) setFindings(await window.pocketDental!.listSurfaceItems({patientId,sessionId:id})); }}>{sessions.map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title} · {s.status}</option>)}</select></label></div>
-      <form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(async()=>{const title = examDraft.title === "Other" ? customExamTitle.trim() : examDraft.title; if (title.length < 2) throw new Error("Enter a custom examination title."); const s=await window.pocketDental!.createChartSession({patientId,examinationDate:examDraft.examinationDate,title,copyFromSessionId:activeSession||undefined});setActiveSession(s.id);},"New examination created locally.");}}>
+      <form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(async()=>{const title = examDraft.title === "Other" ? customExamTitle.trim() : examDraft.title; if (title.length < 2) throw new Error("Enter a custom examination title."); const s=await window.pocketDental!.createChartSession({patientId,examinationDate:examDraft.examinationDate,title,copyFromSessionId:activeSession||undefined});setComparisonSessionId("");setComparisonItems([]);setComparisonImages({previous:[],current:[]});return s.id;},"New examination created locally.");}}>
         <label>Date<input type="date" value={examDraft.examinationDate} max={today()} onChange={e=>setExamDraft({...examDraft,examinationDate:e.target.value})} required/></label>
         <label>Examination title<select value={examDraft.title} onChange={e=>setExamDraft({...examDraft,title:e.target.value})}><option>Routine Examination</option><option>Emergency Examination</option><option>Review</option><option>Other</option></select></label>{examDraft.title === "Other" && <label>Custom examination title<input value={customExamTitle} onChange={e=>setCustomExamTitle(e.target.value)} maxLength={120} required placeholder="Enter examination title"/></label>}
         <button className="patient-submit" disabled={busy}>Create examination (copy current findings)</button>
