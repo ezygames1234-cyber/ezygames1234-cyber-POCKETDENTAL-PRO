@@ -47,10 +47,10 @@ class RadiographService {
     const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
     if (!Buffer.isBuffer(buffer) || buffer.length < 1 || buffer.length > MAX_BYTES) throw new Error("Dental images must be between 1 byte and 20 MB.");
     const mimeType = detectImageMime(buffer);
-    const imageType = String(input && input.imageType || "RVG").trim();
-    const label = String(input && input.label || "Dental radiograph").trim();
+    const imageType = String(input && input.imageType || "RVG").trim().toUpperCase() || "RVG";
+    const label = String(input && input.label || "").trim() || "Dental radiograph";
     const fdiCode = String(input && input.fdiCode || "").trim() || null;
-    if (!IMAGE_TYPES.has(imageType) || !label || label.length > 160) throw new Error("Enter a valid image type and label.");
+    if (!IMAGE_TYPES.has(imageType) || label.length > 160) throw new Error("Choose a supported image type and keep the label within 160 characters.");
     if (fdiCode && !ADULT_FDI.has(fdiCode) && !PRIMARY_FDI.has(fdiCode)) throw new Error("Enter a valid adult or primary FDI tooth number.");
     const id = randomUUID();
     const iv = randomBytes(12);

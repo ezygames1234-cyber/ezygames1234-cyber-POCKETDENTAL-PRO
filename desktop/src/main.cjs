@@ -224,9 +224,20 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return toothChartService.saveSurfaceItem(input && input.patientId, input);
   });
-  ipcMain.handle("pocketdental:sign-chart-session", (event, input) => {
+  ipcMain.handle("pocketdental:sign-chart-session", async (event, input) => {
     assertTrustedRenderer(event);
-    return toothChartService.signSession(input && input.patientId, input && input.sessionId);
+    const confirmation = await dialog.showMessageBox({
+      type: "warning",
+      title: "Sign and lock examination",
+      message: "Sign this dental chart examination?",
+      detail: "After signing, this examination becomes read-only. Use Copy forward to make a new examination for later changes.",
+      buttons: ["Cancel", "Sign and lock"],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true
+    });
+    if (confirmation.response !== 1) return { cancelled: true };
+    return { cancelled: false, ...toothChartService.signSession(input && input.patientId, input && input.sessionId) };
   });
   ipcMain.handle("pocketdental:list-radiographs", (event, patientId) => {
     assertTrustedRenderer(event);

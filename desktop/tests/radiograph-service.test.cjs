@@ -50,6 +50,16 @@ test("radiograph vault rejects unsupported formats, invalid FDI and oversized fi
   assert.throws(() => service.addBuffer(patient.id, { imageType: "RVG" }, Buffer.alloc(20 * 1024 * 1024 + 1)), /between 1 byte and 20 MB/);
 });
 
+
+test("radiograph type is normalized and a missing optional label receives a safe default", (t) => {
+  const { patient, service } = fixture(t);
+  const saved = service.addBuffer(patient.id, { imageType: "rvg", label: "   " }, pngFixture());
+  assert.equal(saved.imageType, "RVG");
+  assert.equal(saved.label, "Dental radiograph");
+  const photo = service.addBuffer(patient.id, { imageType: "intraoral_photo", label: "Patient tooth photo" }, pngFixture());
+  assert.equal(photo.imageType, "INTRAORAL_PHOTO");
+});
+
 test("radiograph retrieval is scoped to the selected patient", (t) => {
   const { db, patient, service } = fixture(t);
   const saved = service.addBuffer(patient.id, { imageType: "RVG" }, pngFixture());

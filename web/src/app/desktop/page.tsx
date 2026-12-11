@@ -72,6 +72,7 @@ export default function DesktopWorkspacePage() {
   const [planDraft, setPlanDraft] = useState({ title: "Treatment Plan", procedureName: "", fdiCode: "", quantity: "1", feeRupees: "0", notes: "" });
   const [selectedRadiograph, setSelectedRadiograph] = useState<any>(null);
   const [radiographLabel, setRadiographLabel] = useState("Intraoral RVG");
+  const [radiographType, setRadiographType] = useState("RVG");
   const [radiographFdi, setRadiographFdi] = useState("");
   const [noteDraft, setNoteDraft] = useState({ subjective: "", objective: "", assessment: "", planText: "", prescriptionSummary: "" });
   const [appointments, setAppointments] = useState<any[]>([]);
@@ -418,7 +419,7 @@ export default function DesktopWorkspacePage() {
     if (!selectedPatientId) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await window.pocketDental?.importRadiograph({ patientId: selectedPatientId, imageType: "RVG", label: radiographLabel, fdiCode: radiographFdi });
+      const result = await window.pocketDental?.importRadiograph({ patientId: selectedPatientId, imageType: radiographType, label: radiographLabel, fdiCode: radiographFdi });
       if (result?.cancelled) return;
       const rows = await window.pocketDental?.listRadiographs(selectedPatientId) || [];
       setRadiographs(rows); setSelectedRadiograph(null);
@@ -437,10 +438,11 @@ export default function DesktopWorkspacePage() {
   }
 
   async function signLocalExam(sessionId: string) {
-    if (!selectedPatientId || !window.confirm("Sign this examination? Signed chart sessions become read-only.")) return;
+    if (!selectedPatientId) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await window.pocketDental?.signChartSession({ patientId: selectedPatientId, sessionId });
+      const result = await window.pocketDental?.signChartSession({ patientId: selectedPatientId, sessionId });
+      if (result?.cancelled) return;
       const sessions = await window.pocketDental?.listChartSessions(selectedPatientId) || [];
       setChartSessions(sessions);
       setNotice("FDI examination signed and locked.");
@@ -940,7 +942,8 @@ export default function DesktopWorkspacePage() {
           <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
           <h3>RVG and dental images</h3>
           {["owner","admin","dentist","assistant"].includes(session.role) && <form onSubmit={importLocalRadiograph} style={{...formGrid,marginBottom:16}}>
-            <Field label="Image label"><input required maxLength={160} value={radiographLabel} onChange={e=>setRadiographLabel(e.target.value)} style={fieldStyle}/></Field>
+            <Field label="Image type"><select value={radiographType} onChange={e=>setRadiographType(e.target.value)} style={fieldStyle}><option value="RVG">Intraoral RVG</option><option value="OPG">OPG / panoramic</option><option value="CBCT">CBCT export image</option><option value="INTRAORAL_PHOTO">Intraoral photograph</option><option value="OTHER">Other dental image</option></select></Field>
+            <Field label="Image label"><input maxLength={160} value={radiographLabel} onChange={e=>setRadiographLabel(e.target.value)} style={fieldStyle}/></Field>
             <Field label="FDI tooth (optional)"><select value={radiographFdi} onChange={e=>setRadiographFdi(e.target.value)} style={fieldStyle}><option value="">Unassigned / whole mouth</option>{[...ADULT_FDI_OPTIONS,...PRIMARY_FDI_OPTIONS].map(code=><option key={code}>{code}</option>)}</select></Field>
             <button type="submit" disabled={busy} style={buttonPrimary}>Import RVG / image</button>
           </form>}
