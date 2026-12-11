@@ -59,3 +59,23 @@ test("3D dental model contains a separately highlightable mesh for every support
   assert.equal(structureForFdi("51"), null, "Primary teeth are explicitly unsupported by this asset");
   assert.equal(structureForFdi("85"), null, "Primary teeth are explicitly unsupported by this asset");
 });
+
+test("redistributed 3D anatomy model retains its required source attribution and share-alike licence", () => {
+  const attributionPath = path.resolve(__dirname, "../../web/public/models/ATTRIBUTION.md");
+  assert.ok(fs.existsSync(attributionPath), "Model attribution file must ship with the public model");
+  const attribution = fs.readFileSync(attributionPath, "utf8");
+  for (const required of [
+    "BodyParts3D",
+    "Database Center for Life Science",
+    "CC BY-SA 2.1 Japan",
+    "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+    "https://github.com/olivercase/body_parts_3d_api",
+    "fd527e6f4daf732fd814314d9257df5877b844bc",
+    "OrganUI",
+    "does not include third molars",
+    "primary/baby teeth",
+    "not a diagnostic or treatment-planning tool",
+  ]) {
+    assert.ok(attribution.includes(required), `Model attribution must retain: ${required}`);
+  }
+});
