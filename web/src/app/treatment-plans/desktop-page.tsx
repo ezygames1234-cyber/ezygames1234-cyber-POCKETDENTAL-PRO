@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 type Api = NonNullable<Window["pocketDental"]>;
 type Patient = Awaited<ReturnType<Api["searchPatients"]>>[number];
 type Plan = Awaited<ReturnType<Api["listTreatmentPlans"]>>[number];
-const money=(paise:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(paise/100);
+const PROCEDURE_SUGGESTIONS=["Consultation","Scaling and polishing","Composite restoration","Glass ionomer restoration","Root canal treatment","Post and core","Zirconia crown","PFM crown","Metal crown","Bridge","Complete denture","Removable partial denture","Extraction","Surgical extraction","Implant placement","Whitening","Fluoride application","Pit and fissure sealant","Custom procedure"] as const;\nconst money=(paise:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(paise/100);
 
 export default function DesktopTreatmentPlansPage(){
  const [patients,setPatients]=useState<Patient[]>([]);
@@ -36,7 +36,7 @@ export default function DesktopTreatmentPlansPage(){
    <form className="patient-form" onSubmit={create}>
     <div><label>Patient *</label><select required value={draft.patientId} onChange={e=>setDraft({...draft,patientId:e.target.value})}><option value="">Select patient</option>{patients.map(p=><option key={p.id} value={p.id}>{p.fullName} · {p.patientCode}</option>)}</select></div>
     <div><label>Plan title *</label><input required maxLength={160} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})} placeholder="e.g. Root canal and crown"/></div>
-    <div><label>Procedure *</label><input required maxLength={160} value={draft.procedureName} onChange={e=>setDraft({...draft,procedureName:e.target.value})} placeholder="e.g. Root canal treatment"/></div>
+    <div><label>Procedure *</label><input required list="desktop-procedure-suggestions" maxLength={160} value={draft.procedureName} onChange={e=>setDraft({...draft,procedureName:e.target.value})} placeholder="Choose or type a procedure"/><datalist id="desktop-procedure-suggestions">{PROCEDURE_SUGGESTIONS.map(item=><option key={item} value={item}/>)}</datalist><small>Suggestions are editable; custom procedures are accepted.</small></div>
     <div><label>FDI tooth number</label><input maxLength={2} value={draft.fdiCode} onChange={e=>setDraft({...draft,fdiCode:e.target.value.replace(/[^0-9]/g,"").slice(0,2)})} placeholder="e.g. 46"/></div>
     <div><label>Quantity</label><input type="number" min="1" max="50" step="1" required value={draft.quantity} onChange={e=>setDraft({...draft,quantity:e.target.value})}/></div>
     <div><label>Unit fee (₹)</label><input type="number" min="0" step="0.01" required value={draft.fee} onChange={e=>setDraft({...draft,fee:e.target.value})}/></div>
