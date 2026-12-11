@@ -24,3 +24,13 @@ test("late chart loads cannot replace findings after a newer examination selecti
   assert.ok(source.includes("if (requestId === sessionLoadRequestRef.current) setFindings(nextFindings)"));
   assert.ok(source.includes("if(requestId===sessionLoadRequestRef.current)setFindings(nextFindings)"));
 });
+
+
+test("RVG import exposes only supported image types and allows examination and FDI association", () => {
+  const section = source.slice(source.indexOf("RVG and dental images"), source.indexOf("Clinical notes"));
+  for (const imageType of ["RVG", "OPG", "CBCT", "INTRAORAL_PHOTO", "OTHER"]) assert.ok(section.includes(`value="${imageType}"`), imageType);
+  assert.ok(section.includes("chartSessionId:radiographDraft.chartSessionId||undefined"));
+  assert.ok(section.includes("fdiCode:radiographDraft.fdiCode||undefined"));
+  assert.ok(section.includes('sessions.filter(s=>s.status==="OPEN")'));
+  assert.ok(!section.includes("INTRAORAL_RVG"));
+});

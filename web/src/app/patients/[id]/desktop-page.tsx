@@ -13,6 +13,7 @@ type Finding = Awaited<ReturnType<NonNullable<Window["pocketDental"]>["listSurfa
 type Radiograph = Awaited<ReturnType<NonNullable<Window["pocketDental"]>["listRadiographs"]>>[number];
 type Plan = Awaited<ReturnType<NonNullable<Window["pocketDental"]>["listTreatmentPlans"]>>[number];
 
+const FDI_OPTIONS = [...Array.from({length:4},(_,q)=>Array.from({length:8},(_,i)=>String((q+1)*10+i+1))).flat(), "51","52","53","54","55","61","62","63","64","65","71","72","73","74","75","81","82","83","84","85"];
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 
@@ -40,6 +41,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
   const [customExamTitle, setCustomExamTitle] = useState("");
   const [findingDraft, setFindingDraft] = useState({ fdiCode: "11", surfaceCode: "WHOLE", dentitionType: "ADULT", findingCode: "CARIES", lifecycleState: "PLANNED", notes: "" });
   const [imagePreview, setImagePreview] = useState("");
+  const [radiographDraft, setRadiographDraft] = useState({ imageType: "RVG", label: "Dental radiograph", fdiCode: "", chartSessionId: "" });
 
   const refresh = useCallback(async (preferredSessionId?: string) => {
     const api = window.pocketDental;
@@ -163,7 +165,14 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
       </section>}
     </section>
 
-    <section className="patients-card"><div className="patients-card-head"><div><h2>RVG and dental images</h2><p>Images are encrypted in the local clinic vault.</p></div></div><button className="patient-submit" disabled={busy} onClick={()=>void run(()=>window.pocketDental!.importRadiograph({patientId,imageType:"INTRAORAL_RVG",label:"Dental image"}),"Dental image imported.")}>Import dental image</button>
+    <section className="patients-card"><div className="patients-card-head"><div><h2>RVG and dental images</h2><p>Images are encrypted in the local clinic vault. Link each image to its examination and FDI tooth when known so it appears in the correct comparison.</p></div></div>
+      <form className="clinical-form" onSubmit={e=>{e.preventDefault();void run(()=>window.pocketDental!.importRadiograph({patientId,...radiographDraft,fdiCode:radiographDraft.fdiCode||undefined,chartSessionId:radiographDraft.chartSessionId||undefined}),"Dental image imported and linked to the selected examination.");}}>
+        <label>Image type<select value={radiographDraft.imageType} onChange={e=>setRadiographDraft({...radiographDraft,imageType:e.target.value})}><option value="RVG">RVG / intraoral X-ray</option><option value="OPG">OPG</option><option value="CBCT">CBCT</option><option value="INTRAORAL_PHOTO">Intraoral photograph</option><option value="OTHER">Other dental image</option></select></label>
+        <label>Image label<input value={radiographDraft.label} onChange={e=>setRadiographDraft({...radiographDraft,label:e.target.value})} maxLength={160} required/></label>
+        <label>FDI tooth (optional)<select value={radiographDraft.fdiCode} onChange={e=>setRadiographDraft({...radiographDraft,fdiCode:e.target.value})}><option value="">Not assigned</option>{FDI_OPTIONS.map(code=><option key={code} value={code}>{code}</option>)}</select></label>
+        <label>Link to open examination (optional)<select value={radiographDraft.chartSessionId} onChange={e=>setRadiographDraft({...radiographDraft,chartSessionId:e.target.value})}><option value="">Not linked to an examination</option>{sessions.filter(s=>s.status==="OPEN").map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title}</option>)}</select></label>
+        <button className="patient-submit" disabled={busy || !radiographDraft.label.trim()}>Choose file and import image</button>
+      </form>
       <div className="clinical-note-list">{radiographs.map(r=><article className="clinical-note" key={r.id}><strong>{r.label} · {r.fdiCode ? "FDI "+r.fdiCode : "Unassigned"}</strong><p>{r.imageType} · {Math.round(r.byteSize/1024)} KB · {new Date(r.uploadedAt).toLocaleString("en-IN")}</p><button className="patient-submit" onClick={()=>void openImage(r.id)}>View image</button></article>)}</div>
       {imagePreview&&<div><button className="patient-submit" onClick={()=>setImagePreview("")}>Close image</button><img src={imagePreview} alt="Patient dental radiograph" style={{display:"block",maxWidth:"100%",maxHeight:600,marginTop:12}}/></div>}
       {!radiographs.length&&<p className="patient-empty">No dental images uploaded.</p>}
