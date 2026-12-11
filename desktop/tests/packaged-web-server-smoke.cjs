@@ -38,7 +38,7 @@ function request(url) {
     const modelResponse = await request(new URL("/models/teeth.glb", server.origin).toString());
     assert.equal(modelResponse.status, 200, `Packaged 3D model returned HTTP ${modelResponse.status}`);
     assert.ok(modelResponse.body.length > 1024, "Packaged 3D model response is empty or incomplete.");
-    assert.ok(/model\\/gltf-binary|application\\/octet-stream|binary\\/octet-stream/i.test(modelResponse.type), `Unexpected packaged 3D model content type: ${modelResponse.type}`);
+    assert.ok(/model\/gltf-binary|application\/octet-stream|binary\/octet-stream/i.test(modelResponse.type), `Unexpected packaged 3D model content type: ${modelResponse.type}`);
     console.log(`PASS packaged Windows local server: GET /desktop -> HTTP ${response.status}; GET /models/teeth.glb -> HTTP ${modelResponse.status} (${modelResponse.body.length} bytes)`);
   } catch (error) {
     console.error("FAIL packaged Windows local-server startup/HTTP test");
