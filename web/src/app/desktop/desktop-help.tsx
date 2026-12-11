@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 
 const topics = [
   { match: "/patients", title: "Patients", steps: ["Search by name, mobile number or patient code before registering.", "Confirm identity and enter only verified demographic and medical-alert details.", "Open the patient record to review clinical notes, examinations, RVG images and treatment history."] },
@@ -53,7 +54,7 @@ export default function DesktopHelp() {
           <button ref={closeRef} type="button" onClick={() => setOpen(false)} style={{ border: "1px solid #CBD5E1", borderRadius: 8, background: "#fff", padding: "8px 12px", cursor: "pointer" }}>Close</button>
         </div>
         <ol style={{ paddingLeft: 22, lineHeight: 1.75 }}>{topic.steps.map(step => <li key={step} style={{ marginBottom: 9 }}>{step}</li>)}</ol>
-        <p style={{ marginBottom: 0, padding: 12, background: "#F5F7FA", borderRadius: 8, color: "#52627A", fontSize: 12 }}>Training guidance adapted from the POCKETDENTAL PRO Product Guidance & Module Walkthrough. Protect patient confidentiality and follow clinic policy and the treating dentist's clinical judgment.</p>
+        <p style={{ marginBottom: 10, padding: 12, background: "#F5F7FA", borderRadius: 8, color: "#52627A", fontSize: 12 }}>Training guidance adapted from the POCKETDENTAL PRO Product Guidance & Module Walkthrough. Protect patient confidentiality and follow clinic policy and the treating dentist's clinical judgment.</p><Link href="/desktop/handbook" style={{display:"inline-flex",padding:"10px 14px",borderRadius:8,background:"#007BFF",color:"#fff",fontWeight:700,textDecoration:"none"}}>Open offline product handbook →</Link>
       </section>
     </div>}
   </>;
