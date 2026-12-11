@@ -1,0 +1,35 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.resolve(__dirname, "../../web/src/app");
+const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
+
+test("desktop transaction forms retain entered data when save actions fail", () => {
+  const cases = [
+    ["treatment-plans/desktop-page.tsx", "createTreatmentPlan", "setDraft(v=>({...v,title:\"\",notes:\"\",items:"],
+    ["laboratory/desktop-page.tsx", "createLabOrder", "setWorkTypes([\"Crown\"])"],
+    ["inventory/desktop-page.tsx", "createInventoryItem", "setDraft(v=>({...v,itemName:\"\",reorder:\"0\"}))"],
+    ["inventory/desktop-page.tsx", "moveInventoryStock", "setMove(v=>({...v,quantity:\"\",notes:\"\"}))"]
+  ];
+  for (const [file, action, reset] of cases) {
+    const source = read(file);
+    const actionAt = source.indexOf(action);
+    assert.notEqual(actionAt, -1, action + " action exists");
+    const guardAt = source.lastIndexOf("if(await run(", actionAt);
+    assert.ok(guardAt >= 0, action + " reset is guarded by successful save");
+    const resetAt = source.indexOf(reset, actionAt);
+    assert.ok(resetAt > actionAt, action + " reset follows save");
+    assert.ok(source.slice(actionAt, resetAt).includes(")){"), action + " reset is inside success branch");
+  }
+});
+
+test("desktop save helper reports success only after the write resolves", () => {
+  for (const file of ["treatment-plans/desktop-page.tsx", "laboratory/desktop-page.tsx", "inventory/desktop-page.tsx"]) {
+    const source = read(file);
+    assert.match(source, /async function run\(fn:\(\)=>Promise<unknown>,message:string\):Promise<boolean>/);
+    assert.match(source, /await fn\(\);try\{await load\(\);\}catch\(refreshError\)/);
+    assert.match(source, /return true;\}catch\(e\)/);
+    assert.match(source, /return false;\}finally\{setBusy\(false\);\}/);
+  }
+});
