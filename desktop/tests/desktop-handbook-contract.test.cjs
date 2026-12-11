@@ -3,7 +3,7 @@ const page=fs.readFileSync(path.resolve(__dirname,"../../web/src/app/desktop/han
 const help=fs.readFileSync(path.resolve(__dirname,"../../web/src/app/desktop/desktop-help.tsx"),"utf8");
 test("offline handbook covers core clinic modules and is linked from contextual Windows help",()=>{
  for(const heading of ["Clinic setup and branches","Patient registration","Appointments and reception","Clinical notes, dental chart and RVG","Treatment plans and sittings","Billing and payments","Laboratory management","Inventory and suppliers","Team, roles and access","Reports and daily close"]) assert.ok(page.includes(heading),heading);
- assert.match(page,/href="\/desktop\/handbook"/);
+ assert.match(help,/href="\/desktop\/handbook"/);
  assert.match(help,/Open offline product handbook/);
  assert.match(page,/Unsigned notes remain unsigned/);
  assert.match(page,/An invoice is not a payment receipt/);
