@@ -143,7 +143,7 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
         <p>Compare the selected examination with an earlier dated examination. Missing entries are not interpreted as clinically resolved.</p>
         <label>Previous examination<select value={comparisonSessionId} onChange={e=>void loadComparisonSession(e.target.value)}>
           <option value="">Select an earlier examination</option>
-          {sessions.filter(s=>s.id!==activeSession).map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title} · {s.status}</option>)}
+          {sessions.filter(s=>s.id!==activeSession && s.examinationDate < (sessions.find(current=>current.id===activeSession)?.examinationDate || "")).map(s=><option key={s.id} value={s.id}>{s.examinationDate} · {s.title} · {s.status}</option>)}
         </select></label>
         {comparisonBusy && <p role="status">Loading earlier examination…</p>}
         {comparisonSessionId && !comparisonBusy && <DesktopFdiComparison previousItems={comparisonItems} currentItems={findings}
