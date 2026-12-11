@@ -10,7 +10,11 @@ test("desktop transaction forms retain entered data when save actions fail", () 
     ["treatment-plans/desktop-page.tsx", "createTreatmentPlan", "setDraft(v=>({...v,title:\"\",notes:\"\",items:"],
     ["laboratory/desktop-page.tsx", "createLabOrder", "setWorkTypes([\"Crown\"])"],
     ["inventory/desktop-page.tsx", "createInventoryItem", "setDraft(v=>({...v,itemName:\"\",reorder:\"0\"}))"],
-    ["inventory/desktop-page.tsx", "moveInventoryStock", "setMove(v=>({...v,quantity:\"\",notes:\"\"}))"]
+    ["inventory/desktop-page.tsx", "moveInventoryStock", "setMove(v=>({...v,quantity:\"\",notes:\"\"}))"],
+    ["billing/desktop-page.tsx", "createInvoice", "setDraft(v=>({...v,notes:\"\"}))"],
+    ["billing/desktop-page.tsx", "recordInvoicePayment", "setPayment({invoiceId:\"\",amount:\"\",method:\"UPI\",reference:\"\"})"],
+    ["settings/desktop-page.tsx", "createBranch", "setBranchName(\"\")"],
+    ["team/desktop-page.tsx", "createTeamMember", "setDraft({username:\"\",fullName:\"\",role:\"dentist\",password:\"\"})"]
   ];
   for (const [file, action, reset] of cases) {
     const source = read(file);
@@ -25,7 +29,7 @@ test("desktop transaction forms retain entered data when save actions fail", () 
 });
 
 test("desktop save helper reports success only after the write resolves", () => {
-  for (const file of ["treatment-plans/desktop-page.tsx", "laboratory/desktop-page.tsx", "inventory/desktop-page.tsx"]) {
+  for (const file of ["treatment-plans/desktop-page.tsx", "laboratory/desktop-page.tsx", "inventory/desktop-page.tsx", "billing/desktop-page.tsx", "settings/desktop-page.tsx", "team/desktop-page.tsx"]) {
     const source = read(file);
     assert.match(source, /async function run\(fn:\(\)=>Promise<unknown>,message:string\):Promise<boolean>/);
     assert.match(source, /await fn\(\);try\{await load\(\);\}catch\(refreshError\)/);
