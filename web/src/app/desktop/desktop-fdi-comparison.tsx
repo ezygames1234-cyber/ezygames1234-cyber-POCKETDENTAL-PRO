@@ -12,13 +12,12 @@ const colors:Record<string,string>={BASELINE:"#CBD5E1",PLANNED:"#FCD34D",COMPLET
 const key=(x:Item)=>[x.dentitionType,x.fdiCode,x.surfaceCode,x.findingCode].join("|");
 const label=(x:string)=>x.replaceAll("_"," ").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 
-function Arch({items,title}:{items:Item[];title:string}) {
+function Arch({items,title,showPrimary}:{items:Item[];title:string;showPrimary:boolean}) {
   const groups=[{name:"Adult upper",codes:adultUpper,dentition:"ADULT"},{name:"Adult lower",codes:adultLower,dentition:"ADULT"},
     {name:"Primary upper",codes:primaryUpper,dentition:"PRIMARY"},{name:"Primary lower",codes:primaryLower,dentition:"PRIMARY"}];
-  const hasPrimary=items.some(x=>x.dentitionType==="PRIMARY");
   return <div style={{minWidth:0}}>
     <b style={{fontSize:13}}>{title}</b>
-    {groups.filter(g=>g.dentition==="ADULT"||hasPrimary).map(g=><section key={g.name} style={{marginTop:8}}>
+    {groups.filter(g=>g.dentition==="ADULT"||showPrimary).map(g=><section key={g.name} style={{marginTop:8}}>
       <small style={{color:"#52627A"}}>{g.name}</small>
       <div style={{display:"grid",gridTemplateColumns:`repeat(${g.codes.length},minmax(0,1fr))`,gap:2}}>
         {g.codes.map(code=>{
@@ -43,10 +42,13 @@ export default function DesktopFdiComparison({previousItems,currentItems,previou
   }).sort((a,b)=>a.item.fdiCode.localeCompare(b.item.fdiCode)||a.item.surfaceCode.localeCompare(b.item.surfaceCode));
   const counts={NEW:0,NOT_RECORDED:0,CHANGED:0,UNCHANGED:0};
   entries.forEach(x=>counts[x.status]++);
+  // Keep both comparison columns structurally identical when either exam
+  // contains primary-dentition findings; empty arches remain visibly empty.
+  const showPrimary=previousItems.some(x=>x.dentitionType==="PRIMARY")||currentItems.some(x=>x.dentitionType==="PRIMARY");
   return <div style={{marginTop:14}}>
     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
-      <Arch items={previousItems} title={previousSession.examinationDate+" · "+previousSession.title}/>
-      <Arch items={currentItems} title={currentSession.examinationDate+" · "+currentSession.title}/>
+      <Arch items={previousItems} title={previousSession.examinationDate+" · "+previousSession.title} showPrimary={showPrimary}/>
+      <Arch items={currentItems} title={currentSession.examinationDate+" · "+currentSession.title} showPrimary={showPrimary}/>
     </div>
     <div style={{display:"flex",gap:12,flexWrap:"wrap",margin:"14px 0",fontSize:12}}>
       <span>New: <b>{counts.NEW}</b></span><span>Changed: <b>{counts.CHANGED}</b></span>
