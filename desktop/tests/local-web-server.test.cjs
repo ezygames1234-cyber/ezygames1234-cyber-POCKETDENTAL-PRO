@@ -85,6 +85,25 @@ test("local web server launches a staged Node web bundle and serves over loopbac
   }
 });
 
+test("local web server rejects a missing or inaccessible desktop workspace route", async () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-web-route-error-"));
+  fs.writeFileSync(path.join(temporaryRoot, "server.js"), [
+    "const http = require('node:http');",
+    "http.createServer((request, response) => { response.writeHead(404); response.end('route missing'); })",
+    "  .listen(Number(process.env.PORT), '127.0.0.1');"
+  ].join("\\n"));
+  try {
+    await assert.rejects(
+      startLocalWebServer({ bundleDirectory: temporaryRoot, timeoutMs: 5000 }),
+      /workspace route returned HTTP 404/
+    );
+  } finally {
+    fs.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
+
 test("local web server reports process spawn errors without an unhandled child error", async () => {
   const fs = require("node:fs");
   const os = require("node:os");

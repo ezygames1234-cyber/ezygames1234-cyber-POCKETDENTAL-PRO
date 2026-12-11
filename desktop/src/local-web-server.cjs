@@ -60,6 +60,10 @@ function waitForHttpServer(url, child, timeoutMs) {
           timer = setTimeout(poll, 250);
           return;
         }
+        if (statusCode >= 400) {
+          finish(new Error(`The local POCKETDENTAL PRO workspace route returned HTTP ${statusCode}.`));
+          return;
+        }
         finish();
       });
       request.setTimeout(1200, () => request.destroy());
