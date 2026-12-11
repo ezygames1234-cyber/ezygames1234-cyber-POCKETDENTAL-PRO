@@ -28,7 +28,7 @@ declare global {
       addClinicalNote(input: { patientId: string; subjective?: string; objective?: string; assessment?: string; planText?: string; prescriptionSummary?: string }): Promise<{ id: string; patientId: string; signed: boolean; createdAt: string }>;
       listChartSessions(patientId: string): Promise<Array<{ id: string; examinationDate: string; title: string; status: string; createdAt: string; signedAt: string | null; createdByName: string; signedByName: string | null; findingCount: number }>>;
       createChartSession(input: { patientId: string; examinationDate: string; title: string; copyFromSessionId?: string }): Promise<{ id: string; examinationDate: string; title: string; status: string }>;
-      signChartSession(input: { patientId: string; sessionId: string }): Promise<{ id: string; status: string; signedAt: string }>;
+      signChartSession(input: { patientId: string; sessionId: string }): Promise<{ id: string; status: string; signedAt: string; cancelled?: false } | { cancelled: true }>;
       listRadiographs(patientId: string): Promise<Array<{ id: string; fdiCode: string | null; imageType: string; label: string; mimeType: string; byteSize: number; sha256: string; uploadedAt: string; uploadedBy: string }>>;
       getRadiograph(input: { patientId: string; radiographId: string }): Promise<{ id: string; fdiCode: string | null; imageType: string; label: string; mimeType: string; byteSize: number; uploadedAt: string; base64: string }>;
       listTreatmentPlans(patientId: string): Promise<Array<{ id: string; title: string; status: string; currency: string; totalAmountPaise: number; notes: string; createdAt: string; updatedAt: string; createdByName: string; itemCount: number }>>;

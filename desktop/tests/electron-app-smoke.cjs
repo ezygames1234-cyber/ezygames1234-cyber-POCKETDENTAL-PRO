@@ -4,7 +4,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { once } = require("node:events");
 const { randomUUID } = require("node:crypto");
-const { app, BrowserWindow, safeStorage } = require("electron");
+const electron = require("electron");
+const { app, BrowserWindow, safeStorage } = electron;
 const { getOrCreateDatabaseKey } = require("../src/local-key-manager.cjs");
 const { openEncryptedDatabase } = require("../src/local-database.cjs");
 
@@ -21,6 +22,10 @@ let flowPassed = false;
 let e2eChartSessionId = null;
 let e2eFollowupSessionId = null;
 let finalized = false;
+
+// The production IPC handler uses a native confirmation dialog. Accept it in this
+// synthetic unattended workflow so the smoke test exercises the real sign/lock path.
+electron.dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
 
 app.setPath("userData", userData);
 app.on("browser-window-created", (_event, window) => {
