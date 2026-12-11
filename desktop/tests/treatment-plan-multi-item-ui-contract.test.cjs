@@ -8,6 +8,6 @@ test("Windows treatment plan form supports multiple predefined and custom proced
  assert.match(source,/value="Custom procedure"/);
  assert.match(source,/items\.map\(item=>\(\{procedureName:item\.procedureName\.trim\(\)/);
  assert.match(source,/items\.length>=50/);
- assert.match(source,/Estimated total: <b>\\{money\\(draftTotal\\(draft\\.items\\)\\)\\}<\\/b>/);
- assert.match(source,/gridTemplateColumns:"repeat\\(auto-fit,minmax\\(130px,1fr\\)\\)"/);
+ assert.match(source,/Estimated total: <b>\{money\(draftTotal\(draft\.items\)\)\}<\/b>/);
+ assert.match(source,/gridTemplateColumns:"repeat\(auto-fit,minmax\(130px,1fr\)\)"/);
 });
