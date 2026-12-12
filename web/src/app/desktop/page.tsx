@@ -6,6 +6,7 @@ import DesktopFdiOdontogram from "./desktop-fdi-odontogram";
 import DesktopFdiComparison from "./desktop-fdi-comparison";
 import Tooth3DViewer from "../patients/[id]/tooth-3d-viewer";
 
+type DesktopLicenseStatus = { status: "not-configured" | "not-activated" | "valid" | "expired" | "device-mismatch" | "not-yet-valid" | "unavailable"; licenseId?: string; deviceId?: string; expiresAt?: string; features?: string[]; message?: string };
 type DesktopRuntimeInfo = { trialStatus: "trial" | "expired" | "clock-rollback"; trialDays: 90; trialDaysRemaining: number | null; trialStartedAt: string; trialExpiresAt: string; deviceId: string };
 type LocalSession = { userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string };
 type Patient = { id: string; patientCode: string; fullName: string; phone: string; dateOfBirth: string | null; gender: string; medicalAlerts: string[]; branchName: string | null; createdAt: string };
@@ -15,6 +16,10 @@ type LocalPaymentMethod = "CASH" | "UPI" | "CARD" | "BANK_TRANSFER" | "OTHER";
 export default function DesktopWorkspacePage() {
   const [available, setAvailable] = useState(false);
   const [runtimeInfo, setRuntimeInfo] = useState<DesktopRuntimeInfo | null>(null);
+  const [licenseStatus, setLicenseStatus] = useState<DesktopLicenseStatus | null>(null);
+  const [licenseToken, setLicenseToken] = useState("");
+  const [licenseBusy, setLicenseBusy] = useState(false);
+  const [licenseNotice, setLicenseNotice] = useState("");
   const [checking, setChecking] = useState(true);
   const [hasOwner, setHasOwner] = useState(false);
   const [session, setSession] = useState<LocalSession | null>(null);
@@ -165,10 +170,11 @@ export default function DesktopWorkspacePage() {
     async function initialize() {
       try {
         if (!window.pocketDental) return;
-        const [runtime, auth] = await Promise.all([window.pocketDental.getRuntimeInfo(), window.pocketDental.getAuthState()]);
+        const [runtime, auth, license] = await Promise.all([window.pocketDental.getRuntimeInfo(), window.pocketDental.getAuthState(), window.pocketDental.getLicenseStatus()]);
         if (!alive) return;
         setAvailable(runtime.platform === "win32" && runtime.mode === "desktop-web-shell");
         setRuntimeInfo(runtime);
+        setLicenseStatus(license);
         setHasOwner(auth.hasOwner);
         setSession(auth.session);
         if (auth.session) { await refreshPatients(); await refreshClinicSettings(); await refreshAppointments(auth.session.role); await refreshLocalReport(new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), auth.session.role); await refreshTeamMembers(auth.session.role); }
@@ -741,6 +747,18 @@ export default function DesktopWorkspacePage() {
     } finally { setBusy(false); }
   }
 
+  async function activateLocalLicense() {
+    if (!window.pocketDental || !licenseToken.trim()) return;
+    setLicenseBusy(true); setLicenseNotice("");
+    try {
+      const activated = await window.pocketDental.activateLicense(licenseToken.trim());
+      setLicenseStatus(activated); setLicenseToken("");
+      setLicenseNotice("Signed licence verified and stored securely on this Windows account.");
+    } catch (cause) {
+      setLicenseNotice(cause instanceof Error ? cause.message : "Licence activation failed.");
+    } finally { setLicenseBusy(false); }
+  }
+
   async function signOut() {
     setBusy(true); setError("");
     try { await window.pocketDental?.logout(); setSession(null); setPatients([]); setTeamMembers([]); setDashboardReport(null); setNotice("Signed out."); }
@@ -758,6 +776,19 @@ export default function DesktopWorkspacePage() {
       {runtimeInfo && <section aria-label="Trial status" role="status" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",padding:"12px 16px",marginBottom:20,border:"1px solid "+(runtimeInfo.trialStatus==="trial"?"#BFDBFE":"#FCD34D"),borderRadius:12,background:runtimeInfo.trialStatus==="trial"?"#EFF6FF":"#FFFBEB",color:"#0B1F44"}}>
         <div><strong>{runtimeInfo.trialStatus==="trial"?"Windows trial active":runtimeInfo.trialStatus==="expired"?"Windows trial expired":"System clock rollback detected"}</strong><div style={{fontSize:12,marginTop:3,color:"#52627A"}}>{runtimeInfo.trialStatus==="trial" && runtimeInfo.trialDaysRemaining!==null ? runtimeInfo.trialDaysRemaining+" day(s) remaining · Expires "+new Date(runtimeInfo.trialExpiresAt).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}) : runtimeInfo.trialStatus==="expired" ? "The trial period has ended. Your locally stored clinic data is retained." : "Check the Windows date and time. Trial status cannot be trusted while the clock is moved backwards."}</div></div>
         <span style={{fontSize:11,fontWeight:700,letterSpacing:.5,padding:"6px 9px",borderRadius:20,background:"#FFFFFF",border:"1px solid #DCE4EF"}}>90-DAY DEVICE TRIAL</span>
+      </section>}
+      {licenseStatus && <section aria-label="Licence activation" style={{padding:"14px 16px",marginBottom:20,border:"1px solid #D9E3F0",borderRadius:12,background:"#FFFFFF",color:"#0B1F44"}}>
+        <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
+          <div><strong>Windows licence</strong><div style={{fontSize:12,color:"#52627A",marginTop:3}}>{licenseStatus.status==="valid" ? "Activated · Expires "+(licenseStatus.expiresAt ? new Date(licenseStatus.expiresAt).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}) : "date unavailable") : licenseStatus.status==="not-configured" ? "Activation is not configured. The issuer public key must be installed by the product administrator." : licenseStatus.status==="not-activated" ? "No signed licence is installed on this Windows device." : licenseStatus.status==="unavailable" ? "Licence status unavailable: "+(licenseStatus.message||"protected storage could not be read.") : "Licence status: "+licenseStatus.status}</div></div>
+          {licenseStatus.status==="valid" && <span style={{fontSize:11,fontWeight:700,padding:"6px 9px",borderRadius:20,background:"#ECFDF5",color:"#166534"}}>ACTIVATED</span>}
+        </div>
+        {licenseStatus.status!=="not-configured" && licenseStatus.status!=="unavailable" && <form onSubmit={event=>{event.preventDefault();void activateLocalLicense();}} style={{display:"grid",gap:8,marginTop:12}}>
+          <label htmlFor="desktop-license-token" style={{fontSize:12,fontWeight:700}}>Signed licence token</label>
+          <textarea id="desktop-license-token" value={licenseToken} onChange={event=>setLicenseToken(event.target.value)} rows={3} maxLength={16384} placeholder="Paste the signed licence token supplied by SVANAM SOFTS" style={{width:"100%",boxSizing:"border-box",padding:10,border:"1px solid #CBD5E1",borderRadius:8,fontFamily:"monospace",fontSize:12}} />
+          <div><button type="submit" disabled={licenseBusy || !licenseToken.trim()} style={buttonPrimary}>{licenseBusy?"Verifying…":"Activate licence"}</button></div>
+        </form>}
+        {licenseNotice && <p role="status" style={{fontSize:12,color:"#52627A",margin:"8px 0 0"}}>{licenseNotice}</p>}
+        <p style={{fontSize:11,color:"#64748B",margin:"10px 0 0"}}>Activation verifies an issuer signature and this device identity. Licence status does not yet restrict application features.</p>
       </section>}
 
       {session && <nav aria-label="Clinic modules" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,marginBottom:22}}>

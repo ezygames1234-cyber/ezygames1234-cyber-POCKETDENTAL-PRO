@@ -7,6 +7,7 @@ const { resolveWebBundleDirectory, startLocalWebServer } = require("./local-web-
 const { getOrCreateDatabaseKey, storeDatabaseKey } = require("./local-key-manager.cjs");
 const { getOrCreateInstallationIdentity } = require("./installation-identity.cjs");
 const { getTrialStatus } = require("./trial-service.cjs");
+const { createLicenseStore } = require("./license-store.cjs");
 const { resolveClinicDataDirectory } = require("./data-directory.cjs");
 const { swapClinicDataDirectory } = require("./clinic-data-swap.cjs");
 const { openEncryptedDatabase } = require("./local-database.cjs");
@@ -39,6 +40,8 @@ let localDatabase = null;
 let databaseKeyBuffer = null;
 let installationIdentity = null;
 let trialStatus = null;
+let licenseStore = null;
+let licenseConfigurationError = null;
 let databasePath = null;
 let userDataPath = null;
 let clinicDataPath = null;
@@ -96,6 +99,20 @@ function registerIpcHandlers() {
     };
   });
 
+  ipcMain.handle("pocketdental:get-license-status", async (event) => {
+    assertTrustedRenderer(event);
+    if (licenseConfigurationError) return { status: "unavailable", message: licenseConfigurationError };
+    if (!licenseStore) return { status: "not-configured" };
+    try { return await licenseStore.getStatus(); }
+    catch (error) { return { status: "unavailable", message: error instanceof Error ? error.message : "Protected licence status is unavailable." }; }
+  });
+  ipcMain.handle("pocketdental:activate-license", async (event, token) => {
+    assertTrustedRenderer(event);
+    if (licenseConfigurationError) throw new Error("Licence configuration is unavailable: " + licenseConfigurationError);
+    if (!licenseStore) throw new Error("Licence activation is not configured. Install the issuer public key first.");
+    if (typeof token !== "string" || token.length < 20 || token.length > 16384) throw new Error("Paste a valid signed licence token.");
+    return licenseStore.activate(token);
+  });
   ipcMain.handle("pocketdental:get-auth-state", (event) => {
     assertTrustedRenderer(event);
     return authService.getAuthState();
@@ -504,6 +521,19 @@ app.whenReady().then(async () => {
   try {
     userDataPath = app.getPath("userData");
     installationIdentity = await getOrCreateInstallationIdentity(userDataPath);
+    const configuredIssuerPublicKey = process.env.POCKETDENTAL_LICENSE_PUBLIC_KEY
+      ? process.env.POCKETDENTAL_LICENSE_PUBLIC_KEY.replace(/\\n/g, "\n")
+      : "";
+    if (configuredIssuerPublicKey) {
+      try {
+        licenseStore = createLicenseStore(userDataPath, {
+          publicKey: configuredIssuerPublicKey,
+          deviceId: installationIdentity.deviceId
+        });
+      } catch (error) {
+        licenseConfigurationError = error instanceof Error ? error.message : "Issuer public key configuration is invalid.";
+      }
+    }
     trialStatus = await getTrialStatus(userDataPath);
     clinicDataPath = resolveClinicDataDirectory(userDataPath);
     databaseKeyBuffer = await getOrCreateDatabaseKey(clinicDataPath);

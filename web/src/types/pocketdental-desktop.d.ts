@@ -4,6 +4,8 @@ declare global {
   interface Window {
     pocketDental?: {
       getRuntimeInfo(): Promise<{ appName: string; appVersion: string; platform: string; mode: string; persistence: string; deviceId: string; deviceIdentityType: "installation"; trialStatus: "trial" | "expired" | "clock-rollback"; trialDays: 90; trialDaysRemaining: number | null; trialStartedAt: string; trialExpiresAt: string }>;
+      getLicenseStatus(): Promise<{ status: "not-configured" | "not-activated" | "valid" | "expired" | "device-mismatch" | "not-yet-valid" | "unavailable"; licenseId?: string; deviceId?: string; expiresAt?: string; features?: string[]; message?: string }>;
+      activateLicense(token: string): Promise<{ status: "valid"; licenseId: string; expiresAt: string; features: string[] }>;
       getAuthState(): Promise<{ hasOwner: boolean; session: null | { userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string } }>;
       bootstrapOwner(input: { username: string; fullName: string; clinicName: string; password: string }): Promise<{ userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string }>;
       login(input: { username: string; password: string }): Promise<{ userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string }>;

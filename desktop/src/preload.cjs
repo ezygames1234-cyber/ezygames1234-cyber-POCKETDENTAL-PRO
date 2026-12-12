@@ -2,6 +2,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 const api = Object.freeze({
   getRuntimeInfo: () => ipcRenderer.invoke("pocketdental:get-runtime-info"),
+  getLicenseStatus: () => ipcRenderer.invoke("pocketdental:get-license-status"),
+  activateLicense: (token) => ipcRenderer.invoke("pocketdental:activate-license", token),
   getAuthState: () => ipcRenderer.invoke("pocketdental:get-auth-state"),
   bootstrapOwner: (input) => ipcRenderer.invoke("pocketdental:bootstrap-owner", input),
   login: (input) => ipcRenderer.invoke("pocketdental:login", input),
