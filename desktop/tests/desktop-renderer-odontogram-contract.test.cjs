@@ -42,3 +42,14 @@ test("Windows FDI surface diagram places buccal and lingual toward the outer and
   assert.match(styles, /data-quadrant="1"\]\[data-surface="P"\]/);
   assert.match(styles, /data-quadrant="2"\]\[data-surface="P"\]/);
 });
+
+test("Windows FDI surface diagram applies mirrored orientation to primary quadrants too", () => {
+  for (const quadrant of ["5", "8"]) {
+    assert.match(styles, new RegExp('data-quadrant="' + quadrant + '"\\]\\[data-surface="M"'));
+    assert.match(styles, new RegExp('data-quadrant="' + quadrant + '"\\]\\[data-surface="D"'));
+  }
+  for (const quadrant of ["7", "8"]) {
+    assert.match(styles, new RegExp('data-quadrant="' + quadrant + '"\\]\\[data-surface="L"'));
+    assert.match(styles, new RegExp('data-quadrant="' + quadrant + '"\\]\\[data-surface="F"'));
+  }
+});
