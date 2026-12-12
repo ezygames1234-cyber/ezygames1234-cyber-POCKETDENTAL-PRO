@@ -27,5 +27,5 @@ test("treatment estimate preserves chart provenance without inventing procedure 
 
 test("FDI handoff is cleared when changing patient or closing the patient record", () => {
   assert.match(workspace, /setSelectedPatientId\(patientId\); setPatientDetail\(detail\); setClinicalNotes\(notes\); setPlannedFindingForEstimate\(null\)/);
-  assert.match(workspace, /setSelectedPatientId\("");setPatientDetail\(null\);setPlannedFindingForEstimate\(null\)/);
+  assert.match(workspace, /setSelectedPatientId\(\"\"\); setPatientDetail\(null\); setClinicalNotes\(\[\]\); setChartSessions\(\[\]\); setSurfaceItems\(\[\]\);setPlannedFindingForEstimate\(null\)/);
 });
