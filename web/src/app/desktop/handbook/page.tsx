@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import HandbookPrintButton from "./handbook-print-button";
 
 const sections = [
@@ -14,7 +17,15 @@ const sections = [
  {id:"reports",title:"10. Reports and daily close",steps:["Choose the correct reporting period using India local dates.","Reconcile collections, invoices, appointments, laboratory work and stock movements against source records.","Export CSV only to a secure location; reports may contain confidential patient information.","Create encrypted backups regularly, store them separately from the computer and periodically test recovery."]}
 ];
 const standards = ["Use synthetic patient information for training and acceptance testing; never use real patient data in demos.","Verify the patient, clinic and branch before every clinical or financial action.","Document what happened; never backdate, fabricate or infer a clinical event.","Protect patient confidentiality and follow clinic policy and the treating dentist's clinical judgment.","A backup is useful only when its recovery process has been tested."];
+
 export default function DesktopHandbookPage(){
+ const [search,setSearch] = useState("");
+ const visibleSections = useMemo(() => {
+  const term = search.trim().toLocaleLowerCase();
+  if (!term) return sections;
+  return sections.filter(section => [section.title,...section.steps].join(" ").toLocaleLowerCase().includes(term));
+ },[search]);
+
  return <main className="desktop-handbook" style={{maxWidth:1040,margin:"0 auto",padding:"28px 20px 60px",color:"#0B1F44"}}>
   <div className="handbook-screen-only" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
    <Link href="/desktop" style={{color:"#007BFF",fontWeight:700,textDecoration:"none"}}>← Back to Windows workspace</Link>
@@ -23,14 +34,23 @@ export default function DesktopHandbookPage(){
   <p style={{margin:"22px 0 4px",fontSize:11,fontWeight:800,letterSpacing:1.2,color:"#007BFF"}}>SVANAM SOFTS · WINDOWS OFFLINE EDITION</p>
   <h1 style={{fontSize:30,margin:"0 0 8px"}}>POCKETDENTAL PRO Product Guidance & Module Walkthrough</h1>
   <p style={{color:"#52627A",maxWidth:760,lineHeight:1.65}}>Offline operating handbook for clinic setup, patient care workflows, billing, laboratory, inventory, team access and daily close.</p>
-  <nav className="handbook-screen-only" aria-label="Handbook contents" style={{display:"flex",flexWrap:"wrap",gap:8,margin:"22px 0"}}>
-   {sections.map(section=><a key={section.id} href={"#"+section.id} style={{padding:"7px 10px",border:"1px solid #CBD5E1",borderRadius:8,color:"#17365D",background:"#fff",fontSize:12,textDecoration:"none"}}>{section.title.replace(/^\d+\. /,"")}</a>)}
+  <div className="handbook-screen-only" style={{margin:"22px 0 12px",display:"grid",gap:8}}>
+   <label htmlFor="handbook-search" style={{fontSize:13,fontWeight:700,color:"#17365D"}}>Search handbook topics and instructions</label>
+   <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+    <input id="handbook-search" type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Try: RVG, consent, backup, payments…" style={{flex:"1 1 320px",minWidth:0,padding:"11px 12px",border:"1px solid #CBD5E1",borderRadius:8,fontSize:14,color:"#17365D",background:"#fff"}} />
+    {search && <button type="button" onClick={()=>setSearch("")} style={{padding:"10px 13px",border:"1px solid #CBD5E1",borderRadius:8,background:"#fff",color:"#17365D",fontWeight:600,cursor:"pointer"}}>Clear search</button>}
+   </div>
+   <p aria-live="polite" style={{margin:0,fontSize:12,color:"#64748B"}}>{visibleSections.length} of {sections.length} modules shown</p>
+  </div>
+  <nav className="handbook-screen-only" aria-label="Handbook contents" style={{display:"flex",flexWrap:"wrap",gap:8,margin:"12px 0 22px"}}>
+   {visibleSections.map(section=><a key={section.id} href={"#"+section.id} style={{padding:"7px 10px",border:"1px solid #CBD5E1",borderRadius:8,color:"#17365D",background:"#fff",fontSize:12,textDecoration:"none"}}>{section.title.replace(/^\d+\. /,"")}</a>)}
   </nav>
   <div style={{display:"grid",gap:14}}>
-   {sections.map(section=><section id={section.id} key={section.id} style={{background:"#fff",border:"1px solid #DCE4EF",borderRadius:12,padding:18,scrollMarginTop:18}}>
+   {visibleSections.map(section=><section id={section.id} key={section.id} style={{background:"#fff",border:"1px solid #DCE4EF",borderRadius:12,padding:18,scrollMarginTop:18}}>
     <h2 style={{fontSize:19,margin:"0 0 10px"}}>{section.title}</h2>
     <ol style={{margin:0,paddingLeft:22,lineHeight:1.75,color:"#334155"}}>{section.steps.map(step=><li key={step} style={{paddingLeft:4,marginBottom:5}}>{step}</li>)}</ol>
    </section>)}
+   {visibleSections.length===0 && <section aria-live="polite" style={{background:"#F5F7FA",border:"1px solid #DCE4EF",borderRadius:12,padding:20,color:"#52627A"}}><h2 style={{fontSize:18,margin:"0 0 6px",color:"#17365D"}}>No matching handbook topic</h2><p style={{margin:0}}>Try a different word, such as patient, chart, consent, laboratory, inventory or backup.</p></section>}
   </div>
   <section style={{marginTop:18,background:"#EAF3FF",border:"1px solid #B8D7F5",borderRadius:12,padding:18}}>
    <h2 style={{fontSize:19,margin:"0 0 10px"}}>Daily operating standards</h2>
