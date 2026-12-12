@@ -323,3 +323,37 @@ test("whole-tooth state validation, role checks and outbox rollback are enforced
   assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_states WHERE patient_id=?").get(patient.id).count, 0);
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_STATE_SAVED'").get().count, 0);
 });
+
+test("FDI audit history is patient- and clinic-scoped, ordered newest first and readable by assistants", (t) => {
+  const { db, auth, owner, patient, chart } = createChartServices(t);
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Synthetic chart history" });
+  chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "PLANNED", notes: "Initial synthetic note"
+  });
+  chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "COMPLETED", notes: "Completed synthetic note"
+  });
+  const events = chart.listSurfaceItemEvents(patient.id, session.id);
+  assert.equal(events.length, 2);
+  assert.equal(events[0].eventType, "UPDATED");
+  assert.equal(events[0].oldLifecycleState, "PLANNED");
+  assert.equal(events[0].newLifecycleState, "COMPLETED");
+  assert.equal(events[0].oldNotes, "Initial synthetic note");
+  assert.equal(events[0].newNotes, "Completed synthetic note");
+  assert.equal(events[0].actorName, owner.fullName);
+  assert.equal(events[1].eventType, "CREATED");
+  assert.throws(() => chart.listSurfaceItemEvents(patient.id, "not-this-patient-session"), /not found for this patient/);
+  const assistantId = randomUUID();
+  const now = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, created_at)
+    VALUES (?, 'history.assistant', 'history.assistant', 'Synthetic History Assistant', ?, ?, ?)
+  `).run(assistantId, randomBytes(16).toString("hex"), randomBytes(64).toString("hex"), now);
+  db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'assistant', ?)")
+    .run(randomUUID(), owner.practiceId, assistantId, now);
+  auth.session = { userId: assistantId, practiceId: owner.practiceId, role: "assistant", username: "history.assistant", fullName: "Synthetic History Assistant", clinicName: owner.clinicName, lastActivityAt: Date.now() };
+  assert.equal(chart.listSurfaceItemEvents(patient.id, session.id).length, 2);
+});
+

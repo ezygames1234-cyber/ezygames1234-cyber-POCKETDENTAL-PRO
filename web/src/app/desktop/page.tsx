@@ -60,6 +60,8 @@ export default function DesktopWorkspacePage() {
   const [clinicalNotes, setClinicalNotes] = useState<any[]>([]);
   const [chartSessions, setChartSessions] = useState<any[]>([]);
   const [surfaceItems, setSurfaceItems] = useState<any[]>([]);
+  const [chartHistorySessionId, setChartHistorySessionId] = useState("");
+  const [chartHistoryEvents, setChartHistoryEvents] = useState<any[]>([]);
   const [toothStates, setToothStates] = useState<any[]>([]);
   const [toothStateDraft, setToothStateDraft] = useState({ dentitionType: "ADULT", fdiCode: "11", conditionCode: "HEALTHY", surfaceNotes: "" });
   const [comparisonSessionId, setComparisonSessionId] = useState("");
@@ -294,7 +296,7 @@ export default function DesktopWorkspacePage() {
       ]);
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
-      setSelectedPatientId(patientId); setPatientDetail(detail); setClinicalNotes(notes); setPlannedFindingForEstimate(null);
+      setSelectedPatientId(patientId); setPatientDetail(detail); setClinicalNotes(notes); setPlannedFindingForEstimate(null); setChartHistorySessionId(""); setChartHistoryEvents([]);
       setChartSessions(sessions); setSurfaceItems(findings); setToothStates(wholeToothRows); setToothStateDraft({ dentitionType: "ADULT", fdiCode: "11", conditionCode: "HEALTHY", surfaceNotes: "" }); setComparisonSessionId(""); setComparisonItems([]); setComparisonImages({previous:[],current:[]}); setRadiographSessionId(sessions.find((s:any)=>s.status==="OPEN")?.id || ""); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans); setInvoices(invoiceRows); setLabOrders(labRows); setInventoryItems(inventoryRows);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
@@ -529,6 +531,19 @@ export default function DesktopWorkspacePage() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not create the FDI examination."); }
     finally { setBusy(false); }
   }
+  async function toggleChartHistory(sessionId: string) {
+    if (!selectedPatientId) return;
+    if (chartHistorySessionId === sessionId) { setChartHistorySessionId(""); setChartHistoryEvents([]); return; }
+    setError("");
+    try {
+      const events = await window.pocketDental?.listSurfaceItemEvents({ patientId: selectedPatientId, sessionId }) || [];
+      setChartHistoryEvents(events);
+      setChartHistorySessionId(sessionId);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load the FDI chart audit history.");
+    }
+  }
+
   async function saveLocalFinding(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedPatientId || !chartSessions[0] || chartSessions[0].status !== "OPEN") return;
@@ -951,7 +966,7 @@ export default function DesktopWorkspacePage() {
         {selectedPatientId && patientDetail && <Panel>
           <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
             <div><h2 style={{marginTop:0}}>{patientDetail.fullName}</h2><p style={{color:"#52627A"}}>{patientDetail.patientCode} · {patientDetail.phone} · {patientDetail.branchName || "No branch"}</p></div>
-            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{["owner","admin","receptionist"].includes(session.role) && <button type="button" onClick={()=>{setPatientEditDraft({fullName:patientDetail.fullName,phone:patientDetail.phone,dateOfBirth:patientDetail.dateOfBirth||"",gender:patientDetail.gender||"Prefer not to say",address:patientDetail.address||"",emergencyContact:patientDetail.emergencyContact||"",phoneRelationLabel:patientDetail.phoneRelationLabel||"Self",medicalAlerts:(patientDetail.medicalAlerts||[]).join(", "),whatsappOptOut:Boolean(patientDetail.whatsappOptOut),branchId:patientDetail.branchId||""});setShowPatientEdit(v=>!v);}} style={buttonSecondary}>Edit patient</button>}{["owner","admin"].includes(session.role) && <button type="button" disabled={busy} onClick={()=>void archiveLocalPatient(selectedPatientId)} style={buttonSecondary}>Archive patient</button>}<button type="button" onClick={() => { setSelectedPatientId(""); setPatientDetail(null); setClinicalNotes([]); setChartSessions([]); setSurfaceItems([]);setPlannedFindingForEstimate(null);setShowPatientEdit(false); }} style={buttonSecondary}>Close record</button></div>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{["owner","admin","receptionist"].includes(session.role) && <button type="button" onClick={()=>{setPatientEditDraft({fullName:patientDetail.fullName,phone:patientDetail.phone,dateOfBirth:patientDetail.dateOfBirth||"",gender:patientDetail.gender||"Prefer not to say",address:patientDetail.address||"",emergencyContact:patientDetail.emergencyContact||"",phoneRelationLabel:patientDetail.phoneRelationLabel||"Self",medicalAlerts:(patientDetail.medicalAlerts||[]).join(", "),whatsappOptOut:Boolean(patientDetail.whatsappOptOut),branchId:patientDetail.branchId||""});setShowPatientEdit(v=>!v);}} style={buttonSecondary}>Edit patient</button>}{["owner","admin"].includes(session.role) && <button type="button" disabled={busy} onClick={()=>void archiveLocalPatient(selectedPatientId)} style={buttonSecondary}>Archive patient</button>}<button type="button" onClick={() => { setSelectedPatientId(""); setPatientDetail(null); setClinicalNotes([]); setChartSessions([]); setSurfaceItems([]);setChartHistorySessionId("");setChartHistoryEvents([]);setPlannedFindingForEstimate(null);setShowPatientEdit(false); }} style={buttonSecondary}>Close record</button></div>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:12}}>
             <div><strong>Date of birth</strong><p>{patientDetail.dateOfBirth || "Not recorded"}</p></div>
@@ -1009,6 +1024,18 @@ export default function DesktopWorkspacePage() {
             {chartSession.status === "OPEN" && ["owner","admin","dentist"].includes(session?.role || "") && <button type="button" disabled={busy} onClick={() => void signLocalExam(chartSession.id)} style={{...buttonSecondary,marginLeft:8}}>Sign & lock</button>}
             {chartSession.status !== "OPEN" && <button type="button" disabled={busy || !["owner","admin","dentist"].includes(session.role || "")} onClick={() => void copyForwardExam(chartSession.id)} style={{...buttonSecondary,marginLeft:8}}>Copy forward</button>}
             {chartSession.id === chartSessions[0].id && surfaceItems.length > 0 && <ul>{surfaceItems.map(item=><li key={item.id} style={{marginBottom:6}}>FDI {item.fdiCode} · {item.surfaceCode} · {item.findingCode} · {item.lifecycleState}{item.notes ? " — "+item.notes : ""} {item.lifecycleState === "PLANNED" && ["owner","admin","dentist"].includes(session.role) && <button type="button" disabled={busy} onClick={()=>{setPlannedFindingForEstimate(item);setPlanDraft(v=>({...v,fdiCode:item.fdiCode}));setNotice(`FDI ${item.fdiCode} ${item.surfaceCode} finding copied into the treatment estimate for clinician review.`);}} style={{...buttonSecondary,minHeight:30,padding:"5px 9px"}}>Review in treatment estimate</button>}</li>)}</ul> }
+            <button type="button" disabled={busy} onClick={() => void toggleChartHistory(chartSession.id)} style={{...buttonSecondary,minHeight:30,padding:"5px 9px",marginTop:8}}>{chartHistorySessionId === chartSession.id ? "Hide chart history" : "View chart audit history"}</button>
+            {chartHistorySessionId === chartSession.id && <section aria-label="FDI chart audit history" style={{marginTop:10,padding:12,background:"#F5F7FA",borderRadius:10}}>
+              <strong>Immutable chart history</strong>
+              {chartHistoryEvents.length === 0 ? <p style={{fontSize:12,color:"#52627A"}}>No surface-finding changes are recorded for this examination.</p> : <ol style={{paddingLeft:20,marginBottom:0}}>
+                {chartHistoryEvents.map(entry=><li key={entry.id} style={{marginBottom:8,fontSize:12}}>
+                  <strong>{entry.eventType === "CREATED" ? "Finding recorded" : "Finding updated"}</strong> · FDI {entry.newFdiCode} {entry.newSurfaceCode} · {entry.newFindingCode}
+                  <div>{entry.oldLifecycleState ? entry.oldLifecycleState+" → " : ""}{entry.newLifecycleState} · {entry.actorName} · {new Date(entry.occurredAt).toLocaleString("en-IN")}</div>
+                  {entry.oldNotes !== null && entry.oldNotes !== entry.newNotes && <div>Note: “{entry.oldNotes || "No previous note"}” → “{entry.newNotes || "No note"}”</div>}
+                  {entry.eventType === "CREATED" && entry.newNotes && <div>Note: {entry.newNotes}</div>}
+                </li>)}
+              </ol>}
+            </section>}
           </div>) : <p>No local dental examinations recorded yet.</p>}
           {chartSessions.length > 1 && chartSessions[0] && <section aria-label="Previous and current FDI chart comparison" style={{margin:"20px 0",padding:16,border:"1px solid #DCE4EF",borderRadius:12}}>
             <h4 style={{marginTop:0}}>2D chart comparison · Previous vs current</h4>

@@ -228,6 +228,10 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return toothChartService.listSurfaceItems(input && input.patientId, input && input.sessionId);
   });
+  ipcMain.handle("pocketdental:list-surface-item-events", (event, input) => {
+    assertTrustedRenderer(event);
+    return toothChartService.listSurfaceItemEvents(input && input.patientId, input && input.sessionId);
+  });
   ipcMain.handle("pocketdental:save-surface-item", (event, input) => {
     assertTrustedRenderer(event);
     return toothChartService.saveSurfaceItem(input && input.patientId, input);

@@ -30,6 +30,7 @@ const api = Object.freeze({
   listChartSessions: (patientId) => ipcRenderer.invoke("pocketdental:list-chart-sessions", patientId),
   createChartSession: (input) => ipcRenderer.invoke("pocketdental:create-chart-session", input),
   listSurfaceItems: (input) => ipcRenderer.invoke("pocketdental:list-surface-items", input),
+  listSurfaceItemEvents: (input) => ipcRenderer.invoke("pocketdental:list-surface-item-events", input),
   saveSurfaceItem: (input) => ipcRenderer.invoke("pocketdental:save-surface-item", input),
   signChartSession: (input) => ipcRenderer.invoke("pocketdental:sign-chart-session", input),
   listRadiographs: (patientId) => ipcRenderer.invoke("pocketdental:list-radiographs", patientId),

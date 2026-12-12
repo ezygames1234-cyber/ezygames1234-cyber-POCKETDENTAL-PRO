@@ -162,6 +162,28 @@ class ToothChartService {
     `).all(actor.practiceId, patient.id, session.id);
   }
 
+  listSurfaceItemEvents(patientId, sessionId) {
+    const { actor, patient } = this.requirePatient(patientId);
+    const session = this.db.prepare("SELECT id FROM tooth_chart_sessions WHERE id = ? AND practice_id = ? AND patient_id = ?")
+      .get(sessionId, actor.practiceId, patient.id);
+    if (!session) throw new Error("Examination session not found for this patient.");
+    return this.db.prepare(`
+      SELECT e.id, e.surface_item_id AS surfaceItemId, e.event_type AS eventType,
+             e.old_dentition_type AS oldDentitionType, e.new_dentition_type AS newDentitionType,
+             e.old_fdi_code AS oldFdiCode, e.new_fdi_code AS newFdiCode,
+             e.old_surface_code AS oldSurfaceCode, e.new_surface_code AS newSurfaceCode,
+             e.old_finding_code AS oldFindingCode, e.new_finding_code AS newFindingCode,
+             e.old_lifecycle_state AS oldLifecycleState, e.new_lifecycle_state AS newLifecycleState,
+             e.old_notes AS oldNotes, e.new_notes AS newNotes,
+             e.occurred_at AS occurredAt, COALESCE(u.full_name, 'Former user') AS actorName
+      FROM tooth_surface_item_events e
+      LEFT JOIN local_users u ON u.id = e.actor_user_id
+      WHERE e.practice_id = ? AND e.patient_id = ? AND e.session_id = ?
+      ORDER BY e.occurred_at DESC, e.id DESC
+      LIMIT 250
+    `).all(actor.practiceId, patient.id, session.id);
+  }
+
   createSession(patientId, input) {
     const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
     const examinationDate = validateExaminationDate(input && input.examinationDate);
