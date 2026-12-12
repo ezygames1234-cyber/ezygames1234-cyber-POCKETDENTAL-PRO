@@ -90,7 +90,10 @@ function createBackup(db, databasePath, databaseKey, destinationDirectory, passp
   fs.mkdirSync(destinationDirectory, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const backupPath = path.join(destinationDirectory, "POCKETDENTAL_BACKUP_" + stamp + "_" + randomBytes(3).toString("hex"));
-  fs.mkdirSync(backupPath, { recursive: false });
+  // Build outside the published backup name. A process interruption can leave
+  // only a .partial directory, never a folder that looks like a completed backup.
+  const stagingPath = backupPath + ".partial";
+  fs.mkdirSync(stagingPath, { recursive: false });
 
   try {
     const checkpointRows = db.pragma("wal_checkpoint(TRUNCATE)");
@@ -99,9 +102,9 @@ function createBackup(db, databasePath, databaseKey, destinationDirectory, passp
       throw new Error("Database is busy; backup was not created. Close other clinic windows and retry.");
     }
 
-    const backupDatabasePath = path.join(backupPath, DATABASE_FILE);
+    const backupDatabasePath = path.join(stagingPath, DATABASE_FILE);
     fs.copyFileSync(databasePath, backupDatabasePath, fs.constants.COPYFILE_EXCL);
-    const recoveryPath = path.join(backupPath, KEY_FILE);
+    const recoveryPath = path.join(stagingPath, KEY_FILE);
     fs.writeFileSync(recoveryPath, JSON.stringify(encryptRecoveryKey(databaseKey, passphrase), null, 2), { flag: "wx", mode: 0o600 });
 
     let schemaVersion = null;
@@ -120,10 +123,12 @@ function createBackup(db, databasePath, databaseKey, destinationDirectory, passp
         [KEY_FILE]: { sha256: sha256(recoveryPath), bytes: fs.statSync(recoveryPath).size }
       }
     };
-    fs.writeFileSync(path.join(backupPath, MANIFEST_FILE), JSON.stringify(manifest, null, 2), { flag: "wx", mode: 0o600 });
+    fs.writeFileSync(path.join(stagingPath, MANIFEST_FILE), JSON.stringify(manifest, null, 2), { flag: "wx", mode: 0o600 });
+    // Same-volume rename publishes the complete backup atomically.
+    fs.renameSync(stagingPath, backupPath);
     return { backupPath, createdAt: manifest.createdAt, schemaVersion, fileCount: 2 };
   } catch (error) {
-    fs.rmSync(backupPath, { recursive: true, force: true });
+    fs.rmSync(stagingPath, { recursive: true, force: true });
     throw error;
   }
 }
@@ -186,21 +191,35 @@ function restoreBackupToDirectory(backupPath, passphrase, destinationDirectory) 
   if (fs.existsSync(destination)) {
     throw new Error("Restore destination already exists. Choose a new empty folder; existing files will not be overwritten.");
   }
-  fs.mkdirSync(destination, { recursive: false });
+  // Restore into a sibling staging directory and publish only after the copied
+  // database has opened and passed SQLite integrity_check.
+  const staging = destination + ".partial-" + randomBytes(4).toString("hex");
+  fs.mkdirSync(staging, { recursive: false });
   let db;
   try {
     const envelope = JSON.parse(fs.readFileSync(path.join(path.resolve(backupPath), KEY_FILE), "utf8"));
     const databaseKey = decryptRecoveryKey(envelope, passphrase);
-    const databasePath = path.join(destination, DATABASE_FILE);
-    fs.copyFileSync(path.join(path.resolve(backupPath), DATABASE_FILE), databasePath, fs.constants.COPYFILE_EXCL);
-    db = openEncryptedDatabase(databasePath, databaseKey);
+    const stagedDatabasePath = path.join(staging, DATABASE_FILE);
+    fs.copyFileSync(path.join(path.resolve(backupPath), DATABASE_FILE), stagedDatabasePath, fs.constants.COPYFILE_EXCL);
+    db = openEncryptedDatabase(stagedDatabasePath, databaseKey);
     const integrity = db.pragma("integrity_check", { simple: true });
     if (integrity !== "ok") throw new Error("Restored database integrity check failed.");
     const schemaVersion = db.prepare("SELECT max(version) AS version FROM schema_migrations").get().version;
-    return { restoreDirectory: destination, databasePath, databaseKey, schemaVersion, integrity, sourceCreatedAt: verification.createdAt };
+    db.close();
+    db = null;
+    // Keep the final destination absent until the complete restore is verified.
+    fs.renameSync(staging, destination);
+    return {
+      restoreDirectory: destination,
+      databasePath: path.join(destination, DATABASE_FILE),
+      databaseKey,
+      schemaVersion,
+      integrity,
+      sourceCreatedAt: verification.createdAt
+    };
   } catch (error) {
     if (db && db.open) db.close();
-    fs.rmSync(destination, { recursive: true, force: true });
+    fs.rmSync(staging, { recursive: true, force: true });
     throw error;
   } finally {
     if (db && db.open) db.close();

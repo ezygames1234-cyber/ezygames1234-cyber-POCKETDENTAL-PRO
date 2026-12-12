@@ -130,3 +130,24 @@ test("backup refuses a weak recovery passphrase", (t) => {
   t.after(() => { if (db.open) db.close(); fs.rmSync(folder, { recursive: true, force: true }); });
   assert.throws(() => createBackup(db, databasePath, key, path.join(folder, "exports"), "short"), /12–256/);
 });
+
+
+test("backup publication is atomic and removes staging data when checkpoint is busy", (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-backup-atomic-"));
+  const databasePath = path.join(folder, "clinic.sqlite");
+  const key = randomBytes(32);
+  const db = openEncryptedDatabase(databasePath, key);
+  t.after(() => { if (db.open) db.close(); fs.rmSync(folder, { recursive: true, force: true }); });
+  const destination = path.join(folder, "exports");
+  const busyDb = {
+    pragma(name) {
+      assert.equal(name, "wal_checkpoint(TRUNCATE)");
+      return [{ busy: 1 }];
+    }
+  };
+  assert.throws(
+    () => createBackup(busyDb, databasePath, key, destination, "Atomic-Recovery-Passphrase-2026"),
+    /Database is busy/
+  );
+  assert.deepEqual(fs.readdirSync(destination), [], "failed backup must not publish a partial backup folder");
+});
