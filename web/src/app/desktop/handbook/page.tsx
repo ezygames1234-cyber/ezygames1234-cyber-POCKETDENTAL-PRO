@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HandbookPrintButton from "./handbook-print-button";
 
 const sections = [
  {id:"clinic",title:"1. Clinic setup and branches",steps:["Confirm the active clinic and branch before entering records.","Verify clinic name, address, currency (INR) and India local date/time settings.","Keep each staff member on an individual account; do not share passwords."]},
@@ -14,12 +15,15 @@ const sections = [
 ];
 const standards = ["Use synthetic patient information for training and acceptance testing; never use real patient data in demos.","Verify the patient, clinic and branch before every clinical or financial action.","Document what happened; never backdate, fabricate or infer a clinical event.","Protect patient confidentiality and follow clinic policy and the treating dentist's clinical judgment.","A backup is useful only when its recovery process has been tested."];
 export default function DesktopHandbookPage(){
- return <main style={{maxWidth:1040,margin:"0 auto",padding:"28px 20px 60px",color:"#0B1F44"}}>
-  <Link href="/desktop" style={{color:"#007BFF",fontWeight:700,textDecoration:"none"}}>← Back to Windows workspace</Link>
+ return <main className="desktop-handbook" style={{maxWidth:1040,margin:"0 auto",padding:"28px 20px 60px",color:"#0B1F44"}}>
+  <div className="handbook-screen-only" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+   <Link href="/desktop" style={{color:"#007BFF",fontWeight:700,textDecoration:"none"}}>← Back to Windows workspace</Link>
+   <HandbookPrintButton />
+  </div>
   <p style={{margin:"22px 0 4px",fontSize:11,fontWeight:800,letterSpacing:1.2,color:"#007BFF"}}>SVANAM SOFTS · WINDOWS OFFLINE EDITION</p>
   <h1 style={{fontSize:30,margin:"0 0 8px"}}>POCKETDENTAL PRO Product Guidance & Module Walkthrough</h1>
   <p style={{color:"#52627A",maxWidth:760,lineHeight:1.65}}>Offline operating handbook for clinic setup, patient care workflows, billing, laboratory, inventory, team access and daily close.</p>
-  <nav aria-label="Handbook contents" style={{display:"flex",flexWrap:"wrap",gap:8,margin:"22px 0"}}>
+  <nav className="handbook-screen-only" aria-label="Handbook contents" style={{display:"flex",flexWrap:"wrap",gap:8,margin:"22px 0"}}>
    {sections.map(section=><a key={section.id} href={"#"+section.id} style={{padding:"7px 10px",border:"1px solid #CBD5E1",borderRadius:8,color:"#17365D",background:"#fff",fontSize:12,textDecoration:"none"}}>{section.title.replace(/^\d+\. /,"")}</a>)}
   </nav>
   <div style={{display:"grid",gap:14}}>
@@ -33,5 +37,16 @@ export default function DesktopHandbookPage(){
    <ul style={{margin:0,paddingLeft:22,lineHeight:1.75}}>{standards.map(item=><li key={item}>{item}</li>)}</ul>
   </section>
   <p style={{marginTop:18,color:"#64748B",fontSize:12,lineHeight:1.6}}>This offline handbook provides operational guidance. It does not replace clinical judgment, statutory requirements, clinic policy or verification of the actual patient record. Some advanced workflows may not yet be available in the Windows migration build.</p>
+  <style>{`@media print {
+    @page { size: A4; margin: 14mm; }
+    html, body { background: #fff !important; color: #111827 !important; }
+    .desktop-handbook { max-width: none !important; padding: 0 !important; color: #111827 !important; }
+    .handbook-screen-only { display: none !important; }
+    .desktop-handbook section { break-inside: avoid-page; box-shadow: none !important; }
+    .desktop-handbook h1 { font-size: 22pt !important; }
+    .desktop-handbook h2 { font-size: 14pt !important; }
+    .desktop-handbook p, .desktop-handbook li { color: #1f2937 !important; }
+    a { color: inherit !important; text-decoration: none !important; }
+  }`}</style>
  </main>;
 }
