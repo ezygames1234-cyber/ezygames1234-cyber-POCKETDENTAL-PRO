@@ -51,6 +51,18 @@ test("local login rejects wrong password and logout clears the in-memory session
   assert.equal(auth.getAuthState().session, null);
 });
 
+test("local login rejects passwords longer than the owner setup limit", (t) => {
+  const { auth, db } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  auth.logout();
+  assert.throws(
+    () => auth.login({ username: "demo.owner", password: "x".repeat(129) }),
+    /Invalid username or password/
+  );
+  assert.equal(db.prepare("SELECT failure_count FROM local_login_attempts").get().failure_count, 1);
+  assert.equal(auth.login({ username: "demo.owner", password: ownerInput.password }).role, "owner");
+});
+
 test("patient registration and audit event commit together and list is clinic scoped", (t) => {
   const { db, auth, patients } = createServices(t);
   auth.bootstrapOwner(ownerInput);
