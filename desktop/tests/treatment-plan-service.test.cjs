@@ -59,7 +59,6 @@ test("treatment plan creation rolls back plan, items and audit when outbox enque
   const {db,patient,service}=fixture(t);
   const plansBefore=db.prepare("SELECT count(*) AS count FROM treatment_plans").get().count;
   const itemsBefore=db.prepare("SELECT count(*) AS count FROM treatment_plan_items").get().count;
-  service.recordConsent(patient.id,plan.id,{signerName:"Synthetic Patient",signerRelationship:"Patient",consentMethod:"VERBAL",consentStatement:"Synthetic test consent statement confirming explanation and agreement."});
   const outboxBefore=db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
 
   db.exec(`
@@ -82,6 +81,7 @@ test("treatment plan status rolls back when outbox enqueue fails",t=>{
   const plan=service.create(patient.id,{title:"Status rollback plan",items:[
     {procedureName:"Restoration",fdiCode:"36",quantity:1,unitFeePaise:125000}
   ]});
+  service.recordConsent(patient.id,plan.id,{signerName:"Synthetic Patient",signerRelationship:"Patient",consentMethod:"VERBAL",consentStatement:"Synthetic test consent statement confirming explanation and agreement."});
   const outboxBefore=db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
 
   db.exec(`
