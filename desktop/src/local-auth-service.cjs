@@ -77,7 +77,12 @@ class LocalAuthService {
   }
 
   login(input) {
-    const usernameNorm = normalizeUsername(input && input.username);
+    const suppliedUsername = input && typeof input.username === "string" ? input.username : "";
+    if (suppliedUsername.length > 256) throw new Error("Invalid username or password, or this local account is inactive.");
+    const usernameNorm = normalizeUsername(suppliedUsername);
+    if (!/^[a-z0-9._-]{3,64}$/.test(usernameNorm)) {
+      throw new Error("Invalid username or password, or this local account is inactive.");
+    }
     const now = Date.now();
     const nowIso = new Date(now).toISOString();
     // Store a one-way username key rather than duplicating the login name in

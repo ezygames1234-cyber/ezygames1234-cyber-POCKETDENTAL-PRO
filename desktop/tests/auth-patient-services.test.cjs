@@ -63,6 +63,17 @@ test("local login rejects passwords longer than the owner setup limit", (t) => {
   assert.equal(auth.login({ username: "demo.owner", password: ownerInput.password }).role, "owner");
 });
 
+test("local login rejects oversized and malformed usernames before credential lookup", (t) => {
+  const { auth, db } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  auth.logout();
+  assert.throws(() => auth.login({ username: "u".repeat(257), password: ownerInput.password }), /Invalid username or password/);
+  assert.throws(() => auth.login({ username: "u".repeat(65), password: ownerInput.password }), /Invalid username or password/);
+  assert.throws(() => auth.login({ username: "bad username", password: ownerInput.password }), /Invalid username or password/);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_login_attempts").get().count, 0);
+  assert.equal(auth.login({ username: ownerInput.username, password: ownerInput.password }).role, "owner");
+});
+
 test("patient registration and audit event commit together and list is clinic scoped", (t) => {
   const { db, auth, patients } = createServices(t);
   auth.bootstrapOwner(ownerInput);
