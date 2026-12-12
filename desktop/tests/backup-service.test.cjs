@@ -115,6 +115,17 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
 
   assert.throws(() => verifyBackup(result.backupPath, "Wrong-Recovery-Passphrase"), /incorrect|damaged/);
 
+  const manifestPath = path.join(result.backupPath, "manifest.json");
+  const originalManifest = fs.readFileSync(manifestPath, "utf8");
+  const malformedManifest = JSON.parse(originalManifest);
+  malformedManifest.files["clinic.sqlite"].sha256 = "not-a-sha256";
+  fs.writeFileSync(manifestPath, JSON.stringify(malformedManifest));
+  assert.throws(() => verifyBackup(result.backupPath, passphrase), /manifest metadata is invalid/);
+  fs.writeFileSync(manifestPath, originalManifest);
+  fs.writeFileSync(manifestPath, " ".repeat(64 * 1024 + 1));
+  assert.throws(() => verifyBackup(result.backupPath, passphrase), /oversized or damaged/);
+  fs.writeFileSync(manifestPath, originalManifest);
+
   const backupDb = path.join(result.backupPath, "clinic.sqlite");
   const file = fs.openSync(backupDb, "r+");
   try {

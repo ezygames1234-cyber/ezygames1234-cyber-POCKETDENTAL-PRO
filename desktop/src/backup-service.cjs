@@ -139,12 +139,20 @@ function verifyBackup(backupPath, passphrase) {
   const manifestPath = path.join(directory, MANIFEST_FILE);
   let manifest;
   try {
+    const manifestStat = fs.statSync(manifestPath);
+    if (!manifestStat.isFile() || manifestStat.size < 2 || manifestStat.size > 64 * 1024) {
+      throw new Error("manifest size is invalid");
+    }
     manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   } catch {
-    throw new Error("Backup manifest is missing or damaged.");
+    throw new Error("Backup manifest is missing, oversized or damaged.");
   }
-  if (manifest.formatVersion !== 1 || manifest.product !== "POCKETDENTAL PRO" ||
-      !manifest.files || Object.keys(manifest.files).sort().join(",") !== [DATABASE_FILE, KEY_FILE].sort().join(",")) {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest) ||
+      manifest.formatVersion !== 1 || manifest.product !== "POCKETDENTAL PRO" ||
+      typeof manifest.createdAt !== "string" || Number.isNaN(Date.parse(manifest.createdAt)) ||
+      typeof manifest.appVersion !== "string" || manifest.appVersion.length > 64 ||
+      !manifest.files || typeof manifest.files !== "object" || Array.isArray(manifest.files) ||
+      Object.keys(manifest.files).sort().join(",") !== [DATABASE_FILE, KEY_FILE].sort().join(",")) {
     throw new Error("Backup format or file list is unsupported.");
   }
 
@@ -152,6 +160,11 @@ function verifyBackup(backupPath, passphrase) {
     const fullPath = path.join(directory, filename);
     if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) throw new Error("Backup file is missing: " + filename);
     const fileInfo = manifest.files[filename];
+    if (!fileInfo || typeof fileInfo !== "object" || Array.isArray(fileInfo) ||
+        !Number.isSafeInteger(fileInfo.bytes) || fileInfo.bytes < 1 ||
+        typeof fileInfo.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(fileInfo.sha256)) {
+      throw new Error("Backup manifest metadata is invalid for " + filename + ".");
+    }
     if (fs.statSync(fullPath).size !== fileInfo.bytes || sha256(fullPath) !== fileInfo.sha256) {
       throw new Error("Backup integrity check failed for " + filename + ".");
     }
