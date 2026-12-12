@@ -144,6 +144,7 @@
       const mark = document.createElement("span");
       mark.className = "fdi-surface-mark";
       mark.dataset.surface = surface;
+      mark.dataset.quadrant = code[0];
       mark.setAttribute("aria-hidden", "true");
       const surfaceFindings = matches.filter((item) => item.surfaceCode === surface);
       if (surfaceFindings.length) {

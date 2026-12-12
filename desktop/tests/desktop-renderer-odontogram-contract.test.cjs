@@ -25,3 +25,20 @@ test("Windows FDI surface indicators expose WHOLE, anterior and posterior anatom
   assert.match(styles, /data-surface="M"/);
   assert.match(styles, /data-surface="D"/);
 });
+
+test("Windows FDI surface diagram mirrors mesial and distal toward the midline", () => {
+  assert.match(visual, /mark\.dataset\.quadrant = code\[0\]/);
+  assert.match(styles, /data-quadrant="1"\]\[data-surface="M"\]/);
+  assert.match(styles, /data-quadrant="4"\]\[data-surface="M"\]/);
+  assert.match(styles, /data-quadrant="1"\]\[data-surface="D"\]/);
+  assert.match(styles, /data-quadrant="4"\]\[data-surface="D"\]/);
+});
+
+test("Windows FDI surface diagram places buccal and lingual toward the outer and inner arches", () => {
+  assert.match(styles, /data-quadrant="3"\]\[data-surface="L"\]/);
+  assert.match(styles, /data-quadrant="4"\]\[data-surface="L"\]/);
+  assert.match(styles, /data-quadrant="3"\]\[data-surface="B"\]/);
+  assert.match(styles, /data-quadrant="4"\]\[data-surface="B"\]/);
+  assert.match(styles, /data-quadrant="1"\]\[data-surface="P"\]/);
+  assert.match(styles, /data-quadrant="2"\]\[data-surface="P"\]/);
+});
