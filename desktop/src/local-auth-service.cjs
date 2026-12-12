@@ -110,7 +110,10 @@ class LocalAuthService {
       LIMIT 1
     `).get(usernameNorm);
 
-    const password = input && typeof input.password === "string" ? input.password : "";
+    // Match the bootstrap password limit before invoking synchronous scrypt.
+    // Oversized IPC input is treated as a failed credential, not hashed unboundedly.
+    const suppliedPassword = input && typeof input.password === "string" ? input.password : "";
+    const password = suppliedPassword.length <= 128 ? suppliedPassword : "";
     const salt = row ? Buffer.from(row.password_salt_hex, "hex") : DUMMY_SALT;
     const expected = row ? Buffer.from(row.password_hash_hex, "hex") : hashPassword("invalid-login-placeholder", DUMMY_SALT);
     const actual = hashPassword(password, salt);
