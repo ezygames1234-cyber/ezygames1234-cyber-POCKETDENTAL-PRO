@@ -35,7 +35,7 @@ The installer workflow uses `cancel-in-progress: false`, so a newer run does not
 
 | Gate | Current evidence | Status |
 |---|---|---|
-| Core Windows module workflows | Services, UI and synthetic tests exist; complete real-world workflow parity has not been accepted | IN PROGRESS |
+| Core Windows module workflows | The local web-shell workspace has migrated patient registration/workspace, appointments, clinical notes, FDI chart/2D comparison/3D viewer, RVG, treatment estimates, invoices/payments, laboratory orders, inventory, reports, team and clinic/branch settings. The page itself still labels the milestone as partial and states that settings and remaining full-app screens are not yet migrated to local storage; complete workflow parity and installed-app acceptance are not established. | IN PROGRESS |
 | Offline operation | Static/offline project checks pass; full installed-app acceptance with Wi-Fi physically disabled remains outstanding | NOT ACCEPTED |
 | Backup and recovery | Cross-module synthetic clean-directory restore test and installer CI pass; clean-device restore and interrupted-write acceptance remain outstanding | IN PROGRESS |
 | Licensing and device binding | No complete Windows trial/licence implementation is present in the current desktop source tree | NOT IMPLEMENTED |
@@ -44,6 +44,10 @@ The installer workflow uses `cancel-in-progress: false`, so a newer run does not
 | 3D dentition coverage | Adult permanent teeth model coverage is limited to 28 supported teeth; primary and third molars need properly licensed anatomy assets | PARTIAL |
 | Installer signing and update channel | CI can produce an unsigned test installer; signing, update channel and upgrade/rollback acceptance remain open | NOT IMPLEMENTED |
 | User acceptance | Installed application has not yet passed the user's end-to-end Windows acceptance | PENDING |
+
+## UI parity audit note
+
+The desktop workspace source (`web/src/app/desktop/page.tsx`) confirms that the dental chart includes the 2D odontogram, comparison view and adult permanent-tooth 3D viewer, alongside local RVG, treatment, billing, laboratory, inventory, reporting, team and settings workflows. Its own milestone footer explicitly says that settings and remaining full-app screens are not yet migrated to local storage. Therefore, these service-backed screens must not be treated as complete web-app parity until each workflow is exercised in the installed Windows build. This is a source inspection only; no test suite was rerun for this documentation clarification.
 
 ## Release policy
 
