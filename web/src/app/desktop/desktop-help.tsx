@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 
@@ -38,7 +38,7 @@ export default function DesktopHelp() {
     }).catch(() => { if (active) setEnabled(false); });
     return () => { active = false; };
   }, []);
-  const handleDialogKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+  const handleDialogKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.key !== "Tab") return;
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -63,7 +63,7 @@ export default function DesktopHelp() {
   useEffect(() => {
     if (!open) return;
     closeRef.current?.focus();
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", handleKeyDown);
