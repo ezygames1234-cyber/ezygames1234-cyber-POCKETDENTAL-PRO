@@ -6,6 +6,7 @@ import DesktopFdiOdontogram from "./desktop-fdi-odontogram";
 import DesktopFdiComparison from "./desktop-fdi-comparison";
 import Tooth3DViewer from "../patients/[id]/tooth-3d-viewer";
 
+type DesktopRuntimeInfo = { trialStatus: "trial" | "expired" | "clock-rollback"; trialDays: 90; trialDaysRemaining: number | null; trialStartedAt: string; trialExpiresAt: string; deviceId: string };
 type LocalSession = { userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string };
 type Patient = { id: string; patientCode: string; fullName: string; phone: string; dateOfBirth: string | null; gender: string; medicalAlerts: string[]; branchName: string | null; createdAt: string };
 type Branch = { id: string; name: string };
@@ -13,6 +14,7 @@ type LocalPaymentMethod = "CASH" | "UPI" | "CARD" | "BANK_TRANSFER" | "OTHER";
 
 export default function DesktopWorkspacePage() {
   const [available, setAvailable] = useState(false);
+  const [runtimeInfo, setRuntimeInfo] = useState<DesktopRuntimeInfo | null>(null);
   const [checking, setChecking] = useState(true);
   const [hasOwner, setHasOwner] = useState(false);
   const [session, setSession] = useState<LocalSession | null>(null);
@@ -166,6 +168,7 @@ export default function DesktopWorkspacePage() {
         const [runtime, auth] = await Promise.all([window.pocketDental.getRuntimeInfo(), window.pocketDental.getAuthState()]);
         if (!alive) return;
         setAvailable(runtime.platform === "win32" && runtime.mode === "desktop-web-shell");
+        setRuntimeInfo(runtime);
         setHasOwner(auth.hasOwner);
         setSession(auth.session);
         if (auth.session) { await refreshPatients(); await refreshClinicSettings(); await refreshAppointments(auth.session.role); await refreshLocalReport(new Date(Date.now()-29*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}), auth.session.role); await refreshTeamMembers(auth.session.role); }
@@ -751,6 +754,11 @@ export default function DesktopWorkspacePage() {
         <div><p style={{margin:0,color:"#007BFF",fontWeight:700,letterSpacing:2,fontSize:12}}>SVANAM SOFTS</p><h1 style={{margin:"6px 0",fontSize:30}}>POCKETDENTAL PRO</h1><p style={{margin:0,color:"#52627A"}}>Windows offline workspace · Local encrypted storage</p></div>
         {session && <div style={{display:"flex",gap:8,alignItems:"center"}}><button onClick={signOut} disabled={busy} style={buttonSecondary}>Sign out</button></div>}
       </header>
+
+      {runtimeInfo && <section aria-label="Trial status" role="status" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",padding:"12px 16px",marginBottom:20,border:"1px solid "+(runtimeInfo.trialStatus==="trial"?"#BFDBFE":"#FCD34D"),borderRadius:12,background:runtimeInfo.trialStatus==="trial"?"#EFF6FF":"#FFFBEB",color:"#0B1F44"}}>
+        <div><strong>{runtimeInfo.trialStatus==="trial"?"Windows trial active":runtimeInfo.trialStatus==="expired"?"Windows trial expired":"System clock rollback detected"}</strong><div style={{fontSize:12,marginTop:3,color:"#52627A"}}>{runtimeInfo.trialStatus==="trial" && runtimeInfo.trialDaysRemaining!==null ? runtimeInfo.trialDaysRemaining+" day(s) remaining · Expires "+new Date(runtimeInfo.trialExpiresAt).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}) : runtimeInfo.trialStatus==="expired" ? "The trial period has ended. Your locally stored clinic data is retained." : "Check the Windows date and time. Trial status cannot be trusted while the clock is moved backwards."}</div></div>
+        <span style={{fontSize:11,fontWeight:700,letterSpacing:.5,padding:"6px 9px",borderRadius:20,background:"#FFFFFF",border:"1px solid #DCE4EF"}}>90-DAY DEVICE TRIAL</span>
+      </section>}
 
       {session && <nav aria-label="Clinic modules" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,marginBottom:22}}>
         {[
