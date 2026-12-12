@@ -252,8 +252,11 @@ class ToothChartService {
     const auditId = randomUUID();
     const now = new Date().toISOString();
     const sign = this.db.transaction(() => {
-      this.db.prepare("UPDATE tooth_chart_sessions SET status = 'SIGNED', signed_by = ?, signed_at = ? WHERE id = ? AND status = 'OPEN'")
+      const updated = this.db.prepare("UPDATE tooth_chart_sessions SET status = 'SIGNED', signed_by = ?, signed_at = ? WHERE id = ? AND status = 'OPEN'")
         .run(actor.userId, now, id);
+      if (updated.changes !== 1) {
+        throw new Error("Only an open examination for this patient can be signed.");
+      }
       this.db.prepare(`
         INSERT INTO audit_logs(id, practice_id, actor_user_id, action, entity_type, entity_id, details_json, created_at)
         VALUES (?, ?, ?, 'TOOTH_CHART_SESSION_SIGNED', 'patient', ?, ?, ?)

@@ -174,6 +174,26 @@ test("FDI session creation rolls back session and audit when outbox enqueue fail
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
 });
 
+test("FDI signing does not emit audit or sync events when the guarded status update affects no row", (t) => {
+  const { db, patient, chart } = createChartServices(t);
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Synthetic guarded sign" });
+  const auditBefore = db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_CHART_SESSION_SIGNED'").get().count;
+  const outboxBefore = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_ignore_chart_sign
+    BEFORE UPDATE OF status ON tooth_chart_sessions
+    WHEN OLD.id = '${session.id}' AND NEW.status = 'SIGNED'
+    BEGIN SELECT RAISE(IGNORE); END;
+  `);
+  assert.throws(() => chart.signSession(patient.id, session.id), /Only an open examination/);
+  const saved = db.prepare("SELECT status, signed_by, signed_at FROM tooth_chart_sessions WHERE id=?").get(session.id);
+  assert.equal(saved.status, "OPEN");
+  assert.equal(saved.signed_by, null);
+  assert.equal(saved.signed_at, null);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_CHART_SESSION_SIGNED'").get().count, auditBefore);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
+});
+
 test("FDI examination signing rolls back signature and audit when outbox enqueue fails", (t) => {
   const { db, patient, chart } = createChartServices(t);
   const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Synthetic sign rollback" });
