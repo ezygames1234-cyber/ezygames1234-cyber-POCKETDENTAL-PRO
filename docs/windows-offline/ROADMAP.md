@@ -333,3 +333,45 @@ Windows CI [48040411039](https://github.com/ezygames1234-cyber/ezygames1234-cybe
 - Encrypted clinic backup/restore and encrypted demographics-only patient transfer UI are implemented, but full clean-machine restore and RVG recovery acceptance are pending.
 - Latest PR #12 Actions jobs failed before any step was created (`steps: null`); runner/workflow execution must be repaired or independently verified before runtime claims.
 - No `.exe` installer has been built or verified. Trial/licensing, durable cloud-sync outbox, full web route parity and release signing remain future work.
+
+## Current verified implementation checkpoint — 2026-12-12
+
+This section supersedes earlier historical checkpoint statements above where they describe the Windows shell, local database, or workflows as not yet delivered. Historical entries are retained as a dated project log.
+
+### Verified implementation now present
+
+- Hardened Electron shell and packaged standalone Next.js web workspace.
+- Encrypted local SQLite database, Windows DPAPI-backed key storage, schema migrations and local username/password authentication.
+- Local domain services and Windows UI integration for patients, appointments, clinical notes, FDI chart sessions/surfaces, radiographs, treatment plans, billing/payments, laboratory orders, inventory, reports, team and clinic settings.
+- Durable encrypted local sync outbox with atomic event-writer integration across the listed business domains. This is local queue persistence only; no remote sync transport is implemented.
+- Encrypted backup/restore with a synthetic cross-module clean-directory restore test covering appointments, treatment plans, invoices/payments, lab orders, inventory, audit history and RVG file bytes.
+- Interactive 2D FDI chart and 3D viewer for 28 adult permanent teeth. Primary teeth and third molars are not currently represented in the 3D model.
+- Contextual Help and an HTML module handbook route.
+- Windows CI and installer packaging workflows.
+
+### Latest verified CI evidence
+
+Source commit `37668cf061f3f2c6e54032b46bd0bb2f4945b9f7` passed:
+- Windows Offline Project Checks — run [48926705009](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48926705009).
+- Web CI — run [48926705147](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48926705147).
+- Windows Installer Build and artifact upload — run [48926705063](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48926705063).
+
+These are automated CI results. They do not replace installed Windows acceptance, physical network-disconnection testing, clean-device restore or security review. The generated installer is a test artifact, not an approved production release.
+
+### Remaining work — execution order
+
+1. **Offline release acceptance:** test the installed app with Wi-Fi/Ethernet disabled, including sign-in, patient search/registration, appointments, dated FDI chart, RVG, treatment, invoice/payment, lab, inventory, reports, team and settings. Verify no hidden hosted dependency.
+2. **Backup/recovery:** restore the encrypted backup on a clean Windows profile/device; verify RVG hashes and all cross-module references; test interrupted backup/restore and upgrade preservation.
+3. **Licensing:** implement the agreed 90-day device-bound trial, DPAPI-protected state, signed claims, tamper/clock rollback handling, issuer-signed offline extensions and graceful expiry. Keep issuer private keys outside the repository and package. No complete licensing implementation is currently present.
+4. **Help PDF:** bundle the supplied 15-page PDF in the standalone web public assets and installer, then link it from contextual Help. The HTML handbook exists; the supplied PDF is not yet in the repository/package.
+5. **3D anatomy:** source correctly licensed primary and third-molar assets, map and test them; do not reuse incorrect adult anatomy as a substitute.
+6. **Optional cloud sync:** implement authenticated device registration, remote idempotency, background transfer, encrypted/resumable RVG transfer and conflict resolution. The local outbox must not be labelled cloud-synced.
+7. **Release engineering:** signing, update channel, upgrade/rollback, uninstall/data-preservation and representative low-spec Windows acceptance.
+8. **User acceptance:** provide a release candidate only after the above release-critical gates have evidence; collect and fix user test findings before final approval.
+
+### Automation discipline
+
+- Continue on `feature/windows-offline-desktop`; keep PR #12 open, draft and unmerged.
+- Group related source changes into consolidated commits.
+- Do not rerun the three passing suites above for documentation-only changes. For later code changes, run only the directly affected tests first; run broader workflows only when their coverage is affected or release-gate evidence requires it.
+- Do not deploy production/staging, alter the PWA/Android branches, reset clinic data or publish a final installer without explicit approval.
