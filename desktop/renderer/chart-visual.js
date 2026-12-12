@@ -130,10 +130,35 @@
     button.type = "button";
     button.className = "fdi-tooth";
     button.textContent = code;
-    button.setAttribute("aria-label", "FDI tooth " + code + (currentItems.some((item) => item.fdiCode === code) ? ", has recorded findings" : ""));
     const matches = currentItems.filter((item) => item.fdiCode === code);
+    const markedSurfaces = surfacesForTooth(code).filter((surface) =>
+      matches.some((item) => item.surfaceCode === surface)
+    );
+    button.setAttribute("aria-label", "FDI tooth " + code +
+      (markedSurfaces.length ? ", recorded surfaces: " + markedSurfaces.join(", ") : ", no recorded findings"));
     if (matches.length) button.classList.add("has-finding");
     if (selectedCode === code) button.classList.add("selected");
+    const surfaceMap = document.createElement("span");
+    surfaceMap.className = "fdi-tooth-surfaces";
+    for (const surface of surfacesForTooth(code)) {
+      const mark = document.createElement("span");
+      mark.className = "fdi-surface-mark";
+      mark.dataset.surface = surface;
+      mark.setAttribute("aria-hidden", "true");
+      const surfaceFindings = matches.filter((item) => item.surfaceCode === surface);
+      if (surfaceFindings.length) {
+        mark.classList.add("has-finding");
+        const state = surfaceFindings.some((item) => item.lifecycleState === "COMPLETED")
+          ? "COMPLETED"
+          : surfaceFindings.some((item) => item.lifecycleState === "PLANNED") ? "PLANNED" : "BASELINE";
+        mark.classList.add("state-" + state.toLowerCase());
+        mark.title = surfaceNames[surface] + ": " + surfaceFindings.map((item) =>
+          (findingNames[item.findingCode] || item.findingCode) + " (" + (lifecycleNames[item.lifecycleState] || item.lifecycleState) + ")"
+        ).join("; ");
+      }
+      surfaceMap.append(mark);
+    }
+    button.append(surfaceMap);
     if (matches.length) {
       const badge = document.createElement("small");
       badge.textContent = matches.length + " finding" + (matches.length === 1 ? "" : "s");
