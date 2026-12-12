@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { randomBytes } = require("node:crypto");
+const { randomBytes, randomUUID } = require("node:crypto");
 const { openEncryptedDatabase } = require("../src/local-database.cjs");
 const { runMigrations } = require("../src/migration-runner.cjs");
 const { LocalAuthService } = require("../src/local-auth-service.cjs");
@@ -42,7 +42,7 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
   const appointmentDay = new Date(Date.now() + 3 * 86400000 + 330 * 60000).toISOString().slice(0, 10);
   const appointment = new AppointmentService(db, auth).create({
     patientId: patient.id, branchId: branch.id, startsAt: appointmentDay + "T10:00",
-    duration: 30, reason: "Synthetic backup review", submissionKey: "backup-restore-appointment"
+    duration: 30, reason: "Synthetic backup review", submissionKey: randomUUID()
   });
   const treatmentPlans = new TreatmentPlanService(db, auth);
   const plan = treatmentPlans.create(patient.id, {
