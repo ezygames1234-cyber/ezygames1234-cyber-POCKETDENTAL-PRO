@@ -49,6 +49,12 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
     title: "Synthetic backup treatment",
     items: [{ procedureName: "Restoration", fdiCode: "36", quantity: 1, unitFeePaise: 125000 }]
   });
+  treatmentPlans.recordConsent(patient.id, plan.id, {
+    signerName: "Synthetic Patient",
+    signerRelationship: "Patient",
+    consentMethod: "WRITTEN",
+    consentStatement: "Synthetic backup fixture consent statement confirming explanation and agreement."
+  });
   treatmentPlans.updateStatus(patient.id, plan.id, "ACTIVE");
   const billing = new BillingService(db, auth);
   const invoice = billing.create(patient.id, { treatmentPlanId: plan.id, notes: "Synthetic backup invoice" });
