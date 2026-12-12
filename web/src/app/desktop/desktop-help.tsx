@@ -38,34 +38,33 @@ export default function DesktopHelp() {
     }).catch(() => { if (active) setEnabled(false); });
     return () => { active = false; };
   }, []);
+  const handleDialogKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Tab") return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(element => element.getAttribute("aria-hidden") !== "true");
+    if (!focusable.length) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
   useEffect(() => {
     if (!open) return;
     closeRef.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        return;
-      }
-      if (event.key !== "Tab") return;
-      const dialog = dialogRef.current;
-      if (!dialog) return;
-      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )).filter(element => element.getAttribute("aria-hidden") !== "true");
-      if (!focusable.length) {
-        event.preventDefault();
-        dialog.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
-        event.preventDefault();
-        first.focus();
-      }
+      if (event.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
@@ -78,7 +77,7 @@ export default function DesktopHelp() {
   return <>
     <button ref={openerRef} type="button" onClick={() => setOpen(true)} aria-label="Open POCKETDENTAL PRO help" style={{ position: "fixed", right: 20, bottom: 20, zIndex: 900, border: 0, borderRadius: 999, padding: "11px 17px", background: "#007BFF", color: "#fff", fontWeight: 700, boxShadow: "0 5px 20px rgba(11,31,68,.25)", cursor: "pointer" }}>Help & walkthrough</button>
     {open && <div role="presentation" onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1200, background: "rgba(11,31,68,.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="desktop-global-help-title" aria-describedby="desktop-global-help-description" tabIndex={-1} onKeyDown={handleKeyDown} onClick={event => event.stopPropagation()} style={{ width: "min(620px,100%)", maxHeight: "85vh", overflow: "auto", background: "#fff", borderRadius: 14, padding: 22, color: "#17365D", boxShadow: "0 24px 80px rgba(11,31,68,.3)" }}>
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="desktop-global-help-title" aria-describedby="desktop-global-help-description" tabIndex={-1} onKeyDown={handleDialogKeyDown} onClick={event => event.stopPropagation()} style={{ width: "min(620px,100%)", maxHeight: "85vh", overflow: "auto", background: "#fff", borderRadius: 14, padding: 22, color: "#17365D", boxShadow: "0 24px 80px rgba(11,31,68,.3)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div><small style={{ color: "#007BFF", fontWeight: 700, letterSpacing: 1 }}>SVANAM SOFTS · CLINIC WORKSPACE GUIDE</small><h2 id="desktop-global-help-title" style={{ margin: "5px 0" }}>{topic.title} · Help</h2></div>
           <button ref={closeRef} type="button" onClick={() => setOpen(false)} style={{ border: "1px solid #CBD5E1", borderRadius: 8, background: "#fff", padding: "8px 12px", cursor: "pointer" }}>Close</button>
