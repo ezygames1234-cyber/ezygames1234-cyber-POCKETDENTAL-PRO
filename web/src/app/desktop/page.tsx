@@ -60,6 +60,8 @@ export default function DesktopWorkspacePage() {
   const [clinicalNotes, setClinicalNotes] = useState<any[]>([]);
   const [chartSessions, setChartSessions] = useState<any[]>([]);
   const [surfaceItems, setSurfaceItems] = useState<any[]>([]);
+  const [toothStates, setToothStates] = useState<any[]>([]);
+  const [toothStateDraft, setToothStateDraft] = useState({ dentitionType: "ADULT", fdiCode: "11", conditionCode: "HEALTHY", surfaceNotes: "" });
   const [comparisonSessionId, setComparisonSessionId] = useState("");
   const [comparisonItems, setComparisonItems] = useState<any[]>([]);
   const [comparisonBusy, setComparisonBusy] = useState(false);
@@ -278,7 +280,7 @@ export default function DesktopWorkspacePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       const canReadClinical = ["owner", "admin", "dentist", "assistant"].includes(session?.role || "");
-      const [detail, notes, sessions, images, plans, invoiceRows, labRows, inventoryRows] = await Promise.all([
+      const [detail, notes, sessions, images, plans, invoiceRows, labRows, inventoryRows, wholeToothRows] = await Promise.all([
         api.getPatient(patientId),
         canReadClinical ? api.listClinicalNotes(patientId) : Promise.resolve([]),
         canReadClinical ? api.listChartSessions(patientId) : Promise.resolve([]),
@@ -286,12 +288,13 @@ export default function DesktopWorkspacePage() {
         canReadClinical ? api.listTreatmentPlans(patientId) : Promise.resolve([]),
         api.listInvoices(patientId),
         api.listLabOrders(patientId),
-        api.listInventoryItems()
+        api.listInventoryItems(),
+        canReadClinical ? api.listToothStates(patientId) : Promise.resolve([])
       ]);
       const activeSession = sessions[0];
       const findings = activeSession ? await api.listSurfaceItems({ patientId, sessionId: activeSession.id }) : [];
       setSelectedPatientId(patientId); setPatientDetail(detail); setClinicalNotes(notes);
-      setChartSessions(sessions); setSurfaceItems(findings); setComparisonSessionId(""); setComparisonItems([]); setComparisonImages({previous:[],current:[]}); setRadiographSessionId(sessions.find((s:any)=>s.status==="OPEN")?.id || ""); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans); setInvoices(invoiceRows); setLabOrders(labRows); setInventoryItems(inventoryRows);
+      setChartSessions(sessions); setSurfaceItems(findings); setToothStates(wholeToothRows); setToothStateDraft({ dentitionType: "ADULT", fdiCode: "11", conditionCode: "HEALTHY", surfaceNotes: "" }); setComparisonSessionId(""); setComparisonItems([]); setComparisonImages({previous:[],current:[]}); setRadiographSessionId(sessions.find((s:any)=>s.status==="OPEN")?.id || ""); setRadiographs(images); setSelectedRadiograph(null); setTreatmentPlans(plans); setInvoices(invoiceRows); setLabOrders(labRows); setInventoryItems(inventoryRows);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not open the local patient record.");
     } finally { setBusy(false); }
@@ -530,6 +533,19 @@ export default function DesktopWorkspacePage() {
       setSurfaceItems(findings);
       setNotice("FDI finding saved to the open local examination.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the FDI finding."); }
+    finally { setBusy(false); }
+  }
+
+  async function saveLocalToothState(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedPatientId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await window.pocketDental?.saveToothState({ patientId: selectedPatientId, ...toothStateDraft });
+      const rows = await window.pocketDental?.listToothStates(selectedPatientId) || [];
+      setToothStates(rows);
+      setNotice("Whole-tooth condition saved locally, separately from dated surface findings.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the whole-tooth condition."); }
     finally { setBusy(false); }
   }
 
@@ -963,6 +979,19 @@ export default function DesktopWorkspacePage() {
             <button disabled={busy} style={buttonPrimary}>Save clinical note locally</button>
           </form>}
           <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
+          <section aria-label="Whole-tooth clinical state" style={{margin:"18px 0",padding:16,border:"1px solid #DCE4EF",borderRadius:12,background:"#F8FAFC"}}>
+            <h3 style={{marginTop:0}}>Whole-tooth condition</h3>
+            <p style={{fontSize:13,color:"#52627A"}}>This is the current overall tooth condition, stored separately from dated examination surface findings. It does not replace or alter examination history.</p>
+            {toothStates.length ? <ul>{toothStates.map(row=><li key={row.id}>FDI {row.fdiCode} · {row.dentitionType} · {row.conditionCode}{row.surfaceNotes ? " — "+row.surfaceNotes : ""}</li>)}</ul> : <p>No whole-tooth conditions recorded.</p>}
+            {["owner","admin","dentist"].includes(session.role) && <form onSubmit={saveLocalToothState} style={formGrid}>
+              <Field label="Dentition"><select value={toothStateDraft.dentitionType} onChange={e=>setToothStateDraft(v=>({...v,dentitionType:e.target.value,fdiCode:e.target.value==="ADULT"?"11":"51"}))} style={fieldStyle}><option value="ADULT">Adult</option><option value="PRIMARY">Primary</option></select></Field>
+              <Field label="FDI tooth"><select value={toothStateDraft.fdiCode} onChange={e=>setToothStateDraft(v=>({...v,fdiCode:e.target.value}))} style={fieldStyle}>{(toothStateDraft.dentitionType==="ADULT"?ADULT_FDI_OPTIONS:PRIMARY_FDI_OPTIONS).map(code=><option key={code}>{code}</option>)}</select></Field>
+              <Field label="Whole-tooth condition"><select value={toothStateDraft.conditionCode} onChange={e=>setToothStateDraft(v=>({...v,conditionCode:e.target.value}))} style={fieldStyle}>{["HEALTHY","CARIES","RCT","CROWN","FILLING","EXTRACTED","IMPLANT","WATCH"].map(code=><option key={code}>{code}</option>)}</select></Field>
+              <Field label="Whole-tooth notes"><input maxLength={1500} value={toothStateDraft.surfaceNotes} onChange={e=>setToothStateDraft(v=>({...v,surfaceNotes:e.target.value}))} style={fieldStyle}/></Field>
+              <button disabled={busy} style={buttonPrimary}>Save whole-tooth condition</button>
+            </form>}
+          </section>
+          <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
           <h3>FDI chart examinations</h3>
           <form onSubmit={createLocalExam} style={{...formGrid,marginBottom:18}}>
             <Field label="Examination date"><input required type="date" max={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})} value={examDate} onChange={e=>setExamDate(e.target.value)} style={fieldStyle}/></Field>
@@ -1001,7 +1030,7 @@ export default function DesktopWorkspacePage() {
               selectedTooth={chartDraft.fdiCode}
               selectedSurface={chartDraft.surfaceCode}
               disabled={chartSessions[0].status !== "OPEN" || !["owner","admin","dentist"].includes(session.role)}
-              onSelect={(dentitionType,fdiCode,surfaceCode)=>setChartDraft(current=>({...current,dentitionType,fdiCode,surfaceCode}))}
+              onSelect={(dentitionType,fdiCode,surfaceCode)=>{setChartDraft(current=>({...current,dentitionType,fdiCode,surfaceCode}));setToothStateDraft(current=>({...current,dentitionType,fdiCode}));}}
             />
           </section>}
           {chartSessions[0] && <section aria-label="Individual tooth 3D viewer" style={{margin:"18px 0",padding:16,border:"1px solid #DCE4EF",borderRadius:12}}>

@@ -41,7 +41,7 @@
 
 ## Remaining chart parity
 
-- Local whole-tooth `tooth_states` storage and service read/write layer now mirror the web condition vocabulary, with separate persistence from dated surface findings, clinic-scoped triggers, role checks, audit and durable outbox events. The UI still needs to expose whole-tooth status separately from session-based surface findings.
+- Local whole-tooth `tooth_states` storage and service read/write layer now mirror the web condition vocabulary, with separate persistence from dated surface findings, clinic-scoped triggers, role checks, audit and durable outbox events. The patient workspace now exposes a separate Whole-tooth condition section with adult/primary FDI selection, condition vocabulary, notes, and a read-only list; selecting a tooth in the odontogram preselects the corresponding whole-tooth editor.
 - Define the patient-chart interaction and reviewed reconciliation workflow without converting surface findings into whole-tooth diagnoses or fabricating historical session dates.
 - Treatment-plan handoff from PLANNED findings and invoice handoff from COMPLETED findings.
 - Historical chart/session import and legacy date handling.
