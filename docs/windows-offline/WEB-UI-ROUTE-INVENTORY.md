@@ -54,7 +54,7 @@ The following routes now have desktop-mode branches that render local-data scree
 | /patients | `patients/desktop-page.tsx` | Local patient search and registration/list | Match full web patient list, filters, edit/archive UX and validation |
 | /patients/[id] | `patients/[id]/desktop-page.tsx` | Patient detail, notes, basic FDI findings, RVG, plan/invoice/lab summaries | Full editable demographics, visual 2D FDI chart, 3D explanation, complete RVG comparison and CRUD handoffs |
 | /appointments | `appointments/desktop-page.tsx` | Local booking, filters, status changes and history | Visual calendar/day views and complete reschedule workflow parity |
-| /clinical-records | `clinical-records/desktop-page.tsx` | Read-only index of local notes, linked to patient | Search/filter and full record/signature workflow |
+| /clinical-records | `clinical-records/desktop-page.tsx` | Read-only index of up to 200 matching local notes, searchable by patient/code/note text and filterable by signature state | Full record/signature workflow and installed-Windows acceptance |
 | /treatment-plans | `treatment-plans/desktop-page.tsx` | Create one-procedure plans; activate/complete | Multi-item editing, sittings, consent, chart handoff and richer estimate workflow |
 | /billing | `billing/desktop-page.tsx` | Issue invoice from approved plan; receive payments | GST/tax particulars, invoice print/PDF, receipts, void/credit-note and chart-source validation |
 | /laboratory | `laboratory/desktop-page.tsx` | Create patient-linked order, plan link, status transitions | Multiple work types per order, full event review, lab dispatch/receipt/fit workflow and inventory consumption |

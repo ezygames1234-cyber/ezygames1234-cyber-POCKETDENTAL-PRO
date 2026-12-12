@@ -49,11 +49,37 @@ test("clinical notes append with an atomic audit event and remain unsigned", (t)
   auth.logout();
 });
 
+test("recent clinical records are clinic-scoped, searchable and signature-filterable", (t) => {
+  const { notes, patient } = createClinicalServices(t);
+  notes.add(patient.id, { subjective: "Synthetic sensitivity follow-up" });
+  const secondPatient = new PatientService(
+    notes.db,
+    notes.authService
+  ).register({ fullName: "Another Synthetic Patient", phone: "9000000011", gender: "Male" });
+  notes.add(secondPatient.id, { assessment: "Synthetic review assessment" });
+
+  const all = notes.listRecent();
+  assert.equal(all.length, 2);
+  assert.deepEqual(new Set(all.map((note) => note.patientName)), new Set([
+    "Clinical Fixture Patient",
+    "Another Synthetic Patient"
+  ]));
+  assert.equal(notes.listRecent({ query: "sensitivity" }).length, 1);
+  assert.equal(notes.listRecent({ query: patient.patientCode }).length, 1);
+  assert.equal(notes.listRecent({ signed: "unsigned" }).length, 2);
+  assert.equal(notes.listRecent({ signed: "signed" }).length, 0);
+  assert.equal(notes.listRecent({ query: "%" }).length, 0);
+  assert.throws(() => notes.listRecent({ query: "x".repeat(201) }), /200 characters/);
+  assert.throws(() => notes.listRecent({ signed: "invalid" }), /signature filter is invalid/);
+});
+
 test("clinical note service rejects empty, oversized and out-of-clinic requests", (t) => {
   const { notes, patient } = createClinicalServices(t);
   assert.throws(() => notes.add(patient.id, {}), /at least one/);
   assert.throws(() => notes.add(patient.id, { subjective: "A".repeat(5001) }), /5,000/);
   assert.throws(() => notes.list("00000000-0000-0000-0000-000000000000"), /not found/);
+  notes.authService.logout();
+  assert.throws(() => notes.listRecent(), /Sign in to continue/);
 });
 
 test("clinical note and audit roll back when outbox enqueue fails", (t) => {

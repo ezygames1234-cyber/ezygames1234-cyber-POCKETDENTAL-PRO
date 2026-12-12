@@ -37,6 +37,56 @@ class ClinicalNoteService {
     `).all(actor.practiceId, patient.id).map((note) => ({ ...note, signed: Boolean(note.signed) }));
   }
 
+  listRecent(filters = {}) {
+    const actor = this.authService.requireActiveSession();
+    if (!NOTE_ROLES.has(actor.role)) throw new Error("Your clinic role cannot access clinical notes.");
+    if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
+      throw new Error("Clinical note filters are invalid.");
+    }
+
+    const query = filters.query === undefined ? "" : filters.query;
+    const signed = filters.signed === undefined ? "all" : filters.signed;
+    if (typeof query !== "string" || query.length > 200) {
+      throw new Error("Clinical note search must be 200 characters or fewer.");
+    }
+    if (!["all", "signed", "unsigned"].includes(signed)) {
+      throw new Error("Clinical note signature filter is invalid.");
+    }
+
+    const conditions = ["n.practice_id = ?", "p.active = 1", "p.archived_at IS NULL"];
+    const parameters = [actor.practiceId];
+    if (query.trim()) {
+      const search = `%${query.trim().replace(/[!%_]/g, "!$&")}%`;
+      conditions.push(`(
+        p.full_name COLLATE NOCASE LIKE ? ESCAPE '!' OR
+        p.patient_code COLLATE NOCASE LIKE ? ESCAPE '!' OR
+        COALESCE(n.subjective, '') COLLATE NOCASE LIKE ? ESCAPE '!' OR
+        COALESCE(n.objective, '') COLLATE NOCASE LIKE ? ESCAPE '!' OR
+        COALESCE(n.assessment, '') COLLATE NOCASE LIKE ? ESCAPE '!' OR
+        COALESCE(n.plan_text, '') COLLATE NOCASE LIKE ? ESCAPE '!' OR
+        COALESCE(n.prescription_summary, '') COLLATE NOCASE LIKE ? ESCAPE '!'
+      )`);
+      parameters.push(...Array(7).fill(search));
+    }
+    if (signed !== "all") {
+      conditions.push("n.signed = ?");
+      parameters.push(signed === "signed" ? 1 : 0);
+    }
+
+    return this.db.prepare(`
+      SELECT n.id, n.patient_id AS patientId, p.full_name AS patientName,
+             p.patient_code AS patientCode, n.subjective, n.objective, n.assessment,
+             n.plan_text AS planText, n.prescription_summary AS prescriptionSummary,
+             n.signed, n.created_at AS createdAt, u.full_name AS authorName
+      FROM clinical_notes n
+      JOIN patients p ON p.id = n.patient_id AND p.practice_id = n.practice_id
+      JOIN local_users u ON u.id = n.author_user_id
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY n.created_at DESC, n.id DESC
+      LIMIT 200
+    `).all(...parameters).map((note) => ({ ...note, signed: Boolean(note.signed) }));
+  }
+
   add(patientId, input) {
     const { actor, patient } = this.requirePatient(patientId);
     const values = Object.fromEntries(NOTE_FIELDS.map((field) => [field, String(input && input[field] || "").trim()]));

@@ -172,6 +172,10 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return clinicalNoteService.list(patientId);
   });
+  ipcMain.handle("pocketdental:list-recent-clinical-notes", (event, filters) => {
+    assertTrustedRenderer(event);
+    return clinicalNoteService.listRecent(filters);
+  });
   ipcMain.handle("pocketdental:add-clinical-note", (event, input) => {
     assertTrustedRenderer(event);
     return clinicalNoteService.add(input && input.patientId, input);

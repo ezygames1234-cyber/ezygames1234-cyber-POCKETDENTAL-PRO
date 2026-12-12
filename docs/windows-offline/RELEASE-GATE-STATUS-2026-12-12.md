@@ -49,6 +49,8 @@ The installer workflow uses `cancel-in-progress: false`, so a newer run does not
 
 The desktop workspace source (`web/src/app/desktop/page.tsx`) confirms that the dental chart includes the 2D odontogram, comparison view and adult permanent-tooth 3D viewer, alongside local RVG, treatment, billing, laboratory, inventory, reporting, team and settings workflows. Its own milestone footer explicitly says that settings and remaining full-app screens are not yet migrated to local storage. Therefore, these service-backed screens must not be treated as complete web-app parity until each workflow is exercised in the installed Windows build. This is a source inspection only; no test suite was rerun for this documentation clarification.
 
+The Windows clinical-record index now reads the latest 200 notes through one clinic-scoped local query and supports patient/code/note-text search and signed/unsigned filtering. Its index remains read-only, and installed-Windows workflow acceptance is still outstanding; this does not close the core workflow parity gate.
+
 ## Release policy
 
 - Keep PR #12 draft, open and unmerged until the user explicitly approves otherwise.

@@ -16,6 +16,7 @@ const api = Object.freeze({
   listBranches: () => ipcRenderer.invoke("pocketdental:list-branches"),
   getPatient: (patientId) => ipcRenderer.invoke("pocketdental:get-patient", patientId),
   listClinicalNotes: (patientId) => ipcRenderer.invoke("pocketdental:list-clinical-notes", patientId),
+  listRecentClinicalNotes: (filters) => ipcRenderer.invoke("pocketdental:list-recent-clinical-notes", filters),
   addClinicalNote: (input) => ipcRenderer.invoke("pocketdental:add-clinical-note", input),
   listAppointments: (filters) => ipcRenderer.invoke("pocketdental:list-appointments", filters),
   listAppointmentPatients: () => ipcRenderer.invoke("pocketdental:list-appointment-patients"),

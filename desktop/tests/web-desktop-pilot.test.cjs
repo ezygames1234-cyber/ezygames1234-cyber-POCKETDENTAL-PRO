@@ -46,6 +46,17 @@ test("desktop pilot is explicitly separate from the Supabase PWA path", () => {
   assert.match(page, /normal web\/PWA version is unchanged/);
 });
 
+test("Windows clinical records use the protected local search/filter bridge", () => {
+  const records = fs.readFileSync(path.join(root, "web/src/app/clinical-records/desktop-page.tsx"), "utf8");
+  assert.match(main, /pocketdental:list-recent-clinical-notes/);
+  assert.match(preload, /listRecentClinicalNotes:.*pocketdental:list-recent-clinical-notes/);
+  assert.match(records, /api\.listRecentClinicalNotes\(filters\)/);
+  assert.match(records, /Search patient, ID or note text/);
+  assert.match(records, /Signature status/);
+  assert.match(records, /up to 200 matching local records/);
+  assert.match(records, /This index is read-only/);
+});
+
 test("desktop patient detail reads local patient, clinical-note and FDI chart services", () => {
   assert.match(page, /Open local record/);
   assert.match(page, /api\.getPatient\(patientId\)/);
