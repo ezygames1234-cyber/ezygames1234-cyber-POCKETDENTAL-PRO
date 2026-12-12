@@ -83,6 +83,7 @@ export default function DesktopWorkspacePage() {
   const [customLabMaterial, setCustomLabMaterial] = useState("");
   const [customProcedureName, setCustomProcedureName] = useState("");
   const [planDraft, setPlanDraft] = useState({ title: "Treatment Plan", procedureName: "", fdiCode: "", quantity: "1", feeRupees: "0", notes: "" });
+  const [plannedFindingForEstimate, setPlannedFindingForEstimate] = useState<any>(null);
   const [selectedRadiograph, setSelectedRadiograph] = useState<any>(null);
   const [radiographLabel, setRadiographLabel] = useState("Intraoral RVG");
   const [radiographType, setRadiographType] = useState("RVG");
@@ -308,10 +309,15 @@ export default function DesktopWorkspacePage() {
       if (!Number.isFinite(fee) || fee < 0 || fee > 10000000) throw new Error("Enter a valid item fee in rupees.");
       const procedureName = planDraft.procedureName === "Other" ? customProcedureName.trim() : planDraft.procedureName;
       if (!procedureName) throw new Error("Choose a predefined procedure or enter a custom procedure name.");
+      const chartContext = plannedFindingForEstimate
+        ? `Source FDI chart finding: tooth ${plannedFindingForEstimate.fdiCode}, surface ${plannedFindingForEstimate.surfaceCode}, finding ${plannedFindingForEstimate.findingCode}, lifecycle ${plannedFindingForEstimate.lifecycleState}${plannedFindingForEstimate.notes ? `. Chart note: ${plannedFindingForEstimate.notes}` : ""}. Procedure and fee were selected separately by the clinician.`
+        : "";
+      const planNotes = [planDraft.notes.trim(), chartContext].filter(Boolean).join("\\n\\n");
       await window.pocketDental?.createTreatmentPlan({
-        patientId: selectedPatientId, title: planDraft.title, notes: planDraft.notes,
+        patientId: selectedPatientId, title: planDraft.title, notes: planNotes,
         items: [{ procedureName, fdiCode: planDraft.fdiCode || null, quantity: Number(planDraft.quantity), unitFeePaise: Math.round(fee * 100) }]
       });
+      setPlannedFindingForEstimate(null);
       const plans = await window.pocketDental?.listTreatmentPlans(selectedPatientId) || [];
       setTreatmentPlans(plans); await refreshLocalReport(reportRange.from, reportRange.to, session?.role || "");
       setNotice("Treatment plan saved locally as a draft estimate.");
@@ -1002,7 +1008,7 @@ export default function DesktopWorkspacePage() {
             <strong>{chartSession.examinationDate} · {chartSession.title}</strong> — {chartSession.status} · {chartSession.findingCount} findings {chartSession.signedByName ? "· Signed by "+chartSession.signedByName : ""}
             {chartSession.status === "OPEN" && ["owner","admin","dentist"].includes(session?.role || "") && <button type="button" disabled={busy} onClick={() => void signLocalExam(chartSession.id)} style={{...buttonSecondary,marginLeft:8}}>Sign & lock</button>}
             {chartSession.status !== "OPEN" && <button type="button" disabled={busy || !["owner","admin","dentist"].includes(session.role || "")} onClick={() => void copyForwardExam(chartSession.id)} style={{...buttonSecondary,marginLeft:8}}>Copy forward</button>}
-            {chartSession.id === chartSessions[0].id && surfaceItems.length > 0 && <ul>{surfaceItems.map(item=><li key={item.id}>FDI {item.fdiCode} · {item.surfaceCode} · {item.findingCode} · {item.lifecycleState}{item.notes ? " — "+item.notes : ""}</li>)}</ul>}
+            {chartSession.id === chartSessions[0].id && surfaceItems.length > 0 && <ul>{surfaceItems.map(item=><li key={item.id} style={{marginBottom:6}}>FDI {item.fdiCode} · {item.surfaceCode} · {item.findingCode} · {item.lifecycleState}{item.notes ? " — "+item.notes : ""} {item.lifecycleState === "PLANNED" && ["owner","admin","dentist"].includes(session.role) && <button type="button" disabled={busy} onClick={()=>{setPlannedFindingForEstimate(item);setPlanDraft(v=>({...v,fdiCode:item.fdiCode,notes:[v.notes,`From FDI chart: ${item.fdiCode} ${item.surfaceCode} ${item.findingCode}${item.notes ? ` — ${item.notes}` : ""}`].filter(Boolean).join("\\n")}));setNotice(`FDI ${item.fdiCode} ${item.surfaceCode} finding copied into the treatment estimate for clinician review.`);}} style={{...buttonSecondary,minHeight:30,padding:"5px 9px"}}>Review in treatment estimate</button>}</li>)}</ul> }
           </div>) : <p>No local dental examinations recorded yet.</p>}
           {chartSessions.length > 1 && chartSessions[0] && <section aria-label="Previous and current FDI chart comparison" style={{margin:"20px 0",padding:16,border:"1px solid #DCE4EF",borderRadius:12}}>
             <h4 style={{marginTop:0}}>2D chart comparison · Previous vs current</h4>
@@ -1069,6 +1075,7 @@ export default function DesktopWorkspacePage() {
           <p style={{fontSize:12,color:"#64748B"}}>Images are AES-256-GCM encrypted before being stored inside the encrypted local SQLite database. JPEG, PNG and WebP files up to 20 MB are supported.</p>
           <hr style={{border:0,borderTop:"1px solid #E2E8F0",margin:"18px 0"}}/>
           <h3>Treatment plans and estimates</h3>
+          {plannedFindingForEstimate && <div style={{padding:12,marginBottom:12,border:"1px solid #93C5FD",borderRadius:10,background:"#EFF6FF"}}><strong>Chart finding selected for review</strong><p style={{margin:"6px 0",fontSize:13}}>FDI {plannedFindingForEstimate.fdiCode} · {plannedFindingForEstimate.surfaceCode} · {plannedFindingForEstimate.findingCode}. This does not prescribe a procedure or fee; choose both below after clinical review.</p><button type="button" onClick={()=>setPlannedFindingForEstimate(null)} style={buttonSecondary}>Clear chart reference</button></div>}
           {["owner","admin","dentist"].includes(session.role) && <form onSubmit={createLocalTreatmentPlan} style={{...formGrid,marginBottom:16}}>
             <Field label="Plan title"><input required minLength={2} maxLength={160} value={planDraft.title} onChange={e=>setPlanDraft(v=>({...v,title:e.target.value}))} style={fieldStyle}/></Field>
             <Field label="Procedure"><select required value={planDraft.procedureName} onChange={e=>setPlanDraft(v=>({...v,procedureName:e.target.value}))} style={fieldStyle}><option value="">Choose procedure</option>{["Consultation","Scaling and polishing","Fluoride application","Pit and fissure sealant","Composite restoration","GIC restoration","Amalgam restoration","Root canal treatment - anterior","Root canal treatment - premolar","Root canal treatment - molar","Post and core","Zirconia crown","PFM crown","Metal crown","Ceramic crown","Bridge","Veneer","Inlay / onlay","Complete denture","Removable partial denture","Extraction","Surgical extraction","Implant placement","Implant crown","Orthodontic treatment","Night guard","Other"].map(x=><option key={x}>{x}</option>)}</select></Field>
