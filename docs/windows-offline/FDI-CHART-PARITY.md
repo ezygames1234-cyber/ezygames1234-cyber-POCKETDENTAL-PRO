@@ -33,12 +33,13 @@
 ## UI
 
 - Patient record includes dated examination selector, create/copy-forward form, FDI tooth/surface/finding/lifecycle editor, finding list and sign/freeze control.
+- Interactive 2D adult and primary FDI odontogram is present in both the Windows desktop workspace and patient chart. It highlights recorded surfaces by BASELINE, PLANNED and COMPLETED lifecycle and opens a patient-friendly tooth explanation.
+- Surface-map orientation follows the patient's four permanent and four primary quadrants: mesial/distal points toward the midline; buccal/facial and lingual/palatal positions follow the outer and inner arches.
+- The Windows desktop workspace includes the shared individual-tooth Three.js viewer. The current educational GLB supports permanent teeth positions 1–7 only; third molars (position 8) and primary dentition are explicitly unsupported and fall back to the 2D chart.
 - Signed sessions are read-only. Assistant role sees chart history without write controls.
-- This is a structured POC editor, not yet the full 2D odontogram visualization.
 
 ## Remaining chart parity
 
-- 2D interactive adult/primary odontogram with tooth/surface highlighting and patient-facing explanation popup.
 - Whole-tooth `tooth_states` integration alongside surface-level chart items.
 - Session-linked RVG and signed-session radiograph immutability.
 - Treatment-plan handoff from PLANNED findings and invoice handoff from COMPLETED findings.
