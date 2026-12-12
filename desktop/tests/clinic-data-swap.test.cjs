@@ -30,3 +30,37 @@ test("missing staging folder refuses restore without touching current clinic dat
   assert.throws(() => swapClinicDataDirectory(current, path.join(root, "missing-staging")), /staging directory is missing/);
   assert.equal(fs.readFileSync(path.join(current, "clinic.sqlite"), "utf8"), "existing-clinic-data");
 });
+
+
+test("restore refuses non-sibling staging directories without changing clinic data", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-swap-parent-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const current = path.join(root, "clinic-data");
+  const other = path.join(root, "other");
+  const staging = path.join(other, "staging");
+  fs.mkdirSync(current);
+  fs.mkdirSync(staging, { recursive: true });
+  fs.writeFileSync(path.join(current, "clinic.sqlite"), "existing-clinic-data");
+  assert.throws(() => swapClinicDataDirectory(current, staging), /must be a sibling/);
+  assert.equal(fs.readFileSync(path.join(current, "clinic.sqlite"), "utf8"), "existing-clinic-data");
+});
+
+test("restore refuses symbolic-link clinic directories without changing their targets", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-swap-link-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const currentTarget = path.join(root, "current-target");
+  const staging = path.join(root, "clinic-data.restore-staging");
+  const current = path.join(root, "clinic-data");
+  fs.mkdirSync(currentTarget);
+  fs.mkdirSync(staging);
+  fs.writeFileSync(path.join(currentTarget, "clinic.sqlite"), "existing-clinic-data");
+  try {
+    fs.symlinkSync(currentTarget, current, "junction");
+  } catch (error) {
+    t.skip("This Windows environment does not permit creating directory symbolic links: " + error.message);
+    return;
+  }
+  assert.throws(() => swapClinicDataDirectory(current, staging), /real directory/);
+  assert.equal(fs.readFileSync(path.join(currentTarget, "clinic.sqlite"), "utf8"), "existing-clinic-data");
+  assert.equal(fs.existsSync(staging), true);
+});
