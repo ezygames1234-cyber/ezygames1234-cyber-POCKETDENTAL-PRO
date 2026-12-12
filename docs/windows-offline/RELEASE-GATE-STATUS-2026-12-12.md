@@ -1,25 +1,27 @@
 # Windows offline release-gate status
 
-**Checked:** 13 December 2026  
+**Checked:** 13 December 2026 (updated at `cec9f19aa86b977aaaea4648f6d7ce5dbcfc58d4`)  
 **Branch:** `feature/windows-offline-desktop`  
 **PR:** #12 — draft, open and unmerged  
-**Latest verified source:** `3d84d11cf7b4a495b77648ca91775c80b54b963a` passed all three workflows. Installation identity source is newly committed at `b3afe3cf3a02b39e2200c1fe2e1e252f8188bd68`; its workflows are pending.
+**Latest source:** `cec9f19aa86b977aaaea4648f6d7ce5dbcfc58d4`. Windows Offline Project Checks passed for this head; Web CI is in progress and the Windows Installer Build is pending. A source audit at this head found 71 IPC handlers and confirmed first-statement trusted-renderer authentication in all 71. This is static source evidence, not a substitute for runtime acceptance.
 
 This is a verification ledger, not a production-readiness declaration.
 
 ## Latest automated verification
 
-The licensing-token correction commit `3d84d11cf7b4a495b77648ca91775c80b54b963a` completed all three applicable workflows successfully. The newer installation-identity commit is not yet verified; its three workflows are queued.
+The latest PR-head workflows were checked on 13 December 2026. No test suite was manually rerun for this ledger update.
 
-| Workflow on latest branch head | Run | Result |
+| Workflow on PR head `cec9f19aa86b977aaaea4648f6d7ce5dbcfc58d4` | Run | Result |
 |---|---:|---|
-| Windows Offline Project Checks | [49029757307](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159340) | PASS |
-| Web CI | [49029757238](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159466) | PASS |
-| Windows Installer Build | [49029757243](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159317) | PASS — automated checks, web build, Windows packaging and installer upload |
+| Windows Offline Project Checks | [49034832776](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/49034832776) | PASS |
+| Web CI | [49034832826](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/49034832826) | IN PROGRESS at ledger update |
+| Windows Installer Build | [49034832942](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/49034832942) | PENDING at ledger update |
 
-The latest installer workflow uploaded CI artifact `pocketdental-pro-windows-installer-x64` (artifact ID `16602507270`, 159,451,024 bytes), expiring 26 December 2026. It is a CI test artifact only, not a final release or user-acceptance sign-off. The build diagnostic log is artifact `16602477323`. No tests were manually repeated; the three latest runs were automatically triggered by the branch-head commit.
+For preceding source commit `2608a39a45d00c213ce924962aa3d590c0ec3249`, Windows Offline Project Checks passed (run `49034617052`), Web CI was cancelled after a newer commit superseded it (run `49034617677`), and the installer build was still running at the last check (run `49034617728`). Pending or cancelled workflows are not passes.
 
-The installer workflow uses `cancel-in-progress: false`, so a newer run does not automatically cancel an in-progress installer build for the same concurrency group. The manual Windows Desktop POC workflow remains manual-only because the installer workflow already runs the desktop test suite; this avoids duplicate execution of the same checks. Reuse passing test evidence and rerun only suites affected by a later source change or a failure requiring targeted investigation.
+The `cec9f19` security-contract regression test enumerates IPC handlers and checks that `assertTrustedRenderer(event)` is the first statement. An independent source audit at the same head found 71 handlers and 0 missing first-statement checks. This is static source evidence; CI and runtime verification remain separate gates.
+
+No manual test suite was repeated for this update. Reuse existing passing evidence and run only workflows affected by subsequent code changes or targeted investigations required by failures.
 
 ## Implemented Windows foundations evidenced in the branch
 
