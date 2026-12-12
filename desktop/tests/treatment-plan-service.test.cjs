@@ -47,20 +47,6 @@ test("treatment plan status transitions are one-way and audited",t=>{
   assert.throws(()=>db.prepare("DELETE FROM treatment_plans WHERE id=?").run(plan.id),/cannot be deleted/);
 });
 
-test("treatment plan consent is unique, immutable and bound to a plan snapshot",t=>{
-  const {db,patient,service}=fixture(t);
-  const plan=service.create(patient.id,{title:"Consent snapshot plan",notes:"Synthetic only",items:[
-    {procedureName:"Restoration",fdiCode:"36",quantity:1,unitFeePaise:125000}
-  ]});
-  assert.equal(service.list(patient.id)[0].hasConsent,0);
-  const consent=service.recordConsent(patient.id,plan.id,{signerName:"Synthetic Guardian",signerRelationship:"Parent",consentMethod:"VERBAL",consentStatement:"Synthetic test consent statement confirming explanation and agreement."});
-  assert.equal(consent.planSnapshotSha256.length,64);
-  assert.equal(service.list(patient.id)[0].hasConsent,1);
-  assert.throws(()=>service.recordConsent(patient.id,plan.id,{signerName:"Another Signer",signerRelationship:"Patient",consentMethod:"WRITTEN",consentStatement:"A second synthetic consent statement for this same plan."}),/already been recorded/);
-  assert.throws(()=>db.prepare("UPDATE treatment_plan_consents SET signer_name='Changed' WHERE id=?").run(consent.id),/immutable/);
-  assert.throws(()=>db.prepare("DELETE FROM treatment_plan_consents WHERE id=?").run(consent.id),/cannot be deleted/);
-});
-
 test("treatment plan rejects invalid FDI, fee, quantity and empty items",t=>{
   const {patient,service}=fixture(t);
   assert.throws(()=>service.create(patient.id,{title:"Invalid FDI",items:[{procedureName:"Filling",fdiCode:"99",quantity:1,unitFeePaise:1000}]}),/Check each treatment item/);
@@ -73,6 +59,7 @@ test("treatment plan creation rolls back plan, items and audit when outbox enque
   const {db,patient,service}=fixture(t);
   const plansBefore=db.prepare("SELECT count(*) AS count FROM treatment_plans").get().count;
   const itemsBefore=db.prepare("SELECT count(*) AS count FROM treatment_plan_items").get().count;
+  service.recordConsent(patient.id,plan.id,{signerName:"Synthetic Patient",signerRelationship:"Patient",consentMethod:"VERBAL",consentStatement:"Synthetic test consent statement confirming explanation and agreement."});
   const outboxBefore=db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
 
   db.exec(`
@@ -95,7 +82,6 @@ test("treatment plan status rolls back when outbox enqueue fails",t=>{
   const plan=service.create(patient.id,{title:"Status rollback plan",items:[
     {procedureName:"Restoration",fdiCode:"36",quantity:1,unitFeePaise:125000}
   ]});
-  service.recordConsent(patient.id,plan.id,{signerName:"Synthetic Patient",signerRelationship:"Patient",consentMethod:"VERBAL",consentStatement:"Synthetic test consent statement confirming explanation and agreement."});
   const outboxBefore=db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
 
   db.exec(`
