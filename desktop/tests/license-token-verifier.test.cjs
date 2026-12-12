@@ -5,7 +5,7 @@ const { verifySignedLicense } = require("../src/license-token-verifier.cjs");
 
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const publicPem = publicKey.export({ type: "spki", format: "pem" });
-const deviceId = "device-binding-test-123456789";
+const deviceId = "pd1_" + "a".repeat(64);
 const now = Date.parse("2026-12-13T00:00:00.000Z");
 
 function token(overrides = {}, key = privateKey) {
@@ -52,6 +52,7 @@ test("rejects malformed, wrong-app and invalid-claim tokens", () => {
   assert.throws(() => verifySignedLicense("not-a-valid-license-token", publicPem, { deviceId, now }), /format/);
   assert.throws(() => verifySignedLicense(token({ appId: "other.application" }), publicPem, { deviceId, now }), /application/);
   assert.throws(() => verifySignedLicense(token({ features: ["BAD FEATURE"] }), publicPem, { deviceId, now }), /features/);
+  assert.throws(() => verifySignedLicense(token({ deviceId: "device-binding-test-123456789" }), publicPem, { deviceId, now }), /device binding/);
   assert.throws(() => verifySignedLicense(token({ expiresAt: "2026-11-30T00:00:00.000Z" }), publicPem, { deviceId, now }), /expiry/);
 });
 

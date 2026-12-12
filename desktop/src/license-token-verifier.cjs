@@ -2,6 +2,7 @@ const { verify } = require("node:crypto");
 
 const APP_ID = "com.svanamsofts.pocketdentalpro";
 const MAX_TOKEN_LENGTH = 16 * 1024;
+const INSTALLATION_DEVICE_ID_PATTERN = /^pd1_[a-f0-9]{64}$/;
 
 function parseTimestamp(value, field) {
   if (typeof value !== "string") throw new Error("Signed licence " + field + " is invalid.");
@@ -52,7 +53,7 @@ function verifySignedLicense(token, publicKey, options = {}) {
   if (typeof claims.licenseId !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(claims.licenseId)) {
     throw new Error("Signed licence identifier is invalid.");
   }
-  if (typeof claims.deviceId !== "string" || claims.deviceId.length < 16 || claims.deviceId.length > 128) {
+  if (typeof claims.deviceId !== "string" || !INSTALLATION_DEVICE_ID_PATTERN.test(claims.deviceId)) {
     throw new Error("Signed licence device binding is invalid.");
   }
   if (!Array.isArray(claims.features) || claims.features.length > 64 ||
