@@ -179,7 +179,7 @@ class ToothChartService {
       FROM tooth_surface_item_events e
       LEFT JOIN local_users u ON u.id = e.actor_user_id
       WHERE e.practice_id = ? AND e.patient_id = ? AND e.session_id = ?
-      ORDER BY e.occurred_at DESC, e.id DESC
+      ORDER BY e.occurred_at DESC, e.rowid DESC
       LIMIT 250
     `).all(actor.practiceId, patient.id, session.id);
   }

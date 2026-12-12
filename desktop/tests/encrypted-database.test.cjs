@@ -53,7 +53,7 @@ test("encrypted database recovers committed WAL data and rolls back an interrupt
     'db.exec("BEGIN IMMEDIATE");',
     'db.prepare("INSERT INTO recovery_check(value) VALUES (?)").run("must-rollback-after-crash");',
     'process.exit(73);'
-  ].join("\\n");
+  ].join("\n");
   const child = spawnSync(process.execPath, ["-e", childScript], { encoding: "utf8" });
   assert.equal(child.status, 73, child.stderr || "child process should exit abruptly after an uncommitted WAL write");
 
