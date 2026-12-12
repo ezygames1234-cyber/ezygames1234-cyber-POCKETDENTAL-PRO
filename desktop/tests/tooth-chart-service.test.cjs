@@ -264,3 +264,62 @@ test("FDI examination signing rolls back signature and audit when outbox enqueue
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_CHART_SESSION_SIGNED'").get().count, 0);
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
 });
+
+
+test("whole-tooth states remain independent of dated surface findings and sync atomically", (t) => {
+  const { db, patient, chart } = createChartServices(t);
+  const first = chart.saveToothState(patient.id, {
+    dentitionType: "ADULT", fdiCode: "36", conditionCode: "CARIES", surfaceNotes: "Synthetic whole-tooth note"
+  });
+  assert.ok(first.id);
+  assert.equal(chart.listToothStates(patient.id).length, 1);
+  assert.equal(chart.listToothStates(patient.id)[0].conditionCode, "CARIES");
+  assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_items WHERE patient_id=?").get(patient.id).count, 0);
+  const updated = chart.saveToothState(patient.id, {
+    dentitionType: "ADULT", fdiCode: "36", conditionCode: "RCT", surfaceNotes: "Synthetic updated whole-tooth note"
+  });
+  assert.equal(updated.id, first.id);
+  assert.equal(chart.listToothStates(patient.id).length, 1);
+  assert.equal(chart.listToothStates(patient.id)[0].conditionCode, "RCT");
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_STATE_SAVED'").get().count, 2);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox WHERE aggregate_type='TOOTH_STATE'").get().count, 2);
+  assert.throws(() => db.prepare("DELETE FROM tooth_states WHERE id=?").run(first.id), /cannot be deleted/);
+});
+
+test("whole-tooth state validation, role checks and outbox rollback are enforced", (t) => {
+  const { db, auth, owner, patient, chart } = createChartServices(t);
+  assert.throws(() => chart.saveToothState(patient.id, {
+    dentitionType: "ADULT", fdiCode: "49", conditionCode: "CARIES"
+  }), /whole-tooth FDI code/);
+  assert.throws(() => chart.saveToothState(patient.id, {
+    dentitionType: "PRIMARY", fdiCode: "56", conditionCode: "CARIES"
+  }), /whole-tooth FDI code/);
+  assert.throws(() => chart.saveToothState(patient.id, {
+    dentitionType: "ADULT", fdiCode: "36", conditionCode: "UNKNOWN"
+  }), /whole-tooth FDI code/);
+  const assistantId = randomUUID();
+  const now = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, created_at)
+    VALUES (?, 'whole.assistant', 'whole.assistant', 'Synthetic Assistant', ?, ?, ?)
+  `).run(assistantId, randomBytes(16).toString("hex"), randomBytes(64).toString("hex"), now);
+  db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'assistant', ?)")
+    .run(randomUUID(), owner.practiceId, assistantId, now);
+  auth.session = { userId: assistantId, practiceId: owner.practiceId, role: "assistant", username: "whole.assistant", fullName: "Synthetic Assistant", clinicName: owner.clinicName, lastActivityAt: Date.now() };
+  assert.equal(chart.listToothStates(patient.id).length, 0);
+  assert.throws(() => chart.saveToothState(patient.id, {
+    dentitionType: "ADULT", fdiCode: "36", conditionCode: "CARIES"
+  }), /cannot perform this chart action/);
+  auth.session = { userId: owner.userId, practiceId: owner.practiceId, role: "owner", username: owner.username, fullName: owner.fullName, clinicName: owner.clinicName, lastActivityAt: Date.now() };
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_tooth_state_sync
+    BEFORE INSERT ON local_sync_outbox
+    WHEN NEW.aggregate_type='TOOTH_STATE'
+    BEGIN SELECT RAISE(ABORT, 'synthetic tooth state sync failure'); END;
+  `);
+  assert.throws(() => chart.saveToothState(patient.id, {
+    dentitionType: "ADULT", fdiCode: "36", conditionCode: "CARIES"
+  }), /synthetic tooth state sync failure/);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_states WHERE patient_id=?").get(patient.id).count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_STATE_SAVED'").get().count, 0);
+});

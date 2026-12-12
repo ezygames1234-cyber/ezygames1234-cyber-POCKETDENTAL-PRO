@@ -59,6 +59,73 @@ class ToothChartService {
     return { actor, patient };
   }
 
+  listToothStates(patientId) {
+    const { actor, patient } = this.requirePatient(patientId);
+    return this.db.prepare(`
+      SELECT s.id, s.dentition_type AS dentitionType, s.fdi_code AS fdiCode,
+             s.condition_code AS conditionCode, s.surface_notes AS surfaceNotes,
+             s.updated_by AS updatedBy, s.created_at AS createdAt, s.updated_at AS updatedAt,
+             u.full_name AS updatedByName
+      FROM tooth_states s
+      JOIN local_users u ON u.id = s.updated_by
+      WHERE s.practice_id = ? AND s.patient_id = ?
+      ORDER BY s.dentition_type, s.fdi_code
+    `).all(actor.practiceId, patient.id);
+  }
+
+  saveToothState(patientId, input) {
+    const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
+    const dentitionType = String(input && input.dentitionType || "").trim();
+    const fdiCode = String(input && input.fdiCode || "").trim();
+    const conditionCode = String(input && input.conditionCode || "HEALTHY").trim();
+    const surfaceNotes = String(input && input.surfaceNotes || "").trim();
+    const conditions = new Set(["HEALTHY","CARIES","RCT","CROWN","FILLING","EXTRACTED","IMPLANT","WATCH"]);
+    if (!validFdi(dentitionType, fdiCode) || !conditions.has(conditionCode) || surfaceNotes.length > 1500) {
+      throw new Error("Check the whole-tooth FDI code, condition and notes.");
+    }
+    const id = randomUUID();
+    const auditId = randomUUID();
+    const now = new Date().toISOString();
+    const save = this.db.transaction(() => {
+      const existing = this.db.prepare(`
+        SELECT id FROM tooth_states
+        WHERE practice_id = ? AND patient_id = ? AND dentition_type = ? AND fdi_code = ?
+      `).get(actor.practiceId, patient.id, dentitionType, fdiCode);
+      if (existing) {
+        const updated = this.db.prepare(`
+          UPDATE tooth_states SET condition_code = ?, surface_notes = ?, updated_by = ?, updated_at = ?
+          WHERE id = ? AND practice_id = ? AND patient_id = ?
+        `).run(conditionCode, surfaceNotes, actor.userId, now, existing.id, actor.practiceId, patient.id);
+        if (updated.changes !== 1) throw new Error("The whole-tooth condition was not saved.");
+      } else {
+        const inserted = this.db.prepare(`
+          INSERT INTO tooth_states(
+            id, practice_id, patient_id, dentition_type, fdi_code, condition_code,
+            surface_notes, updated_by, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(id, actor.practiceId, patient.id, dentitionType, fdiCode,
+          conditionCode, surfaceNotes, actor.userId, now, now);
+        if (inserted.changes !== 1) throw new Error("The whole-tooth condition was not saved.");
+      }
+      this.db.prepare(`
+        INSERT INTO audit_logs(id, practice_id, actor_user_id, action, entity_type, entity_id, details_json, created_at)
+        VALUES (?, ?, ?, 'TOOTH_STATE_SAVED', 'patient', ?, ?, ?)
+      `).run(auditId, actor.practiceId, actor.userId, patient.id,
+        JSON.stringify({ dentitionType, fdiCode, conditionCode, surfaceNotes }), now);
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "TOOTH_STATE", aggregateId: patient.id, eventType: "TOOTH_STATE_SAVED", createdAt: now,
+        payload: { patientId: patient.id, dentitionType, fdiCode, conditionCode,
+          surfaceNotes, updatedBy: actor.userId, updatedAt: now }
+      });
+    });
+    save.immediate();
+    const saved = this.db.prepare(`
+      SELECT id FROM tooth_states
+      WHERE practice_id = ? AND patient_id = ? AND dentition_type = ? AND fdi_code = ?
+    `).get(actor.practiceId, patient.id, dentitionType, fdiCode);
+    return { id: saved.id, dentitionType, fdiCode, conditionCode, surfaceNotes, updatedAt: now };
+  }
+
   listSessions(patientId) {
     const { actor, patient } = this.requirePatient(patientId);
     return this.db.prepare(`

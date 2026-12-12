@@ -208,6 +208,14 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return appointmentService.history(appointmentId);
   });
+  ipcMain.handle("pocketdental:list-tooth-states", (event, patientId) => {
+    assertTrustedRenderer(event);
+    return toothChartService.listToothStates(patientId);
+  });
+  ipcMain.handle("pocketdental:save-tooth-state", (event, input) => {
+    assertTrustedRenderer(event);
+    return toothChartService.saveToothState(input && input.patientId, input);
+  });
   ipcMain.handle("pocketdental:list-chart-sessions", (event, patientId) => {
     assertTrustedRenderer(event);
     return toothChartService.listSessions(patientId);

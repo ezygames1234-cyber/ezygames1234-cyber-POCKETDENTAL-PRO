@@ -41,8 +41,8 @@
 
 ## Remaining chart parity
 
-- Whole-tooth `tooth_states` integration alongside session-scoped surface findings. The web schema stores one current whole-tooth row per patient/dentition/FDI code with `condition_code` (HEALTHY, CARIES, RCT, CROWN, FILLING, EXTRACTED, IMPLANT, WATCH) and `surface_notes`; it is not the same entity as a dated surface finding.
-- Define an additive local equivalent and explicit UI/read/write behavior without converting surface findings into whole-tooth diagnoses or fabricating historical session dates. Preserve whole-tooth and surface-level records independently until a reviewed reconciliation workflow exists.
+- Local whole-tooth `tooth_states` storage and service read/write layer now mirror the web condition vocabulary, with separate persistence from dated surface findings, clinic-scoped triggers, role checks, audit and durable outbox events. The UI still needs to expose whole-tooth status separately from session-based surface findings.
+- Define the patient-chart interaction and reviewed reconciliation workflow without converting surface findings into whole-tooth diagnoses or fabricating historical session dates.
 - Treatment-plan handoff from PLANNED findings and invoice handoff from COMPLETED findings.
 - Historical chart/session import and legacy date handling.
 - Correction workflow for erroneous completed findings and signed examinations.
