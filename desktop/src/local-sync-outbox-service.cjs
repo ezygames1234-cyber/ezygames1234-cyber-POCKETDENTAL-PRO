@@ -122,7 +122,9 @@ class LocalSyncOutboxService {
         };
       });
     });
-    return claim();
+    // Reserve the SQLite write lock before selecting rows so concurrent sync workers
+    // cannot both read the same pending batch and race to claim identical events.
+    return claim.immediate();
   }
 
   markSynced(input) {
