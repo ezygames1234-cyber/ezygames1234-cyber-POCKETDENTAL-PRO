@@ -3,23 +3,23 @@
 **Checked:** 12 December 2026  
 **Branch:** `feature/windows-offline-desktop`  
 **PR:** #12 — draft, open and unmerged  
-**Latest verified branch commit:** `c8a233c376a3136b39c1c61eb1f14889c17fa84b`
+**Implementation source verified:** `dc5da8365fdaceb623bc3ba0372d035ed856da6f`
 
 This is a verification ledger, not a production-readiness declaration.
 
 ## Latest automated verification
 
-All three PR workflows completed successfully on source commit `0c723fd7af7ba0ad14782b0a492ff2f0ee7f2c14`:
+All three PR workflows completed successfully on implementation source commit `dc5da8365fdaceb623bc3ba0372d035ed856da6f`:
 
 | Workflow | Run | Result |
 |---|---:|---|
-| Windows Offline Project Checks | [48929658921](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48929658921) | PASS |
-| Web CI | [48929658979](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48929658979) | PASS |
-| Windows Installer Build | [48929659019](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48929659019) | PASS; installer artifact uploaded |
+| Windows Offline Project Checks | [48930903465](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48930903465) | PASS |
+| Web CI | [48930903468](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48930903468) | PASS — dependency install, report-only security audit, typecheck, Next.js build and Cloudflare OpenNext build |
+| Windows Installer Build | [48930903467](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48930903467) | PASS — automated checks, web build, Windows packaging and installer artifact upload |
 
-The installer workflow uses `cancel-in-progress: false`, so a newer run does not automatically cancel an in-progress installer build for the same concurrency group. The manual Windows Desktop POC workflow remains manual-only because the installer workflow already runs the desktop test suite; this avoids duplicate execution of the same checks.
+The Windows installer artifact is a CI test artifact only, not a final release or user-acceptance sign-off. The artifact expires on 26 December 2026. No test suite was repeated for this ledger correction; the results above are tied to the implementation source commit, not to this documentation-only update.
 
-Commit `c8a233c` only consolidates release-gate and build-automation documentation. No tests were run for that documentation-only commit. The passing workflow results above remain evidence for `0c723fd`, not a new test result for `c8a233c`. Reuse the earlier results and rerun only suites affected by a later source change or a failure requiring targeted investigation. The installer artifact is a CI test artifact, not a final release.
+The installer workflow uses `cancel-in-progress: false`, so a newer run does not automatically cancel an in-progress installer build for the same concurrency group. The manual Windows Desktop POC workflow remains manual-only because the installer workflow already runs the desktop test suite; this avoids duplicate execution of the same checks. Reuse passing test evidence and rerun only suites affected by a later source change or a failure requiring targeted investigation.
 
 ## Implemented Windows foundations evidenced in the branch
 
