@@ -49,7 +49,7 @@ test("reports device mismatch, expiry and not-yet-valid states", () => {
 });
 
 test("rejects malformed, wrong-app and invalid-claim tokens", () => {
-  assert.throws(() => verifySignedLicense("not-a-token", publicPem, { deviceId, now }), /format/);
+  assert.throws(() => verifySignedLicense("not-a-valid-license-token", publicPem, { deviceId, now }), /format/);
   assert.throws(() => verifySignedLicense(token({ appId: "other.application" }), publicPem, { deviceId, now }), /application/);
   assert.throws(() => verifySignedLicense(token({ features: ["BAD FEATURE"] }), publicPem, { deviceId, now }), /features/);
   assert.throws(() => verifySignedLicense(token({ expiresAt: "2026-11-30T00:00:00.000Z" }), publicPem, { deviceId, now }), /expiry/);
