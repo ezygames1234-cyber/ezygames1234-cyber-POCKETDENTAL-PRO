@@ -3,7 +3,7 @@ export {};
 declare global {
   interface Window {
     pocketDental?: {
-      getRuntimeInfo(): Promise<{ appName: string; appVersion: string; platform: string; mode: string; persistence: string }>;
+      getRuntimeInfo(): Promise<{ appName: string; appVersion: string; platform: string; mode: string; persistence: string; deviceId: string; deviceIdentityType: "installation" }>;
       getAuthState(): Promise<{ hasOwner: boolean; session: null | { userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string } }>;
       bootstrapOwner(input: { username: string; fullName: string; clinicName: string; password: string }): Promise<{ userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string }>;
       login(input: { username: string; password: string }): Promise<{ userId: string; practiceId: string; role: string; username: string; fullName: string; clinicName: string }>;

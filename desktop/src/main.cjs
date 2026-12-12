@@ -5,6 +5,7 @@ const { randomUUID } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
 const { resolveWebBundleDirectory, startLocalWebServer } = require("./local-web-server.cjs");
 const { getOrCreateDatabaseKey, storeDatabaseKey } = require("./local-key-manager.cjs");
+const { getOrCreateInstallationIdentity } = require("./installation-identity.cjs");
 const { resolveClinicDataDirectory } = require("./data-directory.cjs");
 const { swapClinicDataDirectory } = require("./clinic-data-swap.cjs");
 const { openEncryptedDatabase } = require("./local-database.cjs");
@@ -35,6 +36,7 @@ const CHANNELS = Object.freeze({
 app.setAppUserModelId(APP_ID);
 let localDatabase = null;
 let databaseKeyBuffer = null;
+let installationIdentity = null;
 let databasePath = null;
 let userDataPath = null;
 let clinicDataPath = null;
@@ -81,7 +83,9 @@ function registerIpcHandlers() {
       appVersion: app.getVersion(),
       platform: process.platform,
       mode: localWebServer ? "desktop-web-shell" : "offline-desktop-poc",
-      persistence: "encrypted-sqlite-ready"
+      persistence: "encrypted-sqlite-ready",
+      deviceId: installationIdentity.deviceId,
+      deviceIdentityType: installationIdentity.identityType
     };
   });
 
@@ -492,6 +496,7 @@ function createMainWindow() {
 app.whenReady().then(async () => {
   try {
     userDataPath = app.getPath("userData");
+    installationIdentity = await getOrCreateInstallationIdentity(userDataPath);
     clinicDataPath = resolveClinicDataDirectory(userDataPath);
     databaseKeyBuffer = await getOrCreateDatabaseKey(clinicDataPath);
     databasePath = path.join(clinicDataPath, "clinic.sqlite");
