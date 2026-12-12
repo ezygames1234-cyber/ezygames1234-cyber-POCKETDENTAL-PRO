@@ -51,6 +51,8 @@ The desktop workspace source (`web/src/app/desktop/page.tsx`) confirms that the 
 
 The Windows clinical-record index now reads the latest 200 notes through one clinic-scoped local query and supports patient/code/note-text search and signed/unsigned filtering. Its index remains read-only, and installed-Windows workflow acceptance is still outstanding; this does not close the core workflow parity gate.
 
+Windows lab orders now store multiple work types in a normalized, append-only child table, preserving the 500-character PWA contract without changing the existing order table or losing older local orders. Synthetic migration, bounds, duplicate and immutability tests cover this source implementation; installed-Windows acceptance remains outstanding.
+
 ## Release policy
 
 - Keep PR #12 draft, open and unmerged until the user explicitly approves otherwise.

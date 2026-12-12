@@ -57,7 +57,7 @@ The following routes now have desktop-mode branches that render local-data scree
 | /clinical-records | `clinical-records/desktop-page.tsx` | Read-only index of up to 200 matching local notes, searchable by patient/code/note text and filterable by signature state | Full record/signature workflow and installed-Windows acceptance |
 | /treatment-plans | `treatment-plans/desktop-page.tsx` | Create one-procedure plans; activate/complete | Multi-item editing, sittings, consent, chart handoff and richer estimate workflow |
 | /billing | `billing/desktop-page.tsx` | Issue invoice from approved plan; receive payments | GST/tax particulars, invoice print/PDF, receipts, void/credit-note and chart-source validation |
-| /laboratory | `laboratory/desktop-page.tsx` | Create patient-linked order, plan link, status transitions | Multiple work types per order, full event review, lab dispatch/receipt/fit workflow and inventory consumption |
+| /laboratory | `laboratory/desktop-page.tsx` | Create patient-linked order with normalized multiple work types (up to 500 combined characters), plan link and status transitions | Full event review, lab dispatch/receipt/fit workflow and inventory consumption |
 | /inventory | `inventory/desktop-page.tsx` | Item register, reorder levels, stock movements/history | Supplier/purchase orders, category/stock valuation parity and lab consumption UX |
 | /reports | `reports/desktop-page.tsx` | Local operational summaries and CSV export | Full report catalogue, filters, print/PDF and reconciliation parity |
 | /team | `team/desktop-page.tsx` | Local staff creation, roles, activation and password reset | Audit review and role-by-role acceptance tests |

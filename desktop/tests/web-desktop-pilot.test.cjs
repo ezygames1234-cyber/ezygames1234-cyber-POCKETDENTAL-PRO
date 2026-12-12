@@ -57,6 +57,18 @@ test("Windows clinical records use the protected local search/filter bridge", ()
   assert.match(records, /This index is read-only/);
 });
 
+test("Windows laboratory orders preserve normalized multiple work types", () => {
+  const page = fs.readFileSync(path.join(root, "web/src/app/laboratory/desktop-page.tsx"), "utf8");
+  const service = fs.readFileSync(path.join(root, "desktop/src/lab-order-service.cjs"), "utf8");
+  const migration = fs.readFileSync(path.join(root, "desktop/migrations/0019_normalized_lab_work_types.sql"), "utf8");
+  assert.match(page, /workTypes,restorationMaterial/);
+  assert.match(page, /within 500 characters/);
+  assert.match(service, /local_lab_order_work_types/);
+  assert.match(service, /workType\.length>500/);
+  assert.match(migration, /local_lab_work_type_no_update/);
+  assert.match(migration, /local_lab_work_type_parent_guard/);
+});
+
 test("desktop patient detail reads local patient, clinical-note and FDI chart services", () => {
   assert.match(page, /Open local record/);
   assert.match(page, /api\.getPatient\(patientId\)/);

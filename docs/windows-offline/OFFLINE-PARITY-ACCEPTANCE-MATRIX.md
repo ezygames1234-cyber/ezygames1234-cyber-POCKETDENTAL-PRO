@@ -109,7 +109,7 @@ This is the minimum test contract for the Windows edition. Tests must use synthe
 
 | ID | Scenario | Expected result |
 |---|---|---|
-| LAB-001 | Create order with multiple work types (2–500 chars) | Saved without truncation |
+| LAB-001 | Create order with multiple work types (combined 2–500 chars) | Normalized work types are saved without truncation and survive restart; immutable work type history remains clinic/order scoped |
 | LAB-002 | Allowed status transition | Status + immutable event with note and actor |
 | LAB-003 | Invalid transition or terminal-state update | Rejected |
 | LAB-004 | Edit/delete event history | Rejected |
