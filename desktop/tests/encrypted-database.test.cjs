@@ -37,3 +37,32 @@ test("encrypted database persists data and rejects an incorrect key", (t) => {
 test("database refuses missing or malformed encryption keys", () => {
   assert.throws(() => openEncryptedDatabase(path.join(os.tmpdir(), "not-created.db"), Buffer.alloc(0)), /32 random bytes/);
 });
+
+test("encrypted database recovers committed WAL data and rolls back an interrupted write", (t) => {
+  const { spawnSync } = require("node:child_process");
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-crash-recovery-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const filename = path.join(folder, "clinic.db");
+  const key = randomBytes(32);
+  const modulePath = path.resolve(__dirname, "../src/local-database.cjs");
+  const childScript = [
+    'const { openEncryptedDatabase } = require(' + JSON.stringify(modulePath) + ');',
+    'const db = openEncryptedDatabase(' + JSON.stringify(filename) + ', Buffer.from(' + JSON.stringify(key.toString("hex")) + ', "hex"));',
+    'db.exec("CREATE TABLE recovery_check (id INTEGER PRIMARY KEY, value TEXT NOT NULL)");',
+    'db.prepare("INSERT INTO recovery_check(value) VALUES (?)").run("committed-before-crash");',
+    'db.exec("BEGIN IMMEDIATE");',
+    'db.prepare("INSERT INTO recovery_check(value) VALUES (?)").run("must-rollback-after-crash");',
+    'process.exit(73);'
+  ].join("\\n");
+  const child = spawnSync(process.execPath, ["-e", childScript], { encoding: "utf8" });
+  assert.equal(child.status, 73, child.stderr || "child process should exit abruptly after an uncommitted WAL write");
+
+  const recovered = openEncryptedDatabase(filename, key);
+  try {
+    assert.equal(recovered.pragma("integrity_check", { simple: true }), "ok");
+    const values = recovered.prepare("SELECT value FROM recovery_check ORDER BY id").all().map((row) => row.value);
+    assert.deepEqual(values, ["committed-before-crash"]);
+  } finally {
+    recovered.close();
+  }
+});
