@@ -3,23 +3,25 @@
 **Checked:** 12 December 2026  
 **Branch:** `feature/windows-offline-desktop`  
 **PR:** #12 — draft, open and unmerged  
-**Verified source commit:** `37668cf061f3f2c6e54032b46bd0bb2f4945b9f7`
+**Latest verified branch commit:** `0c723fd7af7ba0ad14782b0a492ff2f0ee7f2c14`
 
 This is a verification ledger, not a production-readiness declaration.
 
 ## Latest automated verification
 
-All three PR workflows completed successfully on `37668cf`:
+All three PR workflows completed successfully on `0c723fd`:
 
 | Workflow | Run | Result |
 |---|---:|---|
-| Windows Offline Project Checks | [48926705009](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48926705009) | PASS |
-| Web CI | [48926705147](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48926705147) | PASS |
-| Windows Installer Build | [48926705063](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48926705063) | PASS; installer artifact uploaded |
+| Windows Offline Project Checks | [48929658921](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48929658921) | PASS |
+| Web CI | [48929658979](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48929658979) | PASS |
+| Windows Installer Build | [48929659019](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48929659019) | PASS; installer artifact uploaded |
 
-The installer artifact is a CI test artifact. It has not been approved as a final release. These passing runs should not be repeated unless a later change affects their coverage or a failure requires a targeted rerun.
+The installer workflow now uses `cancel-in-progress: false`, so a newer run does not automatically cancel an in-progress installer build for the same concurrency group. The manual Windows Desktop POC workflow remains manual-only because the installer workflow already runs the desktop test suite; this avoids duplicate execution of the same checks.
 
-## Implemented foundations evidenced in the branch
+These passing runs are tied to commit `0c723fd`. Reuse them for this commit; rerun only when later changes affect their coverage or a failure requires a targeted rerun. The installer artifact is a CI test artifact, not a final release.
+
+## Implemented Windows foundations evidenced in the branch
 
 - Electron Windows desktop shell with isolated, sandboxed renderer and a narrow preload IPC bridge.
 - Encrypted local SQLite storage, Windows OS-protected database-key storage, migration runner and local username/password authentication.
@@ -39,7 +41,7 @@ The installer artifact is a CI test artifact. It has not been approved as a fina
 | Licensing and device binding | No complete Windows trial/licence implementation is present in the current desktop source tree | NOT IMPLEMENTED |
 | Cloud synchronization | Encrypted local outbox exists; authenticated transport, device registration, remote idempotency, background transfer, blob transfer and conflict UI are absent | NOT IMPLEMENTED |
 | PDF handbook packaging | HTML handbook and contextual Help are present; the supplied 15-page PDF is not currently in the repository or installer bundle | NOT IMPLEMENTED |
-| 3D dentition coverage | Adult permanent teeth 11–47/21–27/31–37/41–47 model coverage is limited to 28 supported teeth; primary and third molars need properly licensed anatomy assets | PARTIAL |
+| 3D dentition coverage | Adult permanent teeth model coverage is limited to 28 supported teeth; primary and third molars need properly licensed anatomy assets | PARTIAL |
 | Installer signing and update channel | CI can produce an unsigned test installer; signing, update channel and upgrade/rollback acceptance remain open | NOT IMPLEMENTED |
 | User acceptance | Installed application has not yet passed the user's end-to-end Windows acceptance | PENDING |
 

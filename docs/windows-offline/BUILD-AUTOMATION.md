@@ -16,13 +16,17 @@ The detailed run log is written to `desktop/build-logs/windows-build.log`. Succe
 
 ## GitHub Actions
 
-The Windows Installer Build workflow runs on pushes to `feature/windows-offline-desktop`, pull requests targeting `feature/patient-tooth-explanation`, and manual workflow dispatch. It uploads the diagnostic log even when a build step fails and uploads the installer only after a successful verified build.
+The Windows Installer Build workflow runs for pull requests targeting `feature/patient-tooth-explanation` when files under `desktop/**`, `web/**`, or the workflow itself change. It can also be started manually with workflow dispatch. The Windows offline feature branch is the PR head branch; it is not a separate push trigger, which avoids running the same installer/test pipeline twice for one PR update.
+
+The workflow uploads the diagnostic log even when a build step fails and uploads the installer only after a successful verified build. Its concurrency group has `cancel-in-progress: false`, so a newer update will not automatically cancel an installer build already in progress.
+
+The Windows Desktop POC workflow is manual-only. Its Electron checks overlap with the installer workflow's automated suite, so it is intentionally not run automatically for every PR update.
 
 ## Automatic recovery policy
 
 Only errors matching known transient network/download conditions receive one bounded retry. Source syntax errors, failing tests, TypeScript/build errors, missing assets, native module failures, and packaging errors stop the pipeline and preserve the log. The pipeline never edits application source, skips a failing test, disables security checks, or reports a failed build as successful.
 
-A script in GitHub cannot autonomously send a new message to ChatGPT or grant ChatGPT repository write authority. The workflow provides repeatable execution and diagnostics; ChatGPT can inspect the resulting failure evidence in a subsequent conversation and prepare a reviewed correction on this feature branch.
+A GitHub workflow cannot autonomously send a new message to ChatGPT or grant ChatGPT repository write authority. The workflow provides repeatable execution and diagnostics; ChatGPT can inspect the resulting failure evidence in a subsequent conversation and prepare a reviewed correction on this feature branch.
 
 ## Release safeguards
 
