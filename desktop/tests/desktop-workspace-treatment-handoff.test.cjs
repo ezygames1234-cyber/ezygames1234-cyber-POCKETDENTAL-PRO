@@ -25,7 +25,11 @@ test("treatment estimate preserves chart provenance without inventing procedure 
   assert.match(workspace, /setPlannedFindingForEstimate\(null\)/);
 });
 
-test("FDI handoff is cleared when changing patient or closing the patient record", () => {
-  assert.match(workspace, /setSelectedPatientId\(patientId\); setPatientDetail\(detail\); setClinicalNotes\(notes\); setPlannedFindingForEstimate\(null\)/);
-  assert.match(workspace, /setSelectedPatientId\(\"\"\); setPatientDetail\(null\); setClinicalNotes\(\[\]\); setChartSessions\(\[\]\); setSurfaceItems\(\[\]\);setPlannedFindingForEstimate\(null\)/);
+test("FDI handoff and chart history are cleared when changing patient or closing the patient record", () => {
+  assert.match(workspace, /setSelectedPatientId\(patientId\); setPatientDetail\(detail\); setClinicalNotes\(notes\); setPlannedFindingForEstimate\(null\); setChartHistorySessionId\(""\); setChartHistoryEvents\(\[\]\)/);
+  assert.match(workspace, /setSelectedPatientId\(""\); setPatientDetail\(null\); setClinicalNotes\(\[\]\); setChartSessions\(\[\]\); setSurfaceItems\(\[\]\);setChartHistorySessionId\(""\);setChartHistoryEvents\(\[\]\);setPlannedFindingForEstimate\(null\)/);
+});
+
+test("archiving the active patient clears all patient-specific chart and estimate state", () => {
+  assert.match(workspace, /archivePatient\(patientId\)[\s\S]*?setChartHistorySessionId\(""\);setChartHistoryEvents\(\[\]\);setPlannedFindingForEstimate\(null\)/);
 });

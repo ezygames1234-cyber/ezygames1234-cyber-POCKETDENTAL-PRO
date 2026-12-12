@@ -716,7 +716,7 @@ export default function DesktopWorkspacePage() {
   async function archiveLocalPatient(patientId:string) {
     if(!window.confirm("Archive this patient record? Clinical, billing and audit history will be retained. This cannot be undone from this screen."))return;
     setBusy(true);setError("");setNotice("");
-    try { await window.pocketDental?.archivePatient(patientId); await refreshPatients(); setSelectedPatientId("");setPatientDetail(null);setShowPatientEdit(false);setNotice("Patient archived. Their historical records have been retained."); }
+    try { await window.pocketDental?.archivePatient(patientId); await refreshPatients(); setSelectedPatientId("");setPatientDetail(null);setClinicalNotes([]);setChartSessions([]);setSurfaceItems([]);setChartHistorySessionId("");setChartHistoryEvents([]);setPlannedFindingForEstimate(null);setShowPatientEdit(false);setNotice("Patient archived. Their historical records have been retained."); }
     catch(cause){setError(cause instanceof Error?cause.message:"Could not archive patient.");} finally{setBusy(false);}
   }
 
