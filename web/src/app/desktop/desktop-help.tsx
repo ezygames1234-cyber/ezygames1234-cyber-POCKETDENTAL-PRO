@@ -24,6 +24,7 @@ export default function DesktopHelp() {
   const [open, setOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   useEffect(() => {
     let active = true;
     const runtime = window.pocketDental;
@@ -41,7 +42,30 @@ export default function DesktopHelp() {
     if (!open) return;
     closeRef.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(element => element.getAttribute("aria-hidden") !== "true");
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
@@ -54,13 +78,13 @@ export default function DesktopHelp() {
   return <>
     <button ref={openerRef} type="button" onClick={() => setOpen(true)} aria-label="Open POCKETDENTAL PRO help" style={{ position: "fixed", right: 20, bottom: 20, zIndex: 900, border: 0, borderRadius: 999, padding: "11px 17px", background: "#007BFF", color: "#fff", fontWeight: 700, boxShadow: "0 5px 20px rgba(11,31,68,.25)", cursor: "pointer" }}>Help & walkthrough</button>
     {open && <div role="presentation" onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1200, background: "rgba(11,31,68,.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="desktop-global-help-title" onClick={event => event.stopPropagation()} style={{ width: "min(620px,100%)", maxHeight: "85vh", overflow: "auto", background: "#fff", borderRadius: 14, padding: 22, color: "#17365D", boxShadow: "0 24px 80px rgba(11,31,68,.3)" }}>
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="desktop-global-help-title" aria-describedby="desktop-global-help-description" tabIndex={-1} onKeyDown={handleKeyDown} onClick={event => event.stopPropagation()} style={{ width: "min(620px,100%)", maxHeight: "85vh", overflow: "auto", background: "#fff", borderRadius: 14, padding: 22, color: "#17365D", boxShadow: "0 24px 80px rgba(11,31,68,.3)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div><small style={{ color: "#007BFF", fontWeight: 700, letterSpacing: 1 }}>SVANAM SOFTS · CLINIC WORKSPACE GUIDE</small><h2 id="desktop-global-help-title" style={{ margin: "5px 0" }}>{topic.title} · Help</h2></div>
           <button ref={closeRef} type="button" onClick={() => setOpen(false)} style={{ border: "1px solid #CBD5E1", borderRadius: 8, background: "#fff", padding: "8px 12px", cursor: "pointer" }}>Close</button>
         </div>
         <ol style={{ paddingLeft: 22, lineHeight: 1.75 }}>{topic.steps.map(step => <li key={step} style={{ marginBottom: 9 }}>{step}</li>)}</ol>
-        <p style={{ marginBottom: 10, padding: 12, background: "#F5F7FA", borderRadius: 8, color: "#52627A", fontSize: 12 }}>Training guidance adapted from the POCKETDENTAL PRO Product Guidance & Module Walkthrough. Protect patient confidentiality and follow clinic policy and the treating dentist's clinical judgment.</p><Link href="/desktop/handbook" style={{display:"inline-flex",padding:"10px 14px",borderRadius:8,background:"#007BFF",color:"#fff",fontWeight:700,textDecoration:"none"}}>Open offline product handbook →</Link>
+        <p id="desktop-global-help-description" style={{ marginBottom: 10, padding: 12, background: "#F5F7FA", borderRadius: 8, color: "#52627A", fontSize: 12 }}>Training guidance adapted from the POCKETDENTAL PRO Product Guidance & Module Walkthrough. Protect patient confidentiality and follow clinic policy and the treating dentist's clinical judgment.</p><Link href="/desktop/handbook" style={{display:"inline-flex",padding:"10px 14px",borderRadius:8,background:"#007BFF",color:"#fff",fontWeight:700,textDecoration:"none"}}>Open offline product handbook →</Link>
       </section>
     </div>}
   </>;
