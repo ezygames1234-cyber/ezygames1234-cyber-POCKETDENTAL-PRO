@@ -1,6 +1,6 @@
 # POCKETDENTAL PRO — Complete Project Memory & Handover
 
-_Last updated: 2026-12-06 (Asia/Kolkata)_
+_Last updated: 2026-12-12 (Asia/Kolkata); historical baseline retained below._
 
 This file is the durable project handover for future development sessions. Read it before changing code, migrations, deployment configuration, or product behavior. Update it whenever a material decision, implementation, migration, deployment, or validation result changes.
 
@@ -653,3 +653,170 @@ Verified directly against GitHub during the current session:
 - Confirmed chart writes and sign-off serialize through the examination-session row lock; radiograph association also checks and locks the active patient and open session. Invoice and treatment-plan source guards validate the linked chart item at the database boundary. Migration 0034's initial invoice balance guard is consistent with the non-null invoice columns and existing receipt trigger.
 - Confirmed the repository migration sequence is present continuously from 0001 through 0034. Corrected the staging checklist's migration-review list to include migration 0034, which was covered by acceptance case #35 but omitted from the list of migrations called out for explicit SQL review.
 - No additional clinical-code change or duplicate acceptance test was warranted by this static pass. CI on the current PR head `b6f48725a5bdd3763b1e3aebe1939a085d12c256` passed. All migrations remain unapplied; staging, production, deployment, PR merge, and the user's E-drive checkout remain unchanged.
+
+
+---
+
+# Authoritative continuation — Project Status Recall (1–69) and Windows offline track
+
+_Last consolidated: 2026-12-12 (Asia/Kolkata)_  
+_This section supersedes older branch/PR/status statements above wherever they conflict. Older entries remain as historical records, not current instructions._
+
+## A. How to use this memory
+
+This repository memory is the durable handover for future ChatGPT/Codex/GitHub automation sessions. Read this section and the current Windows offline documents before editing. The conversation series named **Project Status Recall (1) through Project Status Recall (69)** spans the product's transition from the original web/PWA dental workflow into the standalone Windows offline edition. Available prior-conversation records and the retained project handover establish the key decisions and checkpoints below; not every individual numbered conversation transcript is available in full. Therefore this is a consolidated, evidence-qualified history, not a verbatim transcript or a claim that every numbered chat was independently recovered.
+
+When information conflicts:
+1. Prefer current repository source and current CI evidence over an old chat status.
+2. Prefer the latest dated section in this file and `docs/windows-offline/RELEASE-GATE-STATUS-2026-12-12.md` over older status notes.
+3. Treat CI success as evidence for the exact tested commit only. A later documentation-only commit does not inherit a code test claim; a later source change needs the affected suite.
+4. Mark unknowns as unknown. Never invent user acceptance, local-PC execution, deployment, migration application, signing, licensing or cloud-sync completion.
+
+## B. Product decisions and user constraints carried forward
+
+- Product name is **POCKETDENTAL PRO**, formerly DentDesk. Company/brand is SVANAM SOFTS; website attribution is `www.svanamsofts.com`.
+- Existing web/PWA workflows are the product baseline. Windows is a separate offline-first desktop edition; do not regress or silently alter the online PWA.
+- The user's current main priority is the Windows desktop product, especially the interactive FDI dental chart and 3D tooth explanation. Do not answer with generic project plans or claim the core modules are absent: the Windows branch already contains substantial local services and UI.
+- Keep the current Windows PR **#12 open, draft and unmerged** until the user explicitly changes that instruction. Do not merge, deploy production, or release an installer without explicit approval and completed acceptance gates.
+- The user wants the Git automation to continue with consolidated logical commits, minimal interruptions, no repeated successful tests, and status updates only when meaningful or input is required. Do not ask for repeated tiny PowerShell commands when GitHub automation can do the work.
+- Do not provide a final installer as a release candidate until all agreed acceptance criteria are met and the user has visually tested the installed application.
+- Remove Google authentication only from the Windows local sign-in flow. Keep local username/password authentication for Windows. Do not remove or alter the PWA's existing email/password sign-in as part of that request.
+- Do not reset clinic/demo data without explicit authorization. The user previously said there was no special patient data in the Windows trial and authorized a reset as part of a planned transition, but that is not blanket permission for future resets.
+- Use synthetic patient data in automated tests. Never use production patient data in test fixtures.
+- No production Supabase changes, production deployment, or paid service activation as an incidental part of this work.
+- Keep the visual direction: deep navy `#0B1F44`, primary blue `#007BFF`, sky blue `#00C6FF`, light grey `#F5F7FA`; user later requested a lighter navy main background. SVANAM SOFTS logo should be compact and centered at the top with a restrained blue accent fitted to the “A”, link to the company website, and a lower-left “Product of / SVANAM SOFTS” footer link.
+- The user has asked for contextual Help popups and a product/module walkthrough PDF with diagrams and numbered steps. Preserve Help work while removing Google sign-in. The supplied PDF is not yet bundled (see release gates).
+
+## C. Historical project progression (consolidated, evidence-qualified)
+
+### Original web/PWA product and patient-tooth explanation work — early December 2026
+- The product began as a web/PWA clinic workflow with patient registration, appointments, clinical notes, FDI charting, treatment plans, billing, laboratory, inventory, reports, team and settings.
+- The original active feature track was `feature/patient-tooth-explanation`, PR #4, for patient-facing tooth explanation and matched RVG comparison. PR #4 was kept open/unmerged during validation; it is historical and is not the active Windows PR.
+- The tooth explanation flow was designed to use the existing clinical chart as source of truth: selected FDI tooth/surface and finding, supported 3D illustration, same-patient/same-tooth radiograph matching, treatment recommendation/estimate, and existing treatment plan/billing navigation.
+- 2D chart data remains the clinical source of truth. 3D is explanatory only, not diagnostic. Never describe generic anatomy as the patient's actual X-ray or anatomy; never claim AI diagnosis.
+- Prior feature commits included `4cfb39e` (more visible authentication errors) and `ab714e1` (examination title dropdown/custom title, lab/inventory catalogues and theme work). A migration `0038_lab_multiple_work_types.sql` was added on the web feature branch but was reported unapplied at that checkpoint.
+- A licensed GLB dental model was added in commit `db27955`; its later Windows viewer implementation still has anatomical coverage limitations documented below.
+- A staging deployment workflow was added in `fdf35dd` and targeted the preview Worker, not production. A previous Cloudflare deployment reached 100% traffic after successful build/upload/deploy, but an earlier deployment failed despite GitHub CI success. Do not assume a historical deploy proves current deployment health.
+- Production Supabase URL recorded for the web app: `https://pkvhykmtdqjynyldyrpq.supabase.co`. Staging project: `pocketdental-pro-staging`, ref `fhbhmozmjqtqkvaoflgy`, URL `https://fhbhmozmjqtqkvaoflgy.supabase.co`. Keep production and staging strictly separate.
+- Historical staging migration status later included migrations through `0034`, with `0035`–`0037` recorded as applied by the user. Migration `0038_lab_multiple_work_types.sql` was separately reported pending at an earlier checkpoint; do not infer its current remote state without checking.
+- The canonical preview hostname recorded for the web branch was `https://pocketdental-pro-preview.ezygames1234.workers.dev`; a similar hostname with a different account suffix caused confusion and should not be substituted.
+- The production Worker is `https://ezygames1234-cyber-pocketdental-pro.ezygames1234.workers.dev`. Production must not be used for preview testing.
+- A production staff invitation issue (“Invitation setup is incomplete…”) and a production Worker HTTP 500 were historical issues. Missing Cloudflare/Supabase environment variables were suspected in the 500 incident; do not assume those issues are current or fixed without current evidence.
+- Never expose, copy or commit credentials. A Cloudflare API token was once pasted into a dashboard field and was considered exposed; rotate it if still active. Never store secrets in this memory file.
+
+### Transition to Windows offline desktop — December 8–10, 2026
+- The user shifted the main goal to converting the existing product workflows into a standalone Windows offline application, not a general redesign of the web app.
+- The local desktop direction is Electron with hardened process boundaries, an encrypted SQLite database, DPAPI-backed key protection, local user accounts and offline domain services. Core clinic work must function with networking physically disabled.
+- User specifically rejected Google sign-in for normal Windows use. The expected Windows sign-in is local username/password; no Google or hosted OAuth required.
+- The user encountered local login error text: “Invalid username or password, or this local account is inactive.” They asked whether the local trial data could be reset because they had no special patient data during trials. This was part of the planned test-data transition, not permission to erase real clinic data later.
+- Earlier cloud-signed/remote login assumptions were identified as inappropriate for normal Windows offline use. Windows local authentication is distinct from the PWA's online auth.
+- The user requested that the Windows install experience and navigation match the existing web app, rather than creating a generic desktop demo.
+- The user explicitly said not to issue an installer until the Windows app is complete and visually tested. APK/PWA outputs were also requested earlier, but the current priority in this branch is Windows desktop.
+
+### Current Windows offline development — through Project Status Recall (69), 2026-12-12
+- Active repository: `ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO`.
+- Active branch: `feature/windows-offline-desktop`.
+- Active PR: [#12](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/pull/12), must remain draft/open/unmerged.
+- Local paths remembered from the user's Windows setup: `E:\POCKETDENTAL_PRO\source\web`; staging deploy workspace previously `E:\POCKETDENTAL_PRO\staging-deploy-28ead4a\web`; an earlier original backup was `E:\POCKETDENTAL_PRO\BACKUPS\POCKETDENTALPRO_ORIGINAL_20261206_010301`. These are historical local paths; do not claim access to the user's PC.
+- The branch has an Electron Windows shell with context isolation, sandboxed renderer, renderer Node integration disabled, narrow preload IPC bridge, CSP/navigation restrictions, encrypted local SQLite, migration runner, DPAPI-protected key material and local username/password authentication.
+- Authentication security documentation records salted scrypt password hashes, five failed attempts followed by a 15-minute lockout, persisted lockout state in encrypted SQLite with a username hash, and a 30-minute idle session timeout enforced in the main process. Owner recovery remains an open gap.
+- Local Windows service/UI coverage exists for clinic/branch settings, patients, appointments, clinical notes/records, dated FDI chart sessions/surfaces/sign/copy-forward, radiographs/RVG, treatment plans, billing/invoices/payments, laboratory orders, inventory/stock, reports and team.
+- The user's demo clinic/web testing history included Demo Clinic / Main Branch / owner role; synthetic acceptance patient `PD Acceptance Test · PD-6AF5F35F · 9000000001`; and a test chart entry for FDI 36, occlusal caries, planned. Treat all these as synthetic test references, not real patient records. Never use these literals as production patient examples.
+- The user requested enabling Clinical records, lab multiple-work-type suggestions, inventory item suggestions, examination title dropdown/custom title, highlighted open-chart dates, and Help walkthroughs. Do not assume a requested UI detail is complete just because a related backend exists; verify source and installed UI.
+
+## D. Dental chart and 3D acceptance requirements
+
+### 2D FDI odontogram
+- Permanent adult FDI teeth: 18–11, 21–28, 48–41, 31–38.
+- Primary FDI teeth: 55–51, 61–65, 85–81, 71–75.
+- Surface mapping must preserve orientation: I/O, F/B and P/L with quadrant-specific flips.
+- Lifecycle states: BASELINE (grey), PLANNED (yellow), COMPLETED (green); active selection blue.
+- Comparison identity is `dentitionType|fdiCode|surfaceCode|findingCode`.
+- Comparison states: NEW, NOT_RECORDED, CHANGED, UNCHANGED. A finding missing from the current exam must not silently be treated as resolved.
+- Only examination-linked radiographs belong in chart comparison; unassigned images must not appear as matched clinical evidence.
+- Show primary arches if either compared exam contains primary-dentition findings.
+- Dated examination sessions, signing/locking, copy-forward and event history must preserve immutable clinical history and actor/tenant scope.
+- Installed-app acceptance remains outstanding; automated tests do not replace visual dentist workflow review.
+
+### 3D viewer
+- Source: `web/src/app/patients/[id]/tooth-3d-viewer.tsx`; asset: `web/public/models/teeth.glb`.
+- Uses Three.js, GLTFLoader and OrbitControls; supports rotation/zoom and selected-tooth highlighting, with loading/error/unsupported states and cleanup.
+- Current model supports 28 permanent teeth (positions 1–7 in each quadrant); third molars and primary teeth are unsupported. Do not fake coverage by mapping unsupported teeth to adult teeth.
+- Current 3D model highlights the selected tooth, not individually segmented clinical surfaces. The 2D chart and text carry the selected surface.
+- Additional correctly licensed primary/third-molar anatomy assets and licensing/attribution review are required before full dentition support.
+- 3D is patient explanation only, not a diagnostic tool.
+
+## E. Windows local data, sync, backup and recovery
+
+### Local sync outbox — foundation only
+- Relevant files: `desktop/src/local-sync-outbox-service.cjs`, `desktop/src/local-sync-event-writer.cjs`, `desktop/tests/local-sync-outbox-service.test.cjs`, `docs/windows-offline/SYNC-OUTBOX-FOUNDATION.md`.
+- The outbox is clinic-scoped and encrypted in SQLite; idempotent enqueue uses practice plus key; payload integrity uses SHA-256; batch claims use lease tokens/expiry; expired leases can be reclaimed after crashes; states include SYNCED, RETRY and CONFLICT; retry/payload/receipt sizes are bounded.
+- Domain event writer commits local event with the corresponding business transaction. Producers have been connected across patients, appointments, clinical notes, FDI sessions/copy-forward/surface saves/signing, treatment plans, invoices/payments, lab orders/status, inventory/stock/lab consumption, clinic/branch settings and team changes.
+- This is **not cloud sync**. No authenticated remote transport, device registration, server idempotency endpoint, remote cursor protocol, background network worker, conflict resolution UI or radiograph blob transfer is complete.
+- Radiograph binary transfer is intentionally excluded from JSON event payloads. It needs a separate authenticated, encrypted and resumable blob protocol.
+- Never display or claim “Synced” until the server has returned a verified acknowledgement.
+
+### Backup and restore
+- Encrypted backup/restore foundations and synthetic cross-module restore tests exist.
+- The synthetic restore fixture includes an appointment, treatment plan with FDI 36, invoice with partial payment and remaining balance, lab order/event, inventory item/stock, audit logs and RVG image bytes/tagging.
+- CI test validates restoration into a clean directory and confirms original RVG bytes. This is not yet equivalent to restore acceptance on a separate clean Windows device or interrupted power-loss/write acceptance.
+- Outstanding: clean-device restore, interrupted-write/crash recovery, pre-restore safety copy, and user-visible restore workflow acceptance.
+
+## F. Help and handbook
+
+- Contextual in-app Help and an HTML handbook route exist. Help source is `web/src/app/desktop/desktop-help.tsx`; handbook route is `web/src/app/desktop/handbook/page.tsx`.
+- User supplied a 15-page PDF: **POCKETDENTAL PRO Product Guidance and Module Walkthrough(1).pdf** (15 pages, 71,727 bytes). It was materialized for inspection during an earlier session, but was not uploaded to the Git repository and is not in the Windows installer bundle.
+- Do not claim the PDF is integrated until the exact PDF binary is present in the repository, included in the packaged app, reachable from the installed Help UI, and verified in a Windows installer test.
+- The latest contextual Help change adds dialog focus trapping, Escape-to-close, focus restoration, and accessible description. It was corrected to use a React keyboard event type for the React handler and a native browser KeyboardEvent type for the global listener. Confirm current source and CI before further edits.
+
+## G. Git/commit/CI workflow rules
+
+- Repository: `ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO`.
+- Branch: `feature/windows-offline-desktop`.
+- PR #12: open, draft, unmerged. Do not merge.
+- Do not rewrite/rebase the existing branch history. It previously contained a large established history; use normal child commits.
+- Prefer one logical consolidated commit per coherent implementation batch. Avoid a chain of tiny commits for the same fix. If a just-pushed commit has a defect, fix it in the next logical commit; do not rewrite public history.
+- Before every commit, fetch the current branch head and its tree SHA. Create the blob/tree/commit with that parent, then update the branch ref with a non-force compare-and-swap against the expected previous SHA. Verify branch and PR head afterwards.
+- Keep PR #12 open/draft/unmerged after every push.
+- Do not run the same successful suite again just because a new documentation-only commit was pushed. Reuse successful evidence for the exact source commit and state its SHA.
+- If a source change affects only a narrow suite, run that suite first. Run broader web/desktop/installer workflows only when coverage or packaging requires them. If a failure occurs, inspect its actual logs, fix the cause, and rerun the failed/affected suite; never rerun unchanged failing code.
+- Avoid rapid repeated pushes while workflows are still running; they can cancel in-progress jobs and waste CI. Batch related fixes before pushing where possible.
+- CI installer artifacts are validation artifacts only, not a production release. No signing, public release or user installation request until the release gates are met.
+- Never claim tests passed on a commit that was not actually tested. Record exact commit SHA, run ID, workflow name, conclusion and artifact status.
+
+### Recent Git and CI checkpoints
+- Earlier all-three-workflow pass was verified on source commit `37668cf061f3f2c6e54032b46bd0bb2f4945b9f7`:
+  - Windows Offline Project Checks run `48926705009`: PASS.
+  - Web CI run `48926705147`: PASS.
+  - Windows Installer Build run `48926705063`: PASS; CI installer artifact uploaded.
+  - These results apply to `37668cf` only and must not be presented as validation of later commits.
+- Documentation commits `187dca4` and `b4e85e7` updated release status and roadmap; no source tests were rerun for those documentation-only commits.
+- A contextual Help accessibility change was then pushed; follow-up corrections were made to the keyboard event handler and TypeScript types. The intermediate `d2b38f0` Web CI run `48927656168` failed; Windows Offline Project Checks run `48927656178` passed; installer run `48927656230` was still in progress at the time of the check.
+- The failed type issue was corrected in commit `acfd90ec90734ad9d3ee9c533fc1cd963371b9d6` (“Fix contextual help keyboard event type compatibility”). Fresh runs on that commit were observed as:
+  - Web CI `48927827976`: in progress at last check.
+  - Windows Offline Project Checks `48927828103`: in progress at last check.
+  - Windows Installer Build `48927827997`: queued/in progress at last check.
+- Therefore **do not report the latest `acfd90e` CI as passed** until its run conclusions are rechecked. The latest branch head at the time of this memory update is expected to be `acfd90e`; fetch live GitHub state before acting.
+
+## H. Remaining release gates — do not mark complete prematurely
+
+1. **Windows workflow parity and user acceptance:** verify each module end-to-end in the installed app against the web app; especially patient workspace, FDI chart, RVG, treatment plan, billing, lab, inventory, reports, team, settings and clinical records.
+2. **Full offline acceptance:** physically disable Wi-Fi/network on a representative Windows machine and complete normal clinic workflows, app restart and data persistence. Automated static checks alone do not pass this gate.
+3. **Backup/recovery:** clean-device restore, interrupted write/power loss, integrity verification, RVG bytes, audit history and data preservation.
+4. **Licensing:** no complete implementation yet. Required: 90-day signed trial, device binding, DPAPI-protected state, offline extension tokens, signed claims, private issuer key outside repository/package, public-key verification in app, expiry preserving clinic data, anti-tamper/clock rollback/replay/wrong-device tests and documented hardware replacement.
+5. **Cloud sync:** remote authenticated transport, device registration, remote idempotent apply, cursors, background retry/backoff, encrypted/resumable RVG/blob transfer, conflict inbox/UI and verified server acknowledgements. The local outbox is only a foundation.
+6. **Supplied PDF handbook:** add the exact 15-page PDF binary, package it, expose it through installed Help and verify it in the Windows installer. HTML handbook is not a substitute for the user's requested PDF.
+7. **3D dentition:** obtain and validate properly licensed primary and third-molar anatomy assets; add mesh mapping and tests without misrepresenting unsupported teeth.
+8. **Installer and release engineering:** code signing, signed update channel, versioned upgrades, rollback, uninstall/data-preservation behavior, diagnostics and clean supported-Windows install tests.
+9. **Final user acceptance:** user visually tests the installed candidate on their Windows PC. No release until explicit acceptance.
+
+## I. Next-session execution checklist
+
+1. Fetch live branch head, PR #12 state and all latest workflow conclusions. Confirm PR still open/draft/unmerged.
+2. Inspect current code and workflow logs before deciding next code change. Resolve the current Help accessibility CI outcome first; do not repeat successful checks.
+3. Continue with substantive release-gate work rather than adding status-only documentation commits.
+4. For PDF packaging, use a binary-safe repository upload path. Do not recreate or approximate the supplied PDF from extracted text, and do not claim it is bundled until verified in the tree and installer.
+5. Keep all changes on the Windows feature branch, logically consolidated, and preserve PWA/Android and production environments.
+6. Update this memory file and the relevant release-gate ledger after material decisions, implementations or verified test results.
+
+---
