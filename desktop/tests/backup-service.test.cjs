@@ -168,3 +168,21 @@ test("backup publication is atomic and removes staging data when checkpoint is b
   );
   assert.deepEqual(fs.readdirSync(destination), [], "failed backup must not publish a partial backup folder");
 });
+
+test("backup verification rejects symlinked manifest files", (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-backup-symlink-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const target = path.join(folder, "external-manifest.json");
+  const manifest = path.join(folder, "manifest.json");
+  fs.writeFileSync(target, JSON.stringify({ formatVersion: 1, product: "POCKETDENTAL PRO" }));
+  try {
+    fs.symlinkSync(target, manifest, "file");
+  } catch (error) {
+    t.skip("This Windows environment does not permit creating symbolic links: " + error.message);
+    return;
+  }
+  assert.throws(
+    () => verifyBackup(folder, "Symlink-Recovery-Passphrase-2026"),
+    /manifest is missing, oversized or damaged/
+  );
+});

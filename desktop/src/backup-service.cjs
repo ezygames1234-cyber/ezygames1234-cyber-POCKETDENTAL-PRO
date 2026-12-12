@@ -133,14 +133,35 @@ function createBackup(db, databasePath, databaseKey, destinationDirectory, passp
   }
 }
 
+function assertRegularBackupFile(filename, label) {
+  let stat;
+  try {
+    stat = fs.lstatSync(filename);
+  } catch {
+    throw new Error("Backup file is missing: " + label + ".");
+  }
+  // lstat is intentional: stat would follow a symlink outside the selected
+  // backup folder and silently treat an external file as part of the backup.
+  if (!stat.isFile() || stat.isSymbolicLink()) {
+    throw new Error("Backup file must be a regular file: " + label + ".");
+  }
+  return stat;
+}
+
 function verifyBackup(backupPath, passphrase) {
   validatePassphrase(passphrase);
   const directory = path.resolve(backupPath);
+  let directoryStat;
+  try { directoryStat = fs.lstatSync(directory); }
+  catch { throw new Error("Backup location is missing or is not a real directory."); }
+  if (!directoryStat.isDirectory() || directoryStat.isSymbolicLink()) {
+    throw new Error("Backup location must be a real directory.");
+  }
   const manifestPath = path.join(directory, MANIFEST_FILE);
   let manifest;
   try {
-    const manifestStat = fs.statSync(manifestPath);
-    if (!manifestStat.isFile() || manifestStat.size < 2 || manifestStat.size > 64 * 1024) {
+    const manifestStat = assertRegularBackupFile(manifestPath, MANIFEST_FILE);
+    if (manifestStat.size < 2 || manifestStat.size > 64 * 1024) {
       throw new Error("manifest size is invalid");
     }
     manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
@@ -158,14 +179,14 @@ function verifyBackup(backupPath, passphrase) {
 
   for (const filename of [DATABASE_FILE, KEY_FILE]) {
     const fullPath = path.join(directory, filename);
-    if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) throw new Error("Backup file is missing: " + filename);
+    const fileStat = assertRegularBackupFile(fullPath, filename);
     const fileInfo = manifest.files[filename];
     if (!fileInfo || typeof fileInfo !== "object" || Array.isArray(fileInfo) ||
         !Number.isSafeInteger(fileInfo.bytes) || fileInfo.bytes < 1 ||
         typeof fileInfo.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(fileInfo.sha256)) {
       throw new Error("Backup manifest metadata is invalid for " + filename + ".");
     }
-    if (fs.statSync(fullPath).size !== fileInfo.bytes || sha256(fullPath) !== fileInfo.sha256) {
+    if (fileStat.size !== fileInfo.bytes || sha256(fullPath) !== fileInfo.sha256) {
       throw new Error("Backup integrity check failed for " + filename + ".");
     }
   }
