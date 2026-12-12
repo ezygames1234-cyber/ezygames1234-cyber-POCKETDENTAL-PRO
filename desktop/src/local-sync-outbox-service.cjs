@@ -8,8 +8,9 @@ const AGGREGATE_TYPES = new Set([
 ]);
 
 function jsonObject(value, label, maxBytes) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error(label + " must be a JSON object.");
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
+    throw new Error(label + " must be a plain JSON object.");
   }
   let serialized;
   try { serialized = JSON.stringify(value); } catch { throw new Error(label + " must be valid JSON."); }

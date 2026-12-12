@@ -110,7 +110,9 @@ test("expired in-flight lease can be safely reclaimed and conflicting event is r
 test("outbox validates payloads, batch bounds, leases and administrator permissions", (t) => {
   const { db, auth, owner, outbox } = createOutbox(t);
   assert.throws(() => outbox.enqueue(eventInput({ aggregateType: "UNKNOWN" })), /supported synchronization record type/);
-  assert.throws(() => outbox.enqueue(eventInput({ payload: [] })), /JSON object/);
+  assert.throws(() => outbox.enqueue(eventInput({ payload: [] })), /plain JSON object/);
+  assert.throws(() => outbox.enqueue(eventInput({ payload: new Date() })), /plain JSON object/);
+  assert.throws(() => outbox.enqueue(eventInput({ payload: Object.assign(new (class SyncPayload {})(), { note: "not a plain object" }) })), /plain JSON object/);
   assert.throws(() => outbox.enqueue(eventInput({ payload: { note: "x".repeat(270000) } })), /allowed size/);
   assert.throws(() => outbox.claimBatch({ limit: 101 }), /batch size/);
   assert.throws(() => outbox.claimBatch({ leaseMs: 1000 }), /lease must/);
