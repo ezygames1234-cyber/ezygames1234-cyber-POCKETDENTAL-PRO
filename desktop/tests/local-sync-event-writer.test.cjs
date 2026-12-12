@@ -33,10 +33,14 @@ test("writes a clinic-scoped immutable event row with a payload digest", () => {
 test("rejects missing actors, malformed identities and oversized payloads", () => {
   const { db } = fixture();
   assert.throws(() => enqueueSyncEventInTransaction(db, null, {}), /verified clinic actor/);
-  assert.throws(() => enqueueSyncEventInTransaction(db, { practiceId: "p", userId: "u" }, {
+  const actor = { practiceId: "p", userId: "u" };
+  assert.throws(() => enqueueSyncEventInTransaction(db, actor, {
     aggregateType: "BAD TYPE", aggregateId: "x", eventType: "PATIENT_ADDED", payload: {}
   }), /Invalid offline synchronization event identity/);
-  assert.throws(() => enqueueSyncEventInTransaction(db, { practiceId: "p", userId: "u" }, {
+  assert.throws(() => enqueueSyncEventInTransaction(db, actor, {
+    aggregateType: "UNRECOGNIZED", aggregateId: "x", eventType: "PATIENT_ADDED", payload: {}
+  }), /Invalid offline synchronization event identity/);
+  assert.throws(() => enqueueSyncEventInTransaction(db, actor, {
     aggregateType: "PATIENT", aggregateId: "x", eventType: "PATIENT_ADDED", payload: { data: "x".repeat(270000) }
   }), /invalid or too large/);
 });

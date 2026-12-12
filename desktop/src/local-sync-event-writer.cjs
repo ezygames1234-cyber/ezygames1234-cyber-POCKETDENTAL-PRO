@@ -1,6 +1,11 @@
 const { createHash, randomUUID } = require("node:crypto");
 
 const MAX_EVENT_BYTES = 256 * 1024;
+const AGGREGATE_TYPES = new Set([
+  "CLINIC", "BRANCH", "PATIENT", "APPOINTMENT", "CLINICAL_NOTE",
+  "TOOTH_CHART", "RADIOGRAPH", "TREATMENT_PLAN", "INVOICE", "PAYMENT",
+  "LAB_ORDER", "INVENTORY", "TEAM"
+]);
 
 // Call only from the same synchronous SQLite transaction as the business write.
 // This deliberately has no auth/session side effects: the caller supplies its
@@ -10,7 +15,7 @@ function enqueueSyncEventInTransaction(db, actor, input) {
   const aggregateType = String(input && input.aggregateType || "").trim().toUpperCase();
   const aggregateId = String(input && input.aggregateId || "").trim();
   const eventType = String(input && input.eventType || "").trim().toUpperCase();
-  if (!/^[A-Z][A-Z0-9_]{1,39}$/.test(aggregateType) ||
+  if (!AGGREGATE_TYPES.has(aggregateType) ||
       !/^[A-Za-z0-9_-]{1,128}$/.test(aggregateId) ||
       !/^[A-Z][A-Z0-9_]{1,79}$/.test(eventType)) {
     throw new Error("Invalid offline synchronization event identity.");
