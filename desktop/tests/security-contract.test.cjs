@@ -59,11 +59,11 @@ test("Windows offline sign-in stays local while the PWA keeps email/password aut
 
 
 test("every Electron IPC handler authenticates its renderer before doing work", () => {
-  const handlerPattern = /ipcMain\\.handle\\(\\s*[^,]+,\\s*(?:async\\s*)?\\(event(?:,\\s*[^)]*)?\\)\\s*=>\\s*\\{/g;
+  const handlerPattern = /ipcMain\.handle\(\s*[^,]+,\s*(?:async\s*)?\(event(?:,\s*[^)]*)?\)\s*=>\s*\{/g;
   const handlers = [...main.matchAll(handlerPattern)];
   assert.ok(handlers.length >= 40, `Expected the complete IPC surface to be audited; found ${handlers.length} handlers.`);
   for (const handler of handlers) {
     const prefix = main.slice(handler.index + handler[0].length, handler.index + handler[0].length + 180);
-    assert.match(prefix, /^\\s*assertTrustedRenderer\\(event\\);/, `IPC handler is missing first-statement renderer authentication: ${handler[0]}`);
+    assert.match(prefix, /^\s*assertTrustedRenderer\(event\);/, \`IPC handler is missing first-statement renderer authentication: \${handler[0]}\`);
   }
 });
