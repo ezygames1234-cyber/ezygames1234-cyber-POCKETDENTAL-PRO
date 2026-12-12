@@ -281,6 +281,10 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return treatmentPlanService.create(input && input.patientId, input);
   });
+  ipcMain.handle("pocketdental:record-treatment-plan-consent", (event, input) => {
+    assertTrustedRenderer(event);
+    return treatmentPlanService.recordConsent(input && input.patientId,input && input.planId,input);
+  });
   ipcMain.handle("pocketdental:update-treatment-plan-status", (event, input) => {
     assertTrustedRenderer(event);
     return treatmentPlanService.updateStatus(input && input.patientId, input && input.planId, input && input.status);

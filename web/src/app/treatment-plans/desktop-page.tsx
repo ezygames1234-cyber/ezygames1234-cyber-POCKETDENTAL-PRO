@@ -14,6 +14,8 @@ export default function DesktopTreatmentPlansPage(){
  const [patients,setPatients]=useState<Patient[]>([]);
  const [plans,setPlans]=useState<Array<{patient:Patient;plan:Plan}>>([]);
  const [role,setRole]=useState("");
+ const [consentFor,setConsentFor]=useState<string|null>(null);
+ const [consent,setConsent]=useState({signerName:"",signerRelationship:"Patient",consentMethod:"WRITTEN" as "WRITTEN"|"VERBAL",consentStatement:"I confirm that the proposed treatment plan and its estimated costs have been explained to me, and I consent to proceed."});
  const [draft,setDraft]=useState({patientId:"",title:"",notes:"",items:[{procedureName:"Consultation",custom:false,fdiCode:"",quantity:"1",fee:"0"}]});
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const canManage=["owner","admin","dentist"].includes(role);
@@ -47,10 +49,23 @@ export default function DesktopTreatmentPlansPage(){
   </section>}
   <section className="patients-card"><div className="patients-card-head"><div><h2>Clinic treatment plans</h2><p>Local plans are grouped by patient and sorted by latest update.</p></div></div>
    {loading?<p className="patient-empty">Loading local treatment plans…</p>:plans.length?<div className="clinical-note-list">{plans.map(({patient,plan})=><article className="clinical-note" key={plan.id}><div><strong>{plan.title}</strong><span>{plan.status.replaceAll("_"," ")}</span></div><p><b>Patient:</b> {patient.fullName} · {patient.patientCode}</p><p><b>Estimated total:</b> {money(plan.totalAmountPaise)} · <b>Items:</b> {plan.itemCount}</p>{plan.notes&&<p>{plan.notes}</p>}<p><b>Created:</b> {new Date(plan.createdAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · <b>By:</b> {plan.createdByName}</p>
-    {canManage&&plan.status==="DRAFT"&&<button type="button" className="patient-submit" disabled={busy} onClick={()=>void run(()=>window.pocketDental!.updateTreatmentPlanStatus({patientId:patient.id,planId:plan.id,status:"ACTIVE"}),"Treatment plan activated.")}>Activate plan</button>}
-    {canManage&&plan.status==="ACTIVE"&&<button type="button" className="patient-submit" disabled={busy} onClick={()=>void run(()=>window.pocketDental!.updateTreatmentPlanStatus({patientId:patient.id,planId:plan.id,status:"COMPLETED"}),"Treatment plan marked completed.")}>Mark completed</button>}
+    {!plan.hasConsent&&(plan.status==="DRAFT"||plan.status==="ACTIVE")&&canManage&&<div style={{marginTop:12}}>
+      {consentFor!==plan.id?<button type="button" className="patient-submit" disabled={busy} onClick={()=>{setConsentFor(plan.id);setConsent({signerName:"",signerRelationship:"Patient",consentMethod:"WRITTEN",consentStatement:"I confirm that the proposed treatment plan and its estimated costs have been explained to me, and I consent to proceed."});}}>Record consent</button>:
+      <form className="patient-form" onSubmit={e=>{e.preventDefault();void run(()=>window.pocketDental!.recordTreatmentPlanConsent({patientId:patient.id,planId:plan.id,...consent}),"Consent recorded and locked to this plan snapshot.").then(ok=>{if(ok)setConsentFor(null);});}}>
+       <p><b>Record actual consent</b>. Enter the person who gave consent. This records the details now; it does not create a scanned signature.</p>
+       <div><label>Signer name *</label><input required minLength={2} maxLength={160} value={consent.signerName} onChange={e=>setConsent(v=>({...v,signerName:e.target.value}))}/></div>
+       <div><label>Relationship to patient *</label><input required minLength={2} maxLength={80} value={consent.signerRelationship} onChange={e=>setConsent(v=>({...v,signerRelationship:e.target.value}))} placeholder="Patient, parent, guardian…"/></div>
+       <div><label>Consent method *</label><select value={consent.consentMethod} onChange={e=>setConsent(v=>({...v,consentMethod:e.target.value as "WRITTEN"|"VERBAL"}))}><option value="WRITTEN">Written</option><option value="VERBAL">Verbal</option></select></div>
+       <div className="patient-wide"><label>Consent statement *</label><textarea required minLength={20} maxLength={1000} value={consent.consentStatement} onChange={e=>setConsent(v=>({...v,consentStatement:e.target.value}))}/></div>
+       <button className="patient-submit" disabled={busy}>Save immutable consent record</button>
+       <button type="button" disabled={busy} onClick={()=>setConsentFor(null)}>Cancel</button>
+      </form>}
+     </div>}
+     {plan.hasConsent&&<p><b>Consent:</b> Recorded · plan snapshot locked for audit.</p>}
+    {canManage&&plan.hasConsent&&plan.status==="DRAFT"&&<button type="button" className="patient-submit" disabled={busy} onClick={()=>void run(()=>window.pocketDental!.updateTreatmentPlanStatus({patientId:patient.id,planId:plan.id,status:"ACTIVE"}),"Treatment plan activated.")}>Activate plan</button>}
+    {canManage&&plan.hasConsent&&plan.status==="ACTIVE"&&<button type="button" className="patient-submit" disabled={busy} onClick={()=>void run(()=>window.pocketDental!.updateTreatmentPlanStatus({patientId:patient.id,planId:plan.id,status:"COMPLETED"}),"Treatment plan marked completed.")}>Mark completed</button>}
    </article>)}</div>:<p className="patient-empty">No treatment plans in this local clinic.</p>}
   </section>
-  <p className="patients-footnote">Windows offline treatment plans use the encrypted local database. This screen does not call Supabase or Google sign-in. Detailed consent and sitting-by-sitting clinical workflow still require parity work.</p>
+  <p className="patients-footnote">Windows offline treatment plans use the encrypted local database. This screen does not call Supabase or Google sign-in. Consent capture is recorded locally with an immutable plan snapshot. This metadata record is not a scanned signed consent document.</p>
  </main>;
 }

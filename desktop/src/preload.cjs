@@ -40,6 +40,7 @@ const api = Object.freeze({
   listTreatmentPlans: (patientId) => ipcRenderer.invoke("pocketdental:list-treatment-plans", patientId),
   createTreatmentPlan: (input) => ipcRenderer.invoke("pocketdental:create-treatment-plan", input),
   updateTreatmentPlanStatus: (input) => ipcRenderer.invoke("pocketdental:update-treatment-plan-status", input),
+  recordTreatmentPlanConsent: (input) => ipcRenderer.invoke("pocketdental:record-treatment-plan-consent", input),
   listInvoices: (patientId) => ipcRenderer.invoke("pocketdental:list-invoices", patientId),
   createInvoice: (input) => ipcRenderer.invoke("pocketdental:create-invoice", input),
   issueInvoice: (input) => ipcRenderer.invoke("pocketdental:issue-invoice", input),

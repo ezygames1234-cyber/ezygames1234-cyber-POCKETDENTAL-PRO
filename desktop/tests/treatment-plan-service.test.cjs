@@ -38,6 +38,8 @@ test("treatment plans save multiple priced items and audit the total",t=>{
 test("treatment plan status transitions are one-way and audited",t=>{
   const {db,patient,service}=fixture(t);
   const plan=service.create(patient.id,{title:"Crown plan",items:[{procedureName:"Crown",fdiCode:"16",quantity:1,unitFeePaise:2500000}]});
+  assert.throws(()=>service.updateStatus(patient.id,plan.id,"ACTIVE"),/record treatment plan consent/);
+  service.recordConsent(patient.id,plan.id,{signerName:"Synthetic Patient",signerRelationship:"Patient",consentMethod:"WRITTEN",consentStatement:"Synthetic test consent statement confirming explanation and agreement."});
   assert.equal(service.updateStatus(patient.id,plan.id,"ACTIVE").status,"ACTIVE");
   assert.equal(service.updateStatus(patient.id,plan.id,"COMPLETED").status,"COMPLETED");
   assert.throws(()=>service.updateStatus(patient.id,plan.id,"ACTIVE"),/transition is not allowed/);
@@ -57,6 +59,7 @@ test("treatment plan creation rolls back plan, items and audit when outbox enque
   const {db,patient,service}=fixture(t);
   const plansBefore=db.prepare("SELECT count(*) AS count FROM treatment_plans").get().count;
   const itemsBefore=db.prepare("SELECT count(*) AS count FROM treatment_plan_items").get().count;
+  service.recordConsent(patient.id,plan.id,{signerName:"Synthetic Patient",signerRelationship:"Patient",consentMethod:"VERBAL",consentStatement:"Synthetic test consent statement confirming explanation and agreement."});
   const outboxBefore=db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
 
   db.exec(`
