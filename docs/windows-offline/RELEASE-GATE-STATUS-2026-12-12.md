@@ -1,21 +1,21 @@
 # Windows offline release-gate status
 
-**Checked:** 12 December 2026  
+**Checked:** 13 December 2026  
 **Branch:** `feature/windows-offline-desktop`  
 **PR:** #12 — draft, open and unmerged  
-**Implementation source verified:** `dc5da8365fdaceb623bc3ba0372d035ed856da6f`
+**Latest verified source:** `3d84d11cf7b4a495b77648ca91775c80b54b963a` passed all three workflows. Installation identity source is newly committed at `b3afe3cf3a02b39e2200c1fe2e1e252f8188bd68`; its workflows are pending.
 
 This is a verification ledger, not a production-readiness declaration.
 
 ## Latest automated verification
 
-The implementation source commit `dc5da8365fdaceb623bc3ba0372d035ed856da6f` passed all three PR workflows. The latest verified branch-head commit `25e3bd5827939aabfc21e033c696216132e406dd` completed all three applicable workflows successfully:
+The licensing-token correction commit `3d84d11cf7b4a495b77648ca91775c80b54b963a` completed all three applicable workflows successfully. The newer installation-identity commit is not yet verified; its three workflows are queued.
 
 | Workflow on latest branch head | Run | Result |
 |---|---:|---|
-| Windows Offline Project Checks | [48941159340](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159340) | PASS |
-| Web CI | [48941159466](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159466) | PASS |
-| Windows Installer Build | [48941159317](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159317) | PASS — automated checks, web build, Windows packaging and installer upload |
+| Windows Offline Project Checks | [49029757307](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159340) | PASS |
+| Web CI | [49029757238](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159466) | PASS |
+| Windows Installer Build | [49029757243](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159317) | PASS — automated checks, web build, Windows packaging and installer upload |
 
 The latest installer workflow uploaded CI artifact `pocketdental-pro-windows-installer-x64` (artifact ID `16602507270`, 159,451,024 bytes), expiring 26 December 2026. It is a CI test artifact only, not a final release or user-acceptance sign-off. The build diagnostic log is artifact `16602477323`. No tests were manually repeated; the three latest runs were automatically triggered by the branch-head commit.
 
@@ -24,7 +24,7 @@ The installer workflow uses `cancel-in-progress: false`, so a newer run does not
 ## Implemented Windows foundations evidenced in the branch
 
 - Electron Windows desktop shell with isolated, sandboxed renderer and a narrow preload IPC bridge.
-- Encrypted local SQLite storage, Windows OS-protected database-key storage, migration runner and local username/password authentication.
+- Encrypted local SQLite storage, Windows OS-protected database-key storage, migration runner and local username/password authentication. A separate random installation secret is now encrypted with OS-backed storage and exposed as a stable `pd1_` installation ID; this is not a hardware fingerprint or a complete licence-enforcement system.
 - Local patient, appointment, clinical note, dated FDI chart, RVG, treatment plan, billing, laboratory, inventory, reports, team and clinic-settings services.
 - Local durable sync outbox and domain event writers. This is a local queue only; it does not prove cloud synchronization.
 - Encrypted backup/restore services and a synthetic cross-module restore test covering appointments, treatment plans, invoices/payments, laboratory, inventory, audit history and RVG bytes.
@@ -38,7 +38,7 @@ The installer workflow uses `cancel-in-progress: false`, so a newer run does not
 | Core Windows module workflows | The local web-shell workspace has migrated patient registration/workspace, appointments, clinical notes, FDI chart/2D comparison/3D viewer, RVG, treatment estimates, invoices/payments, laboratory orders, inventory, reports, team and clinic/branch settings. The page itself still labels the milestone as partial and states that settings and remaining full-app screens are not yet migrated to local storage; complete workflow parity and installed-app acceptance are not established. | IN PROGRESS |
 | Offline operation | Static/offline project checks pass; full installed-app acceptance with Wi-Fi physically disabled remains outstanding | NOT ACCEPTED |
 | Backup and recovery | Cross-module synthetic clean-directory restore test and installer CI pass; clean-device restore and interrupted-write acceptance remain outstanding | IN PROGRESS |
-| Licensing and device binding | No complete Windows trial/licence implementation is present in the current desktop source tree | NOT IMPLEMENTED |
+| Licensing and device binding | Ed25519 offline token verifier and OS-protected installation identity foundation exist. Trial persistence, activation UI/IPC, feature gating, trusted-clock/rollback policy and issuer operations remain open. Installation identity is per-installation, not a hardware fingerprint or tamper-proof lock. | IN PROGRESS |
 | Cloud synchronization | Encrypted local outbox exists; authenticated transport, device registration, remote idempotency, background transfer, blob transfer and conflict UI are absent | NOT IMPLEMENTED |
 | PDF handbook packaging | HTML handbook and contextual Help are present; the supplied 15-page PDF is not currently in the repository or installer bundle | NOT IMPLEMENTED |
 | 3D dentition coverage | Adult permanent teeth model coverage is limited to 28 supported teeth; primary and third molars need properly licensed anatomy assets | PARTIAL |
