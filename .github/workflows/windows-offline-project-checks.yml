@@ -1,0 +1,85 @@
+name: POCKETDENTAL PRO Windows Offline Project Checks
+
+on:
+  pull_request:
+    branches:
+      - feature/patient-tooth-explanation
+    paths:
+      - "docs/windows-offline/**"
+      - ".github/workflows/windows-offline-project-checks.yml"
+      - ".github/scripts/audit-offline-dependencies.mjs"
+      - "web/supabase/migrations/**"
+      - "web/src/**"
+      - "web/app/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-offline-project-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit-docs:
+    name: Validate roadmap and project context
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate required project documents and decisions
+        shell: bash
+        run: |
+          set -euxo pipefail
+          files=(
+            "docs/windows-offline/PROJECT-CONTEXT.md"
+            "docs/windows-offline/ROADMAP.md"
+            "docs/windows-offline/REPOSITORY-AND-DATABASE-AUDIT.md"
+            "docs/windows-offline/ROUTE-DATA-DEPENDENCY-MATRIX.md"
+            "docs/windows-offline/STATIC-INVENTORY-BASELINE.md"
+            "docs/windows-offline/SQL-SEMANTIC-REVIEW-0001-0012.md"
+            "docs/windows-offline/SQL-SEMANTIC-REVIEW-0013-0024.md"
+            "docs/windows-offline/SQL-SEMANTIC-REVIEW-0025-0038.md"
+            "docs/windows-offline/PATIENT-PARITY.md"
+            "docs/windows-offline/CLINICAL-NOTE-PARITY.md"
+            "docs/windows-offline/APPOINTMENT-PARITY.md"
+          )
+          for file in "${files[@]}"; do
+            test -s "$file" || { echo "::error file=$file::Required project document missing or empty"; exit 1; }
+          done
+          grep -q "One Windows computer per clinic" docs/windows-offline/PROJECT-CONTEXT.md
+          grep -q "90-day trial" docs/windows-offline/PROJECT-CONTEXT.md
+          grep -qi "optional cloud" docs/windows-offline/PROJECT-CONTEXT.md
+          grep -q "Phase 0" docs/windows-offline/ROADMAP.md
+          grep -q "Phase 8" docs/windows-offline/ROADMAP.md
+          echo "Windows offline project documents and agreed requirements are present."
+
+      - name: Generate SQL and Supabase call-site inventory
+        shell: bash
+        run: |
+          set -euxo pipefail
+          node --check .github/scripts/audit-offline-dependencies.mjs
+          node .github/scripts/audit-offline-dependencies.mjs
+
+      - name: Upload generated dependency inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-offline-dependency-audit
+          path: audit-output/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish audit status
+        if: always()
+        run: |
+          {
+            echo "## POCKETDENTAL PRO — Windows Offline workstream"
+            echo ""
+            echo "- Project context, roadmap, repository audit, SQL semantic reviews and implemented module parity maps are checked."
+            echo "- Static audit inventories the checked-in SQL migrations and Supabase-related web call sites."
+            echo "- The generated inventory is a review aid, not proof of SQL behavior parity."
+            echo "- Windows Electron build/runtime/security tests run in the separate Windows Desktop POC workflow."
+          } >> "$GITHUB_STEP_SUMMARY"

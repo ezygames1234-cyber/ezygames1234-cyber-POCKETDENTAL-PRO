@@ -42,3 +42,10 @@ web/supabase/.branches/
 web/supabase/.env
 web/supabase/.env.*
 !web/supabase/.env.example
+
+# Node.js / Next.js / Electron build output
+**/node_modules/
+web/.next/
+desktop/release/
+desktop/dist/
+coverage/

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAppointment, updateAppointmentStatus } from "./actions";
+import DesktopAppointmentsPage from "./desktop-page";
 
 const statusLabel: Record<string, string> = {
   scheduled: "Scheduled", arrived: "Arrived", in_treatment: "In treatment",
@@ -16,6 +17,7 @@ function formatDate(value: string) {
 }
 
 export default async function AppointmentsPage({ searchParams }: { searchParams: Promise<{created?: string; saved?: string}> }) {
+  if (process.env.POCKETDENTAL_DESKTOP_MODE === "1") return <DesktopAppointmentsPage />;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");

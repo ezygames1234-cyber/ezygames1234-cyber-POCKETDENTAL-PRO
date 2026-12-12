@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import DesktopReportsPage from "./desktop-page";
 
 type Period = "7d" | "30d" | "90d";
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(paise / 100);
@@ -18,6 +19,7 @@ function periodStart(period: Period) {
 }
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+  if (process.env.POCKETDENTAL_DESKTOP_MODE === "1") return <DesktopReportsPage />;
   const params = await searchParams;
   const period: Period = params.period === "7d" || params.period === "90d" ? params.period : "30d";
   const range = periodStart(period);

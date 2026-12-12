@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>POCKETDENTAL PRO — Windows</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+  <script defer src="./chart-visual.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-mark">P</div>
+      <div>
+        <p class="eyebrow">SVANAM SOFTS · WINDOWS EDITION</p>
+        <h1>POCKETDENTAL PRO</h1>
+      </div>
+      <span class="offline"><span></span> Works offline</span>
+    </header>
+
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+    <section id="setupPanel" class="panel hidden">
+      <p class="eyebrow">FIRST-TIME CLINIC SETUP</p>
+      <h2>Set up your clinic workspace</h2>
+      <p class="intro">Create the local clinic and owner account. This information stays in the encrypted database on this computer.</p>
+      <form id="setupForm" class="form-grid">
+        <label>Clinic name<input name="clinicName" minlength="2" maxlength="120" required autocomplete="organization"></label>
+        <label>Owner full name<input name="fullName" minlength="2" maxlength="120" required autocomplete="name"></label>
+        <label>Username<input name="username" minlength="3" maxlength="64" pattern="[A-Za-z0-9._-]+" required autocomplete="username"></label>
+        <label>Local password<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
+        <button type="submit">Create clinic workspace</button>
+      </form>
+      <p class="hint">Use at least 12 characters. Keep the Windows user profile safe; protected database-key recovery is not yet implemented.</p>
+    </section>
+
+    <section id="loginPanel" class="panel hidden">
+      <p class="eyebrow">LOCAL SIGN IN</p>
+      <h2>Welcome back</h2>
+      <p class="intro">Sign in to the clinic stored on this computer. Internet access is not required.</p>
+      <form id="loginForm" class="form-grid">
+        <label>Username<input name="username" required autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <button type="submit">Sign in</button>
+      </form>
+    </section>
+
+    <section id="workspacePanel" class="hidden">
+      <div class="workspace-head">
+        <div><p class="eyebrow">LOCAL CLINIC WORKSPACE</p><h2 id="clinicTitle">Clinic</h2><p id="signedInAs" class="intro"></p></div>
+        <div class="workspace-head-actions"><button id="showAppointmentsButton" class="secondary" type="button">Appointments</button><button id="logoutButton" class="secondary" type="button">Sign out</button></div>
+      </div>
+      <div id="patientBrowseGrid" class="workspace-grid">
+        <section class="panel">
+          <p class="eyebrow">PATIENT REGISTRATION</p>
+          <h3>Register a patient</h3>
+          <form id="patientForm" class="form-grid">
+            <label>Patient full name<input name="fullName" minlength="2" maxlength="120" required autocomplete="off"></label>
+            <label>Phone number<input name="phone" type="tel" minlength="10" maxlength="18" required autocomplete="off"></label>
+            <label>Date of birth<input name="dateOfBirth" type="date"></label>
+            <label>Gender<select name="gender" required><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></label>
+            <label>Branch<select id="branchSelect" name="branchId" required></select></label>
+            <label>Phone belongs to<select name="phoneRelationLabel"><option>Self</option><option>Parent</option><option>Spouse</option><option>Child</option><option>Other</option></select></label>
+            <label class="wide">Address<textarea name="address" maxlength="500" rows="2"></textarea></label>
+            <label class="wide">Emergency contact<input name="emergencyContact" maxlength="120" autocomplete="off"></label>
+            <label class="wide">Medical alerts<input name="medicalAlerts" maxlength="500" placeholder="e.g. Diabetes, allergy, blood thinner"></label>
+            <label class="check-label"><input name="whatsappOptOut" type="checkbox"> Do not send WhatsApp reminders</label>
+            <button type="submit">Save patient</button>
+          </form>
+        </section>
+        <section class="panel patient-panel">
+          <div class="list-head"><div><p class="eyebrow">LOCAL PATIENT RECORDS</p><h3>Patients</h3></div><button id="refreshPatients" class="secondary" type="button">Refresh</button></div>
+          <p id="patientCount" class="hint">No patient records loaded.</p>
+          <ul id="patientList" class="patient-list"></ul>
+        </section>
+      </div>
+      <section id="backupPanel" class="panel backup-panel">
+        <p class="eyebrow">BACKUP & RECOVERY</p>
+        <h3>Protect your clinic data</h3>
+        <p class="hint">Create an encrypted backup and verify it before storing it safely. Restore creates a safety backup, asks for confirmation and restarts the app. The recovery passphrase protects the portable database key; POCKETDENTAL PRO does not save it.</p>
+        <form id="backupForm" class="form-grid backup-form">
+          <label>Backup recovery passphrase<input name="passphrase" type="password" minlength="12" maxlength="256" required autocomplete="new-password"></label>
+          <div class="backup-actions">
+            <button type="submit">Create encrypted backup</button>
+            <button id="verifyBackupButton" class="secondary" type="button">Verify existing backup</button>
+            <button id="restoreBackupButton" class="secondary" type="button">Restore backup and restart</button>
+          </div>
+        </form>
+      </section>
+      <section id="patientDetailPanel" class="hidden">
+        <div class="workspace-head">
+          <div><p class="eyebrow">PATIENT CLINICAL RECORD</p><h2 id="patientDetailName">Patient</h2><p id="patientDetailMeta" class="intro"></p></div>
+          <button id="backToPatients" class="secondary" type="button">← Back to patients</button>
+        </div>
+        <div class="workspace-grid">
+          <section class="panel">
+            <p class="eyebrow">PATIENT DETAILS</p>
+            <div id="patientDetailFields" class="patient-detail-fields"></div>
+          </section>
+          <section class="panel">
+            <p class="eyebrow">APPEND-ONLY CLINICAL NOTES</p>
+            <h3>Add clinical note</h3>
+            <form id="clinicalNoteForm" class="form-grid">
+              <label class="wide">Subjective / patient complaint<textarea name="subjective" rows="2" maxlength="5000"></textarea></label>
+              <label class="wide">Objective / examination findings<textarea name="objective" rows="2" maxlength="5000"></textarea></label>
+              <label class="wide">Assessment / diagnosis<textarea name="assessment" rows="2" maxlength="5000"></textarea></label>
+              <label class="wide">Plan<textarea name="planText" rows="2" maxlength="5000"></textarea></label>
+              <label class="wide">Prescription summary<textarea name="prescriptionSummary" rows="2" maxlength="5000"></textarea></label>
+              <button type="submit">Save unsigned clinical note</button>
+            </form>
+          </section>
+        </div>
+        <section class="panel chart-panel">
+          <div class="list-head">
+            <div><p class="eyebrow">FDI DENTAL CHART</p><h3>Dated examination</h3><p class="hint">Each examination is a separate snapshot. Signing freezes its findings.</p></div>
+            <span id="chartSessionStatus" class="chart-status">No examination selected</span>
+          </div>
+          <div class="chart-session-toolbar">
+            <label>Examination<select id="chartSessionSelect"></select></label>
+            <button id="signChartSessionButton" class="secondary" type="button" disabled>Sign and freeze</button>
+          </div>
+          <form id="chartSessionForm" class="form-grid chart-session-form">
+            <label>Examination date<input name="examinationDate" type="date" required></label>
+            <label>Examination title<input name="title" maxlength="160" value="Routine Examination" required></label>
+            <label class="wide">Copy findings from previous examination<select id="sourceSessionSelect" name="copyFromSessionId"><option value="">Start a blank chart</option></select></label>
+            <button type="submit">Create new examination</button>
+          </form>
+          <div class="divider"></div>
+          <div class="fdi-visual-heading">
+            <div><p class="eyebrow">INTERACTIVE 2D TOOTH MAP</p><h3>FDI dental chart</h3><p class="hint">Select any tooth to view a patient-friendly explanation. Select a tooth while editing to prefill the finding form.</p></div>
+            <span class="chart-map-key"><span class="key-dot has-finding"></span> Has findings</span>
+          </div>
+          <div id="fdiVisualChart" class="fdi-visual-chart" aria-label="Interactive FDI tooth chart"></div>
+          <dialog id="toothExplanationDialog" class="tooth-explanation-dialog">
+            <div class="dialog-head"><div><p class="eyebrow">PATIENT TOOTH EXPLANATION</p><h3 id="toothExplanationTitle">Tooth explanation</h3></div><button id="closeToothExplanation" class="secondary" type="button" aria-label="Close explanation">Close</button></div>
+            <p id="toothExplanationDescription" class="intro"></p>
+            <div id="toothExplanationFindings" class="tooth-explanation-findings"></div>
+            <p class="hint">This explanation supports the conversation with your dentist. Diagnosis and treatment decisions are confirmed during the clinical examination.</p>
+          </dialog>
+          <div class="divider"></div>
+          <h3>Tooth-surface findings</h3>
+          <form id="surfaceForm" class="form-grid">
+            <label>Dentition<select name="dentitionType" id="chartDentition"><option value="ADULT">Adult</option><option value="PRIMARY">Primary</option></select></label>
+            <label>FDI tooth<select name="fdiCode" id="chartFdiCode" required></select></label>
+            <label>Surface<select name="surfaceCode"><option>M</option><option>D</option><option>O</option><option>I</option><option>B</option><option>F</option><option>L</option><option>P</option><option>WHOLE</option></select></label>
+            <label>Finding<select name="findingCode"><option>CARIES</option><option>RESTORATION</option><option>FRACTURE</option><option>SEALANT</option><option>RCT</option><option>CROWN</option><option>EXTRACTION</option><option>IMPLANT</option><option>OTHER</option></select></label>
+            <label>Lifecycle<select name="lifecycleState"><option>BASELINE</option><option>PLANNED</option><option>COMPLETED</option></select></label>
+            <label class="wide">Clinical note<textarea name="notes" rows="2" maxlength="1500"></textarea></label>
+            <button type="submit">Save tooth finding</button>
+          </form>
+          <p class="hint">Assistant role can read the chart but cannot edit or sign. Completed findings cannot be moved backwards.</p>
+          <ul id="chartItemsList" class="chart-items-list"></ul>
+        </section>
+        <section class="panel clinical-history-panel">
+          <p class="eyebrow">CLINICAL HISTORY</p>
+          <h3>Recent notes</h3>
+          <p class="hint">Notes are append-only. Saved entries cannot be edited or deleted.</p>
+          <ul id="clinicalNotesList" class="clinical-note-list"></ul>
+        </section>
+      </section>
+      <section id="appointmentsPanel" class="hidden">
+        <div class="workspace-head">
+          <div><p class="eyebrow">CLINIC SCHEDULE</p><h2>Appointments</h2><p class="intro">Book clinic visits and update appointment status. All times are interpreted in India Standard Time.</p></div>
+          <button id="backToWorkspace" class="secondary" type="button">Back to workspace</button>
+        </div>
+        <div class="workspace-grid">
+          <section id="appointmentBookingPanel" class="panel">
+            <p class="eyebrow">BOOKING</p>
+            <h3>Schedule an appointment</h3>
+            <form id="appointmentForm" class="form-grid">
+              <input id="appointmentSubmissionKey" name="submissionKey" type="hidden">
+              <label class="wide">Patient<select id="appointmentPatient" name="patientId" required></select></label>
+              <label>Branch<select id="appointmentBranch" name="branchId" required></select></label>
+              <label>Dentist<select id="appointmentDentist" name="dentistUserId"><option value="">Not assigned</option></select></label>
+              <label class="wide">Date and time (India)<input name="startsAt" type="datetime-local" required></label>
+              <label>Duration<select name="duration" required><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1 hour 30 minutes</option></select></label>
+              <label>Visit reason<input name="reason" maxlength="300" placeholder="Consultation, cleaning, follow-up"></label>
+              <button type="submit">Save appointment</button>
+            </form>
+          </section>
+          <section class="panel">
+            <div class="list-head"><div><p class="eyebrow">SCHEDULE</p><h3>Upcoming / recent</h3></div><button id="refreshAppointments" class="secondary" type="button">Refresh</button></div>
+            <p id="appointmentCount" class="hint">No appointments loaded.</p>
+            <ul id="appointmentList" class="appointment-list"></ul>
+          </section>
+        </div>
+      </section>
+    </section>
+
+    <footer>
+      <span id="runtime">Checking desktop runtime…</span>
+      <span>POCKETDENTAL PRO · Standalone Windows</span>
+    </footer>
+  </main>
+</body>
+</html>

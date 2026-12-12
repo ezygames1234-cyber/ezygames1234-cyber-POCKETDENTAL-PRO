@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { inviteTeamMember, updateTeamMember } from "./actions";
+import DesktopTeamPage from "./desktop-page";
 
 const roleLabels: Record<string, string> = {
   owner: "Owner", admin: "Administrator", dentist: "Dentist",
@@ -18,6 +19,7 @@ const inviteErrorMessages: Record<string, string> = {
 };
 
 export default async function TeamPage({ searchParams }: { searchParams: Promise<{ saved?: string; invited?: string; invitation_error?: string; invite_error?: string }> }) {
+  if (process.env.POCKETDENTAL_DESKTOP_MODE === "1") return <DesktopTeamPage />;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");

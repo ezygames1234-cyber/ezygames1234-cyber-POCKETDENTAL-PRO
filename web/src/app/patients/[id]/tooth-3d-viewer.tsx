@@ -48,6 +48,9 @@ export default function Tooth3DViewer({ fdiCode, surfaceCode }: Props) {
     const element = host.current;
     if (!element) return;
     if (!structureId) { setStatus("unsupported"); return; }
+    // A different supported FDI tooth starts a fresh model load; do not leave
+    // the previous tooth's "ready" state visible while the new mesh is loading.
+    setStatus("loading");
     let disposed = false;
     let renderer: THREE.WebGLRenderer | null = null;
     let controls: OrbitControls | null = null;

@@ -1,0 +1,62 @@
+name: POCKETDENTAL PRO Windows Installer Build
+
+on:
+  pull_request:
+    branches:
+      - feature/patient-tooth-explanation
+    paths:
+      - "desktop/**"
+      - "web/**"
+      - ".github/workflows/windows-standalone-web-bundle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-installer-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows-installer:
+    name: Build and verify the POCKETDENTAL PRO Windows installer
+    runs-on: windows-2022
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install desktop and native packaging dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Run automatic checks, safe transient retries, web build and installer packaging
+        working-directory: desktop
+        env:
+          POCKETDENTAL_DESKTOP_BUILD: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run build:win:auto
+
+      - name: Upload build diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketdental-pro-windows-build-log
+          path: desktop/build-logs/windows-build.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload installable Windows executable
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketdental-pro-windows-installer-x64
+          path: desktop/release/*.exe
+          if-no-files-found: error
+          retention-days: 14
