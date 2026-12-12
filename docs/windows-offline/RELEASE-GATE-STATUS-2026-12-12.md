@@ -9,13 +9,13 @@ This is a verification ledger, not a production-readiness declaration.
 
 ## Latest automated verification
 
-The implementation source commit `dc5da8365fdaceb623bc3ba0372d035ed856da6f` passed all three PR workflows. The latest branch-head commit `7991c7d0981997626e53c1a22aa0427c0136bad4` also completed all applicable workflows successfully:
+The implementation source commit `dc5da8365fdaceb623bc3ba0372d035ed856da6f` passed all three PR workflows. The latest verified branch-head commit `25e3bd5827939aabfc21e033c696216132e406dd` completed all three applicable workflows successfully:
 
 | Workflow on latest branch head | Run | Result |
 |---|---:|---|
-| Windows Offline Project Checks | [48940724424](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48940724424) | PASS |
-| Web CI | [48940724426](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48940724426) | PASS |
-| Windows Installer Build | [48940724586](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48940724586) | PASS — automated checks, web build, Windows packaging and installer upload |
+| Windows Offline Project Checks | [48941159340](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159340) | PASS |
+| Web CI | [48941159466](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159466) | PASS |
+| Windows Installer Build | [48941159317](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48941159317) | PASS — automated checks, web build, Windows packaging and installer upload |
 
 The latest installer workflow uploaded CI artifact `pocketdental-pro-windows-installer-x64` (artifact ID `16602507270`, 159,451,024 bytes), expiring 26 December 2026. It is a CI test artifact only, not a final release or user-acceptance sign-off. The build diagnostic log is artifact `16602477323`. No tests were manually repeated; the three latest runs were automatically triggered by the branch-head commit.
 
