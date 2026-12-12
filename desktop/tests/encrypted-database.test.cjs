@@ -66,3 +66,37 @@ test("encrypted database recovers committed WAL data and rolls back an interrupt
     recovered.close();
   }
 });
+
+test("database refuses a symlinked database file without touching its target", (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-db-link-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const target = path.join(folder, "target.db");
+  const filename = path.join(folder, "clinic.db");
+  fs.writeFileSync(target, "preserve");
+  try { fs.symlinkSync(target, filename, "file"); }
+  catch (error) { t.skip("This Windows environment does not permit file symbolic links: " + error.message); return; }
+  assert.throws(() => openEncryptedDatabase(filename, randomBytes(32)), /regular file/);
+  assert.equal(fs.readFileSync(target, "utf8"), "preserve");
+});
+
+test("database refuses symlinked WAL sidecars without touching their targets", (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-db-wal-link-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const target = path.join(folder, "wal-target");
+  fs.writeFileSync(target, "preserve");
+  try { fs.symlinkSync(target, path.join(folder, "clinic.db-wal"), "file"); }
+  catch (error) { t.skip("This Windows environment does not permit file symbolic links: " + error.message); return; }
+  assert.throws(() => openEncryptedDatabase(path.join(folder, "clinic.db"), randomBytes(32)), /regular file/);
+  assert.equal(fs.readFileSync(target, "utf8"), "preserve");
+});
+
+test("database refuses a symlinked parent directory", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-db-parent-link-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const target = path.join(root, "target");
+  const linked = path.join(root, "linked");
+  fs.mkdirSync(target);
+  try { fs.symlinkSync(target, linked, "junction"); }
+  catch (error) { t.skip("This Windows environment does not permit directory symbolic links: " + error.message); return; }
+  assert.throws(() => openEncryptedDatabase(path.join(linked, "clinic.db"), randomBytes(32)), /real directory/);
+});

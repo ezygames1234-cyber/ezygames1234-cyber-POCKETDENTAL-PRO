@@ -2,12 +2,42 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Database = require("better-sqlite3-multiple-ciphers");
 
+function lstatIfPresent(filename) {
+  try { return fs.lstatSync(filename); }
+  catch (error) {
+    if (error && error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+function requireRealDirectory(directory) {
+  const stat = lstatIfPresent(directory);
+  if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) {
+    throw new Error("The encrypted clinic database folder must be a real directory, not a symbolic link.");
+  }
+}
+
+function requireRegularDatabaseFile(filename) {
+  const stat = lstatIfPresent(filename);
+  if (stat && (!stat.isFile() || stat.isSymbolicLink())) {
+    throw new Error("The encrypted clinic database path must be a regular file, not a symbolic link or special file.");
+  }
+}
+
 function openEncryptedDatabase(filename, key) {
   if (!Buffer.isBuffer(key) || key.length !== 32) {
     throw new TypeError("The local database key must be exactly 32 random bytes.");
   }
   const resolved = path.resolve(filename);
-  fs.mkdirSync(path.dirname(resolved), { recursive: true });
+  const directory = path.dirname(resolved);
+  fs.mkdirSync(directory, { recursive: true });
+  requireRealDirectory(directory);
+
+  // SQLite may create or recover WAL sidecars while opening the database.
+  // Reject pre-existing links/special files rather than following them.
+  requireRegularDatabaseFile(resolved);
+  requireRegularDatabaseFile(resolved + "-wal");
+  requireRegularDatabaseFile(resolved + "-shm");
 
   const db = new Database(resolved);
   try {

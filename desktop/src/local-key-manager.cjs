@@ -4,16 +4,47 @@ const { randomBytes } = require("node:crypto");
 
 const KEY_FILE = "database-key.v1.json";
 
+function lstatIfPresent(filename) {
+  try { return fs.lstatSync(filename); }
+  catch (error) {
+    if (error && error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+function requireRealDirectory(directory) {
+  const stat = lstatIfPresent(directory);
+  if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) {
+    throw new Error("The protected database-key folder must be a real directory. Existing clinic data was not changed.");
+  }
+}
+
+function requireRegularKeyFile(filename) {
+  const stat = lstatIfPresent(filename);
+  if (!stat) return false;
+  if (!stat.isFile() || stat.isSymbolicLink()) {
+    throw new Error("The protected database-key record must be a regular file, not a symbolic link or special file. Existing clinic data was not changed.");
+  }
+  return true;
+}
+
 function atomicWrite(filename, contents) {
   const temp = filename + "." + randomBytes(8).toString("hex") + ".tmp";
-  const fd = fs.openSync(temp, "wx", 0o600);
+  let fd = null;
   try {
+    fd = fs.openSync(temp, "wx", 0o600);
     fs.writeFileSync(fd, contents);
     fs.fsyncSync(fd);
-  } finally {
     fs.closeSync(fd);
+    fd = null;
+    fs.renameSync(temp, filename);
+  } catch (error) {
+    if (fd !== null) {
+      try { fs.closeSync(fd); } catch {}
+    }
+    try { fs.unlinkSync(temp); } catch {}
+    throw error;
   }
-  fs.renameSync(temp, filename);
 }
 
 async function getOrCreateDatabaseKey(userDataPath, storage) {
@@ -27,9 +58,10 @@ async function getOrCreateDatabaseKey(userDataPath, storage) {
 
   const directory = path.resolve(userDataPath);
   fs.mkdirSync(directory, { recursive: true });
+  requireRealDirectory(directory);
   const filename = path.join(directory, KEY_FILE);
 
-  if (fs.existsSync(filename)) {
+  if (requireRegularKeyFile(filename)) {
     let record;
     try {
       record = JSON.parse(fs.readFileSync(filename, "utf8"));
@@ -53,6 +85,8 @@ async function getOrCreateDatabaseKey(userDataPath, storage) {
 
     if (decrypted.shouldReEncrypt) {
       const upgraded = await safeStorage.encryptStringAsync(decrypted.result);
+      // Re-check immediately before replacing the existing record.
+      requireRegularKeyFile(filename);
       atomicWrite(filename, JSON.stringify({ version: 1, encryptedKeyBase64: upgraded.toString("base64") }));
     }
     return key;
@@ -60,10 +94,14 @@ async function getOrCreateDatabaseKey(userDataPath, storage) {
 
   const key = randomBytes(32);
   const encrypted = await safeStorage.encryptStringAsync(key.toString("base64"));
+  // Exclusive temp creation and a final existence check prevent replacing a
+  // key record created by another startup process.
+  if (lstatIfPresent(filename)) {
+    throw new Error("A protected database-key record appeared during initialization. Startup stopped without replacing it.");
+  }
   atomicWrite(filename, JSON.stringify({ version: 1, encryptedKeyBase64: encrypted.toString("base64") }));
   return key;
 }
-
 
 async function storeDatabaseKey(userDataPath, key, storage) {
   if (!Buffer.isBuffer(key) || key.length !== 32) throw new TypeError("Database key must be exactly 32 bytes.");
@@ -74,9 +112,11 @@ async function storeDatabaseKey(userDataPath, key, storage) {
   }
   const directory = path.resolve(userDataPath);
   fs.mkdirSync(directory, { recursive: true });
+  requireRealDirectory(directory);
   const filename = path.join(directory, KEY_FILE);
-  if (fs.existsSync(filename)) throw new Error("A protected database-key record already exists in the restore staging folder.");
+  if (lstatIfPresent(filename)) throw new Error("A protected database-key record already exists in the restore staging folder.");
   const encrypted = await safeStorage.encryptStringAsync(key.toString("base64"));
+  if (lstatIfPresent(filename)) throw new Error("A protected database-key record appeared during restore. It was not replaced.");
   atomicWrite(filename, JSON.stringify({ version: 1, encryptedKeyBase64: encrypted.toString("base64") }));
   return filename;
 }
