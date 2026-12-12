@@ -138,8 +138,8 @@ class LocalSyncOutboxService {
       UPDATE local_sync_outbox
       SET status='SYNCED', server_receipt_json=?, synced_at=?, updated_at=?,
           lease_token=NULL, lease_expires_at=NULL, last_error_code=NULL, last_error_message=NULL
-      WHERE id=? AND practice_id=? AND status='IN_FLIGHT' AND lease_token=?
-    `).run(receiptJson, now, now, eventId, actor.practiceId, leaseToken);
+      WHERE id=? AND practice_id=? AND status='IN_FLIGHT' AND lease_token=? AND lease_expires_at > ?
+    `).run(receiptJson, now, now, eventId, actor.practiceId, leaseToken, now);
     if (result.changes !== 1) throw new Error("The synchronization lease is no longer valid; reload the queue before continuing.");
     return { id: eventId, status: "SYNCED", syncedAt: now };
   }
@@ -161,8 +161,8 @@ class LocalSyncOutboxService {
       UPDATE local_sync_outbox
       SET status='RETRY', next_attempt_at=?, last_error_code=?, last_error_message=?,
           lease_token=NULL, lease_expires_at=NULL, updated_at=?
-      WHERE id=? AND practice_id=? AND status='IN_FLIGHT' AND lease_token=?
-    `).run(nextAttemptAt, errorCode, errorMessage, nowIso, eventId, actor.practiceId, leaseToken);
+      WHERE id=? AND practice_id=? AND status='IN_FLIGHT' AND lease_token=? AND lease_expires_at > ?
+    `).run(nextAttemptAt, errorCode, errorMessage, nowIso, eventId, actor.practiceId, leaseToken, nowIso);
     if (result.changes !== 1) throw new Error("The synchronization lease is no longer valid; reload the queue before continuing.");
     return { id: eventId, status: "RETRY", nextAttemptAt };
   }
@@ -178,8 +178,8 @@ class LocalSyncOutboxService {
       UPDATE local_sync_outbox
       SET status='CONFLICT', last_error_code=?, last_error_message=?,
           lease_token=NULL, lease_expires_at=NULL, updated_at=?
-      WHERE id=? AND practice_id=? AND status='IN_FLIGHT' AND lease_token=?
-    `).run(conflictCode, detail, now, eventId, actor.practiceId, leaseToken);
+      WHERE id=? AND practice_id=? AND status='IN_FLIGHT' AND lease_token=? AND lease_expires_at > ?
+    `).run(conflictCode, detail, now, eventId, actor.practiceId, leaseToken, now);
     if (result.changes !== 1) throw new Error("The synchronization lease is no longer valid; reload the queue before continuing.");
     return { id: eventId, status: "CONFLICT" };
   }
