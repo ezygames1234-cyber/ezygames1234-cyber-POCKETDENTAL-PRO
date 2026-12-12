@@ -25,6 +25,11 @@ export default function DesktopHandbookPage(){
   if (!term) return sections;
   return sections.filter(section => [section.title,...section.steps].join(" ").toLocaleLowerCase().includes(term));
  },[search]);
+ const visibleStandards = useMemo(() => {
+  const term = search.trim().toLocaleLowerCase();
+  if (!term) return standards;
+  return standards.filter(item => item.toLocaleLowerCase().includes(term));
+ },[search]);
 
  return <main className="desktop-handbook" style={{maxWidth:1040,margin:"0 auto",padding:"28px 20px 60px",color:"#0B1F44"}}>
   <div className="handbook-screen-only" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
@@ -40,7 +45,7 @@ export default function DesktopHandbookPage(){
     <input id="handbook-search" type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Try: RVG, consent, backup, payments…" style={{flex:"1 1 320px",minWidth:0,padding:"11px 12px",border:"1px solid #CBD5E1",borderRadius:8,fontSize:14,color:"#17365D",background:"#fff"}} />
     {search && <button type="button" onClick={()=>setSearch("")} style={{padding:"10px 13px",border:"1px solid #CBD5E1",borderRadius:8,background:"#fff",color:"#17365D",fontWeight:600,cursor:"pointer"}}>Clear search</button>}
    </div>
-   <p aria-live="polite" style={{margin:0,fontSize:12,color:"#64748B"}}>{visibleSections.length} of {sections.length} modules shown</p>
+   <p aria-live="polite" style={{margin:0,fontSize:12,color:"#64748B"}}>{visibleSections.length} of {sections.length} modules · {visibleStandards.length} of {standards.length} operating standards shown</p>
   </div>
   <nav className="handbook-screen-only" aria-label="Handbook contents" style={{display:"flex",flexWrap:"wrap",gap:8,margin:"12px 0 22px"}}>
    {visibleSections.map(section=><a key={section.id} href={"#"+section.id} style={{padding:"7px 10px",border:"1px solid #CBD5E1",borderRadius:8,color:"#17365D",background:"#fff",fontSize:12,textDecoration:"none"}}>{section.title.replace(/^\d+\. /,"")}</a>)}
@@ -50,12 +55,12 @@ export default function DesktopHandbookPage(){
     <h2 style={{fontSize:19,margin:"0 0 10px"}}>{section.title}</h2>
     <ol style={{margin:0,paddingLeft:22,lineHeight:1.75,color:"#334155"}}>{section.steps.map(step=><li key={step} style={{paddingLeft:4,marginBottom:5}}>{step}</li>)}</ol>
    </section>)}
-   {visibleSections.length===0 && <section aria-live="polite" style={{background:"#F5F7FA",border:"1px solid #DCE4EF",borderRadius:12,padding:20,color:"#52627A"}}><h2 style={{fontSize:18,margin:"0 0 6px",color:"#17365D"}}>No matching handbook topic</h2><p style={{margin:0}}>Try a different word, such as patient, chart, consent, laboratory, inventory or backup.</p></section>}
+   {visibleSections.length===0 && visibleStandards.length===0 && <section aria-live="polite" style={{background:"#F5F7FA",border:"1px solid #DCE4EF",borderRadius:12,padding:20,color:"#52627A"}}><h2 style={{fontSize:18,margin:"0 0 6px",color:"#17365D"}}>No matching handbook topic</h2><p style={{margin:0}}>Try a different word, such as patient, chart, consent, laboratory, inventory or backup.</p></section>}
   </div>
-  <section style={{marginTop:18,background:"#EAF3FF",border:"1px solid #B8D7F5",borderRadius:12,padding:18}}>
+  {visibleStandards.length>0 && <section style={{marginTop:18,background:"#EAF3FF",border:"1px solid #B8D7F5",borderRadius:12,padding:18}}>
    <h2 style={{fontSize:19,margin:"0 0 10px"}}>Daily operating standards</h2>
-   <ul style={{margin:0,paddingLeft:22,lineHeight:1.75}}>{standards.map(item=><li key={item}>{item}</li>)}</ul>
-  </section>
+   <ul style={{margin:0,paddingLeft:22,lineHeight:1.75}}>{visibleStandards.map(item=><li key={item}>{item}</li>)}</ul>
+  </section>}
   <p style={{marginTop:18,color:"#64748B",fontSize:12,lineHeight:1.6}}>This offline handbook provides operational guidance. It does not replace clinical judgment, statutory requirements, clinic policy or verification of the actual patient record. Some advanced workflows may not yet be available in the Windows migration build.</p>
   <style>{`@media print {
     @page { size: A4; margin: 14mm; }
