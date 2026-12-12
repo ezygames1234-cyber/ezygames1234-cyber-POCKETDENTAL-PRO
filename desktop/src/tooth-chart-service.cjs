@@ -185,6 +185,13 @@ class ToothChartService {
     const auditId = randomUUID();
     const now = new Date().toISOString();
     const save = this.db.transaction(() => {
+      const currentSession = this.db.prepare(
+        "SELECT status FROM tooth_chart_sessions WHERE id = ? AND practice_id = ? AND patient_id = ?"
+      ).get(sessionId, actor.practiceId, patient.id);
+      if (!currentSession || currentSession.status !== "OPEN") {
+        throw new Error("Choose an open examination session before editing the chart.");
+      }
+
       const existing = this.db.prepare(`
         SELECT id, lifecycle_state AS lifecycleState
         FROM tooth_surface_items
@@ -198,13 +205,16 @@ class ToothChartService {
         if (existing.lifecycleState === "PLANNED" && lifecycleState === "BASELINE") {
           throw new Error("Planned clinical work cannot be reset to baseline.");
         }
-        this.db.prepare(`
+        const updated = this.db.prepare(`
           UPDATE tooth_surface_items
           SET lifecycle_state = ?, notes = ?, updated_by = ?, updated_at = ?
           WHERE id = ? AND practice_id = ? AND patient_id = ? AND session_id = ?
         `).run(lifecycleState, notes, actor.userId, now, existing.id, actor.practiceId, patient.id, sessionId);
+        if (updated.changes !== 1) {
+          throw new Error("The chart finding was not saved; confirm the examination is still open.");
+        }
       } else {
-        this.db.prepare(`
+        const inserted = this.db.prepare(`
           INSERT INTO tooth_surface_items(
             id, practice_id, patient_id, session_id, dentition_type, fdi_code,
             surface_code, finding_code, lifecycle_state, notes, created_by, updated_by, created_at, updated_at
@@ -213,6 +223,9 @@ class ToothChartService {
           itemId, actor.practiceId, patient.id, sessionId, dentitionType, fdiCode,
           surfaceCode, findingCode, lifecycleState, notes, actor.userId, actor.userId, now, now
         );
+        if (inserted.changes !== 1) {
+          throw new Error("The chart finding was not saved; confirm the examination is still open.");
+        }
       }
 
       this.db.prepare(`

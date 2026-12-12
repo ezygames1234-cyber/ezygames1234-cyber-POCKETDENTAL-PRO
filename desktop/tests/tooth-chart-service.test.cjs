@@ -174,6 +174,59 @@ test("FDI session creation rolls back session and audit when outbox enqueue fail
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
 });
 
+
+test("FDI surface insert does not emit audit or sync events when SQLite ignores the insert", (t) => {
+  const { db, patient, chart } = createChartServices(t);
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Synthetic ignored insert" });
+  const auditBefore = db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_SURFACE_ITEM_SAVED'").get().count;
+  const outboxBefore = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_ignore_surface_insert
+    BEFORE INSERT ON tooth_surface_items
+    WHEN NEW.session_id = '${session.id}'
+    BEGIN SELECT RAISE(IGNORE); END;
+  `);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "PLANNED",
+    notes: "Synthetic ignored insert"
+  }), /chart finding was not saved/);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_items WHERE session_id=?").get(session.id).count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events WHERE session_id=?").get(session.id).count, 0);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_SURFACE_ITEM_SAVED'").get().count, auditBefore);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
+});
+
+test("FDI surface update does not emit audit or sync events when SQLite ignores the update", (t) => {
+  const { db, patient, chart } = createChartServices(t);
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Synthetic ignored update" });
+  const item = chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "PLANNED",
+    notes: "Original synthetic note"
+  });
+  const eventsBefore = db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events WHERE session_id=?").get(session.id).count;
+  const auditBefore = db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_SURFACE_ITEM_SAVED'").get().count;
+  const outboxBefore = db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count;
+  db.exec(`
+    CREATE TRIGGER synthetic_ignore_surface_update
+    BEFORE UPDATE ON tooth_surface_items
+    WHEN OLD.id = '${item.id}'
+    BEGIN SELECT RAISE(IGNORE); END;
+  `);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "COMPLETED",
+    notes: "This update must not be reported as saved"
+  }), /chart finding was not saved/);
+  const saved = db.prepare("SELECT lifecycle_state AS lifecycleState, notes FROM tooth_surface_items WHERE id=?").get(item.id);
+  assert.equal(saved.lifecycleState, "PLANNED");
+  assert.equal(saved.notes, "Original synthetic note");
+  assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events WHERE session_id=?").get(session.id).count, eventsBefore);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_SURFACE_ITEM_SAVED'").get().count, auditBefore);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
+});
+
 test("FDI signing does not emit audit or sync events when the guarded status update affects no row", (t) => {
   const { db, patient, chart } = createChartServices(t);
   const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Synthetic guarded sign" });
