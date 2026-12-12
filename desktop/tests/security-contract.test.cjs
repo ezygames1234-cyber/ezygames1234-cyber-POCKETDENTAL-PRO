@@ -46,3 +46,13 @@ test("offline CSV report export uses the explicit preload bridge and native save
   assert.match(main, /dialog\.showSaveDialog/);
   assert.match(main, /reportService\.toCsv\(report\)/);
 });
+
+test("Windows offline sign-in stays local while the PWA keeps email/password authentication", () => {
+  const pwaLogin = fs.readFileSync(path.join(root, "..", "web", "src", "app", "login", "page.tsx"), "utf8");
+  const windowsAuthSurface = [main, preload, html, renderer].join("\\n");
+  assert.doesNotMatch(windowsAuthSurface, /signInWithOAuth|GoogleOAuthProvider|google\\.accounts|Continue with Google/i);
+  assert.match(html, /LOCAL SIGN IN/);
+  assert.match(renderer, /window\\.pocketDental\\.login\\(/);
+  assert.match(pwaLogin, /supabase\\.auth\\.signInWithPassword\\(/);
+  assert.match(pwaLogin, /type="email"/);
+});
