@@ -32,6 +32,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     const {data} = await supabase.storage.from("pocketdental-rvg").createSignedUrl(item.storage_path,3600);
     return data?.signedUrl ? {...item,signed_url:data.signedUrl} : null;
   }));
+  const availableRadiographs = signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null);
   const canEditChart=["owner","admin","dentist"].includes(member.role);
   const canBill=["owner","admin","receptionist","accountant"].includes(member.role);
   const canAddNote=["owner","admin","dentist","assistant"].includes(member.role);
@@ -50,10 +51,10 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       <div className="clinical-overview"><div><b>Address</b><span>{patient.address || "Not recorded"}</span></div><div><b>Emergency contact</b><span>{patient.emergency_contact || "Not recorded"}</span></div><div><b>Medical alerts</b><span>{patient.medical_alerts?.length ? patient.medical_alerts.join(", ") : "None recorded"}</span></div></div>
     </section>
     <section className="patients-card"><div className="patients-card-head"><div><h2>Surface-level findings and treatment status</h2><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
-      <FdiSurfaceChart patientId={id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill}/>
+      <FdiSurfaceChart patientId={id} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill} radiographs={availableRadiographs}/>
     </section>
     <section className="patients-card" id="rvg-images"><div className="patients-card-head"><div><h2>RVG and dental imaging</h2><p>Private patient-linked X-rays · FDI tooth tagging · Image adjustments.</p></div></div>
-      <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null)} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""}/>
+      <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={availableRadiographs} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""}/>
     </section>
     {canAddNote && <section className="patients-card"><div className="patients-card-head"><div><h2>Add clinical note</h2><p>New notes are saved as unsigned entries. Existing notes are not overwritten.</p></div></div>
       <form action={addClinicalNote} className="clinical-form"><input type="hidden" name="patient_id" value={id}/>

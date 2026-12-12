@@ -3,8 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { saveToothSurfaceItem } from "./actions";
+import PatientExplanation from "./patient-explanation";
 
 type Dentition = "ADULT" | "PRIMARY";
+type ExplanationImage = { id:string; original_file_name:string; fdi_code:string; notes:string; created_at:string; signed_url:string; };
 type SurfaceItem = {
   id: string; dentition_type: string; fdi_code: string; surface_code: string;
   finding_code: string; lifecycle_state: string; notes: string | null; created_at: string;
@@ -24,8 +26,8 @@ const states = [["BASELINE","Existing / baseline"],["PLANNED","Recommended / pla
 const findingLabel = Object.fromEntries(findings) as Record<string,string>;
 const stateLabel = Object.fromEntries(states) as Record<string,string>;
 
-export default function FdiSurfaceChart({ patientId, items, canEdit, canBill }: {
-  patientId: string; items: SurfaceItem[]; canEdit: boolean; canBill: boolean;
+export default function FdiSurfaceChart({ patientId, items, canEdit, canBill, radiographs }: {
+  patientId: string; items: SurfaceItem[]; canEdit: boolean; canBill: boolean; radiographs: ExplanationImage[];
 }) {
   const [dentitionView,setDentitionView] = useState<"ADULT"|"PRIMARY"|"MIXED">("ADULT");
   const [selected,setSelected] = useState<string[]>([]);
@@ -128,6 +130,7 @@ export default function FdiSurfaceChart({ patientId, items, canEdit, canBill }: 
         <span>{findingLabel[item.finding_code]??item.finding_code}</span>
         <em data-state={item.lifecycle_state}>{stateLabel[item.lifecycle_state]??item.lifecycle_state}</em>
         {item.notes&&<small>{item.notes}</small>}
+        <PatientExplanation patientId={patientId} sourceItemId={item.id} toothCode={item.fdi_code} dentitionType={item.dentition_type} surfaceCode={item.surface_code} findingCode={item.finding_code} lifecycleState={item.lifecycle_state} notes={item.notes??""} radiographs={radiographs}/>
         {canEdit&&item.lifecycle_state==="PLANNED"&&<Link className="fdi-handoff-link" href={`/treatment-plans?patient=${patientId}&tooth=${item.fdi_code}&procedure=${encodeURIComponent(findingLabel[item.finding_code]??item.finding_code)}&source=${item.id}`}>Create treatment estimate →</Link>}
         {canBill&&item.lifecycle_state==="COMPLETED"&&<Link className="fdi-handoff-link" href={`/billing?patient=${patientId}&description=${encodeURIComponent((findingLabel[item.finding_code]??item.finding_code)+" · FDI "+item.fdi_code)}&source=${item.id}`}>Prepare invoice →</Link>}
       </article>)}</div> : <p className="patient-empty">No surface-level findings recorded yet.</p>}
