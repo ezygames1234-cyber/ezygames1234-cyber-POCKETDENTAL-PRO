@@ -87,6 +87,10 @@ test("radiographs may be linked only to an open examination for the same patient
   assert.equal(linked.chartSessionId, session.id);
   assert.equal(service.list(patient.id)[0].chartSessionId, session.id);
   assert.equal(service.get(patient.id, linked.id).chartSessionId, session.id);
+  charts.signSession(patient.id, session.id);
+  assert.equal(db.prepare("SELECT tooth_chart_session_id FROM patient_radiographs WHERE id=?").get(linked.id).tooth_chart_session_id, session.id);
+  assert.throws(() => db.prepare("UPDATE patient_radiographs SET tooth_chart_session_id=NULL WHERE id=?").run(linked.id), /immutable/);
+  assert.throws(() => db.prepare("DELETE FROM patient_radiographs WHERE id=?").run(linked.id), /cannot be deleted/);
   const other = new PatientService(db, auth).register({ fullName: "Other linked fixture", phone: "9000000090", gender: "Other" });
   assert.throws(() => service.addBuffer(patient.id, { imageType: "RVG", chartSessionId: "missing-session" }, pngFixture()), /open examination belonging to this patient/);
   const signed = charts.createSession(patient.id, { examinationDate: new Date().toISOString().slice(0,10), title: "To be signed" });
