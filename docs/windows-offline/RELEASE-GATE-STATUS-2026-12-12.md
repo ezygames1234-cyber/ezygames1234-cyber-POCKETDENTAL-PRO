@@ -9,15 +9,15 @@ This is a verification ledger, not a production-readiness declaration.
 
 ## Latest automated verification
 
-All three PR workflows completed successfully on implementation source commit `dc5da8365fdaceb623bc3ba0372d035ed856da6f`:
+The implementation source commit `dc5da8365fdaceb623bc3ba0372d035ed856da6f` passed all three PR workflows. The latest branch-head commit `7991c7d0981997626e53c1a22aa0427c0136bad4` also completed all applicable workflows successfully:
 
-| Workflow | Run | Result |
+| Workflow on latest branch head | Run | Result |
 |---|---:|---|
-| Windows Offline Project Checks | [48930903465](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48930903465) | PASS |
-| Web CI | [48930903468](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48930903468) | PASS — dependency install, report-only security audit, typecheck, Next.js build and Cloudflare OpenNext build |
-| Windows Installer Build | [48930903467](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48930903467) | PASS — automated checks, web build, Windows packaging and installer artifact upload |
+| Windows Offline Project Checks | [48940724424](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48940724424) | PASS |
+| Web CI | [48940724426](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48940724426) | PASS |
+| Windows Installer Build | [48940724586](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48940724586) | PASS — automated checks, web build, Windows packaging and installer upload |
 
-The Windows installer artifact is a CI test artifact only, not a final release or user-acceptance sign-off. The artifact expires on 26 December 2026. No test suite was repeated for this ledger correction; the results above are tied to the implementation source commit, not to this documentation-only update.
+The latest installer workflow uploaded CI artifact `pocketdental-pro-windows-installer-x64` (artifact ID `16602507270`, 159,451,024 bytes), expiring 26 December 2026. It is a CI test artifact only, not a final release or user-acceptance sign-off. The build diagnostic log is artifact `16602477323`. No tests were manually repeated; the three latest runs were automatically triggered by the branch-head commit.
 
 The installer workflow uses `cancel-in-progress: false`, so a newer run does not automatically cancel an in-progress installer build for the same concurrency group. The manual Windows Desktop POC workflow remains manual-only because the installer workflow already runs the desktop test suite; this avoids duplicate execution of the same checks. Reuse passing test evidence and rerun only suites affected by a later source change or a failure requiring targeted investigation.
 
