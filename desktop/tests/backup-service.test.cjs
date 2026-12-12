@@ -10,6 +10,11 @@ const { LocalAuthService } = require("../src/local-auth-service.cjs");
 const { PatientService } = require("../src/patient-service.cjs");
 const { createBackup, verifyBackup, restoreBackupToDirectory } = require("../src/backup-service.cjs");
 const { RadiographService } = require("../src/radiograph-service.cjs");
+const { AppointmentService } = require("../src/appointment-service.cjs");
+const { TreatmentPlanService } = require("../src/treatment-plan-service.cjs");
+const { BillingService } = require("../src/billing-service.cjs");
+const { LabOrderService } = require("../src/lab-order-service.cjs");
+const { InventoryService } = require("../src/inventory-service.cjs");
 
 test("encrypted backup restores with recovery passphrase and rejects wrong password or tampering", (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-backup-test-"));
@@ -31,6 +36,31 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
   const radiographs = new RadiographService(db, auth, databaseKey);
   const imageBytes = Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,1,0,0,0,1]);
   const radiograph = radiographs.addBuffer(patient.id, { imageType: "RVG", label: "Synthetic backup RVG", fdiCode: "36" }, imageBytes);
+
+  // Build one representative cross-module clinic record set before taking the snapshot.
+  const branch = patients.listBranches()[0];
+  const appointmentDay = new Date(Date.now() + 3 * 86400000 + 330 * 60000).toISOString().slice(0, 10);
+  const appointment = new AppointmentService(db, auth).create({
+    patientId: patient.id, branchId: branch.id, startsAt: appointmentDay + "T10:00",
+    duration: 30, reason: "Synthetic backup review", submissionKey: "backup-restore-appointment"
+  });
+  const treatmentPlans = new TreatmentPlanService(db, auth);
+  const plan = treatmentPlans.create(patient.id, {
+    title: "Synthetic backup treatment",
+    items: [{ procedureName: "Restoration", fdiCode: "36", quantity: 1, unitFeePaise: 125000 }]
+  });
+  treatmentPlans.updateStatus(patient.id, plan.id, "ACTIVE");
+  const billing = new BillingService(db, auth);
+  const invoice = billing.create(patient.id, { treatmentPlanId: plan.id, notes: "Synthetic backup invoice" });
+  billing.issue(patient.id, invoice.id);
+  billing.recordPayment(patient.id, invoice.id, { amountPaise: 25000, paymentMethod: "UPI", reference: "SYNTHETIC-BACKUP" });
+  const lab = new LabOrderService(db, auth).create(patient.id, {
+    treatmentPlanId: plan.id, workType: "Synthetic Zirconia Crown", labName: "Synthetic Backup Lab",
+    dueDate: "2027-01-15", feePaise: 50000, fdiCode: "36"
+  });
+  const inventory = new InventoryService(db, auth);
+  const stock = inventory.create({ itemName: "Synthetic Zirconia Block", category: "Dental material", unit: "PCS", reorderLevelMilli: 1000 });
+  inventory.move(stock.id, { movementType: "STOCK_IN", quantityMilli: 5000, notes: "Synthetic backup stock" });
 
   const destination = path.join(folder, "exports");
   const passphrase = "Portable-Recovery-Passphrase-2026";
@@ -59,6 +89,21 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
   const restoredImage = restoredRadiographs.get(patient.id, radiograph.id);
   assert.equal(restoredImage.fdiCode, "36");
   assert.deepEqual(Buffer.from(restoredImage.base64, "base64"), imageBytes, "encrypted RVG bytes must survive backup and clean-directory restore");
+
+  assert.equal(restoredDb.prepare("SELECT id FROM appointments WHERE id=? AND patient_id=?").get(appointment.id, patient.id).id, appointment.id);
+  const restoredPlan = new TreatmentPlanService(restoredDb, restoredAuth).get(patient.id, plan.id);
+  assert.equal(restoredPlan.status, "ACTIVE");
+  assert.equal(restoredPlan.items[0].fdiCode, "36");
+  const restoredInvoice = new BillingService(restoredDb, restoredAuth).get(patient.id, invoice.id);
+  assert.equal(restoredInvoice.status, "PARTIALLY_PAID");
+  assert.equal(restoredInvoice.paidPaise, 25000);
+  assert.equal(restoredInvoice.balancePaise, 100000);
+  const restoredLab = new LabOrderService(restoredDb, restoredAuth).get(patient.id, lab.id);
+  assert.equal(restoredLab.workType, "Synthetic Zirconia Crown");
+  assert.equal(restoredLab.events.length, 1);
+  const restoredStock = new InventoryService(restoredDb, restoredAuth).list().find(item => item.id === stock.id);
+  assert.equal(restoredStock.currentQuantityMilli, 5000);
+  assert.equal(restoredDb.prepare("SELECT count(*) AS count FROM audit_logs").get().count > 0, true);
   restoredDb.close();
   assert.throws(() => restoreBackupToDirectory(result.backupPath, passphrase, restoreDirectory), /already exists/);
 
