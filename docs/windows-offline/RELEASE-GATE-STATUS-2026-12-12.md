@@ -3,13 +3,13 @@
 **Checked:** 12 December 2026  
 **Branch:** `feature/windows-offline-desktop`  
 **PR:** #12 — draft, open and unmerged  
-**Latest verified branch commit:** `0c723fd7af7ba0ad14782b0a492ff2f0ee7f2c14`
+**Latest verified branch commit:** `c8a233c376a3136b39c1c61eb1f14889c17fa84b`
 
 This is a verification ledger, not a production-readiness declaration.
 
 ## Latest automated verification
 
-All three PR workflows completed successfully on `0c723fd`:
+All three PR workflows completed successfully on source commit `0c723fd7af7ba0ad14782b0a492ff2f0ee7f2c14`:
 
 | Workflow | Run | Result |
 |---|---:|---|
@@ -17,9 +17,9 @@ All three PR workflows completed successfully on `0c723fd`:
 | Web CI | [48929658979](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48929658979) | PASS |
 | Windows Installer Build | [48929659019](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/48929659019) | PASS; installer artifact uploaded |
 
-The installer workflow now uses `cancel-in-progress: false`, so a newer run does not automatically cancel an in-progress installer build for the same concurrency group. The manual Windows Desktop POC workflow remains manual-only because the installer workflow already runs the desktop test suite; this avoids duplicate execution of the same checks.
+The installer workflow uses `cancel-in-progress: false`, so a newer run does not automatically cancel an in-progress installer build for the same concurrency group. The manual Windows Desktop POC workflow remains manual-only because the installer workflow already runs the desktop test suite; this avoids duplicate execution of the same checks.
 
-These passing runs are tied to commit `0c723fd`. Reuse them for this commit; rerun only when later changes affect their coverage or a failure requires a targeted rerun. The installer artifact is a CI test artifact, not a final release.
+Commit `c8a233c` only consolidates release-gate and build-automation documentation. No tests were run for that documentation-only commit. The passing workflow results above remain evidence for `0c723fd`, not a new test result for `c8a233c`. Reuse the earlier results and rerun only suites affected by a later source change or a failure requiring targeted investigation. The installer artifact is a CI test artifact, not a final release.
 
 ## Implemented Windows foundations evidenced in the branch
 
