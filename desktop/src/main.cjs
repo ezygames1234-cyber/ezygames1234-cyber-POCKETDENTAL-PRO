@@ -6,6 +6,7 @@ const { pathToFileURL } = require("node:url");
 const { resolveWebBundleDirectory, startLocalWebServer } = require("./local-web-server.cjs");
 const { getOrCreateDatabaseKey, storeDatabaseKey } = require("./local-key-manager.cjs");
 const { getOrCreateInstallationIdentity } = require("./installation-identity.cjs");
+const { getTrialStatus } = require("./trial-service.cjs");
 const { resolveClinicDataDirectory } = require("./data-directory.cjs");
 const { swapClinicDataDirectory } = require("./clinic-data-swap.cjs");
 const { openEncryptedDatabase } = require("./local-database.cjs");
@@ -37,6 +38,7 @@ app.setAppUserModelId(APP_ID);
 let localDatabase = null;
 let databaseKeyBuffer = null;
 let installationIdentity = null;
+let trialStatus = null;
 let databasePath = null;
 let userDataPath = null;
 let clinicDataPath = null;
@@ -85,7 +87,12 @@ function registerIpcHandlers() {
       mode: localWebServer ? "desktop-web-shell" : "offline-desktop-poc",
       persistence: "encrypted-sqlite-ready",
       deviceId: installationIdentity.deviceId,
-      deviceIdentityType: installationIdentity.identityType
+      deviceIdentityType: installationIdentity.identityType,
+      trialStatus: trialStatus.status,
+      trialDays: trialStatus.trialDays,
+      trialDaysRemaining: trialStatus.daysRemaining,
+      trialStartedAt: trialStatus.startedAt,
+      trialExpiresAt: trialStatus.expiresAt
     };
   });
 
@@ -497,6 +504,7 @@ app.whenReady().then(async () => {
   try {
     userDataPath = app.getPath("userData");
     installationIdentity = await getOrCreateInstallationIdentity(userDataPath);
+    trialStatus = await getTrialStatus(userDataPath);
     clinicDataPath = resolveClinicDataDirectory(userDataPath);
     databaseKeyBuffer = await getOrCreateDatabaseKey(clinicDataPath);
     databasePath = path.join(clinicDataPath, "clinic.sqlite");
