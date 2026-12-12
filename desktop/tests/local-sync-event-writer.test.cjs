@@ -40,3 +40,17 @@ test("rejects missing actors, malformed identities and oversized payloads", () =
     aggregateType: "PATIENT", aggregateId: "x", eventType: "PATIENT_ADDED", payload: { data: "x".repeat(270000) }
   }), /invalid or too large/);
 });
+
+
+test("rejects non-object payloads and malformed event timestamps before inserting an outbox row", () => {
+  const { db, read } = fixture();
+  const actor = { practiceId: "practice-1", userId: "user-1" };
+  const base = { aggregateType: "PATIENT", aggregateId: "patient-1", eventType: "PATIENT_UPDATED" };
+  for (const payload of [null, "patient", 42, true, [], undefined]) {
+    assert.throws(() => enqueueSyncEventInTransaction(db, actor, { ...base, payload }), /payload must be a JSON object/);
+  }
+  assert.throws(() => enqueueSyncEventInTransaction(db, actor, {
+    ...base, payload: { patientId: "patient-1" }, createdAt: "not-a-date"
+  }), /valid ISO 8601 timestamp/);
+  assert.equal(read(), null, "invalid events must not reach the SQLite insert");
+});

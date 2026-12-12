@@ -15,11 +15,24 @@ function enqueueSyncEventInTransaction(db, actor, input) {
       !/^[A-Z][A-Z0-9_]{1,79}$/.test(eventType)) {
     throw new Error("Invalid offline synchronization event identity.");
   }
-  const payloadJson = JSON.stringify(input.payload);
-  if (!payloadJson || payloadJson === "null" || Buffer.byteLength(payloadJson, "utf8") > MAX_EVENT_BYTES) {
+  const payload = input && input.payload;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+      (Object.getPrototypeOf(payload) !== Object.prototype && Object.getPrototypeOf(payload) !== null)) {
+    throw new Error("Offline synchronization payload must be a JSON object.");
+  }
+  let payloadJson;
+  try {
+    payloadJson = JSON.stringify(payload);
+  } catch {
     throw new Error("Offline synchronization payload is invalid or too large.");
   }
-  const now = String(input.createdAt || new Date().toISOString());
+  if (!payloadJson || Buffer.byteLength(payloadJson, "utf8") > MAX_EVENT_BYTES) {
+    throw new Error("Offline synchronization payload is invalid or too large.");
+  }
+  const now = input.createdAt === undefined ? new Date().toISOString() : String(input.createdAt);
+  if (Number.isNaN(Date.parse(now)) || new Date(now).toISOString() !== now) {
+    throw new Error("Offline synchronization event timestamp must be a valid ISO 8601 timestamp.");
+  }
   const id = randomUUID();
   const idempotencyKey = randomUUID();
   const payloadSha256 = createHash("sha256").update(payloadJson).digest("hex");
