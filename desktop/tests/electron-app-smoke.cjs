@@ -10,7 +10,8 @@ const { getOrCreateDatabaseKey } = require("../src/local-key-manager.cjs");
 const { openEncryptedDatabase } = require("../src/local-database.cjs");
 
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-app-e2e-"));
-reportCsvPath = path.join(userData, "synthetic-clinic-report.csv");
+const reportCsvPath = path.join(userData, "synthetic-clinic-report.csv");
+const backupRoot = path.join(userData, "synthetic-backups");
 const clinicData = path.join(userData, "clinic-data");
 const syntheticRvgPath = path.join(userData, "synthetic-rvg.png");
 fs.writeFileSync(syntheticRvgPath, Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,1,0,0,0,1]));
@@ -30,7 +31,9 @@ let e2eTreatmentPlanId = null;
 let e2eInvoiceId = null;
 let e2eLabOrderId = null;
 let e2eInventoryItemId = null;
-let reportCsvPath = null;
+let backupPath = null;
+let cancelNextBackupPicker = false;
+let parentedBackupPickerCount = 0;
 let cancelNextReportExport = false;
 let parentedSaveDialogCount = 0;
 let cancelNextRadiographImport = false;
@@ -40,9 +43,22 @@ let finalized = false;
 // The production IPC handler uses a native confirmation dialog. Accept it in this
 // synthetic unattended workflow so the smoke test exercises the real sign/lock path.
 let parentedConfirmationCount = 0;
+let restoreConfirmationCount = 0;
 electron.dialog.showOpenDialog = async (...args) => {
-  assert.equal(args.length, 2, "radiograph file picker must be parented to the active POCKETDENTAL PRO window");
-  assert.ok(args[0] instanceof BrowserWindow, "radiograph picker parent must be the active BrowserWindow");
+  assert.equal(args.length, 2, "native folder and file pickers must be parented to the active POCKETDENTAL PRO window");
+  assert.ok(args[0] instanceof BrowserWindow, "native picker parent must be the active BrowserWindow");
+  const title = args[1].title;
+  if (title === "Choose a folder for the encrypted clinic backup") {
+    parentedBackupPickerCount += 1;
+    if (cancelNextBackupPicker) { cancelNextBackupPicker = false; return { canceled: true, filePaths: [] }; }
+    return { canceled: false, filePaths: [backupRoot] };
+  }
+  if (title === "Select the POCKETDENTAL PRO backup folder" || title === "Select the POCKETDENTAL PRO backup to restore") {
+    parentedBackupPickerCount += 1;
+    assert.ok(backupPath, "a completed synthetic backup must exist before verification or restore");
+    return { canceled: false, filePaths: [backupPath] };
+  }
+  assert.equal(title, "Choose a patient dental image");
   parentedRadiographPickerCount += 1;
   if (cancelNextRadiographImport) { cancelNextRadiographImport = false; return { canceled: true, filePaths: [] }; }
   return { canceled: false, filePaths: [syntheticRvgPath] };
@@ -60,6 +76,13 @@ electron.dialog.showMessageBox = async (...args) => {
   assert.equal(args.length, 2, "native confirmation dialogs must be parented to the active POCKETDENTAL PRO window");
   assert.ok(args[0] instanceof BrowserWindow, "native confirmation dialog parent must be the active BrowserWindow");
   parentedConfirmationCount += 1;
+  if (args[1].title === "Replace the current clinic workspace?") {
+    restoreConfirmationCount += 1;
+    assert.deepEqual(args[1].buttons, ["Cancel", "Create safety backup and restore"]);
+    assert.equal(args[1].defaultId, 0);
+    assert.equal(args[1].cancelId, 0);
+    return { response: 0, checkboxChecked: false };
+  }
   return { response: 1, checkboxChecked: false };
 };
 
@@ -94,7 +117,12 @@ app.on("before-quit", (event) => {
         assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_items WHERE session_id=?").get(e2eFollowupSessionId).count, 1);
         assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events").get().count, 2);
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_CHART_SESSION_SIGNED'").get().count, 1);
-        assert.equal(parentedConfirmationCount, 1, "the sign-and-lock confirmation must be shown as a child of the app window");
+        assert.equal(parentedConfirmationCount, 2, "sign/lock and restore confirmations must be shown as children of the app window");
+        assert.equal(restoreConfirmationCount, 1, "restore must present exactly one native confirmation before changing clinic data");
+        assert.equal(parentedBackupPickerCount, 4, "cancelled create, successful create, verify and restore pickers must all be parented to the app window");
+        assert.equal(fs.readdirSync(backupRoot).filter((name) => !name.endsWith(".partial")).length, 1, "exactly one complete encrypted backup must be published");
+        assert.equal(fs.existsSync(path.join(userData, "pre-restore-backups")), false, "cancelling restore must not create a safety backup or begin replacement");
+
         assert.equal(db.prepare("SELECT status FROM treatment_plans WHERE id=?").get(e2eTreatmentPlanId).status, "ACTIVE");
         assert.equal(db.prepare("SELECT status,total_paise FROM local_invoices WHERE id=?").get(e2eInvoiceId).status, "PAID");
         assert.equal(db.prepare("SELECT COALESCE(SUM(amount_paise),0) AS total FROM local_invoice_payments WHERE invoice_id=?").get(e2eInvoiceId).total, 125000);
@@ -350,6 +378,37 @@ app.whenReady().then(async () => {
       "window.pocketDental.listSurfaceItems(" + JSON.stringify({ patientId: patient.id, sessionId: followup.id }) + ")"
     );
     assert.equal(copiedFindings.length, 1);
+
+    const backupPassphrase = "Portable-Recovery-Passphrase-2026";
+    cancelNextBackupPicker = true;
+    const cancelledBackup = await window.webContents.executeJavaScript(
+      "window.pocketDental.createBackup(" + JSON.stringify({ passphrase: backupPassphrase }) + ")"
+    );
+    assert.deepEqual(cancelledBackup, { cancelled: true }, "cancelling the backup destination picker must not create a backup");
+    const createdBackup = await window.webContents.executeJavaScript(
+      "window.pocketDental.createBackup(" + JSON.stringify({ passphrase: backupPassphrase }) + ")"
+    );
+    assert.equal(createdBackup.cancelled, false);
+    assert.match(createdBackup.folderName, /^POCKETDENTAL_BACKUP_/);
+    backupPath = path.join(backupRoot, createdBackup.folderName);
+    assert.ok(fs.statSync(path.join(backupPath, "clinic.sqlite")).isFile());
+    assert.ok(fs.statSync(path.join(backupPath, "key.recovery.json")).isFile());
+    assert.ok(fs.statSync(path.join(backupPath, "manifest.json")).isFile());
+
+    const verifiedBackup = await window.webContents.executeJavaScript(
+      "window.pocketDental.verifyBackup(" + JSON.stringify({ passphrase: backupPassphrase }) + ")"
+    );
+    assert.equal(verifiedBackup.cancelled, false);
+    assert.equal(verifiedBackup.integrity, "ok");
+
+    const cancelledRestore = await window.webContents.executeJavaScript(
+      "window.pocketDental.restoreBackup(" + JSON.stringify({ passphrase: backupPassphrase }) + ")"
+    );
+    assert.deepEqual(cancelledRestore, { cancelled: true }, "native restore confirmation cancellation must leave the active clinic in place");
+    assert.equal(fs.existsSync(path.join(userData, "pre-restore-backups")), false, "restore cancellation must happen before a safety backup is created");
+    const clinicAfterCancelledRestore = await window.webContents.executeJavaScript("window.pocketDental.listPatients()");
+    assert.equal(clinicAfterCancelledRestore.length, 1);
+    assert.equal(clinicAfterCancelledRestore[0].fullName, "Synthetic E2E Patient");
     flowPassed = true;
     app.quit();
   } catch (error) {
