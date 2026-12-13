@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { checkLicensedFeature } = require("../src/license-feature-access.cjs");
+const { checkLicensedFeature, checkDesktopFeatureAccess } = require("../src/license-feature-access.cjs");
 
 test("allows only an exact feature in a verified valid licence", () => {
   assert.deepEqual(
