@@ -10,6 +10,7 @@ const { getOrCreateDatabaseKey } = require("../src/local-key-manager.cjs");
 const { openEncryptedDatabase } = require("../src/local-database.cjs");
 
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-app-e2e-"));
+reportCsvPath = path.join(userData, "synthetic-clinic-report.csv");
 const clinicData = path.join(userData, "clinic-data");
 const syntheticRvgPath = path.join(userData, "synthetic-rvg.png");
 fs.writeFileSync(syntheticRvgPath, Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,1,0,0,0,1]));
@@ -29,6 +30,9 @@ let e2eTreatmentPlanId = null;
 let e2eInvoiceId = null;
 let e2eLabOrderId = null;
 let e2eInventoryItemId = null;
+let reportCsvPath = null;
+let cancelNextReportExport = false;
+let parentedSaveDialogCount = 0;
 let cancelNextRadiographImport = false;
 let parentedRadiographPickerCount = 0;
 let finalized = false;
@@ -42,6 +46,15 @@ electron.dialog.showOpenDialog = async (...args) => {
   parentedRadiographPickerCount += 1;
   if (cancelNextRadiographImport) { cancelNextRadiographImport = false; return { canceled: true, filePaths: [] }; }
   return { canceled: false, filePaths: [syntheticRvgPath] };
+};
+electron.dialog.showSaveDialog = async (...args) => {
+  assert.equal(args.length, 2, "native save dialogs must be parented to the active POCKETDENTAL PRO window");
+  assert.ok(args[0] instanceof BrowserWindow, "report save dialog parent must be the active BrowserWindow");
+  assert.equal(args[1].title, "Export offline clinic report as CSV");
+  assert.deepEqual(args[1].filters, [{ name: "CSV spreadsheet", extensions: ["csv"] }]);
+  parentedSaveDialogCount += 1;
+  if (cancelNextReportExport) { cancelNextReportExport = false; return { canceled: true, filePath: undefined }; }
+  return { canceled: false, filePath: reportCsvPath };
 };
 electron.dialog.showMessageBox = async (...args) => {
   assert.equal(args.length, 2, "native confirmation dialogs must be parented to the active POCKETDENTAL PRO window");
@@ -99,10 +112,11 @@ app.on("before-quit", (event) => {
         assert.notDeepEqual(Buffer.from(storedRadiograph.ciphertext), fs.readFileSync(syntheticRvgPath));
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='RADIOGRAPH_UPLOADED' AND entity_id=(SELECT patient_id FROM patient_radiographs WHERE id=?)").get(e2eRadiographId).count, 1);
         assert.equal(parentedRadiographPickerCount, 2, "successful and cancelled radiograph pickers must both be parented to the app window");
+        assert.equal(parentedSaveDialogCount, 2, "successful and cancelled report save dialogs must both be parented to the app window");
       } finally {
         db.close();
       }
-      process.stdout.write("Electron main-process clinic, patient, clinical-note and appointment IPC flow passed on " + process.platform + "\n");
+      process.stdout.write("Electron main-process clinic, patient, clinical-note, appointment, RVG and CSV report IPC acceptance passed on " + process.platform + "\n");
     } catch (error) {
       console.error(error);
       process.exitCode = 1;
@@ -275,7 +289,7 @@ app.whenReady().then(async () => {
     );
     assert.equal(sentLabOrder.status, "SENT_TO_LAB");
     const inventoryItem = await window.webContents.executeJavaScript(
-      "window.pocketDental.createInventoryItem(" + JSON.stringify({ itemName: "Synthetic Composite Syringe", category: "Dental material", unit: "PCS", reorderLevelMilli: 1000 }) + ")"
+      "window.pocketDental.createInventoryItem(" + JSON.stringify({ itemName: "=HYPERLINK(synthetic)", category: "Dental material", unit: "PCS", reorderLevelMilli: 5000 }) + ")"
     );
     e2eInventoryItemId = inventoryItem.id;
     await window.webContents.executeJavaScript(
@@ -285,6 +299,19 @@ app.whenReady().then(async () => {
       "window.pocketDental.consumeLabInventory(" + JSON.stringify({ patientId: patient.id, orderId: labOrder.id, itemId: inventoryItem.id, quantityMilli: 1000, notes: "Synthetic E2E lab material" }) + ")"
     );
     assert.equal(afterConsumption.currentQuantityMilli, 4000);
+    const reportDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const reportExport = await window.webContents.executeJavaScript("window.pocketDental.exportLocalDashboardReportCsv(" + JSON.stringify({ from: reportDay, to: reportDay }) + ")");
+    assert.deepEqual(reportExport, { cancelled: false, fileName: "synthetic-clinic-report.csv", from: reportDay, to: reportDay });
+    const reportCsv = fs.readFileSync(reportCsvPath, "utf8");
+    assert.ok(reportCsv.startsWith("\uFEFF"), "CSV must include a UTF-8 BOM for spreadsheet compatibility");
+    assert.ok(reportCsv.includes("POCKETDENTAL PRO — Offline Clinic Report"));
+    assert.ok(reportCsv.includes("Collected in range (INR)"));
+    assert.ok(reportCsv.includes("'=HYPERLINK(synthetic)"), "CSV formula-like inventory text must be neutralized");
+    const savedReport = fs.readFileSync(reportCsvPath);
+    cancelNextReportExport = true;
+    const cancelledReportExport = await window.webContents.executeJavaScript("window.pocketDental.exportLocalDashboardReportCsv(" + JSON.stringify({ from: reportDay, to: reportDay }) + ")");
+    assert.deepEqual(cancelledReportExport, { cancelled: true });
+    assert.deepEqual(fs.readFileSync(reportCsvPath), savedReport, "cancelling a second export must not alter the existing report file");
     const importedRadiograph = await window.webContents.executeJavaScript(
       "window.pocketDental.importRadiograph(" + JSON.stringify({
         patientId: patient.id, imageType: "RVG", label: "Synthetic E2E FDI 36 RVG",

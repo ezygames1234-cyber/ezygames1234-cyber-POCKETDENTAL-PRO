@@ -35,6 +35,10 @@ jobs:
         working-directory: desktop
         run: npm install --no-audit --no-fund
 
+      - name: Run integrated Electron clinic and CSV report acceptance with synthetic data
+        working-directory: desktop
+        run: npx electron tests/electron-app-smoke.cjs
+
       - name: Run automatic checks, safe transient retries, web build and installer packaging
         working-directory: desktop
         env:
