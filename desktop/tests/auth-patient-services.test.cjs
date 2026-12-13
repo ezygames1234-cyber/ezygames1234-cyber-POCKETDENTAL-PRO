@@ -238,3 +238,29 @@ test("date of birth validation uses the clinic's India calendar date across UTC 
   assert.throws(() => validateDateOfBirth("2026-12-14", afterIndiaMidnight), /date of birth/);
   assert.equal(validateDateOfBirth("2026-12-12", afterIndiaMidnight), "2026-12-12");
 });
+
+
+test("database protects patient identity, clinic branch and archive lifecycle from direct writes", (t) => {
+  const { db, auth, patients } = createServices(t);
+  auth.bootstrapOwner(ownerInput);
+  const patient = patients.register({
+    fullName: "Patient Guard Synthetic", phone: "9000000071", gender: "Female"
+  });
+  const practiceId = auth.getAuthState().session.practiceId;
+  const branch = patients.listBranches()[0];
+  assert.throws(() => db.prepare("UPDATE patients SET patient_code=? WHERE id=?").run("PD-MUTATED", patient.id), /identity is immutable/);
+  assert.throws(() => db.prepare("UPDATE patients SET practice_id=? WHERE id=?").run("other-practice", patient.id), /identity is immutable/);
+  assert.throws(() => db.prepare("UPDATE patients SET branch_id=? WHERE id=?").run("missing-branch", patient.id), /active branch in the same clinic/);
+  assert.throws(() => db.prepare("UPDATE patients SET active=0 WHERE id=?").run(patient.id), /archive state must be changed together/);
+
+  db.prepare("INSERT INTO appointments(id,practice_id,patient_id,branch_id,starts_at,ends_at,status,created_at,submission_key) VALUES(?,?,?,?,?,?,?,?,?)")
+    .run("appt-patient-guard", practiceId, patient.id, branch.id, "2026-12-20T10:00:00.000Z", "2026-12-20T10:30:00.000Z", "scheduled", new Date().toISOString(), "patient-guard-key");
+  assert.throws(() => db.prepare("UPDATE patients SET active=0, archived_at=? WHERE id=?").run(new Date().toISOString(), patient.id), /active appointments/);
+  db.prepare("UPDATE appointments SET status='completed' WHERE id=?").run("appt-patient-guard");
+
+  const archivedAt = new Date().toISOString();
+  db.prepare("UPDATE patients SET active=0, archived_at=? WHERE id=?").run(archivedAt, patient.id);
+  assert.throws(() => db.prepare("UPDATE patients SET active=1, archived_at=NULL WHERE id=?").run(patient.id), /archived patient records cannot be reactivated/);
+  assert.throws(() => db.prepare("INSERT INTO appointments(id,practice_id,patient_id,branch_id,starts_at,ends_at,status,created_at,submission_key) VALUES(?,?,?,?,?,?,?,?,?)")
+    .run("appt-archived-patient", practiceId, patient.id, branch.id, "2026-12-21T10:00:00.000Z", "2026-12-21T10:30:00.000Z", "scheduled", new Date().toISOString(), "archived-patient-key"), /active clinic/);
+});
