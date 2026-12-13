@@ -9,6 +9,7 @@ const { runMigrations } = require("../src/migration-runner.cjs");
 const { LocalAuthService } = require("../src/local-auth-service.cjs");
 const { PatientService } = require("../src/patient-service.cjs");
 const { ClinicalNoteService } = require("../src/clinical-note-service.cjs");
+const { LocalTeamService } = require("../src/local-team-service.cjs");
 
 function createClinicalServices(t) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-clinical-"));
@@ -103,13 +104,19 @@ test("database requires clinical note author membership and an active patient", 
   const { db, auth, patient } = createClinicalServices(t);
   const actor = auth.requireActiveSession();
   const now = new Date().toISOString();
+  const staff = new LocalTeamService(db, auth).create({
+    username: "clinical.assistant",
+    fullName: "Synthetic Assistant",
+    role: "assistant",
+    password: "Synthetic-Assistant-Password-123"
+  });
   const insert = () => db.prepare(`
     INSERT INTO clinical_notes(id,practice_id,patient_id,author_user_id,subjective,signed,created_at)
     VALUES(?,?,?,?,'Synthetic direct insert',0,?)
-  `).run(require("node:crypto").randomUUID(),actor.practiceId,patient.id,actor.userId,now);
-  db.prepare("UPDATE practice_members SET active=0 WHERE practice_id=? AND local_user_id=?").run(actor.practiceId,actor.userId);
+  `).run(require("node:crypto").randomUUID(),actor.practiceId,patient.id,staff.userId,now);
+  db.prepare("UPDATE practice_members SET active=0 WHERE practice_id=? AND local_user_id=?").run(actor.practiceId,staff.userId);
   assert.throws(insert, /active clinic member/);
-  db.prepare("UPDATE practice_members SET active=1 WHERE practice_id=? AND local_user_id=?").run(actor.practiceId,actor.userId);
+  db.prepare("UPDATE practice_members SET active=1 WHERE practice_id=? AND local_user_id=?").run(actor.practiceId,staff.userId);
   db.prepare("UPDATE patients SET active=0,archived_at=? WHERE id=?").run(now,patient.id);
   assert.throws(insert, /active clinic patient/);
 });
