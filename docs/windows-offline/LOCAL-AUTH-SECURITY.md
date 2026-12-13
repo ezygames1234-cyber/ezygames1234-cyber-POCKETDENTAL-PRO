@@ -3,10 +3,11 @@
 ## Implemented
 
 - The Windows edition uses local username/password authentication; Google and hosted OAuth are not required for the local desktop sign-in flow.
-- Passwords are stored as salted scrypt hashes, not plaintext.
+- Passwords are stored as salted scrypt hashes, not plaintext. Hash profile version 2 uses scrypt N=32768, r=8, p=1; the version is stored per user so existing records remain verifiable.
 - Login failures are rate-limited to five attempts in a 15-minute window.
 - Lockout state is persisted in the encrypted local SQLite database, so closing and reopening the desktop application does not reset the failure counter or active lockout.
 - The lockout table stores a SHA-256 digest of the normalized username rather than a second plaintext copy of the username.
+- New owner/staff passwords and owner/admin password resets use scrypt profile version 2. Existing version-1 hashes (N=16384) are upgraded only after the correct password is verified; the replacement salt/hash/version and `LOCAL_PASSWORD_HASH_UPGRADED` audit event commit atomically. Failed sign-in never changes a legacy hash.
 - Successful authentication clears the matching failure record.
 - Local sessions expire after 30 minutes without an authenticated activity. The expiry is checked in the main-process service before protected local operations; an expired session is cleared and the user must sign in again.
 - The lockout update and credential check occur in the Electron main-process local service; renderer code cannot access the database directly.

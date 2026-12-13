@@ -1,16 +1,12 @@
-const { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } = require("node:crypto");
+const { createHash, randomUUID, timingSafeEqual } = require("node:crypto");
+const { createPasswordHash, hashPassword, CURRENT_PASSWORD_HASH_VERSION } = require("./password-hash.cjs");
 
-const DUMMY_SALT = Buffer.from("8f5b8f21a72b4f5c9b7d5a1e2c3f4a5b", "hex");
 const MAX_FAILURES = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 
 function normalizeUsername(value) {
   return String(value || "").trim().toLowerCase();
-}
-
-function hashPassword(password, salt) {
-  return scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
 }
 
 function validateIdentity({ username, fullName, clinicName, password }) {
@@ -50,17 +46,16 @@ class LocalAuthService {
     const memberId = randomUUID();
     const branchId = randomUUID();
     const auditId = randomUUID();
-    const salt = randomBytes(16);
-    const passwordHash = hashPassword(input.password, salt);
+    const credentials = createPasswordHash(input.password);
 
     const create = this.db.transaction(() => {
       if (this.hasOwner()) throw new Error("Initial clinic setup has already been completed.");
       this.db.prepare("INSERT INTO practices(id, name, created_at) VALUES (?, ?, ?)")
         .run(practiceId, String(input.clinicName).trim(), now);
       this.db.prepare(`
-        INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `).run(userId, String(input.username).trim(), usernameNorm, String(input.fullName).trim(), salt.toString("hex"), passwordHash.toString("hex"), now);
+        INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, password_hash_version, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(userId, String(input.username).trim(), usernameNorm, String(input.fullName).trim(), credentials.salt, credentials.hash, credentials.version, now);
       this.db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'owner', ?)")
         .run(memberId, practiceId, userId, now);
       const branchColumns = this.db.pragma("table_info(branches)");
@@ -114,7 +109,7 @@ class LocalAuthService {
     }
 
     const row = this.db.prepare(`
-      SELECT u.id AS user_id, u.username, u.username_norm, u.full_name, u.password_salt_hex, u.password_hash_hex,
+      SELECT u.id AS user_id, u.username, u.username_norm, u.full_name, u.password_salt_hex, u.password_hash_hex, u.password_hash_version,
              u.active AS user_active, m.practice_id, m.role, m.active AS member_active, p.name AS clinic_name, p.active AS practice_active
       FROM local_users u
       JOIN practice_members m ON m.local_user_id = u.id
@@ -127,9 +122,10 @@ class LocalAuthService {
     // Oversized IPC input is treated as a failed credential, not hashed unboundedly.
     const suppliedPassword = input && typeof input.password === "string" ? input.password : "";
     const password = suppliedPassword.length <= 128 ? suppliedPassword : "";
-    const salt = row ? Buffer.from(row.password_salt_hex, "hex") : DUMMY_SALT;
-    const expected = row ? Buffer.from(row.password_hash_hex, "hex") : hashPassword("invalid-login-placeholder", DUMMY_SALT);
-    const actual = hashPassword(password, salt);
+    const passwordHashVersion = row ? Number(row.password_hash_version) : CURRENT_PASSWORD_HASH_VERSION;
+    const salt = row ? Buffer.from(row.password_salt_hex, "hex") : Buffer.from("8f5b8f21a72b4f5c9b7d5a1e2c3f4a5b", "hex");
+    const expected = row ? Buffer.from(row.password_hash_hex, "hex") : hashPassword("invalid-login-placeholder", salt, CURRENT_PASSWORD_HASH_VERSION);
+    const actual = hashPassword(password, salt, passwordHashVersion);
     const validPassword = expected.length === actual.length && timingSafeEqual(expected, actual);
     if (!row || !validPassword || !row.user_active || !row.member_active || !row.practice_active) {
       const count = attempt.count + 1;
@@ -145,6 +141,18 @@ class LocalAuthService {
           updated_at = excluded.updated_at
       `).run(usernameKey, count, firstFailureAt, lockedUntil, nowIso);
       throw new Error("Invalid username or password, or this local account is inactive.");
+    }
+
+    if (passwordHashVersion < CURRENT_PASSWORD_HASH_VERSION) {
+      const upgraded = createPasswordHash(password);
+      const upgrade = this.db.transaction(() => {
+        const changed = this.db.prepare("UPDATE local_users SET password_salt_hex=?, password_hash_hex=?, password_hash_version=? WHERE id=? AND password_hash_version=?")
+          .run(upgraded.salt, upgraded.hash, upgraded.version, row.user_id, passwordHashVersion);
+        if (changed.changes !== 1) throw new Error("Local account credentials changed during sign-in. Please retry.");
+        this.db.prepare("INSERT INTO audit_logs(id, practice_id, actor_user_id, action, entity_type, entity_id, details_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+          .run(randomUUID(), row.practice_id, row.user_id, "LOCAL_PASSWORD_HASH_UPGRADED", "local_user", row.user_id, JSON.stringify({ fromVersion: passwordHashVersion, toVersion: upgraded.version }), nowIso);
+      });
+      upgrade.immediate();
     }
 
     this.db.prepare("DELETE FROM local_login_attempts WHERE username_key = ?").run(usernameKey);

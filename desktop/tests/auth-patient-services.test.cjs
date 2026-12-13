@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { randomBytes } = require("node:crypto");
+const { randomBytes, scryptSync } = require("node:crypto");
 const { openEncryptedDatabase } = require("../src/local-database.cjs");
 const { runMigrations } = require("../src/migration-runner.cjs");
 const { LocalAuthService } = require("../src/local-auth-service.cjs");
@@ -33,9 +33,10 @@ test("first-run owner bootstrap is atomic, hashed and audited", (t) => {
   assert.equal(auth.getAuthState().hasOwner, true);
   assert.equal(db.prepare("SELECT count(*) AS count FROM practices").get().count, 1);
   assert.equal(db.prepare("SELECT action FROM audit_logs").get().action, "CLINIC_BOOTSTRAPPED");
-  const stored = db.prepare("SELECT password_salt_hex, password_hash_hex FROM local_users").get();
+  const stored = db.prepare("SELECT password_salt_hex, password_hash_hex, password_hash_version FROM local_users").get();
   assert.notEqual(stored.password_hash_hex, ownerInput.password);
   assert.equal(stored.password_hash_hex.length, 128);
+  assert.equal(stored.password_hash_version, 2);
   assert.throws(() => auth.bootstrapOwner(ownerInput), /already been completed/);
 });
 
@@ -263,4 +264,24 @@ test("database protects patient identity, clinic branch and archive lifecycle fr
   assert.throws(() => db.prepare("UPDATE patients SET active=1, archived_at=NULL WHERE id=?").run(patient.id), /archived patient records cannot be reactivated/);
   assert.throws(() => db.prepare("INSERT INTO appointments(id,practice_id,patient_id,branch_id,starts_at,ends_at,status,created_at,submission_key) VALUES(?,?,?,?,?,?,?,?,?)")
     .run("appt-archived-patient", practiceId, patient.id, branch.id, "2026-12-21T10:00:00.000Z", "2026-12-21T10:30:00.000Z", "scheduled", new Date().toISOString(), "archived-patient-key"), /active clinic/);
+});
+
+
+test("legacy password hash upgrades only after a successful sign-in and records an audit event", (t) => {
+  const { db, auth } = createServices(t);
+  const owner = auth.bootstrapOwner(ownerInput);
+  const legacySalt = randomBytes(16);
+  const legacyHash = scryptSync(ownerInput.password, legacySalt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  db.prepare("UPDATE local_users SET password_salt_hex=?, password_hash_hex=?, password_hash_version=1 WHERE id=?").run(legacySalt.toString("hex"), legacyHash.toString("hex"), owner.userId);
+  auth.logout();
+  assert.throws(() => auth.login({ username: ownerInput.username, password: "Wrong-Synthetic-Password-123" }), /Invalid username or password/);
+  assert.equal(db.prepare("SELECT password_hash_version FROM local_users WHERE id=?").get(owner.userId).password_hash_version, 1);
+  const session = auth.login({ username: ownerInput.username, password: ownerInput.password });
+  assert.equal(session.role, "owner");
+  const upgraded = db.prepare("SELECT password_salt_hex, password_hash_hex, password_hash_version FROM local_users WHERE id=?").get(owner.userId);
+  assert.equal(upgraded.password_hash_version, 2);
+  assert.notEqual(upgraded.password_salt_hex, legacySalt.toString("hex"));
+  assert.notEqual(upgraded.password_hash_hex, legacyHash.toString("hex"));
+  const audit = db.prepare("SELECT details_json FROM audit_logs WHERE action=? AND entity_id=?").get("LOCAL_PASSWORD_HASH_UPGRADED", owner.userId);
+  assert.deepEqual(JSON.parse(audit.details_json), { fromVersion: 1, toVersion: 2 });
 });
