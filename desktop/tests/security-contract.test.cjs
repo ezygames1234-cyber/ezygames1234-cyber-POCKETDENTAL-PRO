@@ -69,9 +69,10 @@ test("every Electron IPC handler authenticates its renderer before doing work", 
 });
 
 test("destructive local test-clinic reset is unavailable in packaged installations", () => {
-  const handler = main.match(/ipcMain\\.handle\\("pocketdental:reset-local-clinic"[\\s\\S]*?\\n  \\}\\);/);
-  assert.ok(handler, "Expected the local test reset IPC handler.");
-  assert.match(handler[0], /assertTrustedRenderer\\(event\\);\\s*if \\(app\\.isPackaged\\) throw new Error/);
-  assert.match(handler[0], /showMessageBox/);
-  assert.match(handler[0], /response !== 1/);
+  const handlerStart = main.indexOf('ipcMain.handle("pocketdental:reset-local-clinic"');
+  assert.notEqual(handlerStart, -1, "Expected the local test reset IPC handler.");
+  const handler = main.slice(handlerStart, main.indexOf('ipcMain.handle(', handlerStart + 1));
+  assert.match(handler, /assertTrustedRenderer\(event\);\s*if \(app\.isPackaged\) throw new Error/);
+  assert.match(handler, /dialog\.showMessageBox/);
+  assert.match(handler, /confirmation\.response !== 1/);
 });
