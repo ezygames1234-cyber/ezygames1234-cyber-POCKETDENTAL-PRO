@@ -60,3 +60,28 @@ test("identity cannot be decrypted under a different OS profile", async (t) => {
   };
   await assert.rejects(() => getOrCreateInstallationIdentity(folder, otherProfile), /cannot be unlocked/);
 });
+
+
+test("refuses symlinked installation-identity state without reading or replacing the target", async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-identity-link-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const target = path.join(folder, "external-identity.json");
+  const filename = path.join(folder, "installation-identity.v1.json");
+  fs.writeFileSync(target, "external protected content");
+  try { fs.symlinkSync(target, filename, "file"); }
+  catch (error) { t.skip("This environment does not permit creating file symbolic links: " + error.message); return; }
+  await assert.rejects(() => getOrCreateInstallationIdentity(folder, mockStorage()), /regular file/);
+  assert.equal(fs.readFileSync(target, "utf8"), "external protected content");
+});
+
+test("refuses a symlinked installation-identity directory", async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-identity-dir-link-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const realDirectory = path.join(folder, "real");
+  const linkedDirectory = path.join(folder, "linked");
+  fs.mkdirSync(realDirectory);
+  try { fs.symlinkSync(realDirectory, linkedDirectory, process.platform === "win32" ? "junction" : "dir"); }
+  catch (error) { t.skip("This environment does not permit creating directory symbolic links: " + error.message); return; }
+  await assert.rejects(() => getOrCreateInstallationIdentity(linkedDirectory, mockStorage()), /real directory/);
+  assert.equal(fs.existsSync(path.join(realDirectory, "installation-identity.v1.json")), false);
+});

@@ -225,3 +225,8 @@ These rows are not release PASS states. The GitHub Actions runs for the latest c
 | DATA-TRANSFER-003 | Directly insert patient import/export audit event as dentist, inactive member or cross-clinic actor | Rejected by SQLite trigger; synthetic regression tests |
 
 **Not implemented yet:** authenticated transport, remote idempotency endpoint, background worker, device registration, encrypted/resumable radiograph blob transfer and conflict-resolution UI. Domain producers listed in SYNC-OUTBOX-008 are implemented at source level but are NOT runtime-verified. Therefore SYNC-001 through SYNC-004 in the original cloud-sync acceptance section remain NOT PASS.
+
+
+## Protected installation identity path integrity
+
+The Windows installation identity store rejects symbolic-link or special-file state paths and refuses a redirected data directory before reading or writing the per-installation secret. Regression coverage verifies that linked files and directories cannot redirect identity reads or writes; platform environments that prohibit creating test symlinks report an explicit skip. This hardening does not make the installation identifier a hardware fingerprint or protect against an administrator restoring an older OS snapshot.

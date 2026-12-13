@@ -4,6 +4,23 @@ const { createHash, randomBytes } = require("node:crypto");
 
 const IDENTITY_FILE = "installation-identity.v1.json";
 
+function lstatIfPresent(filename) {
+  try { return fs.lstatSync(filename); }
+  catch (error) { if (error && error.code === "ENOENT") return null; throw error; }
+}
+function requireRealDirectory(directory) {
+  const stat = lstatIfPresent(directory);
+  if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) {
+    throw new Error("Protected installation-identity storage must be a real directory, not a symbolic link.");
+  }
+}
+function requireRegularStateFile(filename) {
+  const stat = lstatIfPresent(filename);
+  if (stat && (!stat.isFile() || stat.isSymbolicLink())) {
+    throw new Error("Protected installation-identity state must be a regular file, not a symbolic link or special file.");
+  }
+}
+
 function atomicWrite(filename, contents) {
   const temp = filename + "." + randomBytes(8).toString("hex") + ".tmp";
   try {
@@ -14,6 +31,8 @@ function atomicWrite(filename, contents) {
     } finally {
       fs.closeSync(fd);
     }
+    requireRealDirectory(path.dirname(filename));
+    requireRegularStateFile(filename);
     fs.renameSync(temp, filename);
   } finally {
     if (fs.existsSync(temp)) fs.rmSync(temp, { force: true });
@@ -33,8 +52,10 @@ async function getOrCreateInstallationIdentity(userDataPath, storage) {
 
   const directory = path.resolve(userDataPath);
   fs.mkdirSync(directory, { recursive: true });
+  requireRealDirectory(directory);
   const filename = path.join(directory, IDENTITY_FILE);
-  if (fs.existsSync(filename)) {
+  requireRegularStateFile(filename);
+  if (lstatIfPresent(filename)) {
     let record;
     try {
       record = JSON.parse(fs.readFileSync(filename, "utf8"));
