@@ -171,6 +171,7 @@ function registerIpcHandlers() {
     if (choice.canceled || !choice.filePath) return { cancelled: true };
     const result = patientTransferService.exportEncrypted(input && input.passphrase);
     fs.writeFileSync(choice.filePath, result.file, { flag: "w", mode: 0o600 });
+    patientTransferService.recordExportCompleted(result);
     return { cancelled: false, count: result.count, fileName: path.basename(choice.filePath) };
   });
   ipcMain.handle("pocketdental:import-patients", async (event, input) => {

@@ -109,14 +109,26 @@ class PatientTransferService {
       salt: salt.toString("base64"), iv: iv.toString("base64"),
       tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64")
     }), "utf8");
-    const exportedAt = new Date().toISOString();
     const fileSha256 = createHash("sha256").update(file).digest("hex");
+    return { file, count: rows.length, fileSha256 };
+  }
+
+  recordExportCompleted(exportResult) {
+    const actor = this.actor();
+    if (!exportResult || !Buffer.isBuffer(exportResult.file) ||
+        !Number.isInteger(exportResult.count) || exportResult.count < 0 ||
+        typeof exportResult.fileSha256 !== "string" ||
+        !/^[a-f0-9]{64}$/.test(exportResult.fileSha256) ||
+        createHash("sha256").update(exportResult.file).digest("hex") !== exportResult.fileSha256) {
+      throw new Error("The encrypted patient export result failed its integrity check; completion was not recorded.");
+    }
+    const exportedAt = new Date().toISOString();
     this.db.transaction(() => {
       this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'PATIENT_EXPORT_COMPLETED','practice',?,?,?)")
         .run(randomUUID(), actor.practiceId, actor.userId, actor.practiceId,
-          JSON.stringify({ exportedCount: rows.length, fileSha256, formatVersion: 1 }), exportedAt);
+          JSON.stringify({ exportedCount: exportResult.count, fileSha256: exportResult.fileSha256, formatVersion: 1 }), exportedAt);
     }).immediate();
-    return { file, count: rows.length, exportedAt, fileSha256 };
+    return { exportedAt, fileSha256: exportResult.fileSha256, count: exportResult.count };
   }
 
   importEncrypted(file, passphrase) {

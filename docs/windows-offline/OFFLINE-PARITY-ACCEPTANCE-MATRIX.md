@@ -220,7 +220,7 @@ These rows are not release PASS states. The GitHub Actions runs for the latest c
 | SYNC-OUTBOX-032 | Team role change outbox insert fails | Previous role and audit history remain unchanged; encrypted-SQLite synthetic trigger test added, runtime pending |
 | SYNC-OUTBOX-033 | Team activation/deactivation outbox insert fails | Membership deactivation/reactivation state and audit history remain unchanged; encrypted-SQLite synthetic trigger tests added, runtime pending |
 
-| DATA-TRANSFER-001 | Export patient records | Owner/admin only; AES-256-GCM encrypted export; immutable audit event records count and SHA-256 of encrypted file |
+| DATA-TRANSFER-001 | Export patient records | Owner/admin only; AES-256-GCM encrypted export; audit event is written only after file persistence succeeds and records count and SHA-256 of encrypted file |
 | DATA-TRANSFER-002 | Import patient records | Owner/admin only; import audit event is database-enforced for active same-clinic owner/admin and immutable |
 | DATA-TRANSFER-003 | Directly insert patient import/export audit event as dentist, inactive member or cross-clinic actor | Rejected by SQLite trigger; synthetic regression tests |
 

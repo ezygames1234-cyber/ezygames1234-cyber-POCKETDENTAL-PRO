@@ -52,6 +52,10 @@ test("patient transfer audit events require active same-clinic owner/admin actor
 test("patient export audit records the encrypted file hash and record count", (t) => {
   const { db, auth, owner, transfer } = fixture(t);
   const result = transfer.exportEncrypted("Synthetic-Export-Audit-Passphrase-2026");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action='PATIENT_EXPORT_COMPLETED'").get().n, 0);
+  assert.throws(() => transfer.recordExportCompleted({ ...result, fileSha256: "0".repeat(64) }), /integrity check/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action='PATIENT_EXPORT_COMPLETED'").get().n, 0);
+  transfer.recordExportCompleted(result);
   const event = db.prepare("SELECT actor_user_id,details_json FROM audit_logs WHERE action='PATIENT_EXPORT_COMPLETED'").get();
   assert.equal(event.actor_user_id, owner.userId);
   const details = JSON.parse(event.details_json);
