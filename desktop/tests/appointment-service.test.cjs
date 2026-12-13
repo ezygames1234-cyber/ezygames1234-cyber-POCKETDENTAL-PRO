@@ -227,3 +227,23 @@ test("appointment status update rolls back status and audit when outbox enqueue 
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='APPOINTMENT_STATUS_UPDATED'").get().count, 0);
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, outboxBefore);
 });
+
+test("database enforces appointment lifecycle, immutable identity and active dentist assignment", (t) => {
+  const { db, owner, patient, branch, appointments } = createAppointmentServices(t);
+  const dentistId = createDentist(db, owner.practiceId);
+  const booking = appointments.create({
+    patientId: patient.id, branchId: branch.id, dentistUserId: dentistId,
+    startsAt: futureIndiaDateTime("18:00"), duration: 30, submissionKey: randomUUID()
+  });
+
+  assert.throws(() => db.prepare("UPDATE appointments SET patient_id=? WHERE id=?").run("00000000-0000-4000-8000-000000000001", booking.id), /identity is immutable/);
+  assert.throws(() => db.prepare("UPDATE appointments SET submission_key=? WHERE id=?").run(randomUUID(), booking.id), /identity is immutable/);
+  assert.throws(() => db.prepare("UPDATE appointments SET dentist_user_id=? WHERE id=?").run(owner.userId, booking.id), /active dentist/);
+
+  appointments.updateStatus({ appointmentId: booking.id, status: "arrived" });
+  appointments.updateStatus({ appointmentId: booking.id, status: "in_treatment" });
+  appointments.updateStatus({ appointmentId: booking.id, status: "completed" });
+  assert.throws(() => db.prepare("UPDATE appointments SET status='scheduled' WHERE id=?").run(booking.id), /status transition is not allowed/);
+  assert.throws(() => db.prepare("UPDATE appointments SET status='arrived' WHERE id=?").run(booking.id), /status transition is not allowed/);
+  assert.equal(appointments.list()[0].status, "completed");
+});
