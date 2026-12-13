@@ -11,6 +11,8 @@ const { openEncryptedDatabase } = require("../src/local-database.cjs");
 
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-app-e2e-"));
 const clinicData = path.join(userData, "clinic-data");
+const syntheticRvgPath = path.join(userData, "synthetic-rvg.png");
+fs.writeFileSync(syntheticRvgPath, Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,1,0,0,0,1]));
 const ownerInput = {
   clinicName: "Synthetic E2E Clinic",
   fullName: "Synthetic E2E Owner",
@@ -21,11 +23,22 @@ let mainWindow = null;
 let flowPassed = false;
 let e2eChartSessionId = null;
 let e2eFollowupSessionId = null;
+let e2eRadiographId = null;
+let e2eRadiographSha256 = null;
+let cancelNextRadiographImport = false;
+let parentedRadiographPickerCount = 0;
 let finalized = false;
 
 // The production IPC handler uses a native confirmation dialog. Accept it in this
 // synthetic unattended workflow so the smoke test exercises the real sign/lock path.
 let parentedConfirmationCount = 0;
+electron.dialog.showOpenDialog = async (...args) => {
+  assert.equal(args.length, 2, "radiograph file picker must be parented to the active POCKETDENTAL PRO window");
+  assert.ok(args[0] instanceof BrowserWindow, "radiograph picker parent must be the active BrowserWindow");
+  parentedRadiographPickerCount += 1;
+  if (cancelNextRadiographImport) { cancelNextRadiographImport = false; return { canceled: true, filePaths: [] }; }
+  return { canceled: false, filePaths: [syntheticRvgPath] };
+};
 electron.dialog.showMessageBox = async (...args) => {
   assert.equal(args.length, 2, "native confirmation dialogs must be parented to the active POCKETDENTAL PRO window");
   assert.ok(args[0] instanceof BrowserWindow, "native confirmation dialog parent must be the active BrowserWindow");
@@ -65,6 +78,14 @@ app.on("before-quit", (event) => {
         assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events").get().count, 2);
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_CHART_SESSION_SIGNED'").get().count, 1);
         assert.equal(parentedConfirmationCount, 1, "the sign-and-lock confirmation must be shown as a child of the app window");
+        const storedRadiograph = db.prepare("SELECT id, mime_type, byte_size, sha256, ciphertext FROM patient_radiographs WHERE id=?").get(e2eRadiographId);
+        assert.ok(storedRadiograph, "renderer-imported radiograph must be persisted in the encrypted database");
+        assert.equal(storedRadiograph.mime_type, "image/png");
+        assert.equal(storedRadiograph.byte_size, fs.statSync(syntheticRvgPath).size);
+        assert.equal(storedRadiograph.sha256, e2eRadiographSha256);
+        assert.notDeepEqual(Buffer.from(storedRadiograph.ciphertext), fs.readFileSync(syntheticRvgPath));
+        assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='RADIOGRAPH_UPLOADED' AND entity_id=(SELECT patient_id FROM patient_radiographs WHERE id=?)").get(e2eRadiographId).count, 1);
+        assert.equal(parentedRadiographPickerCount, 2, "successful and cancelled radiograph pickers must both be parented to the app window");
       } finally {
         db.close();
       }
@@ -192,6 +213,40 @@ app.whenReady().then(async () => {
       }) + ")"
     );
     e2eFollowupSessionId = followup.id;
+    const importedRadiograph = await window.webContents.executeJavaScript(
+      "window.pocketDental.importRadiograph(" + JSON.stringify({
+        patientId: patient.id, imageType: "RVG", label: "Synthetic E2E FDI 36 RVG",
+        fdiCode: "36", chartSessionId: followup.id
+      }) + ")"
+    );
+    assert.equal(importedRadiograph.cancelled, false);
+    assert.ok(importedRadiograph.id);
+    assert.match(importedRadiograph.sha256, /^[a-f0-9]{64}$/);
+    assert.equal(importedRadiograph.fdiCode, "36");
+    assert.equal(importedRadiograph.chartSessionId, followup.id);
+    e2eRadiographId = importedRadiograph.id;
+    e2eRadiographSha256 = importedRadiograph.sha256;
+    const listedRadiographs = await window.webContents.executeJavaScript(
+      "window.pocketDental.listRadiographs(" + JSON.stringify(patient.id) + ")"
+    );
+    assert.equal(listedRadiographs.length, 1);
+    assert.equal(listedRadiographs[0].id, importedRadiograph.id);
+    const retrievedRadiograph = await window.webContents.executeJavaScript(
+      "window.pocketDental.getRadiograph(" + JSON.stringify({ patientId: patient.id, radiographId: importedRadiograph.id }) + ")"
+    );
+    assert.equal(retrievedRadiograph.sha256, importedRadiograph.sha256);
+    assert.equal(retrievedRadiograph.mimeType, "image/png");
+    assert.deepEqual(Buffer.from(retrievedRadiograph.base64, "base64"), fs.readFileSync(syntheticRvgPath));
+    cancelNextRadiographImport = true;
+    const cancelledRadiograph = await window.webContents.executeJavaScript(
+      "window.pocketDental.importRadiograph(" + JSON.stringify({
+        patientId: patient.id, imageType: "RVG", label: "Must not be saved"
+      }) + ")"
+    );
+    assert.equal(cancelledRadiograph.cancelled, true);
+    assert.equal((await window.webContents.executeJavaScript(
+      "window.pocketDental.listRadiographs(" + JSON.stringify(patient.id) + ")"
+    )).length, 1, "cancelling the file picker must not create a radiograph record");
     const copiedFindings = await window.webContents.executeJavaScript(
       "window.pocketDental.listSurfaceItems(" + JSON.stringify({ patientId: patient.id, sessionId: followup.id }) + ")"
     );
