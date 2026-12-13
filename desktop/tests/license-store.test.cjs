@@ -63,3 +63,18 @@ test("fails closed when OS encryption is unavailable or protected data belongs t
   await assert.rejects(()=>other.getStatus(),/cannot be unlocked/);
  }finally{f.cleanup();}
 });
+
+
+test("refuses symlinked licence state without reading or replacing the target",async()=>{
+ const f=fixture();
+ try{
+  const target=path.join(f.directory,"external-license-state.json");
+  const filename=path.join(f.directory,"license-token.v1.json");
+  fs.writeFileSync(target,"external protected content");
+  try{fs.symlinkSync(target,filename,"file");}
+  catch(error){return;}
+  await assert.rejects(()=>f.store.getStatus(),/regular file/);
+  await assert.rejects(()=>f.store.activate(makeToken()),/regular file/);
+  assert.equal(fs.readFileSync(target,"utf8"),"external protected content");
+ }finally{f.cleanup();}
+});

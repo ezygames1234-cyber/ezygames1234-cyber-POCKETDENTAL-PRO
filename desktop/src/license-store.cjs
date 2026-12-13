@@ -5,12 +5,30 @@ const { verifySignedLicense } = require("./license-token-verifier.cjs");
 
 const LICENSE_FILE = "license-token.v1.json";
 
+function lstatIfPresent(filename) {
+  try { return fs.lstatSync(filename); }
+  catch (error) { if (error && error.code === "ENOENT") return null; throw error; }
+}
+function requireRealDirectory(directory) {
+  const stat = lstatIfPresent(directory);
+  if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) {
+    throw new Error("Protected licence storage must be a real directory, not a symbolic link.");
+  }
+}
+function requireRegularStateFile(filename) {
+  const stat = lstatIfPresent(filename);
+  if (stat && (!stat.isFile() || stat.isSymbolicLink())) {
+    throw new Error("Protected licence state must be a regular file, not a symbolic link or special file.");
+  }
+}
+
 function atomicWrite(filename, contents) {
   const temporary = filename + "." + randomBytes(8).toString("hex") + ".tmp";
   try {
     const fd = fs.openSync(temporary, "wx", 0o600);
     try { fs.writeFileSync(fd, contents); fs.fsyncSync(fd); }
     finally { fs.closeSync(fd); }
+    requireRegularStateFile(filename);
     fs.renameSync(temporary, filename);
   } finally {
     if (fs.existsSync(temporary)) fs.rmSync(temporary, { force: true });
@@ -49,7 +67,10 @@ function createLicenseStore(userDataPath, options = {}) {
 
   async function getStatus() {
     await assertEncryptionAvailable();
-    if (!fs.existsSync(filename)) return Object.freeze({ status: "not-activated" });
+    fs.mkdirSync(directory, { recursive: true });
+    requireRealDirectory(directory);
+    requireRegularStateFile(filename);
+    if (!lstatIfPresent(filename)) return Object.freeze({ status: "not-activated" });
     let record;
     try { record = JSON.parse(fs.readFileSync(filename, "utf8")); }
     catch { throw new Error("The protected licence record is damaged; it will not be replaced automatically."); }
@@ -76,6 +97,8 @@ function createLicenseStore(userDataPath, options = {}) {
       throw new Error("This licence cannot be activated: " + verified.status + ".");
     }
     fs.mkdirSync(directory, { recursive: true });
+    requireRealDirectory(directory);
+    requireRegularStateFile(filename);
     const encrypted = await safeStorage.encryptStringAsync(token);
     if (!Buffer.isBuffer(encrypted) || encrypted.length === 0) {
       throw new Error("Windows OS-backed encryption did not return a valid encrypted licence.");

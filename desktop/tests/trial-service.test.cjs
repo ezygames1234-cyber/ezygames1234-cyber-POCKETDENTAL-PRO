@@ -76,3 +76,15 @@ test("does not unlock or replace trial state under another Windows profile", asy
   };
   await assert.rejects(() => getTrialStatus(folder, otherProfile), /cannot be unlocked/);
 });
+
+
+test("refuses symlinked trial state without reading or replacing the target", async (t) => {
+  const folder = tempFolder(t);
+  const target = path.join(folder, "external-trial-state.json");
+  const filename = path.join(folder, "trial-state.v1.json");
+  fs.writeFileSync(target, "external protected content");
+  try { fs.symlinkSync(target, filename, "file"); }
+  catch (error) { t.skip("This Windows environment does not permit creating symbolic links: " + error.message); return; }
+  await assert.rejects(() => getTrialStatus(folder, mockStorage(), { now: Date.parse("2026-12-13T00:00:00.000Z") }), /regular file/);
+  assert.equal(fs.readFileSync(target, "utf8"), "external protected content");
+});

@@ -7,6 +7,23 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const CLOCK_ROLLBACK_TOLERANCE_MS = 5 * 60 * 1000;
 const STATE_FILE = "trial-state.v1.json";
 
+function lstatIfPresent(filename) {
+  try { return fs.lstatSync(filename); }
+  catch (error) { if (error && error.code === "ENOENT") return null; throw error; }
+}
+function requireRealDirectory(directory) {
+  const stat = lstatIfPresent(directory);
+  if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) {
+    throw new Error("Protected trial storage must be a real directory, not a symbolic link.");
+  }
+}
+function requireRegularStateFile(filename) {
+  const stat = lstatIfPresent(filename);
+  if (stat && (!stat.isFile() || stat.isSymbolicLink())) {
+    throw new Error("Protected trial state must be a regular file, not a symbolic link or special file.");
+  }
+}
+
 function isoTimestamp(value, field) {
   if (typeof value !== "string") throw new Error("Protected trial " + field + " is invalid.");
   const parsed = Date.parse(value);
@@ -22,6 +39,7 @@ function atomicWrite(filename, contents) {
     const fd = fs.openSync(temporary, "wx", 0o600);
     try { fs.writeFileSync(fd, contents); fs.fsyncSync(fd); }
     finally { fs.closeSync(fd); }
+    requireRegularStateFile(filename);
     fs.renameSync(temporary, filename);
   } finally {
     if (fs.existsSync(temporary)) fs.rmSync(temporary, { force: true });
@@ -44,9 +62,11 @@ async function getTrialStatus(userDataPath, storage, options = {}) {
   if (!Number.isFinite(now)) throw new TypeError("Trial clock must be a finite timestamp.");
   const directory = path.resolve(userDataPath);
   fs.mkdirSync(directory, { recursive: true });
+  requireRealDirectory(directory);
   const filename = path.join(directory, STATE_FILE);
+  requireRegularStateFile(filename);
   let state;
-  if (fs.existsSync(filename)) {
+  if (lstatIfPresent(filename)) {
     let record;
     try { record = JSON.parse(fs.readFileSync(filename, "utf8")); }
     catch { throw new Error("The protected trial record is damaged. It will not be reset automatically."); }
