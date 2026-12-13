@@ -10,6 +10,24 @@ const IMAGE_TYPES = new Set(["RVG", "OPG", "CBCT", "INTRAORAL_PHOTO", "OTHER"]);
 const ADULT_FDI = new Set(Array.from({length:4},(_,q)=>Array.from({length:8},(_,i)=>String((q+1)*10+i+1))).flat());
 const PRIMARY_FDI = new Set(["51","52","53","54","55","61","62","63","64","65","71","72","73","74","75","81","82","83","84","85"]);
 
+function validateRadiographInput(input) {
+  if (input === undefined || input === null) return {};
+  if (typeof input !== "object" || Array.isArray(input) || Buffer.isBuffer(input)) {
+    throw new TypeError("Radiograph details must be a plain object.");
+  }
+  const prototype = Object.getPrototypeOf(input);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError("Radiograph details must be a plain object.");
+  }
+  for (const field of ["filePath", "imageType", "label", "fdiCode", "chartSessionId"]) {
+    const value = input[field];
+    if (value !== undefined && value !== null && typeof value !== "string") {
+      throw new TypeError(`Radiograph ${field} must be text.`);
+    }
+  }
+  return input;
+}
+
 function detectImageMime(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 12) throw new Error("The selected file is not a supported dental image.");
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "image/jpeg";
@@ -37,8 +55,8 @@ class RadiographService {
 
   addFromFile(patientId, input) {
     const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
-    const filePath = String(input && input.filePath || "");
-    if (!filePath) throw new Error("Choose a dental image file.");
+    input = validateRadiographInput(input);\n    const filePath = input.filePath || "";
+    if (!filePath.trim()) throw new Error("Choose a dental image file.");
 
     let pathStat;
     try {
@@ -139,7 +157,7 @@ class RadiographService {
       label, mime_type AS mimeType, byte_size AS byteSize, iv, auth_tag AS authTag,
       ciphertext, sha256, tooth_chart_session_id AS chartSessionId, uploaded_at AS uploadedAt
       FROM patient_radiographs WHERE id = ? AND practice_id = ? AND patient_id = ?`)
-      .get(String(radiographId || ""), actor.practiceId, patient.id);
+      .get(radiographId, actor.practiceId, patient.id);
     if (!row) throw new Error("Radiograph not found for this patient.");
     try {
       const decipher = createDecipheriv("aes-256-gcm", this.encryptionKey, row.iv);

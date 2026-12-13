@@ -145,3 +145,34 @@ test("radiograph metadata, audit and sync event roll back together when enqueue 
   assert.equal(db.prepare("SELECT count(*) AS n FROM audit_logs WHERE action='RADIOGRAPH_UPLOADED'").get().n, 0);
   assert.equal(db.prepare("SELECT count(*) AS n FROM local_sync_outbox WHERE aggregate_type='RADIOGRAPH'").get().n, 0);
 });
+
+
+test("radiograph intake rejects malformed payloads and non-text identifiers without coercion", (t) => {
+  const { patient, service } = fixture(t);
+  const image = pngFixture();
+  for (const malformed of [[], "RVG", 42, Buffer.from("payload")]) {
+    assert.throws(() => service.addBuffer(patient.id, malformed, image), /plain object/);
+  }
+  for (const field of ["imageType", "label", "fdiCode", "chartSessionId"]) {
+    for (const value of [42, {}, [], true]) {
+      assert.throws(() => service.addBuffer(patient.id, { [field]: value }, image), new RegExp(`Radiograph ${field} must be text`));
+    }
+  }
+  assert.throws(() => service.addBuffer(patient.id, { filePath: 123 }, image), /Radiograph filePath must be text/);
+  assert.throws(() => service.addFromFile(patient.id, { filePath: 123 }), /Radiograph filePath must be text/);
+  assert.throws(() => service.addFromFile(patient.id, { filePath: "   " }), /Choose a dental image file/);
+  assert.throws(() => service.get(patient.id, 123), /Radiograph ID must be text/);
+  assert.throws(() => service.get(patient.id, {}), /Radiograph ID must be text/);
+});
+
+test("radiograph intake keeps null optional metadata and omitted details backward-compatible", (t) => {
+  const { patient, service } = fixture(t);
+  const omitted = service.addBuffer(patient.id, undefined, pngFixture());
+  assert.equal(omitted.imageType, "RVG");
+  assert.equal(omitted.label, "Dental radiograph");
+  const nullable = service.addBuffer(patient.id, { imageType: null, label: null, fdiCode: null, chartSessionId: null }, pngFixture());
+  assert.equal(nullable.imageType, "RVG");
+  assert.equal(nullable.label, "Dental radiograph");
+  assert.equal(nullable.fdiCode, null);
+  assert.equal(nullable.chartSessionId, null);
+});
