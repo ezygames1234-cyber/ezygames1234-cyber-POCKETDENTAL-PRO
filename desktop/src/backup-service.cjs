@@ -55,7 +55,7 @@ function lstatIfPresent(filename) {
 }
 
 function syncFile(filename) {
-  const fd = fs.openSync(filename, "r");
+  const fd = fs.openSync(filename, "r+");
   try { fs.fsyncSync(fd); }
   finally { fs.closeSync(fd); }
 }
