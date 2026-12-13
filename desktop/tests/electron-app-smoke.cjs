@@ -25,7 +25,13 @@ let finalized = false;
 
 // The production IPC handler uses a native confirmation dialog. Accept it in this
 // synthetic unattended workflow so the smoke test exercises the real sign/lock path.
-electron.dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
+let parentedConfirmationCount = 0;
+electron.dialog.showMessageBox = async (...args) => {
+  assert.equal(args.length, 2, "native confirmation dialogs must be parented to the active POCKETDENTAL PRO window");
+  assert.ok(args[0] instanceof BrowserWindow, "native confirmation dialog parent must be the active BrowserWindow");
+  parentedConfirmationCount += 1;
+  return { response: 1, checkboxChecked: false };
+};
 
 app.setPath("userData", userData);
 app.on("browser-window-created", (_event, window) => {
@@ -58,6 +64,7 @@ app.on("before-quit", (event) => {
         assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_items WHERE session_id=?").get(e2eFollowupSessionId).count, 1);
         assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events").get().count, 2);
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_CHART_SESSION_SIGNED'").get().count, 1);
+        assert.equal(parentedConfirmationCount, 1, "the sign-and-lock confirmation must be shown as a child of the app window");
       } finally {
         db.close();
       }

@@ -458,9 +458,13 @@ export default function DesktopWorkspacePage() {
     if (!selectedPatientId) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await window.pocketDental?.importRadiograph({ patientId: selectedPatientId, imageType: radiographType, label: radiographLabel, fdiCode: radiographFdi, chartSessionId: radiographSessionId || undefined });
-      if (result?.cancelled) return;
-      const rows = await window.pocketDental?.listRadiographs(selectedPatientId) || [];
+      const desktopApi = window.pocketDental;
+      if (!desktopApi?.importRadiograph) throw new Error("The Windows dental-image import service is unavailable. Close and reopen the desktop app, then try again.");
+      const result = await desktopApi.importRadiograph({ patientId: selectedPatientId, imageType: radiographType, label: radiographLabel, fdiCode: radiographFdi, chartSessionId: radiographSessionId || undefined });
+      if (!result) throw new Error("The Windows dental-image import did not return a result. No image was marked as saved.");
+      if (result.cancelled) { setNotice("Dental image import cancelled. No image was saved."); return; }
+      if (!result.id || !result.sha256) throw new Error("The Windows dental-image import did not confirm the saved image. Refresh the patient record before retrying.");
+      const rows = await desktopApi.listRadiographs(selectedPatientId);
       setRadiographs(rows); setSelectedRadiograph(null);
       setNotice("Dental image encrypted and saved in the local clinic database.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not import the dental image."); }
@@ -505,9 +509,13 @@ export default function DesktopWorkspacePage() {
     if (!selectedPatientId) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await window.pocketDental?.signChartSession({ patientId: selectedPatientId, sessionId });
-      if (result?.cancelled) return;
-      const sessions = await window.pocketDental?.listChartSessions(selectedPatientId) || [];
+      const desktopApi = window.pocketDental;
+      if (!desktopApi?.signChartSession) throw new Error("The Windows examination-signing service is unavailable. Close and reopen the desktop app, then try again.");
+      const result = await desktopApi.signChartSession({ patientId: selectedPatientId, sessionId });
+      if (!result) throw new Error("The examination-signing action did not return a result. The examination status was not changed by this screen.");
+      if (result.cancelled) { setNotice("Signing cancelled. The examination remains open and editable."); return; }
+      if (result.status !== "SIGNED" || result.id !== sessionId) throw new Error("The signing service did not confirm this examination as signed. Refresh the patient record before retrying.");
+      const sessions = await desktopApi.listChartSessions(selectedPatientId);
       setChartSessions(sessions);
       setNotice("FDI examination signed and locked.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not sign the FDI examination."); }

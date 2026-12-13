@@ -61,6 +61,7 @@ let teamService = null;
 let clinicSettingsService = null;
 let syncOutboxService = null;
 let localWebServer = null;
+let mainWindow = null;
 let trustedRendererOrigin = null;
 let activeRendererUrl = LEGACY_RENDERER_URL;
 let shutdownStarted = false;
@@ -135,7 +136,7 @@ function registerIpcHandlers() {
     if (authService.getAuthState().session) {
       throw new Error("Sign out before resetting the local test clinic.");
     }
-    const confirmation = await dialog.showMessageBox({
+    const confirmation = await dialog.showMessageBox(mainWindow, {
       type: "warning",
       title: "Reset local test clinic",
       message: "Permanently delete this Windows test clinic?",
@@ -167,7 +168,7 @@ function registerIpcHandlers() {
   });
   ipcMain.handle("pocketdental:export-patients", async (event, input) => {
     assertTrustedRenderer(event); patientTransferService.actor();
-    const choice = await dialog.showSaveDialog({ title: "Export encrypted POCKETDENTAL patient records", defaultPath: "POCKETDENTAL-Patients.pdp", filters: [{ name: "Encrypted patient export", extensions: ["pdp"] }] });
+    const choice = await dialog.showSaveDialog(mainWindow, { title: "Export encrypted POCKETDENTAL patient records", defaultPath: "POCKETDENTAL-Patients.pdp", filters: [{ name: "Encrypted patient export", extensions: ["pdp"] }] });
     if (choice.canceled || !choice.filePath) return { cancelled: true };
     const result = patientTransferService.exportEncrypted(input && input.passphrase);
     fs.writeFileSync(choice.filePath, result.file, { flag: "w", mode: 0o600 });
@@ -176,7 +177,7 @@ function registerIpcHandlers() {
   });
   ipcMain.handle("pocketdental:import-patients", async (event, input) => {
     assertTrustedRenderer(event); patientTransferService.actor();
-    const choice = await dialog.showOpenDialog({ title: "Import encrypted POCKETDENTAL patient records", properties: ["openFile"], filters: [{ name: "Encrypted patient export", extensions: ["pdp"] }] });
+    const choice = await dialog.showOpenDialog(mainWindow, { title: "Import encrypted POCKETDENTAL patient records", properties: ["openFile"], filters: [{ name: "Encrypted patient export", extensions: ["pdp"] }] });
     if (choice.canceled || !choice.filePaths[0]) return { cancelled: true };
     const stats = fs.statSync(choice.filePaths[0]);
     if (stats.size > 25 * 1024 * 1024) throw new Error("The patient import file exceeds the 25 MB limit.");
@@ -272,7 +273,7 @@ function registerIpcHandlers() {
   });
   ipcMain.handle("pocketdental:sign-chart-session", async (event, input) => {
     assertTrustedRenderer(event);
-    const confirmation = await dialog.showMessageBox({
+    const confirmation = await dialog.showMessageBox(mainWindow, {
       type: "warning",
       title: "Sign and lock examination",
       message: "Sign this dental chart examination?",
@@ -295,7 +296,7 @@ function registerIpcHandlers() {
   });
   ipcMain.handle("pocketdental:import-radiograph", async (event, input) => {
     assertTrustedRenderer(event);
-    const choice = await dialog.showOpenDialog({
+    const choice = await dialog.showOpenDialog(mainWindow, {
       title: "Choose a patient dental image",
       properties: ["openFile"],
       filters: [{ name: "Dental images", extensions: ["jpg", "jpeg", "png", "webp"] }]
@@ -356,7 +357,7 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:export-local-dashboard-report-csv", async (event, input) => {
     assertTrustedRenderer(event);
     const report = reportService.dashboard(input || {});
-    const choice = await dialog.showSaveDialog({
+    const choice = await dialog.showSaveDialog(mainWindow, {
       title: "Export offline clinic report as CSV",
       defaultPath: `POCKETDENTAL-Clinic-Report-${report.from}-to-${report.to}.csv`,
       filters: [{ name: "CSV spreadsheet", extensions: ["csv"] }]
@@ -383,7 +384,7 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:create-backup", async (event, input) => {
     assertTrustedRenderer(event);
     if (!["owner","admin"].includes(authService.requireActiveSession().role)) throw new Error("Only the clinic owner or an administrator can create backups.");
-    const choice = await dialog.showOpenDialog({
+    const choice = await dialog.showOpenDialog(mainWindow, {
       title: "Choose a folder for the encrypted clinic backup",
       properties: ["openDirectory", "createDirectory"]
     });
@@ -394,7 +395,7 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:verify-backup", async (event, input) => {
     assertTrustedRenderer(event);
     if (!["owner","admin"].includes(authService.requireActiveSession().role)) throw new Error("Only the clinic owner or an administrator can verify backups.");
-    const choice = await dialog.showOpenDialog({
+    const choice = await dialog.showOpenDialog(mainWindow, {
       title: "Select the POCKETDENTAL PRO backup folder",
       properties: ["openDirectory"]
     });
@@ -406,7 +407,7 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     if (authService.requireActiveSession().role !== "owner") throw new Error("Only the clinic owner can restore a clinic backup.");
     const passphrase = input && input.passphrase;
-    const choice = await dialog.showOpenDialog({
+    const choice = await dialog.showOpenDialog(mainWindow, {
       title: "Select the POCKETDENTAL PRO backup to restore",
       properties: ["openDirectory"]
     });
@@ -414,7 +415,7 @@ function registerIpcHandlers() {
 
     const backupPath = choice.filePaths[0];
     const verified = verifyBackup(backupPath, passphrase);
-    const confirmation = await dialog.showMessageBox({
+    const confirmation = await dialog.showMessageBox(mainWindow, {
       type: "warning",
       title: "Replace the current clinic workspace?",
       message: "Restore this backup and restart POCKETDENTAL PRO?",
@@ -499,6 +500,10 @@ function createMainWindow() {
       webSecurity: true,
       allowRunningInsecureContent: false
     }
+  });
+  mainWindow = window;
+  window.once("closed", () => {
+    if (mainWindow === window) mainWindow = null;
   });
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
