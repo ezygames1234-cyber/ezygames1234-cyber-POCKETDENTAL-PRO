@@ -75,10 +75,11 @@ class ToothChartService {
 
   saveToothState(patientId, input) {
     const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
-    const dentitionType = String(input && input.dentitionType || "").trim();
-    const fdiCode = String(input && input.fdiCode || "").trim();
-    const conditionCode = String(input && input.conditionCode || "HEALTHY").trim();
-    const surfaceNotes = String(input && input.surfaceNotes || "").trim();
+    requireTextFields(input, ["dentitionType", "fdiCode", "conditionCode", "surfaceNotes"], "Whole-tooth chart");
+    const dentitionType = (input.dentitionType || "").trim();
+    const fdiCode = (input.fdiCode || "").trim();
+    const conditionCode = (input.conditionCode || "HEALTHY").trim();
+    const surfaceNotes = (input.surfaceNotes || "").trim();
     const conditions = new Set(["HEALTHY","CARIES","RCT","CROWN","FILLING","EXTRACTED","IMPLANT","WATCH"]);
     if (!validFdi(dentitionType, fdiCode) || !conditions.has(conditionCode) || surfaceNotes.length > 1500) {
       throw new Error("Check the whole-tooth FDI code, condition and notes.");
@@ -186,9 +187,10 @@ class ToothChartService {
 
   createSession(patientId, input) {
     const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
-    const examinationDate = validateExaminationDate(input && input.examinationDate);
-    const title = String(input && input.title || "Routine Examination").trim() || "Routine Examination";
-    const copyFromSessionId = String(input && input.copyFromSessionId || "").trim() || null;
+    requireTextFields(input, ["examinationDate", "title", "copyFromSessionId"], "Examination");
+    const examinationDate = validateExaminationDate(input.examinationDate);
+    const title = (input.title || "Routine Examination").trim() || "Routine Examination";
+    const copyFromSessionId = (input.copyFromSessionId || "").trim() || null;
     if (title.length > 160) throw new Error("Examination title must be 160 characters or fewer.");
 
     if (copyFromSessionId) {
@@ -253,13 +255,14 @@ class ToothChartService {
 
   saveSurfaceItem(patientId, input) {
     const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
-    const sessionId = String(input && input.sessionId || "").trim();
-    const dentitionType = String(input && input.dentitionType || "").trim();
-    const fdiCode = String(input && input.fdiCode || "").trim();
-    const surfaceCode = String(input && input.surfaceCode || "").trim();
-    const findingCode = String(input && input.findingCode || "").trim();
-    const lifecycleState = String(input && input.lifecycleState || "").trim();
-    const notes = String(input && input.notes || "").trim();
+    requireTextFields(input, ["sessionId", "dentitionType", "fdiCode", "surfaceCode", "findingCode", "lifecycleState", "notes"], "Surface chart");
+    const sessionId = (input.sessionId || "").trim();
+    const dentitionType = (input.dentitionType || "").trim();
+    const fdiCode = (input.fdiCode || "").trim();
+    const surfaceCode = (input.surfaceCode || "").trim();
+    const findingCode = (input.findingCode || "").trim();
+    const lifecycleState = (input.lifecycleState || "").trim();
+    const notes = (input.notes || "").trim();
     if (!validFdi(dentitionType, fdiCode) || !SURFACES.has(surfaceCode) ||
         !surfaceAppliesToTooth(surfaceCode, fdiCode) || !FINDINGS.has(findingCode) ||
         !LIFECYCLE.has(lifecycleState) || notes.length > 1500) {
@@ -346,7 +349,8 @@ class ToothChartService {
 
   signSession(patientId, sessionId) {
     const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
-    const id = String(sessionId || "").trim();
+    if (typeof sessionId !== "string") throw new Error("Examination session ID must be text.");
+    const id = sessionId.trim();
     const session = this.db.prepare("SELECT id, status FROM tooth_chart_sessions WHERE id = ? AND practice_id = ? AND patient_id = ?")
       .get(id, actor.practiceId, patient.id);
     if (!session || session.status !== "OPEN") throw new Error("Only an open examination for this patient can be signed.");

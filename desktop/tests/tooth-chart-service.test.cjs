@@ -389,3 +389,48 @@ test("database enforces chart examination actors and immutable finding identity"
   chart.signSession(patient.id, session.id);
   assert.equal(db.prepare("SELECT status FROM tooth_chart_sessions WHERE id=?").get(session.id).status, "SIGNED");
 });
+
+
+test("chart write services reject malformed objects and non-text fields without coercion", (t) => {
+  const { patient, chart } = createChartServices(t);
+  assert.throws(() => chart.createSession(patient.id, null), /Examination input must be an object/);
+  assert.throws(() => chart.createSession(patient.id, []), /Examination input must be an object/);
+  assert.throws(() => chart.createSession(patient.id, { examinationDate: 20261213 }), /examinationDate must be text/);
+  assert.throws(() => chart.createSession(patient.id, { examinationDate: todayIndia(), title: { label: "Routine" } }), /title must be text/);
+  assert.throws(() => chart.createSession(patient.id, { examinationDate: todayIndia(), copyFromSessionId: 12 }), /copyFromSessionId must be text/);
+  assert.throws(() => chart.saveToothState(patient.id, null), /Whole-tooth chart input must be an object/);
+  assert.throws(() => chart.saveToothState(patient.id, { dentitionType: ["ADULT"], fdiCode: "36" }), /dentitionType must be text/);
+  assert.throws(() => chart.saveToothState(patient.id, { dentitionType: "ADULT", fdiCode: "36", surfaceNotes: 7 }), /surfaceNotes must be text/);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, []), /Surface chart input must be an object/);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, { sessionId: "x", dentitionType: "ADULT", fdiCode: "36", surfaceCode: "O", findingCode: "CARIES", lifecycleState: "PLANNED", notes: {} }), /notes must be text/);
+  assert.throws(() => chart.signSession(patient.id, 42), /session ID must be text/);
+});
+
+test("successful chart signing persists signer metadata, audit and one sync event atomically", (t) => {
+  const { db, owner, patient, chart } = createChartServices(t);
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Synthetic signed examination" });
+  const before = db.prepare("SELECT count(*) AS count FROM local_sync_outbox WHERE aggregate_type='TOOTH_CHART'").get().count;
+  const signed = chart.signSession(patient.id, session.id);
+  assert.equal(signed.id, session.id);
+  assert.equal(signed.status, "SIGNED");
+  assert.ok(signed.signedAt);
+  const persisted = db.prepare("SELECT status, signed_by, signed_at FROM tooth_chart_sessions WHERE id=?").get(session.id);
+  assert.equal(persisted.status, "SIGNED");
+  assert.equal(persisted.signed_by, owner.userId);
+  assert.equal(persisted.signed_at, signed.signedAt);
+  const audit = db.prepare("SELECT actor_user_id, action, details_json FROM audit_logs WHERE action='TOOTH_CHART_SESSION_SIGNED'").get();
+  assert.equal(audit.actor_user_id, owner.userId);
+  assert.deepEqual(JSON.parse(audit.details_json), { sessionId: session.id });
+  const events = db.prepare("SELECT event_type, payload_json FROM local_sync_outbox WHERE aggregate_type='TOOTH_CHART' AND aggregate_id=? ORDER BY created_at").all(session.id);
+  const signedEvents = events.filter((event) => event.event_type === "TOOTH_CHART_SESSION_SIGNED");
+  assert.equal(signedEvents.length, 1);
+  const payload = JSON.parse(signedEvents[0].payload_json);
+  assert.equal(payload.status, "SIGNED");
+  assert.equal(payload.signedBy, owner.userId);
+  assert.equal(payload.signedAt, signed.signedAt);
+  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox WHERE aggregate_type='TOOTH_CHART'").get().count, before + 1);
+  assert.throws(() => chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "PLANNED"
+  }), /open examination/);
+});
