@@ -1,4 +1,4 @@
-const { randomBytes, createCipheriv, createDecipheriv, scryptSync, randomUUID } = require("node:crypto");
+const { randomBytes, createCipheriv, createDecipheriv, scryptSync, randomUUID, createHash } = require("node:crypto");
 const FORMAT = "POCKETDENTAL_PATIENT_EXPORT";
 const AAD = Buffer.from("POCKETDENTAL_PATIENT_EXPORT_v1");
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -104,14 +104,19 @@ class PatientTransferService {
     const cipher = createCipheriv("aes-256-gcm", derive(passphrase, salt), iv);
     cipher.setAAD(AAD);
     const ciphertext = Buffer.concat([cipher.update(Buffer.from(JSON.stringify(payload), "utf8")), cipher.final()]);
-    return {
-      file: Buffer.from(JSON.stringify({
-        format: FORMAT, version: 1, kdf: "scrypt-16384",
-        salt: salt.toString("base64"), iv: iv.toString("base64"),
-        tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64")
-      }), "utf8"),
-      count: rows.length
-    };
+    const file = Buffer.from(JSON.stringify({
+      format: FORMAT, version: 1, kdf: "scrypt-16384",
+      salt: salt.toString("base64"), iv: iv.toString("base64"),
+      tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64")
+    }), "utf8");
+    const exportedAt = new Date().toISOString();
+    const fileSha256 = createHash("sha256").update(file).digest("hex");
+    this.db.transaction(() => {
+      this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'PATIENT_EXPORT_COMPLETED','practice',?,?,?)")
+        .run(randomUUID(), actor.practiceId, actor.userId, actor.practiceId,
+          JSON.stringify({ exportedCount: rows.length, fileSha256, formatVersion: 1 }), exportedAt);
+    }).immediate();
+    return { file, count: rows.length, exportedAt, fileSha256 };
   }
 
   importEncrypted(file, passphrase) {
