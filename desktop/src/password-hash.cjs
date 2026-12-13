@@ -16,7 +16,7 @@ function hashPassword(password, salt, version = CURRENT_PASSWORD_HASH_VERSION) {
   return scryptSync(password, salt, 64, profile);
 }
 
-function createPasswordHash(password) {
+function createPasswordHash(password, version = CURRENT_PASSWORD_HASH_VERSION) {
   if (typeof password !== "string" || password.length < 12 || password.length > 128) throw new Error("Password must be 12–128 characters.");
   const salt = randomBytes(16);
   return { salt: salt.toString("hex"), hash: hashPassword(password, salt, CURRENT_PASSWORD_HASH_VERSION).toString("hex"), version: CURRENT_PASSWORD_HASH_VERSION };

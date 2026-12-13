@@ -16,6 +16,7 @@ const inventoryService = fs.readFileSync(path.join(root, "desktop/src/inventory-
 const inventoryMigration = fs.readFileSync(path.join(root, "desktop/migrations/0011_local_inventory.sql"), "utf8");
 const reportService = fs.readFileSync(path.join(root, "desktop/src/local-report-service.cjs"), "utf8");
 const teamService = fs.readFileSync(path.join(root, "desktop/src/local-team-service.cjs"), "utf8");
+const passwordHashService = fs.readFileSync(path.join(root, "desktop/src/password-hash.cjs"), "utf8");
 const teamMigration = fs.readFileSync(path.join(root, "desktop/migrations/0012_local_team_management.sql"), "utf8");
 const clinicSettingsService = fs.readFileSync(path.join(root, "desktop/src/clinic-settings-service.cjs"), "utf8");
 const clinicSettingsMigration = fs.readFileSync(path.join(root, "desktop/migrations/0013_local_clinic_settings.sql"), "utf8");
@@ -202,7 +203,10 @@ test("local team management is protected by owner/admin roles and immutable owne
   assert.match(page, /Local team management/);
   assert.match(page, /createLocalTeamMember/);
   assert.match(page, /resetLocalTeamPassword/);
-  assert.match(teamService, /scryptSync/);
+  assert.match(teamService, /createPasswordHash/);
+  assert.match(teamService, /password-hash\\.cjs/);
+  assert.match(passwordHashService, /scryptSync/);
+  assert.match(passwordHashService, /N: 32768/);
   assert.match(teamService, /Only the clinic owner or an administrator/);
   assert.match(teamMigration, /practice_members_owner_role_immutable/);
   assert.match(teamMigration, /practice_members_owner_no_delete/);

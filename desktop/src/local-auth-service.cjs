@@ -46,16 +46,21 @@ class LocalAuthService {
     const memberId = randomUUID();
     const branchId = randomUUID();
     const auditId = randomUUID();
-    const credentials = createPasswordHash(input.password);
+    const supportsPasswordHashVersion = this.db.pragma("table_info(local_users)").some((column) => column.name === "password_hash_version");
+    const credentials = createPasswordHash(input.password, supportsPasswordHashVersion ? CURRENT_PASSWORD_HASH_VERSION : 1);
 
     const create = this.db.transaction(() => {
       if (this.hasOwner()) throw new Error("Initial clinic setup has already been completed.");
       this.db.prepare("INSERT INTO practices(id, name, created_at) VALUES (?, ?, ?)")
         .run(practiceId, String(input.clinicName).trim(), now);
-      this.db.prepare(`
-        INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, password_hash_version, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(userId, String(input.username).trim(), usernameNorm, String(input.fullName).trim(), credentials.salt, credentials.hash, credentials.version, now);
+      if (supportsPasswordHashVersion) {
+        this.db.prepare("INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, password_hash_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+          .run(userId, String(input.username).trim(), usernameNorm, String(input.fullName).trim(), credentials.salt, credentials.hash, credentials.version, now);
+      } else {
+        // Historical schema snapshots predate the version column; store a profile-1 hash until migration 0031 applies.
+        this.db.prepare("INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+          .run(userId, String(input.username).trim(), usernameNorm, String(input.fullName).trim(), credentials.salt, credentials.hash, now);
+      }
       this.db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'owner', ?)")
         .run(memberId, practiceId, userId, now);
       const branchColumns = this.db.pragma("table_info(branches)");
@@ -108,8 +113,10 @@ class LocalAuthService {
       }
     }
 
+    const supportsPasswordHashVersion = this.db.pragma("table_info(local_users)").some((column) => column.name === "password_hash_version");
+    const passwordHashVersionField = supportsPasswordHashVersion ? "u.password_hash_version" : "1 AS password_hash_version";
     const row = this.db.prepare(`
-      SELECT u.id AS user_id, u.username, u.username_norm, u.full_name, u.password_salt_hex, u.password_hash_hex, u.password_hash_version,
+      SELECT u.id AS user_id, u.username, u.username_norm, u.full_name, u.password_salt_hex, u.password_hash_hex, ${passwordHashVersionField},
              u.active AS user_active, m.practice_id, m.role, m.active AS member_active, p.name AS clinic_name, p.active AS practice_active
       FROM local_users u
       JOIN practice_members m ON m.local_user_id = u.id

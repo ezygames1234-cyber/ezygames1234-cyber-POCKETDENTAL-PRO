@@ -12,6 +12,8 @@ test("new password hashes use version 2 and a fresh 16-byte salt", () => {
   assert.equal(credentials.salt.length, 32);
   assert.equal(credentials.hash.length, 128);
   assert.notEqual(credentials.salt, createPasswordHash("Synthetic-Password-123").salt);
+  const legacy = createPasswordHash("Synthetic-Password-123", 1);
+  assert.equal(legacy.version, 1);
 });
 
 test("legacy and current password profiles verify independently", () => {
