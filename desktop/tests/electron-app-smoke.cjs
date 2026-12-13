@@ -88,7 +88,7 @@ app.on("before-quit", (event) => {
         assert.equal(db.prepare("SELECT status FROM local_lab_orders WHERE id=?").get(e2eLabOrderId).status, "SENT_TO_LAB");
         assert.equal(db.prepare("SELECT current_quantity_milli FROM local_inventory_items WHERE id=?").get(e2eInventoryItemId).current_quantity_milli, 4000);
         assert.equal(db.prepare("SELECT count(*) AS count FROM local_inventory_movements WHERE inventory_item_id=? AND movement_type='LAB_CONSUMPTION' AND reference_id=?").get(e2eInventoryItemId, e2eLabOrderId).count, 1);
-        for (const action of ["TREATMENT_PLAN_CREATED", "TREATMENT_PLAN_CONSENT_RECORDED", "INVOICE_CREATED", "INVOICE_ISSUED", "INVOICE_PAYMENT_RECEIVED", "LAB_ORDER_CREATED", "LAB_ORDER_STATUS_CHANGED", "INVENTORY_ITEM_CREATED", "INVENTORY_STOCK_IN", "LAB_INVENTORY_CONSUMED"]) {
+        for (const action of ["TREATMENT_PLAN_CREATED", "TREATMENT_PLAN_CONSENT_RECORDED", "INVOICE_CREATED", "INVOICE_ISSUED", "INVOICE_PAYMENT_RECEIVED", "LAB_ORDER_CREATED", "LAB_ORDER_STATUS_UPDATED", "INVENTORY_ITEM_CREATED", "INVENTORY_STOCK_IN", "LAB_INVENTORY_CONSUMED"]) {
           assert.ok(db.prepare("SELECT 1 FROM audit_logs WHERE action=? LIMIT 1").get(action), "missing persisted audit event " + action);
         }
         const storedRadiograph = db.prepare("SELECT id, mime_type, byte_size, sha256, ciphertext FROM patient_radiographs WHERE id=?").get(e2eRadiographId);
