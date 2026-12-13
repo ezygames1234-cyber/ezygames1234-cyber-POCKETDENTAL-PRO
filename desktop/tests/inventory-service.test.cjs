@@ -57,3 +57,35 @@ test("laboratory material consumption rolls back stock ledger and audit when out
  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='LAB_INVENTORY_CONSUMED'").get().count,0);
  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count,outboxBefore);
 });
+
+test("on-hand quantity cannot be changed outside the append-only movement ledger",t=>{
+ const{db,item,inventory}=fixture(t);
+ inventory.move(item.id,{movementType:"STOCK_IN",quantityMilli:3000});
+ assert.throws(
+  ()=>db.prepare("UPDATE local_inventory_items SET current_quantity_milli=9000 WHERE id=?").run(item.id),
+  /inventory quantity must match the immutable movement ledger/
+ );
+ assert.equal(inventory.list().find(x=>x.id===item.id).currentQuantityMilli,3000);
+});
+
+test("direct movement inserts require an active authorized clinic actor",t=>{
+ const{db,item}=fixture(t);
+ assert.throws(()=>db.prepare(`INSERT INTO local_inventory_movements
+  (id,practice_id,inventory_item_id,movement_type,quantity_milli,signed_delta_milli,reference_type,reference_id,notes,actor_user_id,created_at)
+  SELECT lower(hex(randomblob(16))),practice_id,id,'STOCK_IN',1000,1000,'MANUAL',NULL,'Synthetic unauthorized actor','missing-user',datetime('now')
+  FROM local_inventory_items WHERE id=?`).run(item.id),
+  /inventory movement actor must be an active inventory member/
+ );
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM local_inventory_movements WHERE inventory_item_id=?").get(item.id).n,0);
+});
+
+test("laboratory consumption must reference a same-clinic active lab order",t=>{
+ const{db,item,patient}=fixture(t);
+ assert.throws(()=>db.prepare(`INSERT INTO local_inventory_movements
+  (id,practice_id,inventory_item_id,movement_type,quantity_milli,signed_delta_milli,reference_type,reference_id,notes,actor_user_id,created_at)
+  SELECT lower(hex(randomblob(16))),i.practice_id,i.id,'LAB_CONSUMPTION',1000,-1000,'LAB_ORDER','missing-lab-order','Synthetic invalid reference',i.created_by,datetime('now')
+  FROM local_inventory_items i WHERE i.id=?`).run(item.id),
+  /inventory movement reference does not match its movement type/
+ );
+ assert.equal(db.prepare("SELECT COUNT(*) AS n FROM local_inventory_movements WHERE inventory_item_id=?").get(item.id).n,0);
+});
