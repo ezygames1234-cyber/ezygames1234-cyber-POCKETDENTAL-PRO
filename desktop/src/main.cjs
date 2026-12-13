@@ -95,6 +95,21 @@ async function requireDesktopFeature(feature) {
   } else {
     licenseStatus = { status: "not-configured" };
   }
+
+  // A verified signed licence is authoritative. Do not let a damaged or
+  // expired trial record block a device that already has a valid entitlement.
+  if (licenseStatus.status === "valid") {
+    const licensedDecision = checkDesktopFeatureAccess(licenseStatus, null, feature);
+    if (!licensedDecision.allowed) {
+      throw new Error("This feature is unavailable (" + licensedDecision.reason + "). Existing clinic data is retained; reading, export and backup remain available.");
+    }
+    return;
+  }
+  if (licenseStatus.status !== "not-configured" && licenseStatus.status !== "not-activated") {
+    const invalidDecision = checkDesktopFeatureAccess(licenseStatus, null, feature);
+    throw new Error("This feature is unavailable (" + invalidDecision.reason + "). Existing clinic data is retained; reading, export and backup remain available.");
+  }
+
   try {
     trialStatus = await getTrialStatus(userDataPath);
   } catch (error) {
