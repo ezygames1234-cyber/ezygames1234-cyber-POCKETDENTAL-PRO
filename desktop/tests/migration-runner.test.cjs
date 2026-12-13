@@ -14,7 +14,7 @@ test("local migration set applies once and is checksum protected", (t) => {
 
   const migrationsDir = path.join(__dirname, "../migrations");
   const first = runMigrations(db, migrationsDir);
-  const migrationFiles = fs.readdirSync(migrationsDir).filter((name) => /^\\d{4}_[a-z0-9_-]+\\.sql$/i.test(name)).sort();
+  const migrationFiles = fs.readdirSync(migrationsDir).filter((name) => name.endsWith(".sql")).sort();
   assert.equal(first.length, migrationFiles.length);
   assert.equal(first[0].version, "0001");
   assert.equal(first[1].version, "0002");
