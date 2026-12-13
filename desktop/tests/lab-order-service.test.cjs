@@ -67,3 +67,24 @@ test("database requires active laboratory actors and immutable order identity",t
  assert.throws(()=>db.prepare("INSERT INTO local_lab_orders(id,practice_id,patient_id,order_number,work_type,lab_name,due_date,status,fee_paise,instructions,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'DRAFT',0,'',?,?,?)").run(randomUUID(),actor.practiceId,patient.id,"LAB-SYNTHETIC-ASSISTANT","Synthetic Crown","Synthetic Lab","2027-01-15",assistant.userId,now,now),/active laboratory member/);
  assert.throws(()=>db.prepare("INSERT INTO local_lab_order_events(id,practice_id,patient_id,lab_order_id,event_type,to_status,note,actor_user_id,created_at) VALUES(?,?,?,?,'CREATED','DRAFT','',?,?)").run(randomUUID(),actor.practiceId,patient.id,order.id,assistant.userId,now),/active laboratory actor/);
 });
+
+test("rejects malformed laboratory order payloads without coercing values",t=>{
+ const{patient,service}=fixture(t),base={workType:"Crown",labName:"Synthetic Lab",dueDate:"2027-01-15",feePaise:1000};
+ for(const input of [null,[], "Crown", 42])assert.throws(()=>service.create(patient.id,input),/must be an object/);
+ for(const input of [
+  {...base,workTypes:"Crown"},
+  {...base,workTypes:["Crown",7]},
+  {...base,workType:7},
+  {...base,restorationMaterial:{}},
+  {...base,shade:[]},
+  {...base,fdiCode:36},
+  {...base,labName:42},
+  {...base,technicianName:{}},
+  {...base,dueDate:20270115},
+  {...base,instructions:[]},
+  {...base,treatmentPlanId:9},
+  {...base,feePaise:"1000"}
+ ])assert.throws(()=>service.create(patient.id,input),/must be (an array of strings|strings|a number)/);
+ const order=service.create(patient.id,base);
+ for(const [status,note] of [[7,"note"],[null,"note"],["SENT_TO_LAB",{}],["SENT_TO_LAB",7]])assert.throws(()=>service.updateStatus(patient.id,order.id,status,note),/must be strings/);
+});
