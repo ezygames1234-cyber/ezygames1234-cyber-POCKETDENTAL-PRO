@@ -99,3 +99,21 @@ test("radiographs may be linked only to an open examination for the same patient
   assert.equal(db.prepare("SELECT count(*) AS n FROM patient_radiographs WHERE patient_id=?").get(patient.id).n, 1);
   assert.ok(other.id);
 });
+
+test("file-based radiograph intake rejects symbolic links", (t) => {
+  const { patient, service } = fixture(t);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-rvg-link-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const target = path.join(folder, "outside.png");
+  const linked = path.join(folder, "selected.png");
+  fs.writeFileSync(target, pngFixture());
+  try {
+    fs.symlinkSync(target, linked, "file");
+  } catch (error) {
+    if (error && ["EPERM", "EACCES", "ENOTSUP"].includes(error.code)) {
+      return t.skip("Symbolic-link creation is not permitted in this environment.");
+    }
+    throw error;
+  }
+  assert.throws(() => service.addFromFile(patient.id, { filePath: linked, imageType: "RVG" }), /regular file, not a symbolic link/);
+});

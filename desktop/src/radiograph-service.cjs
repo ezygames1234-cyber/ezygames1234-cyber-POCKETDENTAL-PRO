@@ -35,12 +35,43 @@ class RadiographService {
   }
 
   addFromFile(patientId, input) {
+    const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
     const filePath = String(input && input.filePath || "");
     if (!filePath) throw new Error("Choose a dental image file.");
-    const stat = fs.statSync(filePath);
-    if (!stat.isFile() || stat.size < 1 || stat.size > MAX_BYTES) throw new Error("Dental images must be between 1 byte and 20 MB.");
-    const buffer = fs.readFileSync(filePath);
-    return this.addBuffer(patientId, input, buffer);
+
+    let pathStat;
+    try {
+      pathStat = fs.lstatSync(filePath);
+    } catch (error) {
+      if (error && error.code === "ENOENT") throw new Error("The selected dental image file no longer exists.");
+      throw error;
+    }
+    if (!pathStat.isFile() || pathStat.isSymbolicLink()) {
+      throw new Error("The selected dental image must be a regular file, not a symbolic link or special file.");
+    }
+
+    let descriptor;
+    try {
+      const flags = fs.constants.O_RDONLY |
+        (typeof fs.constants.O_NOFOLLOW === "number" ? fs.constants.O_NOFOLLOW : 0);
+      descriptor = fs.openSync(filePath, flags);
+      const openedStat = fs.fstatSync(descriptor);
+      if (!openedStat.isFile() || openedStat.size < 1 || openedStat.size > MAX_BYTES) {
+        throw new Error("Dental images must be between 1 byte and 20 MB.");
+      }
+      // Detect replacement between lstat and open; never accept a different
+      // file object than the one the user selected.
+      if (pathStat.dev !== openedStat.dev || pathStat.ino !== openedStat.ino) {
+        throw new Error("The selected dental image changed while it was being opened. Choose it again.");
+      }
+      const buffer = fs.readFileSync(descriptor);
+      if (buffer.length !== openedStat.size || buffer.length < 1 || buffer.length > MAX_BYTES) {
+        throw new Error("The selected dental image changed or exceeded the 20 MB limit while being read.");
+      }
+      return this.addBuffer(patient.id, input, buffer);
+    } finally {
+      if (descriptor !== undefined) fs.closeSync(descriptor);
+    }
   }
 
   addBuffer(patientId, input, buffer) {
