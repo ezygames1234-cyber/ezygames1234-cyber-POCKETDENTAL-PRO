@@ -168,6 +168,10 @@ The following items have source-level implementations and targeted tests, but re
 | BRANCH-002 | Deactivate final active branch | Rejected; targeted service test |
 | BRANCH-003 | Deactivate branch with active patients or active appointments | Rejected; targeted service tests |
 | BRANCH-004 | Reactivate inactive branch | Allowed and audited; targeted service test |
+| BRANCH-005 | Create branch directly in SQLite without an active same-clinic owner/admin | Rejected by database trigger; active creator persisted for application-created branches |
+| BRANCH-006 | Rename/reactivate/deactivate branch without active same-clinic owner/admin actor or while changing branch identity | Rejected by database trigger; audit and sync remain in the service transaction |
+| BRANCH-007 | Deactivate last active branch or branch with active patients/appointments | Rejected by database triggers even when service-layer checks are bypassed |
+| BRANCH-008 | Duplicate branch names differing only by case | Rejected by clinic-scoped unique index |
 | AUTH-001 | Five failed local sign-ins within 15 minutes | Persisted lockout record in encrypted SQLite |
 | AUTH-002 | Restart app while account is locked | New auth-service instance remains locked; runtime test pending |
 | AUTH-003 | Successful sign-in after lockout expiry | Clears matching hashed-username failure record |
