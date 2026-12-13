@@ -25,6 +25,10 @@ let e2eChartSessionId = null;
 let e2eFollowupSessionId = null;
 let e2eRadiographId = null;
 let e2eRadiographSha256 = null;
+let e2eTreatmentPlanId = null;
+let e2eInvoiceId = null;
+let e2eLabOrderId = null;
+let e2eInventoryItemId = null;
 let cancelNextRadiographImport = false;
 let parentedRadiographPickerCount = 0;
 let finalized = false;
@@ -78,6 +82,15 @@ app.on("before-quit", (event) => {
         assert.equal(db.prepare("SELECT count(*) AS count FROM tooth_surface_item_events").get().count, 2);
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='TOOTH_CHART_SESSION_SIGNED'").get().count, 1);
         assert.equal(parentedConfirmationCount, 1, "the sign-and-lock confirmation must be shown as a child of the app window");
+        assert.equal(db.prepare("SELECT status FROM treatment_plans WHERE id=?").get(e2eTreatmentPlanId).status, "ACTIVE");
+        assert.equal(db.prepare("SELECT status,total_paise FROM local_invoices WHERE id=?").get(e2eInvoiceId).status, "PAID");
+        assert.equal(db.prepare("SELECT COALESCE(SUM(amount_paise),0) AS total FROM local_invoice_payments WHERE invoice_id=?").get(e2eInvoiceId).total, 125000);
+        assert.equal(db.prepare("SELECT status FROM local_lab_orders WHERE id=?").get(e2eLabOrderId).status, "SENT_TO_LAB");
+        assert.equal(db.prepare("SELECT current_quantity_milli FROM local_inventory_items WHERE id=?").get(e2eInventoryItemId).current_quantity_milli, 4000);
+        assert.equal(db.prepare("SELECT count(*) AS count FROM local_inventory_movements WHERE inventory_item_id=? AND movement_type='LAB_CONSUMPTION' AND reference_id=?").get(e2eInventoryItemId, e2eLabOrderId).count, 1);
+        for (const action of ["TREATMENT_PLAN_CREATED", "TREATMENT_PLAN_CONSENT_RECORDED", "INVOICE_CREATED", "INVOICE_ISSUED", "INVOICE_PAYMENT_RECEIVED", "LAB_ORDER_CREATED", "LAB_ORDER_STATUS_CHANGED", "INVENTORY_ITEM_CREATED", "INVENTORY_STOCK_IN", "LAB_INVENTORY_CONSUMED"]) {
+          assert.ok(db.prepare("SELECT 1 FROM audit_logs WHERE action=? LIMIT 1").get(action), "missing persisted audit event " + action);
+        }
         const storedRadiograph = db.prepare("SELECT id, mime_type, byte_size, sha256, ciphertext FROM patient_radiographs WHERE id=?").get(e2eRadiographId);
         assert.ok(storedRadiograph, "renderer-imported radiograph must be persisted in the encrypted database");
         assert.equal(storedRadiograph.mime_type, "image/png");
@@ -213,6 +226,65 @@ app.whenReady().then(async () => {
       }) + ")"
     );
     e2eFollowupSessionId = followup.id;
+    const plan = await window.webContents.executeJavaScript(
+      "window.pocketDental.createTreatmentPlan(" + JSON.stringify({
+        patientId: patient.id, title: "Synthetic E2E restorative plan", notes: "Synthetic acceptance workflow",
+        items: [{ procedureName: "Composite restoration", fdiCode: "36", quantity: 1, unitFeePaise: 125000 }]
+      }) + ")"
+    );
+    e2eTreatmentPlanId = plan.id;
+    assert.equal(plan.totalAmountPaise, 125000);
+    await window.webContents.executeJavaScript(
+      "window.pocketDental.recordTreatmentPlanConsent(" + JSON.stringify({
+        patientId: patient.id, planId: plan.id, signerName: "Synthetic E2E Patient",
+        signerRelationship: "Patient", consentMethod: "WRITTEN",
+        consentStatement: "Synthetic acceptance consent statement only; no real patient consent."
+      }) + ")"
+    );
+    const activePlan = await window.webContents.executeJavaScript(
+      "window.pocketDental.updateTreatmentPlanStatus(" + JSON.stringify({ patientId: patient.id, planId: plan.id, status: "ACTIVE" }) + ")"
+    );
+    assert.equal(activePlan.status, "ACTIVE");
+    const invoice = await window.webContents.executeJavaScript(
+      "window.pocketDental.createInvoice(" + JSON.stringify({ patientId: patient.id, treatmentPlanId: plan.id, notes: "Synthetic E2E invoice" }) + ")"
+    );
+    e2eInvoiceId = invoice.id;
+    assert.equal(invoice.totalPaise, 125000);
+    await window.webContents.executeJavaScript(
+      "window.pocketDental.issueInvoice(" + JSON.stringify({ patientId: patient.id, invoiceId: invoice.id }) + ")"
+    );
+    const paidInvoice = await window.webContents.executeJavaScript(
+      "window.pocketDental.recordInvoicePayment(" + JSON.stringify({ patientId: patient.id, invoiceId: invoice.id, amountPaise: 125000, paymentMethod: "UPI", reference: "SYNTHETIC-E2E-UPI" }) + ")"
+    );
+    assert.equal(paidInvoice.status, "PAID");
+    assert.equal(paidInvoice.balancePaise, 0);
+    const dueDay = new Date();
+    dueDay.setDate(dueDay.getDate() + 30);
+    const labDueDate = [dueDay.getFullYear(), String(dueDay.getMonth() + 1).padStart(2, "0"), String(dueDay.getDate()).padStart(2, "0")].join("-");
+    const labOrder = await window.webContents.executeJavaScript(
+      "window.pocketDental.createLabOrder(" + JSON.stringify({
+        patientId: patient.id, treatmentPlanId: plan.id, workTypes: ["Composite restoration", "Shade matching"],
+        restorationMaterial: "Composite", shade: "A2", fdiCode: "36", labName: "Synthetic E2E Lab",
+        technicianName: "Synthetic Technician", dueDate: labDueDate, feePaise: 0, instructions: "Synthetic E2E only"
+      }) + ")"
+    );
+    e2eLabOrderId = labOrder.id;
+    assert.deepEqual(labOrder.workTypes, ["Composite restoration", "Shade matching"]);
+    const sentLabOrder = await window.webContents.executeJavaScript(
+      "window.pocketDental.updateLabOrderStatus(" + JSON.stringify({ patientId: patient.id, orderId: labOrder.id, status: "SENT_TO_LAB", note: "Synthetic E2E dispatch" }) + ")"
+    );
+    assert.equal(sentLabOrder.status, "SENT_TO_LAB");
+    const inventoryItem = await window.webContents.executeJavaScript(
+      "window.pocketDental.createInventoryItem(" + JSON.stringify({ itemName: "Synthetic Composite Syringe", category: "Dental material", unit: "PCS", reorderLevelMilli: 1000 }) + ")"
+    );
+    e2eInventoryItemId = inventoryItem.id;
+    await window.webContents.executeJavaScript(
+      "window.pocketDental.moveInventoryStock(" + JSON.stringify({ itemId: inventoryItem.id, movementType: "STOCK_IN", quantityMilli: 5000, notes: "Synthetic E2E opening stock" }) + ")"
+    );
+    const afterConsumption = await window.webContents.executeJavaScript(
+      "window.pocketDental.consumeLabInventory(" + JSON.stringify({ patientId: patient.id, orderId: labOrder.id, itemId: inventoryItem.id, quantityMilli: 1000, notes: "Synthetic E2E lab material" }) + ")"
+    );
+    assert.equal(afterConsumption.currentQuantityMilli, 4000);
     const importedRadiograph = await window.webContents.executeJavaScript(
       "window.pocketDental.importRadiograph(" + JSON.stringify({
         patientId: patient.id, imageType: "RVG", label: "Synthetic E2E FDI 36 RVG",
