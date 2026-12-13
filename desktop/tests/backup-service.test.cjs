@@ -227,3 +227,19 @@ test("restore refuses an existing dangling symbolic-link destination before read
   assert.throws(() => restoreBackupToDirectory(path.join(root, "not-a-backup"), "Synthetic-Backup-Passphrase-123", destination), /already exists or is a special path/);
   assert.equal(fs.lstatSync(destination).isSymbolicLink(), true);
 });
+
+
+test("backup preflights every destination ancestor before creating folders through a link", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-backup-parent-link-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const source = path.join(root, "clinic.sqlite");
+  const external = path.join(root, "external");
+  const linkedParent = path.join(root, "linked-parent");
+  fs.writeFileSync(source, "synthetic encrypted database bytes");
+  fs.mkdirSync(external);
+  try { fs.symlinkSync(external, linkedParent, "junction"); }
+  catch (error) { t.skip("This environment does not permit creating directory symbolic links: " + error.message); return; }
+  const db = { pragma() { throw new Error("Backup must reject linked destination ancestors before checkpointing."); } };
+  assert.throws(() => createBackup(db, source, randomBytes(32), path.join(linkedParent, "new-backups"), "Synthetic-Backup-Passphrase-123"), /symbolic links/);
+  assert.deepEqual(fs.readdirSync(external), [], "No directory may be created through the linked parent.");
+});

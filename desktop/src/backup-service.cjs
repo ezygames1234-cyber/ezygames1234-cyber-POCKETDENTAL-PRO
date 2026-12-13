@@ -137,6 +137,7 @@ function createBackup(db, databasePath, databaseKey, destinationDirectory, passp
   requireRealDirectory(path.dirname(sourceDatabase), "Clinic database parent");
   requireRegularFile(sourceDatabase, "Encrypted clinic database");
   const backupDestination = path.resolve(destinationDirectory);
+  assertNoSymlinkComponents(backupDestination, "Backup destination");
   fs.mkdirSync(backupDestination, { recursive: true });
   requireRealDirectory(backupDestination, "Backup destination");
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
