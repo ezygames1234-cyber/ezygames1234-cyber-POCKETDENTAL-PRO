@@ -113,6 +113,43 @@ test("encrypted backup restores with recovery passphrase and rejects wrong passw
   restoredDb.close();
   assert.throws(() => restoreBackupToDirectory(result.backupPath, passphrase, restoreDirectory), /already exists/);
 
+  // Simulate a process-level copy failure after a partial staging file exists.
+  // The final clinic folder must stay absent and the portable source backup untouched.
+  const interruptedDestination = path.join(folder, "interrupted-clinic");
+  const sourceBackupFiles = ["clinic.sqlite", "key.recovery.json", "manifest.json"].map(name => ({
+    name, bytes: fs.readFileSync(path.join(result.backupPath, name))
+  }));
+  const originalCopyFileSync = fs.copyFileSync;
+  try {
+    fs.copyFileSync = function(source, target, ...args) {
+      if (String(target).includes(".partial-")) {
+        originalCopyFileSync.call(fs, source, target, ...args);
+        fs.truncateSync(target, 64);
+        throw new Error("Synthetic interrupted restore copy");
+      }
+      return originalCopyFileSync.call(fs, source, target, ...args);
+    };
+    assert.throws(
+      () => restoreBackupToDirectory(result.backupPath, passphrase, interruptedDestination),
+      /Synthetic interrupted restore copy/
+    );
+  } finally {
+    fs.copyFileSync = originalCopyFileSync;
+  }
+  assert.equal(fs.existsSync(interruptedDestination), false, "interrupted restore must not publish a clinic directory");
+  assert.deepEqual(
+    fs.readdirSync(folder).filter(name => name.startsWith("interrupted-clinic.partial-")),
+    [],
+    "interrupted restore must remove its partial staging directory"
+  );
+  for (const sourceFile of sourceBackupFiles) {
+    assert.deepEqual(
+      fs.readFileSync(path.join(result.backupPath, sourceFile.name)),
+      sourceFile.bytes,
+      "interrupted restore must preserve source backup file " + sourceFile.name
+    );
+  }
+
   assert.throws(() => verifyBackup(result.backupPath, "Wrong-Recovery-Passphrase"), /incorrect|damaged/);
 
   const manifestPath = path.join(result.backupPath, "manifest.json");
