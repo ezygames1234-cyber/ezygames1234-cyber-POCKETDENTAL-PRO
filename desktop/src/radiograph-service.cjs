@@ -96,6 +96,7 @@ class RadiographService {
 
   addBuffer(patientId, input, buffer) {
     const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
+    input = validateRadiographInput(input);
     if (!Buffer.isBuffer(buffer) || buffer.length < 1 || buffer.length > MAX_BYTES) throw new Error("Dental images must be between 1 byte and 20 MB.");
     const mimeType = detectImageMime(buffer);
     const imageType = String(input && input.imageType || "RVG").trim().toUpperCase() || "RVG";
@@ -153,6 +154,9 @@ class RadiographService {
   }
 
   get(patientId, radiographId) {
+    if (typeof radiographId !== "string" || !radiographId.trim()) {
+      throw new TypeError("Radiograph ID must be text.");
+    }
     const { actor, patient } = this.requirePatient(patientId);
     const row = this.db.prepare(`SELECT id, fdi_code AS fdiCode, image_type AS imageType,
       label, mime_type AS mimeType, byte_size AS byteSize, iv, auth_tag AS authTag,
