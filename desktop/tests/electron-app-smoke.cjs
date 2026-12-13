@@ -236,7 +236,6 @@ app.whenReady().then(async () => {
     );
     assert.equal(listedRadiographs[0].sha256, importedRadiograph.sha256);
     assert.equal(retrievedRadiograph.mimeType, "image/png");
-    assert.equal(retrievedRadiograph.mimeType, "image/png");
     assert.deepEqual(Buffer.from(retrievedRadiograph.base64, "base64"), fs.readFileSync(syntheticRvgPath));
     cancelNextRadiographImport = true;
     const cancelledRadiograph = await window.webContents.executeJavaScript(
