@@ -55,7 +55,8 @@ class RadiographService {
 
   addFromFile(patientId, input) {
     const { actor, patient } = this.requirePatient(patientId, WRITE_ROLES);
-    input = validateRadiographInput(input);\n    const filePath = input.filePath || "";
+    input = validateRadiographInput(input);
+    const filePath = input.filePath || "";
     if (!filePath.trim()) throw new Error("Choose a dental image file.");
 
     let pathStat;
