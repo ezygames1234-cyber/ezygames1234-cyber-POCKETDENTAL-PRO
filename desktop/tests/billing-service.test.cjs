@@ -79,3 +79,16 @@ test("accountant role can read billing and receive payments within the remaining
   assert.equal(receipt.status,"PARTIALLY_PAID");
   assert.equal(receipt.balancePaise,100000);
 });
+
+test("database prevents paid or partially paid invoice states that disagree with the payment ledger",t=>{
+  const {db,patient,plan,service}=fixture(t);
+  const invoice=service.create(patient.id,{treatmentPlanId:plan.id});
+  service.issue(patient.id,invoice.id);
+  assert.throws(()=>db.prepare("UPDATE local_invoices SET status='PAID' WHERE id=?").run(invoice.id),/payment balance/);
+  assert.throws(()=>db.prepare("UPDATE local_invoices SET status='PARTIALLY_PAID' WHERE id=?").run(invoice.id),/payment balance/);
+  service.recordPayment(patient.id,invoice.id,{amountPaise:25000,paymentMethod:"UPI",reference:"SYNTHETIC-LEDGER-GUARD"});
+  assert.throws(()=>db.prepare("UPDATE local_invoices SET status='PAID' WHERE id=?").run(invoice.id),/payment balance/);
+  const settled=service.recordPayment(patient.id,invoice.id,{amountPaise:100000,paymentMethod:"CASH"});
+  assert.equal(settled.status,"PAID");
+  assert.equal(settled.balancePaise,0);
+});
