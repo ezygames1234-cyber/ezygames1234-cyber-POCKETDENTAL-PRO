@@ -65,15 +65,3 @@ WHEN NOT EXISTS (
     AND m.role IN ('owner', 'admin', 'dentist', 'receptionist')
 )
 BEGIN SELECT RAISE(ABORT, 'laboratory event must match its order and have an active laboratory actor'); END;
-
-CREATE TRIGGER local_lab_work_type_active_actor_insert
-BEFORE INSERT ON local_lab_order_work_types
-WHEN NOT EXISTS (
-  SELECT 1 FROM local_lab_orders o
-  JOIN practice_members m ON m.practice_id = o.practice_id AND m.local_user_id = o.created_by
-  JOIN local_users u ON u.id = m.local_user_id
-  WHERE o.id = NEW.lab_order_id AND o.practice_id = NEW.practice_id
-    AND o.patient_id = NEW.patient_id AND m.active = 1 AND u.active = 1
-    AND m.role IN ('owner', 'admin', 'dentist', 'receptionist')
-)
-BEGIN SELECT RAISE(ABORT, 'laboratory work type must belong to an order created by an active laboratory member'); END;

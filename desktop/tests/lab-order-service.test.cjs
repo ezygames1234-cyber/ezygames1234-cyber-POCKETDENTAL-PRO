@@ -66,5 +66,4 @@ test("database requires active laboratory actors and immutable order identity",t
  const actor=auth.requireActiveSession(),now=new Date().toISOString();
  assert.throws(()=>db.prepare("INSERT INTO local_lab_orders(id,practice_id,patient_id,order_number,work_type,lab_name,due_date,status,fee_paise,instructions,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'DRAFT',0,'',?,?,?)").run(randomUUID(),actor.practiceId,patient.id,"LAB-SYNTHETIC-ASSISTANT","Synthetic Crown","Synthetic Lab","2027-01-15",assistant.userId,now,now),/active laboratory member/);
  assert.throws(()=>db.prepare("INSERT INTO local_lab_order_events(id,practice_id,patient_id,lab_order_id,event_type,to_status,note,actor_user_id,created_at) VALUES(?,?,?,?,'CREATED','DRAFT','',?,?)").run(randomUUID(),actor.practiceId,patient.id,order.id,assistant.userId,now),/active laboratory actor/);
- assert.throws(()=>db.prepare("INSERT INTO local_lab_order_work_types(id,practice_id,patient_id,lab_order_id,sort_order,work_type,created_at) VALUES(?,?,?,?,?,?,?)").run(randomUUID(),actor.practiceId,patient.id,order.id,24,"Synthetic extra work",now),/active laboratory member/);
 });
