@@ -230,3 +230,8 @@ These rows are not release PASS states. The GitHub Actions runs for the latest c
 ## Protected installation identity path integrity
 
 The Windows installation identity store rejects symbolic-link or special-file state paths and refuses a redirected data directory before reading or writing the per-installation secret. Regression coverage verifies that linked files and directories cannot redirect identity reads or writes; platform environments that prohibit creating test symlinks report an explicit skip. This hardening does not make the installation identifier a hardware fingerprint or protect against an administrator restoring an older OS snapshot.
+
+
+## Backup and restore path integrity hardening
+
+Backup creation now rejects symbolic links in the clinic database path and backup destination path before checkpointing or copying. The copied encrypted database, recovery-key envelope and manifest are flushed before the completed backup folder is atomically published. Restore checks the destination with lstat semantics before validating or staging data, including dangling links that existsSync would miss; the restore parent and staging directory must be real directories. Regression tests verify that linked external files/directories are not read or written through and that existing clinic data remains untouched. This does not replace clean-device recovery, interrupted-power-loss acceptance or Windows hardware acceptance.

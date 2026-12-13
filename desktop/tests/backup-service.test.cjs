@@ -186,3 +186,44 @@ test("backup verification rejects symlinked manifest files", (t) => {
     /manifest is missing, oversized or damaged/
   );
 });
+
+
+test("backup refuses a symlinked clinic database without copying external data", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-backup-db-link-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const target = path.join(root, "external-clinic.sqlite");
+  const linkedDatabase = path.join(root, "clinic.sqlite");
+  fs.writeFileSync(target, "external protected clinic database");
+  try { fs.symlinkSync(target, linkedDatabase, "file"); }
+  catch (error) { t.skip("This environment does not permit creating file symbolic links: " + error.message); return; }
+  const db = { pragma() { throw new Error("Backup must reject the source path before checkpointing."); } };
+  assert.throws(() => createBackup(db, linkedDatabase, randomBytes(32), path.join(root, "backups"), "Synthetic-Backup-Passphrase-123"), /symbolic links/);
+  assert.equal(fs.readFileSync(target, "utf8"), "external protected clinic database");
+  assert.equal(fs.existsSync(path.join(root, "backups")), false);
+});
+
+test("backup refuses a symlinked destination directory without writing through it", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-backup-dest-link-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const source = path.join(root, "clinic.sqlite");
+  const realDestination = path.join(root, "real-backups");
+  const linkedDestination = path.join(root, "backups");
+  fs.writeFileSync(source, "synthetic encrypted database bytes");
+  fs.mkdirSync(realDestination);
+  try { fs.symlinkSync(realDestination, linkedDestination, "junction"); }
+  catch (error) { t.skip("This environment does not permit creating directory symbolic links: " + error.message); return; }
+  const db = { pragma() { return [{ busy: 0 }]; }, prepare() { return { get() { return { version: 1 }; } }; } };
+  assert.throws(() => createBackup(db, source, randomBytes(32), linkedDestination, "Synthetic-Backup-Passphrase-123"), /symbolic links/);
+  assert.deepEqual(fs.readdirSync(realDestination), []);
+});
+
+test("restore refuses an existing dangling symbolic-link destination before reading the backup", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pocketdental-restore-dangling-link-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const missingTarget = path.join(root, "missing-target");
+  const destination = path.join(root, "restored-clinic");
+  try { fs.symlinkSync(missingTarget, destination, "junction"); }
+  catch (error) { t.skip("This environment does not permit creating directory symbolic links: " + error.message); return; }
+  assert.throws(() => restoreBackupToDirectory(path.join(root, "not-a-backup"), "Synthetic-Backup-Passphrase-123", destination), /already exists or is a special path/);
+  assert.equal(fs.lstatSync(destination).isSymbolicLink(), true);
+});

@@ -11,6 +11,55 @@ const KEY_FILE = "key.recovery.json";
 const MANIFEST_FILE = "manifest.json";
 const KDF_OPTIONS = { N: 32768, r: 8, p: 1, maxmem: 128 * 1024 * 1024 };
 
+function assertNoSymlinkComponents(filename, label) {
+  const resolved = path.resolve(filename);
+  const parsed = path.parse(resolved);
+  let current = parsed.root;
+  for (const segment of resolved.slice(parsed.root.length).split(path.sep).filter(Boolean)) {
+    current = path.join(current, segment);
+    let stat;
+    try { stat = fs.lstatSync(current); }
+    catch (error) { if (error && error.code === "ENOENT") return resolved; throw error; }
+    if (stat.isSymbolicLink()) {
+      throw new Error(label + " path must not contain symbolic links.");
+    }
+  }
+  return resolved;
+}
+
+function requireRealDirectory(directory, label) {
+  const resolved = assertNoSymlinkComponents(directory, label);
+  let stat;
+  try { stat = fs.lstatSync(resolved); }
+  catch { throw new Error(label + " directory is missing."); }
+  if (!stat.isDirectory() || stat.isSymbolicLink()) {
+    throw new Error(label + " path must be a real directory, not a symbolic link.");
+  }
+  return resolved;
+}
+
+function requireRegularFile(filename, label) {
+  const resolved = assertNoSymlinkComponents(filename, label);
+  let stat;
+  try { stat = fs.lstatSync(resolved); }
+  catch { throw new Error(label + " file is missing."); }
+  if (!stat.isFile() || stat.isSymbolicLink()) {
+    throw new Error(label + " path must be a regular file, not a symbolic link or special file.");
+  }
+  return stat;
+}
+
+function lstatIfPresent(filename) {
+  try { return fs.lstatSync(filename); }
+  catch (error) { if (error && error.code === "ENOENT") return null; throw error; }
+}
+
+function syncFile(filename) {
+  const fd = fs.openSync(filename, "r");
+  try { fs.fsyncSync(fd); }
+  finally { fs.closeSync(fd); }
+}
+
 function validatePassphrase(passphrase) {
   if (typeof passphrase !== "string" || passphrase.length < 12 || passphrase.length > 256) {
     throw new Error("Backup recovery passphrase must be 12–256 characters.");
@@ -84,12 +133,14 @@ function decryptRecoveryKey(envelope, passphrase) {
 
 function createBackup(db, databasePath, databaseKey, destinationDirectory, passphrase, appVersion = "0.1.0") {
   validatePassphrase(passphrase);
-  if (!fs.existsSync(databasePath) || !fs.statSync(databasePath).isFile()) {
-    throw new Error("The encrypted clinic database file is missing.");
-  }
-  fs.mkdirSync(destinationDirectory, { recursive: true });
+  const sourceDatabase = path.resolve(databasePath);
+  requireRealDirectory(path.dirname(sourceDatabase), "Clinic database parent");
+  requireRegularFile(sourceDatabase, "Encrypted clinic database");
+  const backupDestination = path.resolve(destinationDirectory);
+  fs.mkdirSync(backupDestination, { recursive: true });
+  requireRealDirectory(backupDestination, "Backup destination");
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const backupPath = path.join(destinationDirectory, "POCKETDENTAL_BACKUP_" + stamp + "_" + randomBytes(3).toString("hex"));
+  const backupPath = path.join(backupDestination, "POCKETDENTAL_BACKUP_" + stamp + "_" + randomBytes(3).toString("hex"));
   // Build outside the published backup name. A process interruption can leave
   // only a .partial directory, never a folder that looks like a completed backup.
   const stagingPath = backupPath + ".partial";
@@ -103,9 +154,11 @@ function createBackup(db, databasePath, databaseKey, destinationDirectory, passp
     }
 
     const backupDatabasePath = path.join(stagingPath, DATABASE_FILE);
-    fs.copyFileSync(databasePath, backupDatabasePath, fs.constants.COPYFILE_EXCL);
+    fs.copyFileSync(sourceDatabase, backupDatabasePath, fs.constants.COPYFILE_EXCL);
+    syncFile(backupDatabasePath);
     const recoveryPath = path.join(stagingPath, KEY_FILE);
     fs.writeFileSync(recoveryPath, JSON.stringify(encryptRecoveryKey(databaseKey, passphrase), null, 2), { flag: "wx", mode: 0o600 });
+    syncFile(recoveryPath);
 
     let schemaVersion = null;
     try {
@@ -123,7 +176,9 @@ function createBackup(db, databasePath, databaseKey, destinationDirectory, passp
         [KEY_FILE]: { sha256: sha256(recoveryPath), bytes: fs.statSync(recoveryPath).size }
       }
     };
-    fs.writeFileSync(path.join(stagingPath, MANIFEST_FILE), JSON.stringify(manifest, null, 2), { flag: "wx", mode: 0o600 });
+    const manifestPath = path.join(stagingPath, MANIFEST_FILE);
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), { flag: "wx", mode: 0o600 });
+    syncFile(manifestPath);
     // Same-volume rename publishes the complete backup atomically.
     fs.renameSync(stagingPath, backupPath);
     return { backupPath, createdAt: manifest.createdAt, schemaVersion, fileCount: 2 };
@@ -150,13 +205,7 @@ function assertRegularBackupFile(filename, label) {
 
 function verifyBackup(backupPath, passphrase) {
   validatePassphrase(passphrase);
-  const directory = path.resolve(backupPath);
-  let directoryStat;
-  try { directoryStat = fs.lstatSync(directory); }
-  catch { throw new Error("Backup location is missing or is not a real directory."); }
-  if (!directoryStat.isDirectory() || directoryStat.isSymbolicLink()) {
-    throw new Error("Backup location must be a real directory.");
-  }
+  const directory = requireRealDirectory(path.resolve(backupPath), "Backup location");
   const manifestPath = path.join(directory, MANIFEST_FILE);
   let manifest;
   try {
@@ -220,15 +269,17 @@ function verifyBackup(backupPath, passphrase) {
 
 
 function restoreBackupToDirectory(backupPath, passphrase, destinationDirectory) {
-  const verification = verifyBackup(backupPath, passphrase);
   const destination = path.resolve(destinationDirectory);
-  if (fs.existsSync(destination)) {
-    throw new Error("Restore destination already exists. Choose a new empty folder; existing files will not be overwritten.");
+  requireRealDirectory(path.dirname(destination), "Restore destination parent");
+  if (lstatIfPresent(destination)) {
+    throw new Error("Restore destination already exists or is a special path. Choose a new empty folder; existing files will not be overwritten.");
   }
+  const verification = verifyBackup(backupPath, passphrase);
   // Restore into a sibling staging directory and publish only after the copied
   // database has opened and passed SQLite integrity_check.
   const staging = destination + ".partial-" + randomBytes(4).toString("hex");
   fs.mkdirSync(staging, { recursive: false });
+  requireRealDirectory(staging, "Restore staging");
   let db;
   try {
     const envelope = JSON.parse(fs.readFileSync(path.join(path.resolve(backupPath), KEY_FILE), "utf8"));
