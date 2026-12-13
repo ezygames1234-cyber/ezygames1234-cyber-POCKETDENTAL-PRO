@@ -8,6 +8,7 @@ const { getOrCreateDatabaseKey, storeDatabaseKey } = require("./local-key-manage
 const { getOrCreateInstallationIdentity } = require("./installation-identity.cjs");
 const { getTrialStatus } = require("./trial-service.cjs");
 const { createLicenseStore } = require("./license-store.cjs");
+const { checkDesktopFeatureAccess } = require("./license-feature-access.cjs");
 const { resolveClinicDataDirectory } = require("./data-directory.cjs");
 const { swapClinicDataDirectory } = require("./clinic-data-swap.cjs");
 const { openEncryptedDatabase } = require("./local-database.cjs");
@@ -81,6 +82,31 @@ function assertTrustedRenderer(event) {
   }
   if (event.senderFrame.url !== LEGACY_RENDERER_URL) throw new Error("Untrusted renderer origin.");
 }
+async function requireDesktopFeature(feature) {
+  let licenseStatus;
+  if (licenseConfigurationError) {
+    licenseStatus = { status: "unavailable", message: licenseConfigurationError };
+  } else if (licenseStore) {
+    try { licenseStatus = await licenseStore.getStatus(); }
+    catch (error) {
+      throw new Error("Feature access cannot be verified. Clinic data remains available for reading and backup. " +
+        (error instanceof Error ? error.message : "Protected licence status is unavailable."));
+    }
+  } else {
+    licenseStatus = { status: "not-configured" };
+  }
+  try {
+    trialStatus = await getTrialStatus(userDataPath);
+  } catch (error) {
+    throw new Error("Feature access cannot be verified. Clinic data remains available for reading and backup. " +
+      (error instanceof Error ? error.message : "Protected trial status is unavailable."));
+  }
+  const decision = checkDesktopFeatureAccess(licenseStatus, trialStatus, feature);
+  if (!decision.allowed) {
+    throw new Error("This feature is unavailable (" + decision.reason + "). Existing clinic data is retained; reading, export and backup remain available.");
+  }
+}
+
 function registerIpcHandlers() {
   ipcMain.handle(CHANNELS.getRuntimeInfo, (event) => {
     assertTrustedRenderer(event);
@@ -176,7 +202,8 @@ function registerIpcHandlers() {
     return { cancelled: false, count: result.count, fileName: path.basename(choice.filePath) };
   });
   ipcMain.handle("pocketdental:import-patients", async (event, input) => {
-    assertTrustedRenderer(event); patientTransferService.actor();
+    assertTrustedRenderer(event);
+    await requireDesktopFeature("patients"); patientTransferService.actor();
     const choice = await dialog.showOpenDialog(mainWindow, { title: "Import encrypted POCKETDENTAL patient records", properties: ["openFile"], filters: [{ name: "Encrypted patient export", extensions: ["pdp"] }] });
     if (choice.canceled || !choice.filePaths[0]) return { cancelled: true };
     const stats = fs.statSync(choice.filePaths[0]);
@@ -185,8 +212,10 @@ function registerIpcHandlers() {
     return { cancelled: false, ...result };
   });
   ipcMain.handle("pocketdental:search-patients", (event, input) => { assertTrustedRenderer(event); return patientService.search(input || {}); });
-  ipcMain.handle("pocketdental:update-patient", (event, input) => { assertTrustedRenderer(event); return patientService.update(input); });
-  ipcMain.handle("pocketdental:archive-patient", (event, patientId) => { assertTrustedRenderer(event); return patientService.archive(patientId); });
+  ipcMain.handle("pocketdental:update-patient", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("patients"); return patientService.update(input); });
+  ipcMain.handle("pocketdental:archive-patient", async (event, patientId) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("patients"); return patientService.archive(patientId); });
   ipcMain.handle("pocketdental:list-patients", (event) => {
     assertTrustedRenderer(event);
     return patientService.list();
@@ -207,8 +236,9 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return clinicalNoteService.listRecent(filters);
   });
-  ipcMain.handle("pocketdental:add-clinical-note", (event, input) => {
+  ipcMain.handle("pocketdental:add-clinical-note", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("clinical.records");
     return clinicalNoteService.add(input && input.patientId, input);
   });
   ipcMain.handle("pocketdental:list-appointments", (event, filters) => {
@@ -227,16 +257,19 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return appointmentService.listDentists();
   });
-  ipcMain.handle("pocketdental:create-appointment", (event, input) => {
+  ipcMain.handle("pocketdental:create-appointment", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("appointments");
     return appointmentService.create(input);
   });
-  ipcMain.handle("pocketdental:update-appointment-status", (event, input) => {
+  ipcMain.handle("pocketdental:update-appointment-status", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("appointments");
     return appointmentService.updateStatus(input);
   });
-  ipcMain.handle("pocketdental:reschedule-appointment", (event, input) => {
+  ipcMain.handle("pocketdental:reschedule-appointment", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("appointments");
     return appointmentService.reschedule(input);
   });
   ipcMain.handle("pocketdental:get-appointment-history", (event, appointmentId) => {
@@ -247,16 +280,18 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return toothChartService.listToothStates(patientId);
   });
-  ipcMain.handle("pocketdental:save-tooth-state", (event, input) => {
+  ipcMain.handle("pocketdental:save-tooth-state", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("dental.chart");
     return toothChartService.saveToothState(input && input.patientId, input);
   });
   ipcMain.handle("pocketdental:list-chart-sessions", (event, patientId) => {
     assertTrustedRenderer(event);
     return toothChartService.listSessions(patientId);
   });
-  ipcMain.handle("pocketdental:create-chart-session", (event, input) => {
+  ipcMain.handle("pocketdental:create-chart-session", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("dental.chart");
     return toothChartService.createSession(input && input.patientId, input);
   });
   ipcMain.handle("pocketdental:list-surface-items", (event, input) => {
@@ -267,12 +302,14 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return toothChartService.listSurfaceItemEvents(input && input.patientId, input && input.sessionId);
   });
-  ipcMain.handle("pocketdental:save-surface-item", (event, input) => {
+  ipcMain.handle("pocketdental:save-surface-item", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("dental.chart");
     return toothChartService.saveSurfaceItem(input && input.patientId, input);
   });
   ipcMain.handle("pocketdental:sign-chart-session", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("dental.chart");
     const confirmation = await dialog.showMessageBox(mainWindow, {
       type: "warning",
       title: "Sign and lock examination",
@@ -296,6 +333,7 @@ function registerIpcHandlers() {
   });
   ipcMain.handle("pocketdental:import-radiograph", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("radiographs");
     const choice = await dialog.showOpenDialog(mainWindow, {
       title: "Choose a patient dental image",
       properties: ["openFile"],
@@ -308,51 +346,62 @@ function registerIpcHandlers() {
     assertTrustedRenderer(event);
     return treatmentPlanService.list(patientId);
   });
-  ipcMain.handle("pocketdental:create-treatment-plan", (event, input) => {
+  ipcMain.handle("pocketdental:create-treatment-plan", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("treatment");
     return treatmentPlanService.create(input && input.patientId, input);
   });
-  ipcMain.handle("pocketdental:record-treatment-plan-consent", (event, input) => {
+  ipcMain.handle("pocketdental:record-treatment-plan-consent", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("treatment");
     return treatmentPlanService.recordConsent(input && input.patientId,input && input.planId,input);
   });
-  ipcMain.handle("pocketdental:update-treatment-plan-status", (event, input) => {
+  ipcMain.handle("pocketdental:update-treatment-plan-status", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("treatment");
     return treatmentPlanService.updateStatus(input && input.patientId, input && input.planId, input && input.status);
   });
   ipcMain.handle("pocketdental:list-invoices", (event, patientId) => {
     assertTrustedRenderer(event);
     return billingService.list(patientId);
   });
-  ipcMain.handle("pocketdental:create-invoice", (event, input) => {
+  ipcMain.handle("pocketdental:create-invoice", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("billing");
     return billingService.create(input && input.patientId, input);
   });
-  ipcMain.handle("pocketdental:issue-invoice", (event, input) => {
+  ipcMain.handle("pocketdental:issue-invoice", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("billing");
     return billingService.issue(input && input.patientId, input && input.invoiceId);
   });
-  ipcMain.handle("pocketdental:record-invoice-payment", (event, input) => {
+  ipcMain.handle("pocketdental:record-invoice-payment", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("billing");
     return billingService.recordPayment(input && input.patientId, input && input.invoiceId, input);
   });
   ipcMain.handle("pocketdental:list-lab-orders", (event, patientId) => {
     assertTrustedRenderer(event);
     return labOrderService.list(patientId);
   });
-  ipcMain.handle("pocketdental:create-lab-order", (event, input) => {
+  ipcMain.handle("pocketdental:create-lab-order", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("laboratory");
     return labOrderService.create(input && input.patientId, input);
   });
-  ipcMain.handle("pocketdental:update-lab-order-status", (event, input) => {
+  ipcMain.handle("pocketdental:update-lab-order-status", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("laboratory");
     return labOrderService.updateStatus(input && input.patientId, input && input.orderId, input && input.status, input && input.note);
   });
   ipcMain.handle("pocketdental:list-inventory-items", (event) => { assertTrustedRenderer(event); return inventoryService.list(); });
-  ipcMain.handle("pocketdental:create-inventory-item", (event, input) => { assertTrustedRenderer(event); return inventoryService.create(input); });
-  ipcMain.handle("pocketdental:move-inventory-stock", (event, input) => { assertTrustedRenderer(event); return inventoryService.move(input && input.itemId, input); });
+  ipcMain.handle("pocketdental:create-inventory-item", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("inventory"); return inventoryService.create(input); });
+  ipcMain.handle("pocketdental:move-inventory-stock", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("inventory"); return inventoryService.move(input && input.itemId, input); });
   ipcMain.handle("pocketdental:list-inventory-movements", (event, itemId) => { assertTrustedRenderer(event); return inventoryService.movements(itemId); });
-  ipcMain.handle("pocketdental:consume-lab-inventory", (event, input) => { assertTrustedRenderer(event); return inventoryService.consumeForLabOrder(input && input.patientId, input && input.orderId, input); });
+  ipcMain.handle("pocketdental:consume-lab-inventory", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("inventory"); return inventoryService.consumeForLabOrder(input && input.patientId, input && input.orderId, input); });
   ipcMain.handle("pocketdental:get-local-dashboard-report", (event, input) => { assertTrustedRenderer(event); return reportService.dashboard(input || {}); });
   ipcMain.handle("pocketdental:export-local-dashboard-report-csv", async (event, input) => {
     assertTrustedRenderer(event);
@@ -369,16 +418,25 @@ function registerIpcHandlers() {
   ipcMain.handle("pocketdental:list-team-members", (event) => { assertTrustedRenderer(event); return teamService.list(); });
   ipcMain.handle("pocketdental:get-sync-summary", (event) => { assertTrustedRenderer(event); return syncOutboxService.summary(); });
   ipcMain.handle("pocketdental:get-clinic-settings", (event) => { assertTrustedRenderer(event); return clinicSettingsService.get(); });
-  ipcMain.handle("pocketdental:update-clinic-settings", (event, input) => { assertTrustedRenderer(event); return clinicSettingsService.update(input); });
-  ipcMain.handle("pocketdental:create-branch", (event, input) => { assertTrustedRenderer(event); return clinicSettingsService.createBranch(input); });
-  ipcMain.handle("pocketdental:rename-branch", (event, input) => { assertTrustedRenderer(event); return clinicSettingsService.renameBranch(input); });
-  ipcMain.handle("pocketdental:set-branch-active", (event, input) => { assertTrustedRenderer(event); return clinicSettingsService.setBranchActive(input); });
-  ipcMain.handle("pocketdental:create-team-member", (event, input) => { assertTrustedRenderer(event); return teamService.create(input); });
-  ipcMain.handle("pocketdental:update-team-member-role", (event, input) => { assertTrustedRenderer(event); return teamService.updateRole(input && input.memberId, input && input.role); });
-  ipcMain.handle("pocketdental:set-team-member-active", (event, input) => { assertTrustedRenderer(event); return teamService.setActive(input && input.memberId, input && input.active); });
-  ipcMain.handle("pocketdental:reset-team-member-password", (event, input) => { assertTrustedRenderer(event); return teamService.resetPassword(input && input.memberId, input && input.password); });
-  ipcMain.handle("pocketdental:register-patient", (event, input) => {
+  ipcMain.handle("pocketdental:update-clinic-settings", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("settings"); return clinicSettingsService.update(input); });
+  ipcMain.handle("pocketdental:create-branch", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("settings"); return clinicSettingsService.createBranch(input); });
+  ipcMain.handle("pocketdental:rename-branch", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("settings"); return clinicSettingsService.renameBranch(input); });
+  ipcMain.handle("pocketdental:set-branch-active", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("settings"); return clinicSettingsService.setBranchActive(input); });
+  ipcMain.handle("pocketdental:create-team-member", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("team"); return teamService.create(input); });
+  ipcMain.handle("pocketdental:update-team-member-role", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("team"); return teamService.updateRole(input && input.memberId, input && input.role); });
+  ipcMain.handle("pocketdental:set-team-member-active", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("team"); return teamService.setActive(input && input.memberId, input && input.active); });
+  ipcMain.handle("pocketdental:reset-team-member-password", async (event, input) => { assertTrustedRenderer(event);
+    await requireDesktopFeature("team"); return teamService.resetPassword(input && input.memberId, input && input.password); });
+  ipcMain.handle("pocketdental:register-patient", async (event, input) => {
     assertTrustedRenderer(event);
+    await requireDesktopFeature("patients");
     return patientService.register(input);
   });
   ipcMain.handle("pocketdental:create-backup", async (event, input) => {

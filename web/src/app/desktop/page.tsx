@@ -796,7 +796,7 @@ export default function DesktopWorkspacePage() {
           <div><button type="submit" disabled={licenseBusy || !licenseToken.trim()} style={buttonPrimary}>{licenseBusy?"Verifying…":"Activate licence"}</button></div>
         </form>}
         {licenseNotice && <p role="status" style={{fontSize:12,color:"#52627A",margin:"8px 0 0"}}>{licenseNotice}</p>}
-        <p style={{fontSize:11,color:"#64748B",margin:"10px 0 0"}}>Activation verifies an issuer signature and this device identity. Licence status does not yet restrict application features.</p>
+        <p style={{fontSize:11,color:"#64748B",margin:"10px 0 0"}}>Activation verifies an issuer signature and this device identity. Feature changes require an active protected trial or a valid licence containing that feature. After expiry, existing clinic data remains available for reading, export, backup and restore.</p>
       </section>}
 
       {session && <nav aria-label="Clinic modules" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,marginBottom:22}}>

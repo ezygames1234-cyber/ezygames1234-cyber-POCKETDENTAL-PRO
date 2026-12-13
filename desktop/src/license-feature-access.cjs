@@ -18,4 +18,28 @@ function checkLicensedFeature(licenseStatus, requiredFeature) {
     : { allowed: false, reason: "feature-not-licensed" };
 }
 
-module.exports = { checkLicensedFeature };
+
+function checkDesktopFeatureAccess(licenseStatus, trialStatus, requiredFeature) {
+  if (typeof requiredFeature !== "string" || !FEATURE_ID_PATTERN.test(requiredFeature)) {
+    return { allowed: false, reason: "invalid-feature" };
+  }
+  if (licenseStatus && licenseStatus.status === "valid") {
+    return checkLicensedFeature(licenseStatus, requiredFeature);
+  }
+  if (licenseStatus && licenseStatus.status !== "not-configured" &&
+      licenseStatus.status !== "not-activated") {
+    return { allowed: false, reason: "license-not-valid" };
+  }
+  if (trialStatus && trialStatus.status === "trial") {
+    return { allowed: true, reason: "trial-active" };
+  }
+  if (trialStatus && trialStatus.status === "expired") {
+    return { allowed: false, reason: "trial-expired" };
+  }
+  if (trialStatus && trialStatus.status === "clock-rollback") {
+    return { allowed: false, reason: "clock-rollback" };
+  }
+  return { allowed: false, reason: "trial-unavailable" };
+}
+
+module.exports = { checkLicensedFeature, checkDesktopFeatureAccess };

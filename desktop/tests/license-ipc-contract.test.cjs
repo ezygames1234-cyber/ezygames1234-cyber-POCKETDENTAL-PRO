@@ -23,5 +23,8 @@ test("preload exposes only narrow licence status and activation methods", () => 
 test("workspace presents activation status without pretending feature enforcement exists", () => {
   assert.match(page, /Signed licence token/);
   assert.match(page, /Activate licence/);
-  assert.match(page, /does not yet restrict application features/);
+  assert.match(main, /requireDesktopFeature\("billing"\)/);
+  assert.match(main, /Existing clinic data is retained; reading, export and backup remain available/);
+  assert.match(main, /pocketdental:create-backup/);
+  assert.match(main, /pocketdental:restore-backup/);
 });
