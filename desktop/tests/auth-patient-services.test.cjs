@@ -230,3 +230,11 @@ test("patient registration rolls back patient and audit when outbox enqueue fail
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='PATIENT_REGISTERED'").get().count, 0);
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, beforeOutbox);
 });
+
+test("date of birth validation uses the clinic's India calendar date across UTC midnight", () => {
+  const { validateDateOfBirth } = require("../src/patient-service.cjs");
+  const afterIndiaMidnight = new Date("2026-12-12T20:00:00.000Z");
+  assert.equal(validateDateOfBirth("2026-12-13", afterIndiaMidnight), "2026-12-13");
+  assert.throws(() => validateDateOfBirth("2026-12-14", afterIndiaMidnight), /date of birth/);
+  assert.equal(validateDateOfBirth("2026-12-12", afterIndiaMidnight), "2026-12-12");
+});
