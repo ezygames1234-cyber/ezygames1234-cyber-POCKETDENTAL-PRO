@@ -11,6 +11,17 @@ const SURFACES = new Set(["M","D","O","I","B","F","L","P","WHOLE"]);
 const FINDINGS = new Set(["CARIES","RESTORATION","FRACTURE","SEALANT","RCT","CROWN","EXTRACTION","IMPLANT","OTHER"]);
 const LIFECYCLE = new Set(["BASELINE","PLANNED","COMPLETED"]);
 
+function requireTextFields(input, fields, label) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error(`${label} input must be an object.`);
+  }
+  for (const field of fields) {
+    if (input[field] !== undefined && input[field] !== null && typeof input[field] !== "string") {
+      throw new Error(`${field} must be text.`);
+    }
+  }
+}
+
 function indiaToday() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
