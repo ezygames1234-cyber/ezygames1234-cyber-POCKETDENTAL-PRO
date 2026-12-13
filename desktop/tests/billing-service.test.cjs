@@ -92,3 +92,17 @@ test("database prevents paid or partially paid invoice states that disagree with
   assert.equal(settled.status,"PAID");
   assert.equal(settled.balancePaise,0);
 });
+
+
+test("database protects invoice identity and rejects inactive-role billing actors",t=>{
+  const {db,patient,plan,auth,service}=fixture(t);
+  const {LocalTeamService}=require("../src/local-team-service.cjs");
+  const assistant=new LocalTeamService(db,auth).create({username:"billing.assistant",fullName:"Synthetic Assistant",role:"assistant",password:"Synthetic-Assistant-Password-123"});
+  const invoice=service.create(patient.id,{treatmentPlanId:plan.id});
+  assert.throws(()=>db.prepare("UPDATE local_invoices SET created_by='tampered' WHERE id=?").run(invoice.id),/identity and financial basis are immutable/);
+  const total=db.prepare("SELECT total_amount_paise AS total FROM treatment_plans WHERE id=?").get(plan.id).total;
+  const actor=auth.requireActiveSession(),now=new Date().toISOString();
+  assert.throws(()=>db.prepare(`INSERT INTO local_invoices(id,practice_id,patient_id,treatment_plan_id,invoice_number,status,currency,subtotal_paise,tax_paise,total_paise,notes,created_by,created_at,updated_at) VALUES(?,?,?,?,?,'DRAFT','INR',?,0,?,'',?,?,?)`).run(require("node:crypto").randomUUID(),actor.practiceId,patient.id,plan.id,"PD-SYNTHETIC-ASSISTANT",total,total,assistant.userId,now,now),/active billing member/);
+  service.issue(patient.id,invoice.id);
+  assert.throws(()=>db.prepare("INSERT INTO local_invoice_payments(id,practice_id,patient_id,invoice_id,amount_paise,payment_method,received_by,received_at) VALUES(?,?,?,?,?,'CASH',?,?)").run(require("node:crypto").randomUUID(),actor.practiceId,patient.id,invoice.id,1,assistant.userId,now),/active billing member/);
+});

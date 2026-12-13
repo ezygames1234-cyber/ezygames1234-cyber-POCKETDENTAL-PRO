@@ -55,3 +55,16 @@ test("laboratory status update rolls back order, event and audit when outbox enq
  assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='LAB_ORDER_STATUS_UPDATED'").get().count,0);
  assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count,outboxBefore);
 });
+
+
+test("database requires active laboratory actors and immutable order identity",t=>{
+ const {db,patient,service,auth}=fixture(t);
+ const {LocalTeamService}=require("../src/local-team-service.cjs");
+ const assistant=new LocalTeamService(db,auth).create({username:"lab.assistant",fullName:"Synthetic Assistant",role:"assistant",password:"Synthetic-Assistant-Password-123"});
+ const order=service.create(patient.id,{workType:"Synthetic Crown",labName:"Synthetic Lab",dueDate:"2027-01-15",feePaise:0});
+ assert.throws(()=>db.prepare("UPDATE local_lab_orders SET id=? WHERE id=?").run(randomUUID(),order.id),/identity is immutable/);
+ const actor=auth.requireActiveSession(),now=new Date().toISOString();
+ assert.throws(()=>db.prepare("INSERT INTO local_lab_orders(id,practice_id,patient_id,order_number,work_type,lab_name,due_date,status,fee_paise,instructions,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'DRAFT',0,'',?,?,?)").run(randomUUID(),actor.practiceId,patient.id,"LAB-SYNTHETIC-ASSISTANT","Synthetic Crown","Synthetic Lab","2027-01-15",assistant.userId,now,now),/active laboratory member/);
+ assert.throws(()=>db.prepare("INSERT INTO local_lab_order_events(id,practice_id,patient_id,lab_order_id,event_type,to_status,note,actor_user_id,created_at) VALUES(?,?,?,?,'CREATED','DRAFT','',?,?)").run(randomUUID(),actor.practiceId,patient.id,order.id,assistant.userId,now),/active laboratory actor/);
+ assert.throws(()=>db.prepare("INSERT INTO local_lab_order_work_types(id,practice_id,patient_id,lab_order_id,sort_order,work_type,created_at) VALUES(?,?,?,?,?,?,?)").run(randomUUID(),actor.practiceId,patient.id,order.id,24,"Synthetic extra work",now),/active laboratory member/);
+});
