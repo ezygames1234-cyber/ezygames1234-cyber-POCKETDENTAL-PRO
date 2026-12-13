@@ -41,6 +41,14 @@ test("radiographs are encrypted, patient-scoped and integrity-checked", (t) => {
   assert.notDeepEqual(stored.ciphertext, image);
   assert.deepEqual(Buffer.from(service.get(patient.id, saved.id).base64, "base64"), image);
   assert.equal(db.prepare("SELECT action FROM audit_logs WHERE action = 'RADIOGRAPH_UPLOADED' AND entity_id = ? LIMIT 1").get(patient.id).action, "RADIOGRAPH_UPLOADED");
+  const event = db.prepare("SELECT aggregate_type, aggregate_id, event_type, payload_json FROM local_sync_outbox WHERE aggregate_type='RADIOGRAPH' AND aggregate_id=?").get(saved.id);
+  assert.equal(event.aggregate_type, "RADIOGRAPH");
+  assert.equal(event.event_type, "RADIOGRAPH_UPLOADED");
+  const payload = JSON.parse(event.payload_json);
+  assert.equal(payload.patientId, patient.id);
+  assert.equal(payload.sha256, saved.sha256);
+  assert.equal(Object.hasOwn(payload, "ciphertext"), false);
+
 });
 
 test("radiograph vault rejects unsupported formats, invalid FDI and oversized files", (t) => {
@@ -121,4 +129,19 @@ test("file-based radiograph intake rejects symbolic links", (t) => {
     throw error;
   }
   assert.throws(() => service.addFromFile(patient.id, { filePath: linked, imageType: "RVG" }), /regular file, not a symbolic link/);
+});
+
+
+test("radiograph metadata, audit and sync event roll back together when enqueue fails", (t) => {
+  const { db, patient, service } = fixture(t);
+  db.exec(`
+    CREATE TRIGGER synthetic_reject_radiograph_sync
+    BEFORE INSERT ON local_sync_outbox
+    WHEN NEW.aggregate_type = 'RADIOGRAPH'
+    BEGIN SELECT RAISE(ABORT, 'synthetic radiograph sync failure'); END;
+  `);
+  assert.throws(() => service.addBuffer(patient.id, { imageType: "RVG", fdiCode: "36" }, pngFixture()), /synthetic radiograph sync failure/);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM patient_radiographs WHERE patient_id=?").get(patient.id).n, 0);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM audit_logs WHERE action='RADIOGRAPH_UPLOADED'").get().n, 0);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM local_sync_outbox WHERE aggregate_type='RADIOGRAPH'").get().n, 0);
 });

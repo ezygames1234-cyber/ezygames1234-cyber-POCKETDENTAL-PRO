@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID, createHash, randomBytes, createCipheriv, createDecipheriv, hkdfSync } = require("node:crypto");
+const { enqueueSyncEventInTransaction } = require("./local-sync-event-writer.cjs");
 
 const READ_ROLES = new Set(["owner", "admin", "dentist", "assistant"]);
 const WRITE_ROLES = new Set(["owner", "admin", "dentist", "assistant"]);
@@ -109,6 +110,14 @@ class RadiographService {
         auditId, actor.practiceId, actor.userId, patient.id,
         JSON.stringify({ radiographId: id, imageType, mimeType, byteSize: buffer.length, fdiCode, chartSessionId }), now
       );
+      enqueueSyncEventInTransaction(this.db, actor, {
+        aggregateType: "RADIOGRAPH", aggregateId: id, eventType: "RADIOGRAPH_UPLOADED", createdAt: now,
+        payload: {
+          radiographId: id, patientId: patient.id, imageType, label, mimeType,
+          byteSize: buffer.length, fdiCode, chartSessionId, sha256: digest,
+          uploadedAt: now, uploadedBy: actor.userId
+        }
+      });
     });
     insert.immediate();
     return { id, patientId: patient.id, imageType, label, mimeType, byteSize: buffer.length, fdiCode, chartSessionId, sha256: digest, uploadedAt: now };

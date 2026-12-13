@@ -97,3 +97,19 @@ test("clinical note and audit roll back when outbox enqueue fails", (t) => {
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='CLINICAL_NOTE_ADDED'").get().count, 0);
   assert.equal(db.prepare("SELECT count(*) AS count FROM local_sync_outbox").get().count, beforeOutbox);
 });
+
+
+test("database requires clinical note author membership and an active patient", (t) => {
+  const { db, auth, patient } = createClinicalServices(t);
+  const actor = auth.requireActiveSession();
+  const now = new Date().toISOString();
+  const insert = () => db.prepare(`
+    INSERT INTO clinical_notes(id,practice_id,patient_id,author_user_id,subjective,signed,created_at)
+    VALUES(?,?,?,?,'Synthetic direct insert',0,?)
+  `).run(require("node:crypto").randomUUID(),actor.practiceId,patient.id,actor.userId,now);
+  db.prepare("UPDATE practice_members SET active=0 WHERE practice_id=? AND local_user_id=?").run(actor.practiceId,actor.userId);
+  assert.throws(insert, /active clinic member/);
+  db.prepare("UPDATE practice_members SET active=1 WHERE practice_id=? AND local_user_id=?").run(actor.practiceId,actor.userId);
+  db.prepare("UPDATE patients SET active=0,archived_at=? WHERE id=?").run(now,patient.id);
+  assert.throws(insert, /active clinic patient/);
+});
