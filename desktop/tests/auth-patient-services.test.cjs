@@ -249,7 +249,7 @@ test("database protects patient identity, clinic branch and archive lifecycle fr
   const practiceId = auth.getAuthState().session.practiceId;
   const branch = patients.listBranches()[0];
   assert.throws(() => db.prepare("UPDATE patients SET patient_code=? WHERE id=?").run("PD-MUTATED", patient.id), /identity is immutable/);
-  assert.throws(() => db.prepare("UPDATE patients SET practice_id=? WHERE id=?").run("other-practice", patient.id), /identity is immutable/);
+  assert.throws(() => db.prepare("UPDATE patients SET practice_id=? WHERE id=?").run("other-practice", patient.id), /patient branch must be an active branch in the same clinic/);
   assert.throws(() => db.prepare("UPDATE patients SET branch_id=? WHERE id=?").run("missing-branch", patient.id), /active branch in the same clinic/);
   assert.throws(() => db.prepare("UPDATE patients SET active=0 WHERE id=?").run(patient.id), /archive state must be changed together/);
 

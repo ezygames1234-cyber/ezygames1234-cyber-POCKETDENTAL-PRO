@@ -98,6 +98,11 @@ test("radiographs may be linked only to an open examination for the same patient
   assert.throws(() => service.addBuffer(patient.id, { imageType: "RVG", chartSessionId: signed.id }, pngFixture()), /open examination belonging to this patient/);
   assert.equal(db.prepare("SELECT count(*) AS n FROM patient_radiographs WHERE patient_id=?").get(patient.id).n, 1);
   assert.ok(other.id);
+  const unassigned = service.addBuffer(patient.id, { imageType: "RVG" }, pngFixture());
+  assert.throws(() => db.prepare("UPDATE patient_radiographs SET tooth_chart_session_id=? WHERE id=?")
+    .run(signed.id, unassigned.id), /immutable except for one-time linking/);
+  assert.throws(() => db.prepare("UPDATE patient_radiographs SET tooth_chart_session_id=? WHERE id=?")
+    .run(session.id, unassigned.id), /immutable except for one-time linking/);
 });
 
 test("file-based radiograph intake rejects symbolic links", (t) => {

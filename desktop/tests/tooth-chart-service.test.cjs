@@ -357,3 +357,35 @@ test("FDI audit history is patient- and clinic-scoped, ordered newest first and 
   assert.equal(chart.listSurfaceItemEvents(patient.id, session.id).length, 2);
 });
 
+
+
+test("database enforces chart examination actors and immutable finding identity", (t) => {
+  const { db, auth, owner, patient, chart } = createChartServices(t);
+  const now = new Date().toISOString();
+  const assistantId = randomUUID();
+  db.prepare(`
+    INSERT INTO local_users(id, username, username_norm, full_name, password_salt_hex, password_hash_hex, created_at)
+    VALUES (?, 'guard.assistant', 'guard.assistant', 'Synthetic Guard Assistant', ?, ?, ?)
+  `).run(assistantId, randomBytes(16).toString("hex"), randomBytes(64).toString("hex"), now);
+  db.prepare("INSERT INTO practice_members(id, practice_id, local_user_id, role, created_at) VALUES (?, ?, ?, 'assistant', ?)")
+    .run(randomUUID(), owner.practiceId, assistantId, now);
+
+  assert.throws(() => db.prepare(`
+    INSERT INTO tooth_chart_sessions(id, practice_id, patient_id, examination_date, title, status, created_by, created_at)
+    VALUES (?, ?, ?, ?, 'Assistant direct insert', 'OPEN', ?, ?)
+  `).run(randomUUID(), owner.practiceId, patient.id, todayIndia(), assistantId, now), /active dentist or administrator/);
+
+  const session = chart.createSession(patient.id, { examinationDate: todayIndia(), title: "Identity guard" });
+  const item = chart.saveSurfaceItem(patient.id, {
+    sessionId: session.id, dentitionType: "ADULT", fdiCode: "36",
+    surfaceCode: "O", findingCode: "CARIES", lifecycleState: "PLANNED", notes: "Synthetic guard"
+  });
+  assert.throws(() => db.prepare("UPDATE tooth_surface_items SET fdi_code='37' WHERE id=?").run(item.id), /finding identity is immutable/);
+  assert.throws(() => db.prepare("UPDATE tooth_surface_items SET updated_by=? WHERE id=?").run(assistantId, item.id), /active dentist or administrator/);
+  assert.throws(() => db.prepare("UPDATE tooth_chart_sessions SET status='SIGNED', signed_by=?, signed_at=? WHERE id=?")
+    .run(assistantId, now, session.id), /active dentist or administrator/);
+
+  auth.session = { userId: owner.userId, practiceId: owner.practiceId, role: "owner", username: owner.username, fullName: owner.fullName, clinicName: owner.clinicName, lastActivityAt: Date.now() };
+  chart.signSession(patient.id, session.id);
+  assert.equal(db.prepare("SELECT status FROM tooth_chart_sessions WHERE id=?").get(session.id).status, "SIGNED");
+});
