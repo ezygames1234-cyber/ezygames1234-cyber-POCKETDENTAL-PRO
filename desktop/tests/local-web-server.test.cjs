@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const {
   resolveWebBundleDirectory,
+  buildChildEnvironment,
   reserveLoopbackPort,
   startLocalWebServer
 } = require("../src/local-web-server.cjs");
@@ -126,5 +127,31 @@ test("local web server reports process spawn errors without an unhandled child e
     assert.equal(child.killed, true);
   } finally {
     fs.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
+
+
+test("local web child receives only runtime-safe environment and desktop public placeholders", () => {
+  const environment = buildChildEnvironment({
+    PATH: "C:/Windows/System32", SystemRoot: "C:/Windows", TEMP: "C:/Temp", USERPROFILE: "C:/Users/Clinic",
+    SUPABASE_SERVICE_ROLE_KEY: "must-not-leak", SUPABASE_SECRET_KEY: "must-not-leak",
+    DATABASE_URL: "postgres://must-not-leak", GITHUB_TOKEN: "must-not-leak", API_SECRET: "must-not-leak",
+    NODE_OPTIONS: "--require attacker-preload.cjs", POCKETDENTAL_LICENSE_PUBLIC_KEY: "not-needed-in-web-child",
+    NEXT_PUBLIC_SUPABASE_URL: "https://production-project.example"
+  }, {
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:1",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_desktop_local_only",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "", SUPABASE_SERVICE_ROLE_KEY: "override-must-not-leak"
+  }, 43210);
+  assert.equal(environment.PATH, "C:/Windows/System32");
+  assert.equal(environment.SystemRoot, "C:/Windows");
+  assert.equal(environment.USERPROFILE, "C:/Users/Clinic");
+  assert.equal(environment.NEXT_PUBLIC_SUPABASE_URL, "http://127.0.0.1:1");
+  assert.equal(environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, "sb_publishable_desktop_local_only");
+  assert.equal(environment.NEXT_PUBLIC_SUPABASE_ANON_KEY, "");
+  assert.equal(environment.HOSTNAME, "127.0.0.1");
+  assert.equal(environment.PORT, "43210");
+  for (const secretName of ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY", "DATABASE_URL", "GITHUB_TOKEN", "API_SECRET", "NODE_OPTIONS", "POCKETDENTAL_LICENSE_PUBLIC_KEY"]) {
+    assert.equal(Object.prototype.hasOwnProperty.call(environment, secretName), false, secretName + " must not be inherited by the local web child");
   }
 });

@@ -235,3 +235,8 @@ The Windows installation identity store rejects symbolic-link or special-file st
 ## Backup and restore path integrity hardening
 
 Backup creation now rejects symbolic links in the clinic database path and backup destination path before checkpointing or copying. The copied encrypted database, recovery-key envelope and manifest are flushed before the completed backup folder is atomically published. Restore checks the destination with lstat semantics before validating or staging data, including dangling links that existsSync would miss; the restore parent and staging directory must be real directories. Regression tests verify that linked external files/directories are not read or written through and that existing clinic data remains untouched. This does not replace clean-device recovery, interrupted-power-loss acceptance or Windows hardware acceptance.
+
+
+## Windows local web-process environment isolation
+
+The Electron local Next.js server now receives a strict runtime environment allow-list (OS paths, profile/temp locations and locale only), plus explicit desktop-mode public placeholders and fixed loopback/production runtime settings. It no longer inherits arbitrary parent-process variables such as Supabase service-role credentials, database URLs, CI tokens, Node preload options or issuer configuration. Only the public placeholder keys required by shared web modules can be overridden. A regression test injects representative sensitive environment variables and asserts that none reach the child process.

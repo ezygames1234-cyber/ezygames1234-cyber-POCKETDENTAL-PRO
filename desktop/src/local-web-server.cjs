@@ -6,6 +6,35 @@ const http = require("node:http");
 const net = require("node:net");
 const { spawn } = require("node:child_process");
 
+const SAFE_PARENT_ENV_KEYS = new Set([
+  "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR",
+  "USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA", "HOMEDRIVE", "HOMEPATH",
+  "COMSPEC", "PATHEXT", "PROCESSOR_ARCHITECTURE", "PROCESSOR_IDENTIFIER",
+  "NUMBER_OF_PROCESSORS", "OS", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "USER",
+  "LOGNAME", "XDG_RUNTIME_DIR"
+]);
+const SAFE_OVERRIDE_ENV_KEYS = new Set([
+  "POCKETDENTAL_DESKTOP_MODE",
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY"
+]);
+
+function buildChildEnvironment(parentEnvironment, overrides, port) {
+  const environment = {};
+  for (const [key, value] of Object.entries(parentEnvironment || {})) {
+    if (SAFE_PARENT_ENV_KEYS.has(key.toUpperCase()) && typeof value === "string") environment[key] = value;
+  }
+  for (const [key, value] of Object.entries(overrides || {})) {
+    if (SAFE_OVERRIDE_ENV_KEYS.has(key.toUpperCase()) && typeof value === "string") environment[key] = value;
+  }
+  Object.assign(environment, {
+    ELECTRON_RUN_AS_NODE: "1", NODE_ENV: "production", HOSTNAME: "127.0.0.1",
+    PORT: String(port), NEXT_TELEMETRY_DISABLED: "1"
+  });
+  return environment;
+}
+
 function resolveWebBundleDirectory(options) {
   if (!options || typeof options.desktopDirectory !== "string") {
     throw new TypeError("desktopDirectory is required.");
@@ -119,15 +148,7 @@ async function startLocalWebServer(options = {}) {
   const spawnProcess = options.spawn || spawn;
   const child = spawnProcess(executable, [path.join(bundleDirectory, "server.js")], {
     cwd: bundleDirectory,
-    env: {
-      ...process.env,
-      ...(options.env || {}),
-      ELECTRON_RUN_AS_NODE: "1",
-      NODE_ENV: "production",
-      HOSTNAME: "127.0.0.1",
-      PORT: String(port),
-      NEXT_TELEMETRY_DISABLED: "1"
-    },
+    env: buildChildEnvironment(process.env, options.env, port),
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true
   });
@@ -169,6 +190,7 @@ async function startLocalWebServer(options = {}) {
 
 module.exports = {
   resolveWebBundleDirectory,
+  buildChildEnvironment,
   reserveLoopbackPort,
   startLocalWebServer
 };
