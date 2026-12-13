@@ -221,7 +221,7 @@ These rows are not release PASS states. The GitHub Actions runs for the latest c
 | SYNC-OUTBOX-033 | Team activation/deactivation outbox insert fails | Membership deactivation/reactivation state and audit history remain unchanged; encrypted-SQLite synthetic trigger tests added, runtime pending |
 
 | DATA-TRANSFER-001 | Export patient records | Owner/admin only; AES-256-GCM encrypted export; audit event is written only after file persistence succeeds and records count and SHA-256 of encrypted file |
-| DATA-TRANSFER-002 | Import patient records | Owner/admin only; import audit event is database-enforced for active same-clinic owner/admin and immutable |
+| DATA-TRANSFER-002 | Import patient records | Owner/admin only; immutable audit event records imported count, source export timestamp, source encrypted-file SHA-256 and format version; database-enforced for active same-clinic owner/admin |
 | DATA-TRANSFER-003 | Directly insert patient import/export audit event as dentist, inactive member or cross-clinic actor | Rejected by SQLite trigger; synthetic regression tests |
 
 **Not implemented yet:** authenticated transport, remote idempotency endpoint, background worker, device registration, encrypted/resumable radiograph blob transfer and conflict-resolution UI. Domain producers listed in SYNC-OUTBOX-008 are implemented at source level but are NOT runtime-verified. Therefore SYNC-001 through SYNC-004 in the original cloud-sync acceptance section remain NOT PASS.

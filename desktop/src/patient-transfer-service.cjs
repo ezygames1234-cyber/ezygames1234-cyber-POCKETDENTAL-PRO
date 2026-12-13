@@ -140,6 +140,7 @@ class PatientTransferService {
     if (!buffer.length || buffer.length > MAX_FILE_BYTES) {
       throw new Error("The patient import file is empty or exceeds the 25 MB limit.");
     }
+    const sourceFileSha256 = createHash("sha256").update(buffer).digest("hex");
     let envelope;
     try {
       envelope = JSON.parse(buffer.toString("utf8"));
@@ -201,7 +202,7 @@ class PatientTransferService {
       }
       this.db.prepare("INSERT INTO audit_logs(id,practice_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES(?,?,?,'PATIENT_IMPORT_COMPLETED','practice',?,?,?)")
         .run(randomUUID(), actor.practiceId, actor.userId, actor.practiceId,
-          JSON.stringify({ importedCount: results.length, sourceExportedAt: payload.exportedAt }), new Date().toISOString());
+          JSON.stringify({ importedCount: results.length, sourceExportedAt: payload.exportedAt, sourceFileSha256, formatVersion: 1 }), new Date().toISOString());
       return results;
     }).immediate();
     return {
