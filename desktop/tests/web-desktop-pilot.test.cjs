@@ -204,7 +204,7 @@ test("local team management is protected by owner/admin roles and immutable owne
   assert.match(page, /createLocalTeamMember/);
   assert.match(page, /resetLocalTeamPassword/);
   assert.match(teamService, /createPasswordHash/);
-  assert.match(teamService, /password-hash\\.cjs/);
+  assert.match(teamService, /password-hash\.cjs/);
   assert.match(passwordHashService, /scryptSync/);
   assert.match(passwordHashService, /N: 32768/);
   assert.match(teamService, /Only the clinic owner or an administrator/);

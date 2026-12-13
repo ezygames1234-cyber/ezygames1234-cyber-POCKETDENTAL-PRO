@@ -14,6 +14,8 @@ test("new password hashes use version 2 and a fresh 16-byte salt", () => {
   assert.notEqual(credentials.salt, createPasswordHash("Synthetic-Password-123").salt);
   const legacy = createPasswordHash("Synthetic-Password-123", 1);
   assert.equal(legacy.version, 1);
+  assert.equal(hashPassword("Synthetic-Password-123", Buffer.from(legacy.salt, "hex"), legacy.version).toString("hex"), legacy.hash);
+  assert.throws(() => createPasswordHash("Synthetic-Password-123", 99), /version is unsupported/);
 });
 
 test("legacy and current password profiles verify independently", () => {
