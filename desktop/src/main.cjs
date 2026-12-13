@@ -131,6 +131,7 @@ function registerIpcHandlers() {
   });
   ipcMain.handle("pocketdental:reset-local-clinic", async (event) => {
     assertTrustedRenderer(event);
+    if (app.isPackaged) throw new Error("Local test-clinic reset is disabled in packaged clinic installations.");
     if (authService.getAuthState().session) {
       throw new Error("Sign out before resetting the local test clinic.");
     }

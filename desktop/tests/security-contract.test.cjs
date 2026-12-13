@@ -67,3 +67,11 @@ test("every Electron IPC handler authenticates its renderer before doing work", 
     assert.match(prefix, /^\s*assertTrustedRenderer\(event\);/, `IPC handler is missing first-statement renderer authentication: ${handler[0]}`);
   }
 });
+
+test("destructive local test-clinic reset is unavailable in packaged installations", () => {
+  const handler = main.match(/ipcMain\\.handle\\("pocketdental:reset-local-clinic"[\\s\\S]*?\\n  \\}\\);/);
+  assert.ok(handler, "Expected the local test reset IPC handler.");
+  assert.match(handler[0], /assertTrustedRenderer\\(event\\);\\s*if \\(app\\.isPackaged\\) throw new Error/);
+  assert.match(handler[0], /showMessageBox/);
+  assert.match(handler[0], /response !== 1/);
+});
