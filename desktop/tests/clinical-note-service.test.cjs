@@ -77,6 +77,10 @@ test("recent clinical records are clinic-scoped, searchable and signature-filter
 test("clinical note service rejects empty, oversized and out-of-clinic requests", (t) => {
   const { notes, patient } = createClinicalServices(t);
   assert.throws(() => notes.add(patient.id, {}), /at least one/);
+  assert.throws(() => notes.add(patient.id, null), /input must be an object/);
+  assert.throws(() => notes.add(patient.id, []), /input must be an object/);
+  assert.throws(() => notes.add(patient.id, { subjective: 42 }), /subjective must be text/);
+  assert.throws(() => notes.add(patient.id, { assessment: { text: "not plain text" } }), /assessment must be text/);
   assert.throws(() => notes.add(patient.id, { subjective: "A".repeat(5001) }), /5,000/);
   assert.throws(() => notes.list("00000000-0000-0000-0000-000000000000"), /not found/);
   notes.authService.logout();

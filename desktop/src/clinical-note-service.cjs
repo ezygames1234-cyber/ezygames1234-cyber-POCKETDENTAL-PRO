@@ -89,7 +89,16 @@ class ClinicalNoteService {
 
   add(patientId, input) {
     const { actor, patient } = this.requirePatient(patientId);
-    const values = Object.fromEntries(NOTE_FIELDS.map((field) => [field, String(input && input[field] || "").trim()]));
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new Error("Clinical note input must be an object.");
+    }
+    const values = Object.fromEntries(NOTE_FIELDS.map((field) => {
+      const value = input[field];
+      if (value !== undefined && value !== null && typeof value !== "string") {
+        throw new Error(`Clinical note field ${field} must be text.`);
+      }
+      return [field, (value || "").trim()];
+    }));
     if (!NOTE_FIELDS.some((field) => values[field])) throw new Error("Enter at least one clinical note field.");
     if (NOTE_FIELDS.some((field) => values[field].length > 5000)) {
       throw new Error("Clinical note fields must not exceed 5,000 characters.");
