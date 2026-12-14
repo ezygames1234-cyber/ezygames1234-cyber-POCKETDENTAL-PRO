@@ -24,7 +24,7 @@ The implementation is a growing local-first pilot, **not yet a complete offline 
 - Treatment plans and estimates, local invoices, issue/payment recording, laboratory orders and inventory stock movements.
 - Local dashboard/report summaries, team account administration, encrypted backup/verification/restore.
 
-These modules have service, IPC, migration and/or static contract tests in the repository. Their latest complete runtime test execution is pending because recent GitHub Actions jobs terminate before any step starts. Static syntax checks are not a substitute for runtime validation.
+These modules have service, IPC, migration and/or static contract tests in the repository. The integrated Electron acceptance run on 14 December 2026 exercised the real preload/IPC path for clinic setup, patients, clinical notes, dated chart sessions and signing, appointments, RVG import/retrieval/cancellation, CSV report export, team administration and clinic/branch settings using synthetic data. The same workflow completed the automatic checks, web build and Windows installer packaging. This verifies the tested paths only; it does not establish full module parity or physical-device acceptance.
 
 ## Current limitations and release gates
 
