@@ -31,6 +31,9 @@ let e2eTreatmentPlanId = null;
 let e2eInvoiceId = null;
 let e2eLabOrderId = null;
 let e2eInventoryItemId = null;
+let e2eTeamMemberId = null;
+let e2eAdminMemberId = null;
+let e2eBranchId = null;
 let backupPath = null;
 let cancelNextBackupPicker = false;
 let parentedBackupPickerCount = 0;
@@ -104,7 +107,27 @@ app.on("before-quit", (event) => {
       const key = await getOrCreateDatabaseKey(clinicData, safeStorage);
       const db = openEncryptedDatabase(path.join(clinicData, "clinic.sqlite"), key);
       try {
+
         assert.equal(db.prepare("SELECT count(*) AS count FROM practices").get().count, 1);
+        const persistedClinic = db.prepare("SELECT name,address,phone,email,timezone,currency FROM practices LIMIT 1").get();
+        assert.equal(persistedClinic.name, "Synthetic E2E Clinic Updated");
+        assert.equal(persistedClinic.address, "Synthetic Test Address");
+        assert.equal(persistedClinic.phone, "+91 9000000003");
+        assert.equal(persistedClinic.email, "e2e@example.invalid");
+        assert.equal(persistedClinic.timezone, "Asia/Kolkata");
+        assert.equal(persistedClinic.currency, "INR");
+        const persistedBranch = db.prepare("SELECT name,is_active FROM branches WHERE id=?").get(e2eBranchId);
+        assert.equal(persistedBranch.name, "Synthetic E2E Branch Renamed");
+        assert.equal(persistedBranch.is_active, 1);
+        const persistedTeamMember = db.prepare("SELECT u.username,u.password_hash_hex,m.role,m.active FROM local_users u JOIN practice_members m ON m.local_user_id=u.id WHERE m.id=?").get(e2eTeamMemberId);
+        assert.equal(persistedTeamMember.username, "e2e.dentist");
+        assert.equal(persistedTeamMember.role, "accountant");
+        assert.equal(persistedTeamMember.active, 1);
+        assert.notEqual(persistedTeamMember.password_hash_hex, "Synthetic-E2E-Dentist-New-Password-123");
+        assert.equal(db.prepare("SELECT role FROM practice_members WHERE id=?").get(e2eAdminMemberId).role, "admin");
+        for (const action of ["CLINIC_SETTINGS_UPDATED","BRANCH_CREATED","BRANCH_RENAMED","BRANCH_DEACTIVATED","BRANCH_REACTIVATED","TEAM_MEMBER_CREATED","TEAM_MEMBER_ROLE_CHANGED","TEAM_MEMBER_DEACTIVATED","TEAM_MEMBER_REACTIVATED","TEAM_MEMBER_PASSWORD_RESET"]) {
+          assert.ok(db.prepare("SELECT 1 FROM audit_logs WHERE action=? LIMIT 1").get(action), "missing persisted team/settings audit event " + action);
+        }
         assert.equal(db.prepare("SELECT full_name FROM patients LIMIT 1").get().full_name, "Synthetic E2E Patient");
         assert.equal(db.prepare("SELECT count(*) AS count FROM audit_logs WHERE action='PATIENT_REGISTERED'").get().count, 1);
         assert.equal(db.prepare("SELECT subjective FROM clinical_notes LIMIT 1").get().subjective, "Synthetic E2E clinical note");
@@ -144,7 +167,7 @@ app.on("before-quit", (event) => {
       } finally {
         db.close();
       }
-      process.stdout.write("Electron main-process clinic, patient, clinical-note, appointment, RVG and CSV report IPC acceptance passed on " + process.platform + "\n");
+      process.stdout.write("Electron main-process clinic, patient, clinical-note, appointment, RVG, CSV report, team and branch/settings IPC acceptance passed on " + process.platform + "\n");
     } catch (error) {
       console.error(error);
       process.exitCode = 1;
@@ -189,7 +212,112 @@ app.whenReady().then(async () => {
     const owner = await window.webContents.executeJavaScript(
       "window.pocketDental.bootstrapOwner(" + JSON.stringify(ownerInput) + ")"
     );
+
     assert.equal(owner.role, "owner");
+
+    // Exercise team and clinic/branch settings through the real preload -> IPC bridge.
+    const initialSettings = await window.webContents.executeJavaScript("window.pocketDental.getClinicSettings()");
+    assert.equal(initialSettings.name, ownerInput.clinicName);
+    assert.equal(initialSettings.timezone, "Asia/Kolkata");
+    assert.equal(initialSettings.currency, "INR");
+    const updatedSettings = await window.webContents.executeJavaScript(
+      "window.pocketDental.updateClinicSettings(" + JSON.stringify({
+        name: "Synthetic E2E Clinic Updated", address: "Synthetic Test Address",
+        phone: "+91 9000000003", email: "e2e@example.invalid",
+        timezone: "Asia/Kolkata", currency: "INR"
+      }) + ")"
+    );
+    assert.equal(updatedSettings.name, "Synthetic E2E Clinic Updated");
+    assert.equal(updatedSettings.address, "Synthetic Test Address");
+    const createdBranchRows = await window.webContents.executeJavaScript("window.pocketDental.createBranch({name:'Synthetic E2E Branch'})");
+    const e2eBranch = createdBranchRows.find((branch) => branch.name === "Synthetic E2E Branch");
+    assert.ok(e2eBranch && e2eBranch.active === 1);
+    e2eBranchId = e2eBranch.id;
+    const renamedBranchRows = await window.webContents.executeJavaScript(
+      "window.pocketDental.renameBranch(" + JSON.stringify({ branchId: e2eBranchId, name: "Synthetic E2E Branch Renamed" }) + ")"
+    );
+    assert.equal(renamedBranchRows.find((branch) => branch.id === e2eBranchId).name, "Synthetic E2E Branch Renamed");
+    const deactivatedBranchRows = await window.webContents.executeJavaScript(
+      "window.pocketDental.setBranchActive(" + JSON.stringify({ branchId: e2eBranchId, active: false }) + ")"
+    );
+    assert.equal(deactivatedBranchRows.find((branch) => branch.id === e2eBranchId).active, 0);
+    const reactivatedBranchRows = await window.webContents.executeJavaScript(
+      "window.pocketDental.setBranchActive(" + JSON.stringify({ branchId: e2eBranchId, active: true }) + ")"
+    );
+    assert.equal(reactivatedBranchRows.find((branch) => branch.id === e2eBranchId).active, 1);
+
+    const createdTeamMember = await window.webContents.executeJavaScript(
+      "window.pocketDental.createTeamMember(" + JSON.stringify({
+        username: "e2e.dentist", fullName: "Synthetic E2E Dentist", role: "dentist",
+        password: "Synthetic-E2E-Dentist-Password-123"
+      }) + ")"
+    );
+    e2eTeamMemberId = createdTeamMember.memberId;
+    assert.equal(createdTeamMember.role, "dentist");
+    assert.equal(createdTeamMember.active, 1);
+    assert.equal((await window.webContents.executeJavaScript("window.pocketDental.listTeamMembers()")).length, 2);
+    assert.equal((await window.webContents.executeJavaScript(
+      "window.pocketDental.updateTeamMemberRole(" + JSON.stringify({ memberId: e2eTeamMemberId, role: "accountant" }) + ")"
+    )).role, "accountant");
+    assert.equal((await window.webContents.executeJavaScript(
+      "window.pocketDental.setTeamMemberActive(" + JSON.stringify({ memberId: e2eTeamMemberId, active: false }) + ")"
+    )).active, 0);
+    assert.equal((await window.webContents.executeJavaScript(
+      "window.pocketDental.setTeamMemberActive(" + JSON.stringify({ memberId: e2eTeamMemberId, active: true }) + ")"
+    )).active, 1);
+    assert.equal((await window.webContents.executeJavaScript(
+      "window.pocketDental.resetTeamMemberPassword(" + JSON.stringify({
+        memberId: e2eTeamMemberId, password: "Synthetic-E2E-Dentist-New-Password-123"
+      }) + ")"
+    )).reset, true);
+    const createdAdmin = await window.webContents.executeJavaScript(
+      "window.pocketDental.createTeamMember(" + JSON.stringify({
+        username: "e2e.admin", fullName: "Synthetic E2E Admin", role: "admin",
+        password: "Synthetic-E2E-Admin-Password-123"
+      }) + ")"
+    );
+    e2eAdminMemberId = createdAdmin.memberId;
+    assert.equal(createdAdmin.role, "admin");
+    await window.webContents.executeJavaScript("window.pocketDental.logout()");
+    const adminSession = await window.webContents.executeJavaScript(
+      "window.pocketDental.login(" + JSON.stringify({ username: "e2e.admin", password: "Synthetic-E2E-Admin-Password-123" }) + ")"
+    );
+    assert.equal(adminSession.role, "admin");
+    await assert.rejects(
+      () => window.webContents.executeJavaScript(
+        "window.pocketDental.updateTeamMemberRole(" + JSON.stringify({ memberId: e2eAdminMemberId, role: "dentist" }) + ")"
+      ), /own role/
+    );
+    await assert.rejects(
+      () => window.webContents.executeJavaScript(
+        "window.pocketDental.setTeamMemberActive(" + JSON.stringify({ memberId: e2eAdminMemberId, active: false }) + ")"
+      ), /own account/
+    );
+    await assert.rejects(
+      () => window.webContents.executeJavaScript(
+        "window.pocketDental.resetTeamMemberPassword(" + JSON.stringify({ memberId: e2eAdminMemberId, password: "Synthetic-E2E-Admin-Reset-123" }) + ")"
+      ), /own account/
+    );
+    await assert.rejects(
+      () => window.webContents.executeJavaScript(
+        "window.pocketDental.createTeamMember(" + JSON.stringify({
+          username: "e2e.secondadmin", fullName: "Synthetic Second Admin", role: "admin",
+          password: "Synthetic-E2E-Second-Admin-123"
+        }) + ")"
+      ), /valid staff name/
+    );
+    const adminBranchRows = await window.webContents.executeJavaScript("window.pocketDental.createBranch({name:'Synthetic E2E Admin Branch'})");
+    assert.ok(adminBranchRows.some((branch) => branch.name === "Synthetic E2E Admin Branch"));
+    await assert.rejects(
+      () => window.webContents.executeJavaScript(
+        "window.pocketDental.updateClinicSettings({name:'Admin Must Not Rename Clinic',timezone:'Asia/Kolkata',currency:'INR'})"
+      ), /Only the clinic owner/
+    );
+    await window.webContents.executeJavaScript("window.pocketDental.logout()");
+    const restoredOwnerSession = await window.webContents.executeJavaScript(
+      "window.pocketDental.login(" + JSON.stringify({ username: ownerInput.username, password: ownerInput.password }) + ")"
+    );
+    assert.equal(restoredOwnerSession.role, "owner");
 
     const patient = await window.webContents.executeJavaScript(
       "window.pocketDental.registerPatient({fullName:'Synthetic E2E Patient',phone:'9000000003',gender:'Female'})"
