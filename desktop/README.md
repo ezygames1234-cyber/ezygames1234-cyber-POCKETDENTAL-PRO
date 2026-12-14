@@ -32,7 +32,7 @@ These modules have service, IPC, migration and/or static contract tests in the r
 - Cloud sync/outbox, conflict resolution, signed 90-day trial/licensing, device binding and offline extension tokens are not implemented.
 - Bulk patient transfer between branches, branch opening hours and branch-level operational settings are not implemented.
 - Recovery after loss of the Windows user profile/device key is not fully designed; real patient data must not be entered.
-- An NSIS x64 installer target is configured, but no current .exe/installer has been built and verified.
+- The NSIS x64 installer was built and uploaded as a CI artifact by workflow run [49232238950](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/49232238950). It is a build artifact, not a signed production release or a user-accepted installation on a clean Windows device.
 - Code signing and production release packaging are not configured.
 - Do not use real patient data until Windows runtime, backup/restore, security, migration and clinical acceptance tests pass.
 
@@ -52,7 +52,7 @@ The first install/build needs internet access to obtain dependencies. The intend
 
 ## Validation status
 
-The latest branch changes have passed JavaScript syntax checks and package JSON parsing through the repository tooling. They have **not** passed a full current Node test run, Windows SQLite migration execution, Electron runtime smoke test or actual installer build. Recent Actions jobs report no executed steps and no allocated runner name; investigate the runner/service failure before interpreting any workflow conclusion as a source-code result.
+At branch commit `6567d8ad16af0279689f4e66488a8d2127f4c88e`, all three applicable GitHub Actions workflows completed successfully on 14 December 2026: [Windows Offline Project Checks — 49232239018](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/49232239018), [Windows Installer Build — 49232238950](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/49232238950), and [Web CI — 49232239041](https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/49232239041). The installer job explicitly passed the integrated Electron clinic/CSV acceptance step, automatic checks, web build, installer packaging and artifact upload. Web CI passed dependency installation, report-only security audit, typecheck, Next.js build and Cloudflare OpenNext build. These are CI results using synthetic data; manual testing on a clean Windows device, full offline parity, real-world backup/restore acceptance and clinical sign-off remain release gates.
 
 Keep PR #12 draft and unmerged. Do not merge, publish, deploy or alter PWA/Android/production resources without explicit approval.
 
@@ -180,10 +180,10 @@ Latest Windows workflow attempts [48064586732](https://github.com/ezygames1234-c
 - Draft → Active → Completed or Cancelled transitions are enforced by both service logic and a database trigger. Treatment plan items and plan records cannot be deleted.
 - The desktop patient view can create a draft estimate with a procedure, optional FDI tooth, quantity and unit fee, then activate, complete or cancel it.
 - Treatment-plan estimates are connected to the local billing and payment ledger. GST statutory invoicing and payment gateway processing are not implemented.
-- Unit tests cover totals, item counts, lifecycle transitions and database retention guards. Windows execution remains pending because recent Actions jobs returned no step logs.
+- Unit tests cover totals, item counts, lifecycle transitions and database retention guards. The Windows Installer Build workflow's automatic checks passed at commit `6567d8ad`; this does not replace clinic-level acceptance of statutory invoicing or payment workflows.
 
 
-### Local billing and laboratory workflows — implementation added, Windows test pending
+### Local billing and laboratory workflows — implementation added; CI validation passed, workflow parity still open
 
 - Billing creates local draft invoices from active/completed treatment plans, issues invoices, records partial/full payments in INR paise and calculates balances. Overpayments are blocked and payment history is append-only. GST statutory invoicing and payment gateway integration are not implemented.
 - Laboratory orders support work type, material, shade, FDI tooth, lab and technician details, due date, fee, instructions and optional treatment-plan association.
