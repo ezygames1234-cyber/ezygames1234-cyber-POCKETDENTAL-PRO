@@ -2,10 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createInventoryItem,createInventorySupplier,recordInventoryMovement } from "./actions";
+import DesktopInventoryPage from "./desktop-page";
 import SearchablePicker from "../components/SearchablePicker";
 const money=(p:number|null)=>p===null?"—":new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(p/100);
 const labels:Record<string,string>={PURCHASE:"Purchase",USAGE:"Usage",ADJUSTMENT_IN:"Adjustment in",ADJUSTMENT_OUT:"Adjustment out"};
 export default async function InventoryPage({searchParams}:{searchParams:Promise<{item?:string;supplier?:string;stock?:string}>}){
+ if(process.env.POCKETDENTAL_DESKTOP_MODE==="1") return <DesktopInventoryPage />;
  const supabase=await createClient();const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user)redirect("/login");
  const {data:member,error:memberError}=await supabase.from("practice_members").select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();if(memberError||!member)redirect("/setup/clinic");
  const [{data:items,error:itemsError},{data:suppliers},{data:movements},{data:branches},params]=await Promise.all([

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createInvoice, recordInvoicePayment } from "./actions";
+import DesktopBillingPage from "./desktop-page";
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 const statusLabels: Record<string, string> = { ISSUED: "Issued", PARTIALLY_PAID: "Partially paid", PAID: "Paid", VOID: "Void" };
@@ -20,6 +21,7 @@ type InvoiceChartContext = {
 };
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ created?: string; payment?: string; patient?: string; description?: string; source?: string; duplicate?: string; practice?: string }> }) {
+  if (process.env.POCKETDENTAL_DESKTOP_MODE === "1") return <DesktopBillingPage />;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");

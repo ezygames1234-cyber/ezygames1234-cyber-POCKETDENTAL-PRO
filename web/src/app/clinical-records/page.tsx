@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import DesktopClinicalRecordsPage from "./desktop-page";
 
 type ClinicalNote = {
   id: string;
@@ -16,6 +17,7 @@ type ClinicalNote = {
 };
 
 export default async function ClinicalRecordsPage() {
+  if (process.env.POCKETDENTAL_DESKTOP_MODE === "1") return <DesktopClinicalRecordsPage />;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");

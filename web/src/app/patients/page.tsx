@@ -2,8 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { registerPatient } from "./actions";
+import DesktopPatientsPage from "./desktop-page";
 
 export default async function PatientsPage({ searchParams }: { searchParams: Promise<{created?: string; duplicate?: string; practice_id?: string}> }) {
+  if (process.env.POCKETDENTAL_DESKTOP_MODE === "1") return <DesktopPatientsPage />;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");

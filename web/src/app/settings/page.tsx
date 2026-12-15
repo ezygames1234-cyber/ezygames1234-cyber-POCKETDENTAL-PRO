@@ -2,12 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { addBranch, updateClinicName } from "./actions";
+import DesktopSettingsPage from "./desktop-page";
 
 type SettingsPageProps = {
   searchParams: Promise<{ saved?: string }>;
 };
 
 export default async function SettingsPage({ searchParams }: SettingsPageProps) {
+  if (process.env.POCKETDENTAL_DESKTOP_MODE === "1") return <DesktopSettingsPage />;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");

@@ -1,0 +1,70 @@
+name: POCKETDENTAL PRO Windows Desktop POC
+
+# PR validation and packaging run once in windows-standalone-web-bundle.yml.
+# Keep this focused POC workflow manual to avoid repeating the desktop test suites.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-desktop-poc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-poc:
+    name: Windows Electron shell and security contract
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install pinned Electron runtime
+        run: npm install --no-audit --no-fund
+
+      - name: Check JavaScript syntax
+        run: npm run check
+
+      - name: Run desktop security contract tests
+        run: npm test
+
+      - name: Verify local renderer and restricted preload bridge
+        run: npx electron tests/electron-renderer-smoke.cjs
+
+      - name: Verify end-to-end local clinic and patient workflow
+        run: npx electron tests/electron-app-smoke.cjs
+
+      - name: Verify encrypted SQLite under Electron Node runtime
+        env:
+          ELECTRON_RUN_AS_NODE: "1"
+        run: npx electron tests/electron-sqlite-smoke.cjs
+
+      - name: Verify Windows DPAPI key protection and encrypted database
+        run: npx electron tests/electron-key-storage-smoke.cjs
+
+      - name: Verify installed Electron runtime
+        run: npx electron --version
+
+      - name: Publish POC scope
+        shell: pwsh
+        run: |
+          @"
+          ## Windows desktop POC
+          - Electron runtime installed and version reported.
+          - Main/preload/renderer JavaScript syntax checked.
+          - Static security contract tests, renderer smoke test and main-process clinic/patient/clinical-note/appointment workflow executed.
+          - Encrypted SQLite fixture tested in Node and Electron; no clinic data used.
+          - Windows safeStorage/DPAPI key wrapping tested in Electron.
+          - Encrypted backup/recovery and tamper-detection tests executed with synthetic data.
+          - This job does not certify a signed installer, clinical workflows, backup/recovery or production readiness; all fixtures are synthetic.
+          "@ | Add-Content $env:GITHUB_STEP_SUMMARY

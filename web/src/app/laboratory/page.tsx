@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createLabOrder,updateLabOrderStatus } from "./actions";
+import DesktopLaboratoryPage from "./desktop-page";
 import SearchablePicker from "../components/SearchablePicker";
 
 const statusLabel:Record<string,string>={DRAFT:"Draft",SENT:"Sent to lab",RECEIVED:"Received",FITTED:"Fitted",CANCELLED:"Cancelled"};
@@ -10,6 +11,7 @@ const money=(p:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency
 const date=(v:string|null)=>v?new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeZone:"Asia/Kolkata"}).format(new Date(v+"T00:00:00+05:30")):"—";
 
 export default async function LaboratoryPage({searchParams}:{searchParams:Promise<{created?:string;saved?:string}>}){
+ if(process.env.POCKETDENTAL_DESKTOP_MODE==="1") return <DesktopLaboratoryPage />;
  const supabase=await createClient();
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError||!user) redirect("/login");
