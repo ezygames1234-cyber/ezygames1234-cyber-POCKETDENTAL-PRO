@@ -53,3 +53,16 @@ test("patient workspace retains clinical note drafts on write failure and distin
   assert.match(source, /The record was saved, but this screen could not refresh/);
   assert.match(source, /addClinicalNote\(\{patientId,\.\.\.noteDraft\}\)[\s\S]*?\.then\(saved=>\{if\(saved\)setNoteDraft/);
 });
+
+
+test("native dialog cancellation is a neutral no-op and never reports a successful save", () => {
+  const source = read("patients/[id]/desktop-page.tsx");
+  const resultAt = source.indexOf("const result = await action();");
+  const cancelAt = source.indexOf('if (result && typeof result === "object" && "cancelled" in result && result.cancelled === true) return false;', resultAt);
+  const refreshAt = source.indexOf("await refresh(preferredSessionId);", resultAt);
+  const noticeAt = source.indexOf("setNotice(message);", resultAt);
+  assert.ok(resultAt >= 0, "shared action helper awaits the native operation");
+  assert.ok(cancelAt > resultAt, "cancelled native dialog result is recognized");
+  assert.ok(refreshAt > cancelAt, "cancellation exits before refreshing the workspace");
+  assert.ok(noticeAt > refreshAt, "success notice is reachable only after a non-cancelled result");
+});

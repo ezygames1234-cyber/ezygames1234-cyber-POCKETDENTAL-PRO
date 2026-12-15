@@ -71,6 +71,9 @@ export default function DesktopPatientWorkspace({ patientId }: { patientId: stri
     setBusy(true); setError(""); setNotice("");
     try {
       const result = await action();
+      // Native file/signature dialogs return a cancellation result. Treat it as
+      // a neutral no-op: do not refresh or announce a successful write.
+      if (result && typeof result === "object" && "cancelled" in result && result.cancelled === true) return false;
       const preferredSessionId = typeof result === "string" ? result : undefined;
       try {
         await refresh(preferredSessionId);
