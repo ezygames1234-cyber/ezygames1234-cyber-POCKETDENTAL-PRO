@@ -5,8 +5,8 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://pocketdental-pro-pr
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "POCKETDENTAL PRO | Clinic workspace",
-  description: "Modern dental clinic management by SVANAM SOFTS.",
+  title: "POCKETDENTAL PRO-3D | Dental Practice & 3D Education Studio",
+  description: "POCKETDENTAL PRO-3D by SVANAM SOFTS — a dental practice workspace with interactive 3D tooth education for patient explanations.",
   alternates: { canonical: "/" }
 };
 
