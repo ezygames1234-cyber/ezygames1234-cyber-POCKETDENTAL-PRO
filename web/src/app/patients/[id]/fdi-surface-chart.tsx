@@ -43,7 +43,7 @@ const patientStatusMeaning: Record<string,string> = {
 };
 
 export default function FdiSurfaceChart({ patientId, sessionId, sessionStatus, items, radiographs, canEdit, canBill, initialToothFilter = "" }: {
-  patientId: string; sessionId: string; sessionStatus: "OPEN" | "SIGNED"; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean; initialToothFilter?: string;
+  patientId: string; sessionId: string; sessionStatus: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean; initialToothFilter?: string;
 }) {
   const canEditSession = canEdit && sessionStatus === "OPEN";
   const initialIsPrimary = primaryUpper.concat(primaryLower).includes(initialToothFilter);
