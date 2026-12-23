@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Activity, ClipboardList } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getActivePractice } from "@/lib/active-practice";
 import { activityActor, activityLabel, formatActivityDate, type ClinicActivityItem } from "@/lib/activity";
 
 export default async function ActivityPage() {
@@ -9,9 +10,8 @@ export default async function ActivityPage() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const { data: member, error: memberError } = await supabase.from("practice_members")
-    .select("practice_id").eq("user_id", user.id).eq("is_active", true).limit(1).maybeSingle();
-  if (memberError || !member) redirect("/setup/clinic");
+  const { membership: member } = await getActivePractice(supabase, user.id);
+  if (!member) redirect("/setup/clinic");
 
   const [activityResult, memberRolesResult] = await Promise.all([
     (supabase as any).from("clinic_activity")
