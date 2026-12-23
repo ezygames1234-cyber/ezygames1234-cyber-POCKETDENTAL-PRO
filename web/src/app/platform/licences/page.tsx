@@ -1,0 +1,114 @@
+import { redirect } from "next/navigation";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+import { createLicensedClinic, updateClinicLicence } from "./actions";
+
+function formatDate(value: string | null) {
+  if (!value) return "No expiry (legacy clinic)";
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata"
+  }).format(new Date(value));
+}
+
+export default async function PlatformLicencesPage({
+  searchParams
+}: {
+  searchParams: Promise<{ created?: string; saved?: string }>;
+}) {
+  const auth = await createClient();
+  const { data: { user }, error } = await auth.auth.getUser();
+  if (error || !user?.email) redirect("/login");
+
+  const admins = (process.env.POCKETDENTAL_PLATFORM_ADMIN_EMAILS ?? "")
+    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+  if (!admins.includes(user.email.toLowerCase())) {
+    return <main className="patients-shell"><section className="patients-card">
+      <p className="patients-eyebrow">PLATFORM ADMINISTRATION</p>
+      <h1>Access restricted</h1>
+      <p className="patients-subtitle">This account is not authorized to manage PocketDental PRO clinic licences.</p>
+    </section></main>;
+  }
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) {
+    return <main className="patients-shell"><section className="patients-card">
+      <p className="patients-eyebrow">PLATFORM CONFIGURATION</p><h1>Licence control is not configured</h1>
+      <p className="patients-subtitle">Set the server-only SUPABASE_SERVICE_ROLE_KEY and POCKETDENTAL_PLATFORM_ADMIN_EMAILS environment variables before using this page.</p>
+    </section></main>;
+  }
+
+  const admin = createSupabaseClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
+  });
+  const [{ data: licences, error: licenceError }, params] = await Promise.all([
+    admin.from("practice_licenses")
+      .select("id, practice_id, plan_months, status, starts_at, expires_at, practices(name)")
+      .order("created_at", { ascending: false }),
+    searchParams
+  ]);
+  if (licenceError) throw new Error("Could not load clinic licences: " + licenceError.message);
+
+  const rows = licences ?? [];
+  const active = rows.filter(row => row.status === "active" && (!row.expires_at || new Date(row.expires_at).getTime() > Date.now())).length;
+  const expired = rows.filter(row => row.expires_at && new Date(row.expires_at).getTime() <= Date.now()).length;
+  const suspended = rows.filter(row => row.status === "suspended").length;
+
+  return <main className="patients-shell">
+    <header className="patients-header"><div>
+      <p className="patients-eyebrow">SVANAM SOFTS · POCKETDENTAL PRO</p>
+      <h1>Clinic licence control</h1>
+      <p className="patients-subtitle">Provision clinic owners, assign subscription periods and manage each clinic independently.</p>
+    </div><span className="patients-count">{rows.length} clinics</span></header>
+
+    {params.created && <div className="patients-success" role="status">Clinic created and licence assigned. If the owner was new to PocketDental, an invitation email was sent.</div>}
+    {params.saved && <div className="patients-success" role="status">Clinic licence updated successfully.</div>}
+
+    <section className="patients-card">
+      <div className="patients-card-head"><div><h2>Create a clinic and assign its licence</h2>
+        <p>Existing users are linked to the new clinic. New users receive an owner invitation and set their own password.</p></div></div>
+      <form action={createLicensedClinic} className="team-edit-form">
+        <label>Clinic name<input name="clinic_name" required minLength={2} maxLength={120} placeholder="e.g. ABC Dental Clinic"/></label>
+        <label>Owner email<input name="owner_email" type="email" required maxLength={254} placeholder="doctor@example.com"/></label>
+        <label>Licence duration<select name="plan_months" defaultValue="12">
+          <option value="3">3 months</option><option value="6">6 months</option>
+          <option value="9">9 months</option><option value="12">12 months</option>
+        </select></label>
+        <button className="patient-submit" type="submit">Create clinic &amp; activate licence</button>
+      </form>
+      <p className="settings-readonly">The licence starts when you create the clinic. Expiry is calculated using calendar months in UTC. No patient records are copied between clinics.</p>
+    </section>
+
+    <section className="patients-card">
+      <div className="patients-card-head"><div><h2>All clinic licences</h2><p>Renewals, suspensions and expiries are independent for every clinic.</p></div></div>
+      <div className="stats-grid" style={{marginBottom:18}}>
+        <article className="stat-card"><div className="stat-top">Active</div><div className="stat-value">{active}</div></article>
+        <article className="stat-card"><div className="stat-top">Expired</div><div className="stat-value">{expired}</div></article>
+        <article className="stat-card"><div className="stat-top">Suspended</div><div className="stat-value">{suspended}</div></article>
+      </div>
+      {rows.length ? <div className="clinical-note-list">{rows.map(row => {
+        const practice = Array.isArray(row.practices) ? row.practices[0] : row.practices;
+        const isExpired = Boolean(row.expires_at && new Date(row.expires_at).getTime() <= Date.now());
+        const state = row.status === "suspended" ? "Suspended" : isExpired ? "Expired" : "Active";
+        return <article className="clinical-note" key={row.id}>
+          <div className="team-member-head"><div><strong>{practice?.name ?? "Clinic"}</strong>
+            <span>{row.plan_months ? row.plan_months + "-month licence" : "Legacy staging clinic"}</span></div>
+            <span className={state === "Active" ? "branch-active" : "branch-inactive"}>{state}</span></div>
+          <p><b>Starts:</b> {formatDate(row.starts_at)} · <b>Expires:</b> {formatDate(row.expires_at)}</p>
+          {row.plan_months !== null && <form action={updateClinicLicence} className="team-edit-form">
+            <input type="hidden" name="practice_id" value={row.practice_id}/>
+            <label>Renew for<select name="plan_months" defaultValue={String(row.plan_months)}>
+              <option value="3">3 months</option><option value="6">6 months</option>
+              <option value="9">9 months</option><option value="12">12 months</option>
+            </select></label>
+            <button className="patient-submit" name="licence_action" value="renew">Renew</button>
+            {row.status === "suspended"
+              ? <button className="secondary-btn" name="licence_action" value="activate" disabled={isExpired}>Reactivate</button>
+              : <button className="secondary-btn" name="licence_action" value="suspend">Suspend</button>}
+          </form>}
+        </article>;
+      })}</div> : <p className="patient-empty">No clinic licences have been created yet.</p>}
+    </section>
+    <p className="patients-footnote">Licence checks are enforced by PostgreSQL row-level security. Expired or suspended clinics lose access to tenant data; their stored records are not deleted. Existing staging clinics are grandfathered until you assign them a term licence.</p>
+  </main>;
+}
