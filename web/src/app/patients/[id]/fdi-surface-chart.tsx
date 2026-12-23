@@ -42,9 +42,10 @@ const patientStatusMeaning: Record<string,string> = {
   COMPLETED: "This is recorded as completed in the dental chart. Your dentist can confirm the result and any follow-up schedule."
 };
 
-export default function FdiSurfaceChart({ patientId, sessionId, items, radiographs, canEdit, canBill, initialToothFilter = "" }: {
-  patientId: string; sessionId: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean; initialToothFilter?: string;
+export default function FdiSurfaceChart({ patientId, sessionId, sessionStatus, items, radiographs, canEdit, canBill, initialToothFilter = "" }: {
+  patientId: string; sessionId: string; sessionStatus: "OPEN" | "SIGNED"; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean; initialToothFilter?: string;
 }) {
+  const canEditSession = canEdit && sessionStatus === "OPEN";
   const initialIsPrimary = primaryUpper.concat(primaryLower).includes(initialToothFilter);
   const initialIsAdult = adultUpper.concat(adultLower).includes(initialToothFilter);
   const [dentitionView,setDentitionView] = useState<"ADULT"|"PRIMARY"|"MIXED">(initialIsPrimary ? "PRIMARY" : "ADULT");
@@ -173,7 +174,7 @@ export default function FdiSurfaceChart({ patientId, sessionId, items, radiograp
         </li>)}</ul>
         : <p>No findings recorded for the selected teeth yet.</p>}
     </section>}
-    {canEdit ? <form action={saveToothSurfaceItem} className="fdi-entry-form">
+    {canEditSession ? <form action={saveToothSurfaceItem} className="fdi-entry-form">
       <input type="hidden" name="patient_id" value={patientId}/>
       <input type="hidden" name="session_id" value={sessionId}/>
       <input type="hidden" name="dentition_type" value={selectedType}/>
@@ -197,7 +198,7 @@ export default function FdiSurfaceChart({ patientId, sessionId, items, radiograp
         <textarea name="notes" value={notes} onChange={e=>setNotes(e.target.value)} maxLength={1500} rows={2} placeholder="Optional surface-specific findings"/>
       </label>
       <button className="patient-submit" type="submit" disabled={!selected.length}>Save {selected.length||""} selected tooth{selected.length===1?"":"/teeth"}</button>
-    </form> : <p className="patients-footnote">Your role has read-only access to surface-level charting.</p>}
+    </form> : <p className="patients-footnote" role="status">{sessionStatus === "SIGNED" ? "This examination is signed and locked. Its clinical findings cannot be edited. Create a new examination to record additional findings; the signed record remains unchanged." : "Your role has read-only access to surface-level charting."}</p>}
     <div className="fdi-history">
       <h4>Recorded surface findings</h4>
       {items.length ? <div className="fdi-history-list">{items.map(item=><article key={item.id}>
@@ -206,7 +207,7 @@ export default function FdiSurfaceChart({ patientId, sessionId, items, radiograp
         <em data-state={item.lifecycle_state}>{stateLabel[item.lifecycle_state]??item.lifecycle_state}</em>
         {item.notes&&<small>{item.notes}</small>}
         <button type="button" className="fdi-handoff-link" onClick={()=>{setExplanationItem(item);setActiveXrayId(radiographs.find(image=>image.fdi_code===item.fdi_code)?.id??null);}}>Explain to patient · 2D + X-ray</button>
-        {canEdit&&item.lifecycle_state==="PLANNED"&&<Link className="fdi-handoff-link" href={`/treatment-plans?patient=${patientId}&tooth=${item.fdi_code}&procedure=${encodeURIComponent(findingLabel[item.finding_code]??item.finding_code)}&surface=${item.surface_code}&source=${item.id}`}>Create treatment estimate →</Link>}
+        {canEditSession&&item.lifecycle_state==="PLANNED"&&<Link className="fdi-handoff-link" href={`/treatment-plans?patient=${patientId}&tooth=${item.fdi_code}&procedure=${encodeURIComponent(findingLabel[item.finding_code]??item.finding_code)}&surface=${item.surface_code}&source=${item.id}`}>Create treatment estimate →</Link>}
         {canBill&&item.lifecycle_state==="COMPLETED"&&<Link className="fdi-handoff-link" href={`/billing?patient=${patientId}&description=${encodeURIComponent((findingLabel[item.finding_code]??item.finding_code)+" · FDI "+item.fdi_code+" · "+(item.surface_code==="WHOLE"?"Whole tooth":"Surface "+item.surface_code))}&source=${item.id}`}>Prepare invoice →</Link>}
       </article>)}</div> : <p className="patient-empty">No surface-level findings recorded yet.</p>}
     </div>
