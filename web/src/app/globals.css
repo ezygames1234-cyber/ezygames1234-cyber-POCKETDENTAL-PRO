@@ -521,3 +521,11 @@ body{background:#eaf0f8}
 .activity-history-card .patients-card-head>svg{color:#007BFF}
 .activity-page{min-height:100vh}
 @media(max-width:640px){.activity-history-list li{padding:12px 0}.activity-history-list li strong{font-size:11px}}
+
+/* Make every Workspace status row behave and read like a navigation link. */
+.health-row-action{width:100%;font:inherit;text-align:left;color:inherit;background:transparent;border:0;border-bottom:1px solid #f0f2f5;cursor:pointer;border-radius:7px;transition:background .15s ease,transform .15s ease}
+.health-row-action:hover{background:#f7fafc}
+.health-row-action:focus-visible{outline:2px solid #007BFF;outline-offset:2px}
+.health-row-action:active{transform:translateY(1px)}
+.health-row-action .health-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.health-row-action>svg:last-child{color:#8a98a8;flex:none}
