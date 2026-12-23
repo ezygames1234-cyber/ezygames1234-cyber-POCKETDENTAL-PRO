@@ -58,138 +58,146 @@ export async function createLicensedClinic(formData: FormData) {
   if (!allowedDurations.includes(months)) throw new Error("Choose a 3, 6, 9 or 12-month licence.");
 
   const { user, admin } = await requirePlatformAdmin();
-  const now = new Date();
-  const expiresAt = addCalendarMonths(now, months);
-
-  const { data: practice, error: practiceError } = await admin
-    .from("practices").insert({ name }).select("id").single();
-  if (practiceError || !practice) {
-    logClinicProvisioningFailure("insert_practice", practiceError ?? new Error("No clinic row returned"));
-    throw new Error(practiceError?.message ?? "Clinic creation failed.");
-  }
-
-  const cleanup = async () => {
-    const { error } = await admin.from("practices").delete().eq("id", practice.id);
-    if (error) {
-      console.error("[ClinicLicence] rollback failed", { practiceId: practice.id, error: error.message });
-      throw new Error(
-        "Automatic clinic rollback failed. Do not retry this clinic creation until the platform administrator verifies clinic " +
-        practice.id + ". Database error: " + error.message
-      );
+  try {
+    const now = new Date();
+    const expiresAt = addCalendarMonths(now, months);
+  
+    const { data: practice, error: practiceError } = await admin
+      .from("practices").insert({ name }).select("id").single();
+    if (practiceError || !practice) {
+      logClinicProvisioningFailure("insert_practice", practiceError ?? new Error("No clinic row returned"));
+      throw new Error(practiceError?.message ?? "Clinic creation failed.");
     }
-  };
-  const { error: licenseError } = await admin.from("practice_licenses").insert({
-    practice_id: practice.id,
-    plan_months: months,
-    status: "active",
-    starts_at: now.toISOString(),
-    expires_at: expiresAt.toISOString(),
-    created_by: user.id
-  });
-  if (licenseError) {
-    logClinicProvisioningFailure("insert_practice_license", licenseError);
-    await cleanup();
-    throw new Error("Clinic was not licensed: " + licenseError.message);
-  }
-
-  let existingUser: { id: string; email?: string } | undefined;
-  let userPage = 1;
-  while (true) {
-    const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({
-      page: userPage,
-      perPage: 1000
-    });
-    if (usersError) {
-      logClinicProvisioningFailure("list_auth_users", usersError);
-      await cleanup();
-      throw new Error("Could not check whether the clinic owner already has a PocketDental account: " + usersError.message);
-    }
-
-    existingUser = authUsers.users.find(item => item.email?.toLowerCase() === email);
-    if (existingUser || !authUsers.nextPage) break;
-    userPage = authUsers.nextPage;
-  }
-
-  if (existingUser) {
-    const { error: memberError } = await admin.from("practice_members").insert({
-      practice_id: practice.id, user_id: existingUser.id, role: "owner", is_active: true
-    });
-    if (memberError) {
-      logClinicProvisioningFailure("insert_owner_membership", memberError);
-      await cleanup();
-      throw new Error("Could not attach the existing account as clinic owner: " + memberError.message);
-    }
-    const { error: auditError } = await admin.from("audit_logs").insert({
-        practice_id: practice.id,
-        actor_user_id: user.id,
-        action: "platform_clinic_licensed",
-        entity_type: "practice",
-        entity_id: practice.id,
-        details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
-      });
-      if (auditError) {
-        logClinicProvisioningFailure("insert_audit_log", auditError);
-        await cleanup();
-        throw new Error("Clinic creation was rolled back because its audit record could not be saved: " + auditError.message);
+  
+    const cleanup = async () => {
+      const { error } = await admin.from("practices").delete().eq("id", practice.id);
+      if (error) {
+        console.error("[ClinicLicence] rollback failed", { practiceId: practice.id, error: error.message });
+        throw new Error(
+          "Automatic clinic rollback failed. Do not retry this clinic creation until the platform administrator verifies clinic " +
+          practice.id + ". Database error: " + error.message
+        );
       }
-  } else {
-    const { data: invitation, error: invitationError } = await admin
-      .from("practice_invitations")
-      .insert({
-        practice_id: practice.id,
-        email,
-        role: "owner",
-        invited_by: user.id,
-        status: "pending"
-      }).select("id").single();
-
-    if (invitationError || !invitation) {
-      logClinicProvisioningFailure("insert_practice_invitation", invitationError ?? new Error("No invitation row returned"));
-      await cleanup();
-      throw new Error("Could not create the owner invitation: " + (invitationError?.message ?? "No invitation returned."));
-    }
-
-    const { error: auditError } = await admin.from("audit_logs").insert({
-        practice_id: practice.id,
-        actor_user_id: user.id,
-        action: "platform_clinic_licensed",
-        entity_type: "practice",
-        entity_id: practice.id,
-        details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
-      });
-      if (auditError) {
-        logClinicProvisioningFailure("insert_audit_log_new_owner", auditError);
-        await cleanup();
-        throw new Error("Clinic creation was rolled back because its audit record could not be saved: " + auditError.message);
-      }
-
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-    if (!siteUrl) {
-      logClinicProvisioningFailure("missing_site_url", new Error("NEXT_PUBLIC_SITE_URL is not configured"));
-      await cleanup();
-      throw new Error("NEXT_PUBLIC_SITE_URL is missing; the clinic was rolled back.");
-    }
-    let redirectTo: string;
-    try {
-      redirectTo = new URL("/auth/callback?next=/team", siteUrl).toString();
-    } catch (error) {
-      logClinicProvisioningFailure("build_invitation_redirect_url", error);
-      await cleanup();
-      throw new Error("Clinic was rolled back because the invitation URL is invalid: " + (error instanceof Error ? error.message : "Invalid URL"));
-    }
-    const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-      redirectTo,
-      data: { practice_invitation_id: invitation.id }
+    };
+    const { error: licenseError } = await admin.from("practice_licenses").insert({
+      practice_id: practice.id,
+      plan_months: months,
+      status: "active",
+      starts_at: now.toISOString(),
+      expires_at: expiresAt.toISOString(),
+      created_by: user.id
     });
-    if (inviteError) {
-      logClinicProvisioningFailure("send_owner_invitation", inviteError);
+    if (licenseError) {
+      logClinicProvisioningFailure("insert_practice_license", licenseError);
       await cleanup();
-      throw new Error("Clinic was rolled back because the owner invitation could not be sent: " + inviteError.message);
+      throw new Error("Clinic was not licensed: " + licenseError.message);
     }
+  
+    let existingUser: { id: string; email?: string } | undefined;
+    let userPage = 1;
+    while (true) {
+      const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({
+        page: userPage,
+        perPage: 1000
+      });
+      if (usersError) {
+        logClinicProvisioningFailure("list_auth_users", usersError);
+        await cleanup();
+        throw new Error("Could not check whether the clinic owner already has a PocketDental account: " + usersError.message);
+      }
+  
+      existingUser = authUsers.users.find(item => item.email?.toLowerCase() === email);
+      if (existingUser || !authUsers.nextPage) break;
+      userPage = authUsers.nextPage;
+    }
+  
+    if (existingUser) {
+      const { error: memberError } = await admin.from("practice_members").insert({
+        practice_id: practice.id, user_id: existingUser.id, role: "owner", is_active: true
+      });
+      if (memberError) {
+        logClinicProvisioningFailure("insert_owner_membership", memberError);
+        await cleanup();
+        throw new Error("Could not attach the existing account as clinic owner: " + memberError.message);
+      }
+      const { error: auditError } = await admin.from("audit_logs").insert({
+          practice_id: practice.id,
+          actor_user_id: user.id,
+          action: "platform_clinic_licensed",
+          entity_type: "practice",
+          entity_id: practice.id,
+          details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
+        });
+        if (auditError) {
+          logClinicProvisioningFailure("insert_audit_log", auditError);
+          await cleanup();
+          throw new Error("Clinic creation was rolled back because its audit record could not be saved: " + auditError.message);
+        }
+    } else {
+      const { data: invitation, error: invitationError } = await admin
+        .from("practice_invitations")
+        .insert({
+          practice_id: practice.id,
+          email,
+          role: "owner",
+          invited_by: user.id,
+          status: "pending"
+        }).select("id").single();
+  
+      if (invitationError || !invitation) {
+        logClinicProvisioningFailure("insert_practice_invitation", invitationError ?? new Error("No invitation row returned"));
+        await cleanup();
+        throw new Error("Could not create the owner invitation: " + (invitationError?.message ?? "No invitation returned."));
+      }
+  
+      const { error: auditError } = await admin.from("audit_logs").insert({
+          practice_id: practice.id,
+          actor_user_id: user.id,
+          action: "platform_clinic_licensed",
+          entity_type: "practice",
+          entity_id: practice.id,
+          details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
+        });
+        if (auditError) {
+          logClinicProvisioningFailure("insert_audit_log_new_owner", auditError);
+          await cleanup();
+          throw new Error("Clinic creation was rolled back because its audit record could not be saved: " + auditError.message);
+        }
+  
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+      if (!siteUrl) {
+        logClinicProvisioningFailure("missing_site_url", new Error("NEXT_PUBLIC_SITE_URL is not configured"));
+        await cleanup();
+        throw new Error("NEXT_PUBLIC_SITE_URL is missing; the clinic was rolled back.");
+      }
+      let redirectTo: string;
+      try {
+        redirectTo = new URL("/auth/callback?next=/team", siteUrl).toString();
+      } catch (error) {
+        logClinicProvisioningFailure("build_invitation_redirect_url", error);
+        await cleanup();
+        throw new Error("Clinic was rolled back because the invitation URL is invalid: " + (error instanceof Error ? error.message : "Invalid URL"));
+      }
+      const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+        redirectTo,
+        data: { practice_invitation_id: invitation.id }
+      });
+      if (inviteError) {
+        logClinicProvisioningFailure("send_owner_invitation", inviteError);
+        await cleanup();
+        throw new Error("Clinic was rolled back because the owner invitation could not be sent: " + inviteError.message);
+      }
+    }
+  
+    revalidatePath("/platform/licences");
+    redirect("/platform/licences?created=1");
+  } catch (error) {
+    const digest = error && typeof error === "object" ? (error as { digest?: unknown }).digest : undefined;
+    if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) throw error;
+    const message = error instanceof Error ? error.message : "Unexpected clinic provisioning error.";
+    console.error("[ClinicLicence] action failed", { message });
+    redirect("/platform/licences?error=" + encodeURIComponent(message.slice(0, 240)));
   }
-
-  revalidatePath("/platform/licences");
-  redirect("/platform/licences?created=1");
 }
 
 export async function updateClinicLicence(formData: FormData) {
