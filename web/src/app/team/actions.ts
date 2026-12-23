@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { getActivePractice } from "@/lib/active-practice";
 
 const allowedRoles = ["admin", "dentist", "receptionist", "assistant", "accountant"];
 
@@ -25,15 +26,10 @@ export async function inviteTeamMember(formData: FormData) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const { data: membership, error: membershipError } = await supabase
-    .from("practice_members")
-    .select("practice_id, role")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .in("role", ["owner", "admin"])
-    .limit(1)
-    .maybeSingle();
-  if (membershipError || !membership) throw new Error("Only an active clinic owner or administrator can invite staff.");
+  const { membership } = await getActivePractice(supabase, user.id);
+  if (!membership || !["owner", "admin"].includes(membership.role)) {
+    throw new Error("Only an active clinic owner or administrator can invite staff in the selected clinic.");
+  }
   if (role === "admin" && membership.role !== "owner") throw new Error("Only the clinic owner can invite administrators.");
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -107,16 +103,10 @@ export async function updateTeamMember(formData: FormData) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const { data: membership, error: membershipError } = await supabase
-    .from("practice_members")
-    .select("practice_id, role")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .in("role", ["owner", "admin"])
-    .limit(1)
-    .maybeSingle();
-
-  if (membershipError || !membership) throw new Error("Only an active clinic owner or administrator can manage staff.");
+  const { membership } = await getActivePractice(supabase, user.id);
+  if (!membership || !["owner", "admin"].includes(membership.role)) {
+    throw new Error("Only an active clinic owner or administrator can manage staff in the selected clinic.");
+  }
 
   const { error } = await supabase.rpc("manage_practice_member", {
     target_member: memberId,
