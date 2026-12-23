@@ -9,7 +9,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
   const params = await searchParams;
-  const { membership: member, memberships, practices } = await getActivePractice(supabase, user.id);
+  const { membership: member, practices } = await getActivePractice(supabase, user.id);
   if (!member) redirect("/setup/clinic");
   const selectedPracticeId = member.practice_id;
   const selectedPractice = practices.find(practice => practice.id === selectedPracticeId);
