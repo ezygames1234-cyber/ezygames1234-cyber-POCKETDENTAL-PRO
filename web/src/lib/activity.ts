@@ -14,7 +14,7 @@ const actionLabels: Record<string, string> = {
   clinical_note_added: "Added a clinical note",
   tooth_chart_updated: "Updated the dental chart",
   tooth_surface_items_saved: "Saved tooth-surface findings",
-  radiograph_uploaded: "Uploaded a dental radiograph",
+  patient_radiograph_uploaded: "Uploaded a dental radiograph",
   appointment_created: "Created an appointment",
   appointment_status_updated: "Updated appointment status",
   invoice_created: "Created an invoice",
