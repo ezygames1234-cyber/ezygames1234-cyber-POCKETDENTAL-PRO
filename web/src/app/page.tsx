@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import Dashboard from "./dashboard-client";
+import type { ClinicActivityItem } from "@/lib/activity";
 
 function indiaDayBounds() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -32,7 +33,7 @@ export default async function Home() {
   const practiceId = membership.practice_id;
   const bounds = indiaDayBounds();
 
-  const [practiceResult, branchResult, patientsResult, appointmentsCountResult, membersResult, appointmentsResult] = await Promise.all([
+  const [practiceResult, branchResult, patientsResult, appointmentsCountResult, membersResult, appointmentsResult, activityResult, memberRolesResult] = await Promise.all([
     supabase.from("practices").select("name").eq("id", practiceId).maybeSingle(),
     supabase.from("branches").select("name").eq("practice_id", practiceId).eq("is_active", true).order("created_at").limit(1).maybeSingle(),
     supabase.from("patients").select("id", { count: "exact", head: true }).eq("practice_id", practiceId).is("archived_at", null),
@@ -41,7 +42,7 @@ export default async function Home() {
     supabase.from("appointments").select("id, starts_at, status, reason, patients!appointments_patient_same_practice_fk(full_name)").eq("practice_id", practiceId).gte("starts_at", bounds.start).lt("starts_at", bounds.end).order("starts_at", { ascending: true }).limit(6),
   ]);
 
-  const appointments = (appointmentsResult.data ?? []).map((row) => {
+  const roleByUser = new Map((memberRolesResult.data ?? []).map((row) => [row.user_id, row.role]));\n  const activity: ClinicActivityItem[] = (activityResult.data ?? []).map((row: any) => ({\n    ...row, actor_role: row.actor_user_id ? roleByUser.get(row.actor_user_id) ?? "staff" : "staff"\n  }));\n\n  const appointments = (appointmentsResult.data ?? []).map((row) => {
     const patient = Array.isArray(row.patients) ? row.patients[0] : row.patients;
     return {
       id: row.id,
