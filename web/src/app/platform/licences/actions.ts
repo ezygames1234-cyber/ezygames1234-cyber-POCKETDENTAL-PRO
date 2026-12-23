@@ -168,7 +168,7 @@ export async function updateClinicLicence(formData: FormData) {
     update = {
       status: "active",
       plan_months: months,
-      starts_at: now.toISOString(),
+      starts_at: startsFrom.toISOString(),
       expires_at: addCalendarMonths(startsFrom, months).toISOString(),
       updated_at: now.toISOString()
     };
