@@ -1,0 +1,181 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+
+const allowedDurations = [3, 6, 9, 12];
+
+function addCalendarMonths(from: Date, months: number) {
+  const result = new Date(from);
+  const day = result.getUTCDate();
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() + months);
+  const lastDay = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate();
+  result.setUTCDate(Math.min(day, lastDay));
+  return result;
+}
+
+async function requirePlatformAdmin() {
+  const auth = await createClient();
+  const { data: { user }, error } = await auth.auth.getUser();
+  if (error || !user?.email) redirect("/login");
+
+  const allowlist = (process.env.POCKETDENTAL_PLATFORM_ADMIN_EMAILS ?? "")
+    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+  if (!allowlist.includes(user.email.toLowerCase())) {
+    throw new Error("This account is not authorized to access PocketDental PRO licence administration.");
+  }
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) throw new Error("Platform administration is not configured. Add the Supabase service-role key as a server-only secret.");
+  const admin = createSupabaseClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
+  });
+  return { user, admin };
+}
+
+export async function createLicensedClinic(formData: FormData) {
+  const name = String(formData.get("clinic_name") ?? "").trim();
+  const email = String(formData.get("owner_email") ?? "").trim().toLowerCase();
+  const months = Number(formData.get("plan_months"));
+  if (name.length < 2 || name.length > 120) throw new Error("Enter a clinic name between 2 and 120 characters.");
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid clinic owner's email.");
+  if (!allowedDurations.includes(months)) throw new Error("Choose a 3, 6, 9 or 12-month licence.");
+
+  const { user, admin } = await requirePlatformAdmin();
+  const now = new Date();
+  const expiresAt = addCalendarMonths(now, months);
+
+  const { data: practice, error: practiceError } = await admin
+    .from("practices").insert({ name }).select("id").single();
+  if (practiceError || !practice) throw new Error(practiceError?.message ?? "Clinic creation failed.");
+
+  const cleanup = async () => { await admin.from("practices").delete().eq("id", practice.id); };
+  const { error: licenseError } = await admin.from("practice_licenses").insert({
+    practice_id: practice.id,
+    plan_months: months,
+    status: "active",
+    starts_at: now.toISOString(),
+    expires_at: expiresAt.toISOString(),
+    created_by: user.id
+  });
+  if (licenseError) {
+    await cleanup();
+    throw new Error("Clinic was not licensed: " + licenseError.message);
+  }
+
+  const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  if (usersError) {
+    await cleanup();
+    throw new Error("Could not check whether the clinic owner already has a PocketDental account: " + usersError.message);
+  }
+  const existingUser = authUsers.users.find(item => item.email?.toLowerCase() === email);
+
+  if (existingUser) {
+    const { error: memberError } = await admin.from("practice_members").insert({
+      practice_id: practice.id, user_id: existingUser.id, role: "owner", is_active: true
+    });
+    if (memberError) {
+      await cleanup();
+      throw new Error("Could not attach the existing account as clinic owner: " + memberError.message);
+    }
+  } else {
+    const { data: invitation, error: invitationError } = await admin
+      .from("practice_invitations")
+      .insert({
+        practice_id: practice.id,
+        email,
+        role: "owner",
+        invited_by: user.id,
+        status: "pending"
+      }).select("id").single();
+
+    if (invitationError || !invitation) {
+      await cleanup();
+      throw new Error("Could not create the owner invitation: " + (invitationError?.message ?? "No invitation returned."));
+    }
+
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    if (!siteUrl) {
+      await cleanup();
+      throw new Error("NEXT_PUBLIC_SITE_URL is missing; the clinic was rolled back.");
+    }
+    const redirectTo = new URL("/auth/callback?next=/team", siteUrl).toString();
+    const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo,
+      data: { practice_invitation_id: invitation.id }
+    });
+    if (inviteError) {
+      await cleanup();
+      throw new Error("Clinic was rolled back because the owner invitation could not be sent: " + inviteError.message);
+    }
+  }
+
+  await admin.from("audit_logs").insert({
+    practice_id: practice.id,
+    actor_user_id: user.id,
+    action: "platform_clinic_licensed",
+    entity_type: "practice",
+    entity_id: practice.id,
+    details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
+  });
+
+  revalidatePath("/platform/licences");
+  redirect("/platform/licences?created=1");
+}
+
+export async function updateClinicLicence(formData: FormData) {
+  const practiceId = String(formData.get("practice_id") ?? "");
+  const action = String(formData.get("licence_action") ?? "");
+  const months = Number(formData.get("plan_months"));
+  if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(practiceId)) throw new Error("Invalid clinic reference.");
+  if (!["renew", "suspend", "activate"].includes(action)) throw new Error("Invalid licence action.");
+  if (action === "renew" && !allowedDurations.includes(months)) throw new Error("Choose a valid renewal duration.");
+
+  const { user, admin } = await requirePlatformAdmin();
+  const { data: current, error: lookupError } = await admin
+    .from("practice_licenses")
+    .select("id, status, expires_at")
+    .eq("practice_id", practiceId)
+    .maybeSingle();
+  if (lookupError || !current) throw new Error("Could not find this clinic's licence.");
+
+  let update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (action === "suspend") update.status = "suspended";
+  if (action === "activate") {
+    if (current.expires_at && new Date(current.expires_at).getTime() <= Date.now()) {
+      throw new Error("This licence has expired. Renew it to restore clinic access.");
+    }
+    update.status = "active";
+  }
+  if (action === "renew") {
+    const now = new Date();
+    const previousExpiry = current.expires_at ? new Date(current.expires_at) : now;
+    const startsFrom = previousExpiry.getTime() > now.getTime() ? previousExpiry : now;
+    update = {
+      status: "active",
+      plan_months: months,
+      starts_at: now.toISOString(),
+      expires_at: addCalendarMonths(startsFrom, months).toISOString(),
+      updated_at: now.toISOString()
+    };
+  }
+
+  const { error: updateError } = await admin.from("practice_licenses").update(update).eq("id", current.id);
+  if (updateError) throw new Error("Licence update failed: " + updateError.message);
+
+  await admin.from("audit_logs").insert({
+    practice_id: practiceId,
+    actor_user_id: user.id,
+    action: "platform_clinic_licence_" + action,
+    entity_type: "practice_license",
+    entity_id: current.id,
+    details: update
+  });
+
+  revalidatePath("/platform/licences");
+  redirect("/platform/licences?saved=1");
+}
