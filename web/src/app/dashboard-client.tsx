@@ -202,6 +202,19 @@ export default function Dashboard({
             </section>
           </div>
 
+          <div className="bottom-grid">
+            <section className="panel quick-panel"><div className="panel-head"><div><h2>Clinic modules</h2><p>Open a section to see its implementation status</p></div></div><div className="quick-actions">
+              <button onClick={() => choose("Patients")}><span className="quick-icon q-teal"><Users size={18}/></span><b>Patients</b><small>Patient registration and records</small></button>
+              <button onClick={() => choose("Appointments")}><span className="quick-icon q-blue"><CalendarDays size={18}/></span><b>Appointments</b><small>Scheduling and visit status</small></button>
+              <button onClick={() => choose("Billing & payments")}><span className="quick-icon q-gold"><CreditCard size={18}/></span><b>Billing</b><small>Invoices and collections</small></button>
+              <button onClick={() => choose("Clinical records")}><span className="quick-icon q-purple"><ClipboardList size={18}/></span><b>Clinical records</b><small>Clinical notes and charting</small></button>
+            </div></section>
+            <section className="panel health-panel"><div className="panel-head"><div><h2>Workspace status</h2><p>Current setup information</p></div><span className="soft-pill">Authenticated</span></div>
+              <button type="button" className="health-row health-row-action" onClick={() => router.push("/team")} aria-label="Open clinic access and team settings"><span className="health-symbol"><ShieldCheck size={17}/></span><span className="health-copy"><b>Clinic access</b><small>Signed-in membership verified</small></span><span className="safe-label">Active</span><ArrowUpRight size={15} aria-hidden="true"/></button>
+              <button type="button" className="health-row health-row-action" onClick={() => router.push("/patients")} aria-label="Open clinic patient data"><span className="health-symbol amber"><Package size={17}/></span><span className="health-copy"><b>Clinic data</b><small>Counts are read from the clinic database</small></span><strong>{patientCount} patients</strong><ArrowUpRight size={15} aria-hidden="true"/></button>
+              <button type="button" className="health-row health-row-action" onClick={() => router.push("/billing")} aria-label="Open Billing and payments"><span className="health-symbol green"><Wallet size={17}/></span><span className="health-copy"><b>Billing module</b><small>Invoices, receipts and outstanding balances</small></span><span className="safe-label">Active</span><ArrowUpRight size={15} aria-hidden="true"/></button>
+            </section>
+          </div>
           <section className="panel dental-news-panel">
             <div className="panel-head dental-news-head">
               <div><div className="news-eyebrow"><Newspaper size={14}/> DENTAL INTELLIGENCE</div><h2>Dental news & innovations</h2><p>Recent publications from PubMed · Original sources, not clinical advice</p></div>
@@ -226,19 +239,6 @@ export default function Dashboard({
             <div className="news-foot"><span>{newsUpdatedAt ? `Feed checked ${new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(newsUpdatedAt))}` : "Updated daily when the feed is requested"}</span><a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener noreferrer">Explore PubMed <ArrowUpRight size={13}/></a></div>
           </section>
 
-          <div className="bottom-grid">
-            <section className="panel quick-panel"><div className="panel-head"><div><h2>Clinic modules</h2><p>Open a section to see its implementation status</p></div></div><div className="quick-actions">
-              <button onClick={() => choose("Patients")}><span className="quick-icon q-teal"><Users size={18}/></span><b>Patients</b><small>Patient registration and records</small></button>
-              <button onClick={() => choose("Appointments")}><span className="quick-icon q-blue"><CalendarDays size={18}/></span><b>Appointments</b><small>Scheduling and visit status</small></button>
-              <button onClick={() => choose("Billing & payments")}><span className="quick-icon q-gold"><CreditCard size={18}/></span><b>Billing</b><small>Invoices and collections</small></button>
-              <button onClick={() => choose("Clinical records")}><span className="quick-icon q-purple"><ClipboardList size={18}/></span><b>Clinical records</b><small>Clinical notes and charting</small></button>
-            </div></section>
-            <section className="panel health-panel"><div className="panel-head"><div><h2>Workspace status</h2><p>Current setup information</p></div><span className="soft-pill">Authenticated</span></div>
-              <button type="button" className="health-row health-row-action" onClick={() => router.push("/team")} aria-label="Open clinic access and team settings"><span className="health-symbol"><ShieldCheck size={17}/></span><span className="health-copy"><b>Clinic access</b><small>Signed-in membership verified</small></span><span className="safe-label">Active</span><ArrowUpRight size={15} aria-hidden="true"/></button>
-              <button type="button" className="health-row health-row-action" onClick={() => router.push("/patients")} aria-label="Open clinic patient data"><span className="health-symbol amber"><Package size={17}/></span><span className="health-copy"><b>Clinic data</b><small>Counts are read from the clinic database</small></span><strong>{patientCount} patients</strong><ArrowUpRight size={15} aria-hidden="true"/></button>
-              <button type="button" className="health-row health-row-action" onClick={() => router.push("/billing")} aria-label="Open Billing and payments"><span className="health-symbol green"><Wallet size={17}/></span><span className="health-copy"><b>Billing module</b><small>Invoices, receipts and outstanding balances</small></span><span className="safe-label">Active</span><ArrowUpRight size={15} aria-hidden="true"/></button>
-            </section>
-          </div>
           <footer className="page-footer"><span>Product of <a href="https://www.svanamsofts.com" target="_blank" rel="noopener noreferrer">www.svanamsofts.com</a> · © 2026 POCKETDENTAL PRO</span><span>Designed for better clinic care <span className="footer-heart">♥</span></span></footer>
         </div>
       </section>
