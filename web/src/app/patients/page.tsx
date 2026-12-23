@@ -2,22 +2,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { registerPatient } from "./actions";
+import { getActivePractice } from "@/lib/active-practice";
 
 export default async function PatientsPage({ searchParams }: { searchParams: Promise<{created?: string; duplicate?: string; practice_id?: string}> }) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
   const params = await searchParams;
-  const { data: memberships, error: membershipsError } = await supabase.from("practice_members")
-    .select("practice_id, role").eq("user_id", user.id).eq("is_active", true).order("created_at");
-  if (membershipsError) throw new Error("Could not verify your clinic access. Please retry.");
-  if (!memberships?.length) redirect("/setup/clinic");
-  const { data: practices, error: practicesError } = await supabase.from("practices")
-    .select("id, name").in("id", memberships.map(m => m.practice_id)).order("name");
-  if (practicesError || !practices?.length) throw new Error("Could not load your clinic list. Please retry.");
-  const selectedPracticeId = memberships.some(m => m.practice_id === params.practice_id)
-    ? params.practice_id! : memberships[0].practice_id;
-  const member = memberships.find(m => m.practice_id === selectedPracticeId)!;
+  const { membership: member, memberships, practices } = await getActivePractice(supabase, user.id);
+  if (!member) redirect("/setup/clinic");
+  const selectedPracticeId = member.practice_id;
   const selectedPractice = practices.find(practice => practice.id === selectedPracticeId);
   if (!selectedPractice) throw new Error("The selected clinic is unavailable.");
   const [patientsResult, branchesResult] = await Promise.all([
@@ -32,7 +26,6 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const canRegister = ["owner","admin","dentist","assistant","receptionist"].includes(member.role);
   return <main className="patients-shell">
     <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC WORKSPACE</p><h1>Patients</h1><p className="patients-subtitle">Patient registration and clinic records.</p><p className="patients-subtitle">Active clinic: <strong>{selectedPractice.name}</strong></p></div><div><Link href="/treatment-plans" className="patients-back">Open Treatment Plans →</Link><span className="patients-count">{patients?.length ?? 0} recent records</span></div></header>
-    {memberships.length > 1 && <section className="patients-card"><form method="get" className="patient-form"><div><label htmlFor="patient-practice">Switch clinic</label><select id="patient-practice" name="practice_id" defaultValue={selectedPracticeId}>{practices.filter(practice => memberships.some(m => m.practice_id === practice.id)).map(practice => <option key={practice.id} value={practice.id}>{practice.name}</option>)}</select></div><button className="patient-submit" type="submit">Open selected clinic</button></form></section>}
     {params.created && <div className="patients-success" role="status">Patient registered successfully.</div>}{params.duplicate && <div className="patients-warning" role="status">This patient name and mobile number are already registered. Open the existing record instead of creating another entry.</div>}
     {canRegister && <section className="patients-card"><div className="patients-card-head"><div><h2>Register a patient</h2><p>Create a patient record in this clinic.</p></div></div>
       <form action={registerPatient} className="patient-form">
