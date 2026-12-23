@@ -49,6 +49,7 @@ type DashboardProps = {
   appointmentCount: number;
   teamCount: number;
   appointments: Appointment[];
+  activity: ClinicActivityItem[];
 };
 
 function formatTime(value: string) {
@@ -64,7 +65,7 @@ function titleCase(value: string) {
 }
 
 export default function Dashboard({
-  userEmail, role, clinicName, branchName, patientCount, appointmentCount, teamCount, appointments
+  userEmail, role, clinicName, branchName, patientCount, appointmentCount, teamCount, appointments, activity
 }: DashboardProps) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
