@@ -662,3 +662,11 @@ html[data-theme="navy"] .theme-dock-button{background:#0B1F44}
 .dental-news-featured>small{color:var(--muted);font-size:9px}
 .featured-link{display:inline-flex;align-items:center;gap:5px;width:fit-content;color:var(--brand);font-size:10px;font-weight:850}
 .dental-news-featured:hover{border-color:var(--brand);box-shadow:0 6px 20px rgba(20,30,40,.07)}
+
+.news-region-switch{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0 10px}
+.news-region-button{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font:750 10px "DM Sans",sans-serif;cursor:pointer;transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease}
+.news-region-button:hover{transform:translateY(-1px);border-color:var(--brand)}
+.news-region-button.active{border-color:var(--brand);background:var(--brand);color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--brand) 20%,transparent)}
+.news-region-button.india.active{background:#147b55;border-color:#147b55}
+.news-region-button.india:not(.active):hover{border-color:#147b55;color:#147b55}
+html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;border-color:#07856d}
