@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getActivePractice } from "@/lib/active-practice";
 import { addClinicalNote, createToothChartSession, signToothChartSession } from "./actions";
 import FdiSurfaceChart from "./fdi-surface-chart";
 import PatientRadiographs from "./radiographs";
@@ -14,16 +15,14 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const supabase = await createClient();
   const {data:{user},error:authError} = await supabase.auth.getUser();
   if(authError || !user) redirect("/login");
-  const {data:memberships,error:memberError} = await supabase.from("practice_members").select("practice_id,role")
-    .eq("user_id",user.id).eq("is_active",true).limit(100);
-  if(memberError || !memberships?.length) redirect("/setup/clinic");
+  const {membership} = await getActivePractice(supabase,user.id);
+  if(!membership) redirect("/setup/clinic");
   const {data:patient,error:patientError} = await supabase.from("patients")
     .select("id,practice_id,patient_code,full_name,phone,date_of_birth,gender,address,emergency_contact,medical_alerts,created_at")
-    .eq("id",id).in("practice_id",memberships.map(candidate=>candidate.practice_id))
+    .eq("id",id).eq("practice_id",membership.practice_id)
     .is("archived_at",null).maybeSingle();
   if(patientError || !patient) notFound();
-  const member=memberships.find(candidate=>candidate.practice_id===patient.practice_id);
-  if(!member) notFound();
+  const member=membership;
   const [notesResult,appointmentResult] = await Promise.all([
     supabase.from("clinical_notes").select("id,subjective,objective,assessment,plan_text,prescription_summary,signed,created_at,author_user_id")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
