@@ -28,7 +28,8 @@ export default async function Home() {
     .eq("is_active", true)
     .limit(1);
 
-  if (membershipError || !memberships?.length) redirect("/setup/clinic");
+  if (membershipError) throw new Error("Could not verify clinic access.");
+  if (!memberships?.length) redirect("/license-status");
   const membership = memberships[0];
   const practiceId = membership.practice_id;
   const bounds = indiaDayBounds();
