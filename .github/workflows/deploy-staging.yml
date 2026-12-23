@@ -35,14 +35,10 @@ jobs:
           test -n "$NEXT_PUBLIC_SUPABASE_URL"
           test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           test -n "$NEXT_PUBLIC_SITE_URL"
-          test -n "$SUPABASE_SERVICE_ROLE_KEY"
-          test -n "$POCKETDENTAL_PLATFORM_ADMIN_EMAILS"
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_SITE_URL: ${{ secrets.STAGING_SITE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
-          POCKETDENTAL_PLATFORM_ADMIN_EMAILS: ${{ secrets.STAGING_PLATFORM_ADMIN_EMAILS }}
 
       - name: Install dependencies
         run: npm install --no-package-lock
