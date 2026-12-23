@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { inviteTeamMember, updateTeamMember } from "./actions";
+import { getActivePractice } from "@/lib/active-practice";
 
 const roleLabels: Record<string, string> = {
   owner: "Owner", admin: "Administrator", dentist: "Dentist",
@@ -22,10 +23,8 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const { data: membership, error: membershipError } = await supabase
-    .from("practice_members").select("practice_id, role")
-    .eq("user_id", user.id).eq("is_active", true).limit(1).maybeSingle();
-  if (membershipError || !membership) redirect("/setup/clinic");
+  const { membership } = await getActivePractice(supabase, user.id);
+  if (!membership) redirect("/setup/clinic");
 
   const canManage = ["owner", "admin"].includes(membership.role);
   const [memberResult, params, invitationResult] = await Promise.all([
