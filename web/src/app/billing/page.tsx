@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createInvoice, recordInvoicePayment } from "./actions";
+import { getActivePractice } from "@/lib/active-practice";
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 const statusLabels: Record<string, string> = { ISSUED: "Issued", PARTIALLY_PAID: "Partially paid", PAID: "Paid", VOID: "Void" };
@@ -23,14 +24,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
-  const [{ data: memberships, error: memberError }, params] = await Promise.all([
-    supabase.from("practice_members").select("practice_id, role").eq("user_id", user.id).eq("is_active", true).limit(100),
-    searchParams
-  ]);
-  if (memberError || !memberships?.length) redirect("/setup/clinic");
-  const practiceIds = memberships.map(item => item.practice_id);
+  const [{ membership: member }, params] = await Promise.all([getActivePractice(supabase, user.id), searchParams]);
+  if (!member) redirect("/setup/clinic");
   const patientPractice = params.patient
-    ? await supabase.from("patients").select("practice_id").eq("id", params.patient).in("practice_id", practiceIds).is("archived_at", null).maybeSingle()
+    ? await supabase.from("patients").select("practice_id").eq("id", params.patient).eq("practice_id", member.practice_id).is("archived_at", null).maybeSingle()
     : { data: null, error: null };
   if (patientPractice.error) {
     console.error("[Billing] Patient clinic prefill lookup failed", {
@@ -38,15 +35,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     });
     throw new Error("Patient clinic could not be verified. Please reopen billing and select the clinic.");
   }
-  const requestedPractice = params.practice || patientPractice.data?.practice_id || memberships[0].practice_id;
-  const member = memberships.find(item => item.practice_id === requestedPractice);
-  if (!member) redirect(`/billing?practice=${encodeURIComponent(memberships[0].practice_id)}`);
-  const prefilledPatientId = patientPractice.data?.practice_id === member.practice_id ? params.patient : undefined;
-  const [{ data: patients }, { data: invoices }, { data: payments }, { data: practices }] = await Promise.all([
+  const prefilledPatientId = patientPractice.data ? params.patient : undefined;
+  const [{ data: patients }, { data: invoices }, { data: payments }] = await Promise.all([
     supabase.from("patients").select("id, full_name, patient_code").eq("practice_id", member.practice_id).is("archived_at", null).order("full_name"),
     supabase.from("invoices").select("id, patient_id, source_surface_item_id, invoice_number, description, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(100),
-    supabase.from("invoice_payments").select("id, invoice_id, amount_paise, method, reference, received_at").eq("practice_id", member.practice_id).order("received_at", { ascending: false }).limit(300),
-    supabase.from("practices").select("id, name").in("id", practiceIds)
+    supabase.from("invoice_payments").select("id, invoice_id, amount_paise, method, reference, received_at").eq("practice_id", member.practice_id).order("received_at", { ascending: false }).limit(300)
   ]);
   const invoiceIds = (invoices ?? []).map(invoice => invoice.id);
   const chartContextResult = invoiceIds.length
@@ -65,7 +58,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     ((chartContextResult.data ?? []) as InvoiceChartContext[]).map(context => [context.invoice_id, context])
   );
   const patientNames = new Map((patients ?? []).map(patient => [patient.id, patient.full_name]));
-  const practiceNames = new Map((practices ?? []).map(practice => [practice.id, practice.name]));
   const paymentsByInvoice = new Map<string, typeof payments>();
   for (const payment of payments ?? []) paymentsByInvoice.set(payment.invoice_id, [...(paymentsByInvoice.get(payment.invoice_id) ?? []), payment]);
   const canManage = ["owner", "admin", "receptionist", "accountant"].includes(member.role);
@@ -73,7 +65,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const totalCollected = (invoices ?? []).reduce((sum, i) => sum + i.paid_paise, 0);
 
   return <main className="patients-shell">
-    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p><form method="get" className="billing-clinic-switch"><label>Clinic<select name="practice" defaultValue={member.practice_id}>{memberships.map(item => <option key={item.practice_id} value={item.practice_id}>{practiceNames.get(item.practice_id) ?? "Clinic"}</option>)}</select></label><button type="submit" className="patient-submit">Open clinic</button></form></div><span className="patients-count">{invoices?.length ?? 0} invoices</span></header>
+    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p><p className="patients-subtitle">Active clinic workspace</p></div><span className="patients-count">{invoices?.length ?? 0} invoices</span></header>
     {params.created && <div className="patients-success" role="status">Invoice issued successfully.</div>}
     {params.payment && <div className="patients-success" role="status">Payment recorded and invoice balance updated.</div>}
     {params.duplicate && <div className="patients-success" role="status">An invoice has already been created for this completed FDI chart item. Check the invoice list below.</div>}
