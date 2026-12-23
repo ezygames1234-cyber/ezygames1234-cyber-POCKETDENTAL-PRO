@@ -75,6 +75,30 @@ async function getEuropePmc(term: string): Promise<NewsItem[]> {
   });
 }
 
+async function getGoogleIndiaDentalNews(): Promise<NewsItem[]> {
+  const queries = ["dentistry India dental treatment research", "Indian dental technology oral health"];
+  const all: NewsItem[] = [];
+  for (const query of queries) {
+    const feed = new URL("https://news.google.com/rss/search");
+    feed.search = new URLSearchParams({ q: query, hl: "en-IN", gl: "IN", ceid: "IN:en" }).toString();
+    const response = await fetch(feed, { next: { revalidate: 86400 } });
+    if (!response.ok) continue;
+    const xml = await response.text();
+    for (const [index, match] of [...xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/g)].entries()) {
+      const block = match[1];
+      const field = (name: string) => block.match(new RegExp(`<${name}(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)<\\\\/${name}>`, "i"))?.[1] || "";
+      const title = xmlText(field("title"));
+      const link = xmlText(field("link"));
+      if (!title || !link.startsWith("http")) continue;
+      const publisher = title.includes(" - ") ? title.split(" - ").pop() || "Google News publisher" : "Google News";
+      all.push({ id: "gnews-" + link, title: title.replace(/ - [^-]+$/, ""), summary: "Open the original publisher's report for the full story and context.", date: xmlText(field("pubDate")), journal: publisher, source: publisher + " · Google News", url: link });
+      if (all.length >= 10) break;
+    }
+    if (all.length >= 10) break;
+  }
+  return all;
+}
+
 async function getIndianDentalNews(): Promise<NewsItem[]> {
   const feeds = [
     "https://in.dental-tribune.com/article-category/news/feed/",
@@ -110,8 +134,12 @@ export async function GET(request: Request) {
   const category = (searchParams.get("category") || "latest").toLowerCase();
   if (region === "india") {
     try {
-      const items = await getIndianDentalNews();
-      return NextResponse.json({ items, updatedAt: new Date().toISOString(), sources: ["Dental Tribune India"], region: "india" });
+      const settled = await Promise.allSettled([getIndianDentalNews(), getGoogleIndiaDentalNews()]);
+      const items = settled.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+      const unique = [...new Map(items.map((item) => [item.url, item])).values()]
+        .sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 12);
+      if (!unique.length) throw new Error("Indian dental news sources unavailable");
+      return NextResponse.json({ items: unique, updatedAt: new Date().toISOString(), sources: ["Dental Tribune India", "Google News search from Indian publishers"], region: "india" });
     } catch {
       return NextResponse.json({ error: "Indian dental news is temporarily unavailable. Please retry shortly.", items: [], sources: ["Dental Tribune India"] }, { status: 503 });
     }
