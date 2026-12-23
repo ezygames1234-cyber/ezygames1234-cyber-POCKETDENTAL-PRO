@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getActivePractice } from "@/lib/active-practice";
 import { createLabOrder,updateLabOrderStatus } from "./actions";
 import SearchablePicker from "../components/SearchablePicker";
 
@@ -13,9 +14,8 @@ export default async function LaboratoryPage({searchParams}:{searchParams:Promis
  const supabase=await createClient();
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError||!user) redirect("/login");
- const {data:member,error:memberError}=await supabase.from("practice_members").select("practice_id,role")
-  .eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
- if(memberError||!member) redirect("/setup/clinic");
+ const {membership:member}=await getActivePractice(supabase,user.id);
+ if(!member) redirect("/setup/clinic");
  const [{data:patients},{data:branches},{data:orders,error:ordersError},params]=await Promise.all([
   supabase.from("patients").select("id,full_name,patient_code").eq("practice_id",member.practice_id).is("archived_at",null).order("full_name").limit(500),
   supabase.from("branches").select("id,name").eq("practice_id",member.practice_id).eq("is_active",true).order("name"),
