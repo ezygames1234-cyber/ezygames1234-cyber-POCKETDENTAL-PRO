@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { addBranch, updateClinicName } from "./actions";
+import { getActivePractice } from "@/lib/active-practice";
 
 type SettingsPageProps = {
   searchParams: Promise<{ saved?: string }>;
@@ -12,17 +13,8 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  // Keep membership lookup consistent with the dashboard. The dashboard already
-  // confirms this signed-in user has an active clinic membership.
-  const { data: memberships, error: membershipError } = await supabase
-    .from("practice_members")
-    .select("practice_id, role")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .limit(1);
-
-  if (membershipError || !memberships?.length) redirect("/setup/clinic");
-  const membership = memberships[0];
+  const { membership } = await getActivePractice(supabase, user.id);
+  if (!membership) redirect("/setup/clinic");
 
   const [{ data: practice, error: practiceError }, { data: branches }, params] = await Promise.all([
     supabase.from("practices").select("id, name").eq("id", membership.practice_id).maybeSingle(),
