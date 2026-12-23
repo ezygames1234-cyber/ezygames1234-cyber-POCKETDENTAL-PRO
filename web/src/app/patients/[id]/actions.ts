@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getActivePractice } from "@/lib/active-practice";
 
 const conditions = ["HEALTHY","CARIES","RCT","CROWN","FILLING","EXTRACTED","IMPLANT","WATCH"];
 const validFdi = (dentition: string, code: string) =>
@@ -12,15 +13,12 @@ async function clinicContext(patientId: string, allowed: string[]) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: memberships, error: memberError } = await supabase.from("practice_members")
-    .select("practice_id, role").eq("user_id", user.id).eq("is_active", true).limit(100);
-  if (memberError || !memberships?.length) throw new Error("No active clinic membership is available for this account.");
-  const practiceIds = memberships.map(member => member.practice_id);
+  const { membership } = await getActivePractice(supabase, user.id);
+  if (!membership) throw new Error("No active clinic membership is available for this account.");
   const { data: patient, error: patientError } = await supabase.from("patients").select("id,practice_id")
-    .eq("id", patientId).in("practice_id", practiceIds).is("archived_at", null).maybeSingle();
-  if (patientError || !patient) throw new Error("Patient not found in a clinic available to this account.");
-  const member = memberships.find(candidate => candidate.practice_id === patient.practice_id);
-  if (!member || !allowed.includes(member.role)) throw new Error("Your role in this patient's clinic cannot perform this clinical action.");
+    .eq("id", patientId).eq("practice_id", membership.practice_id).is("archived_at", null).maybeSingle();
+  if (patientError || !patient) throw new Error("Patient not found in the active clinic.");
+  if (!allowed.includes(membership.role)) throw new Error("Your role in this patient's clinic cannot perform this clinical action.");
   return { supabase, user, practiceId: member.practice_id };
 }
 
