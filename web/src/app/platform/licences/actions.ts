@@ -42,7 +42,7 @@ export async function createLicensedClinic(formData: FormData) {
   const email = String(formData.get("owner_email") ?? "").trim().toLowerCase();
   const months = Number(formData.get("plan_months"));
   if (name.length < 2 || name.length > 120) throw new Error("Enter a clinic name between 2 and 120 characters.");
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid clinic owner's email.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid clinic owner's email.");
   if (!allowedDurations.includes(months)) throw new Error("Choose a 3, 6, 9 or 12-month licence.");
 
   const { user, admin } = await requirePlatformAdmin();
