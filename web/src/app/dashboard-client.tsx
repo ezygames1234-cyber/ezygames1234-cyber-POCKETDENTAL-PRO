@@ -11,6 +11,8 @@ import {
   X, Palette, Newspaper, RefreshCw, ExternalLink, Globe2
 } from "lucide-react";
 import { useClinicTheme, type ClinicTheme } from "@/components/theme-provider";
+import { switchActivePractice } from "@/app/actions/practice";
+import type { ActivePracticeMembership, ActivePracticeOption } from "@/lib/active-practice";
 
 const nav = [
   { label: "Workspace", items: [
@@ -137,11 +139,27 @@ export default function Dashboard({
           <div><strong>POCKETDENTAL</strong><span>PRO WORKSPACE</span></div>
           <button className="icon-btn mobile-close" onClick={() => setMenuOpen(false)} aria-label="Close navigation"><X size={19}/></button>
         </div>
-        <div className="clinic-switch">
-          <div className="clinic-avatar">{clinicName.slice(0, 2).toUpperCase()}</div>
-          <div className="clinic-copy"><strong>{clinicName}</strong><span>{branchName}</span></div>
-          <ChevronDown size={16}/>
-        </div>
+        {memberships.length > 1 ? (
+          <form action={switchActivePractice} className="clinic-switch">
+            <div className="clinic-avatar">{clinicName.slice(0, 2).toUpperCase()}</div>
+            <div className="clinic-copy">
+              <strong>{clinicName}</strong>
+              <select name="practice_id" defaultValue={activePracticeId} aria-label="Choose active clinic">
+                {practices.filter((practice) => memberships.some((membership) => membership.practice_id === practice.id)).map((practice) => (
+                  <option key={practice.id} value={practice.id}>{practice.name}</option>
+                ))}
+              </select>
+            </div>
+            <input type="hidden" name="return_to" value="/" />
+            <button type="submit" aria-label="Switch clinic"><ChevronDown size={16}/></button>
+          </form>
+        ) : (
+          <div className="clinic-switch">
+            <div className="clinic-avatar">{clinicName.slice(0, 2).toUpperCase()}</div>
+            <div className="clinic-copy"><strong>{clinicName}</strong><span>{branchName}</span></div>
+            <ChevronDown size={16}/>
+          </div>
+        )}
         <nav className="side-nav">
           {nav.map(group => <section key={group.label}>
             <p className="nav-label">{group.label}</p>
