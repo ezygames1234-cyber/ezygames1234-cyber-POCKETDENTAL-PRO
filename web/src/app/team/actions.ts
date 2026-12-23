@@ -110,6 +110,7 @@ export async function updateTeamMember(formData: FormData) {
 
   const { error } = await supabase.rpc("manage_practice_member", {
     target_member: memberId,
+    expected_practice: membership.practice_id,
     new_role: role,
     new_active: activeValue === "true"
   });
