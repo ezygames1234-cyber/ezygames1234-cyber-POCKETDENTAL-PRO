@@ -44,7 +44,7 @@ export default async function Home() {
     supabase.from("practice_members").select("user_id, role").eq("practice_id", practiceId).eq("is_active", true),
   ]);
 
-  const roleByUser = new Map((memberRolesResult.data ?? []).map((row) => [row.user_id, row.role]));
+  const roleByUser = new Map<string, string>((memberRolesResult.data ?? []).map((row) => [row.user_id, row.role] as [string, string]));
   const activity: ClinicActivityItem[] = (activityResult.data ?? []).map((row: any) => ({
     id: row.id,
     action: row.action,
