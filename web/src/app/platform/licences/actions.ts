@@ -205,8 +205,17 @@ export async function updateClinicLicence(formData: FormData) {
     };
   }
 
-  const { error: updateError } = await admin.from("practice_licenses").update(update).eq("id", current.id);
+  // Compare the version read above so two platform administrators cannot silently
+  // overwrite one another's licence changes.
+  const { data: updated, error: updateError } = await admin
+    .from("practice_licenses")
+    .update(update)
+    .eq("id", current.id)
+    .eq("updated_at", current.updated_at)
+    .select("id")
+    .maybeSingle();
   if (updateError) throw new Error("Licence update failed: " + updateError.message);
+  if (!updated) throw new Error("Another administrator changed this clinic licence. Reload the page and try again.");
 
   const { error: auditError } = await admin.from("audit_logs").insert({
     practice_id: practiceId,
@@ -217,16 +226,19 @@ export async function updateClinicLicence(formData: FormData) {
     details: update
   });
   if (auditError) {
-    const { error: rollbackError } = await admin.from("practice_licenses").update({
+    const { data: restored, error: rollbackError } = await admin.from("practice_licenses").update({
       status: current.status,
       plan_months: current.plan_months,
       starts_at: current.starts_at,
       expires_at: current.expires_at,
       updated_at: current.updated_at
-    }).eq("id", current.id);
-    if (rollbackError) {
-      console.error("[ClinicLicence] licence rollback failed", { practiceId, rollbackError: rollbackError.message });
-      throw new Error("The licence changed, but its audit record failed and automatic rollback also failed. Stop further changes and contact the platform administrator.");
+    }).eq("id", current.id).eq("updated_at", String(update.updated_at)).select("id").maybeSingle();
+    if (rollbackError || !restored) {
+      console.error("[ClinicLicence] licence rollback failed", {
+        practiceId,
+        rollbackError: rollbackError?.message ?? "Licence row changed before rollback could be applied"
+      });
+      throw new Error("The licence changed, but its audit record failed and automatic rollback could not safely complete. Stop further changes and contact the platform administrator.");
     }
     throw new Error("Licence change was rolled back because its audit record could not be saved: " + auditError.message);
   }
