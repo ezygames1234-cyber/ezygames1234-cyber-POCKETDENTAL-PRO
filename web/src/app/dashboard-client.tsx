@@ -33,7 +33,7 @@ const nav = [
   ]}
 ];
 
-type DentalNewsItem = { id: string; title: string; summary: string; date: string; journal: string; url: string };
+type DentalNewsItem = { id: string; title: string; summary: string; date: string; journal: string; source: string; url: string };
 
 type Appointment = {
   id: string;
@@ -79,6 +79,7 @@ export default function Dashboard({
   const { theme, setTheme } = useClinicTheme();
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [newsCategory, setNewsCategory] = useState("latest");
+  const [newsRegion, setNewsRegion] = useState<"global" | "india">("global");
   const [newsItems, setNewsItems] = useState<DentalNewsItem[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState("");
@@ -89,7 +90,7 @@ export default function Dashboard({
     const controller = new AbortController();
     setNewsLoading(true);
     setNewsError("");
-    fetch(`/api/dental-news?category=${newsCategory}`, { signal: controller.signal, cache: "no-store" })
+    fetch(`/api/dental-news?region=${newsRegion}&category=${newsCategory}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "Dental news is temporarily unavailable.");
@@ -101,7 +102,7 @@ export default function Dashboard({
       })
       .finally(() => { if (!controller.signal.aborted) setNewsLoading(false); });
     return () => controller.abort();
-  }, [newsCategory, newsRefresh]);
+  }, [newsCategory, newsRegion, newsRefresh]);
 
   function choose(name: string) {
     setActive(name);
@@ -220,23 +221,27 @@ export default function Dashboard({
               <div><div className="news-eyebrow"><Newspaper size={14}/> DENTAL INTELLIGENCE</div><h2>Dental news & innovations</h2><p>Recent publications from PubMed · Original sources, not clinical advice</p></div>
               <button type="button" className="news-refresh" onClick={() => setNewsRefresh((value) => value + 1)} aria-label="Refresh dental news" title="Refresh feed"><RefreshCw size={16}/></button>
             </div>
-            <div className="news-tabs" role="tablist" aria-label="Dental news categories">
-              {[["latest","Latest"],["treatment","Treatment"],["technology","Technology"],["research","Research"]].map(([value,label]) => <button key={value} type="button" role="tab" aria-selected={newsCategory === value} className={newsCategory === value ? "news-tab active" : "news-tab"} onClick={() => setNewsCategory(value)}>{label}</button>)}
+            <div className="news-region-switch" role="group" aria-label="Choose dental news region">
+              <button type="button" className={newsRegion === "global" ? "news-region-button active" : "news-region-button"} aria-pressed={newsRegion === "global"} onClick={() => setNewsRegion("global")}><Globe2 size={14}/> Global research</button>
+              <button type="button" className={newsRegion === "india" ? "news-region-button india active" : "news-region-button india"} aria-pressed={newsRegion === "india"} onClick={() => setNewsRegion("india")}><Newspaper size={14}/> Indian Dental News</button>
             </div>
+            {newsRegion === "global" && <div className="news-tabs" role="tablist" aria-label="Dental research categories">
+              {[["latest","Latest"],["treatment","Treatment"],["technology","Technology"],["research","Research"]].map(([value,label]) => <button key={value} type="button" role="tab" aria-selected={newsCategory === value} className={newsCategory === value ? "news-tab active" : "news-tab"} onClick={() => setNewsCategory(value)}>{label}</button>)}
+            </div>}
             {newsLoading ? <div className="news-state"><span className="news-spinner"/> Loading recent dental publications…</div> :
               newsError ? <div className="news-state news-error">{newsError} <button type="button" onClick={() => setNewsRefresh((value) => value + 1)}>Try again</button></div> :
               newsItems.length ? <>
                 <a className="dental-news-featured" href={newsItems[0].url} target="_blank" rel="noopener noreferrer">
-                  <span className="featured-label">FEATURED RESEARCH BRIEF</span>
+                  <span className="featured-label">{newsRegion === "india" ? "INDIAN DENTAL NEWS HIGHLIGHT" : "FEATURED RESEARCH BRIEF"}</span>
                   <strong>{newsItems[0].title}</strong>
                   <span className="featured-summary">{newsItems[0].summary}</span>
-                  <small>{newsItems[0].journal}{newsItems[0].date ? ` · ${newsItems[0].date}` : ""}</small>
+                  <small>{newsItems[0].source || newsItems[0].journal}{newsItems[0].date ? ` · ${newsItems[0].date}` : ""}</small>
                   <span className="featured-link">Read original publication <ExternalLink size={13}/></span>
                 </a>
-                {newsItems.length > 1 && <div className="dental-news-list">{newsItems.slice(1).map((item) => <a className="dental-news-item" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><span className="news-item-copy"><strong>{item.title}</strong><small>{item.journal}{item.date ? ` · ${item.date}` : ""}</small></span><ExternalLink size={15} aria-hidden="true"/></a>)}</div>}
+                {newsItems.length > 1 && <div className="dental-news-list">{newsItems.slice(1).map((item) => <a className="dental-news-item" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><span className="news-item-copy"><strong>{item.title}</strong><small>{item.source || item.journal}{item.date ? ` · ${item.date}` : ""}</small></span><ExternalLink size={15} aria-hidden="true"/></a>)}</div>}
               </> :
               <div className="news-state">No matching publications were returned for this category.</div>}
-            <div className="news-foot"><span>{newsUpdatedAt ? `Feed checked ${new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(newsUpdatedAt))}` : "Updated daily when the feed is requested"}</span><a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener noreferrer">Explore PubMed <ArrowUpRight size={13}/></a></div>
+            <div className="news-foot"><span>{newsUpdatedAt ? `Updated daily · checked ${new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(newsUpdatedAt))}` : "Updated daily when the feed is requested"}</span><a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener noreferrer">{newsRegion === "india" ? "Open Dental Tribune India" : "Sources: PubMed · Europe PMC"} <ArrowUpRight size={13}/></a></div>
           </section>
 
           <footer className="page-footer"><span>Product of <a href="https://www.svanamsofts.com" target="_blank" rel="noopener noreferrer">www.svanamsofts.com</a> · © 2026 POCKETDENTAL PRO</span><span>Designed for better clinic care <span className="footer-heart">♥</span></span></footer>
