@@ -159,14 +159,19 @@ Expected GitHub Actions secrets:
 - Environment `staging` secrets: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `STAGING_SITE_URL`, `STAGING_SUPABASE_PUBLISHABLE_KEY`, `STAGING_SUPABASE_URL`.
 - Other pre-existing repository secrets include Firebase configuration secrets; do not expose their values.
 
-Deployment troubleshooting:
-- Run `51416198435` failed at step **Verify required staging licensing secrets** before dependency installation, typecheck or deployment.
-- Its log showed `STAGING_SUPABASE_SERVICE_ROLE_KEY` was present, but the workflow's `STAGING_PLATFORM_ADMIN_EMAILS` input was empty.
-- The GitHub settings screenshot showed a repository secret named `POCKETDENTAL_PLATFORM_ADMIN_EMAILS`, which is not the exact name expected by the workflow.
-- User was instructed to add a **Repository secret** named exactly `STAGING_PLATFORM_ADMIN_EMAILS`; user then replied “done”. The existence/value of the exact secret has not yet been confirmed by a subsequent workflow run.
-- Do not copy secret values into this file. Do not ask the user to share the service-role key.
-- Next action: rerun the staging workflow on `feature/pocketdental-pro-3d`, inspect the complete run, and verify that all deployment steps finish successfully. If it fails, inspect the failing step and guide the user one step at a time.
-- Until a successful run and deployment output are verified, staging deployment status is **not confirmed**.
+Deployment troubleshooting and verified result:
+- Earlier run `51416198435` failed at **Verify required staging licensing secrets** because `STAGING_PLATFORM_ADMIN_EMAILS` was empty. The repository previously contained a similarly named but incorrect secret `POCKETDENTAL_PLATFORM_ADMIN_EMAILS`.
+- User added the exact **Repository secret** `STAGING_PLATFORM_ADMIN_EMAILS`. Do not copy secret values into this file or ask the user to share the service-role key.
+- **Successful staging deployment:** run `51419490694` (workflow run #37), triggered manually on `feature/pocketdental-pro-3d`.
+- Run URL: https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/51419490694
+- Deployed commit: `febdc8d6bf67ad86c82db48ddc9472facf0e9b67`.
+- Job `Build and deploy staging preview only` completed with conclusion `success`; all 9 substantive steps succeeded: checkout, Node setup, staging environment, licensing secret preflight, dependency installation, typecheck, Worker secret setup, OpenNext build and Cloudflare deploy.
+- Logs confirmed both `SUPABASE_SERVICE_ROLE_KEY` and `POCKETDENTAL_PLATFORM_ADMIN_EMAILS` were successfully uploaded as secrets to Worker `pocketdental-pro-preview`; values were masked.
+- Next.js 15.5.31 build succeeded; OpenNext build completed; Wrangler uploaded assets and deployed the Worker.
+- Cloudflare reported Worker version ID `401b28c7-134f-4a9e-a1f7-9a7d6f85ef4a`.
+- Staging URL: https://pocketdental-pro-preview.ezygames1234.workers.dev
+- **Status:** staging deployment is confirmed successful by GitHub Actions and Cloudflare deployment output. Browser-level verification of sign-in, clinic workflows and multi-clinic isolation is still pending. Do not imply these user flows have already been tested.
+- Continue with staging-only functional verification using synthetic data. Production remains untouched.
 
 ## 8. Product UI request to verify
 
