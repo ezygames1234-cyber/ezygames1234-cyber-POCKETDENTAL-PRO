@@ -95,9 +95,9 @@ export default async function PlatformLicencesPage({
             <span>{row.plan_months ? row.plan_months + "-month licence" : "Legacy staging clinic"}</span></div>
             <span className={state === "Active" ? "branch-active" : "branch-inactive"}>{state}</span></div>
           <p><b>Starts:</b> {formatDate(row.starts_at)} · <b>Expires:</b> {formatDate(row.expires_at)}</p>
-          {row.plan_months !== null && <form action={updateClinicLicence} className="team-edit-form">
+          <form action={updateClinicLicence} className="team-edit-form">
             <input type="hidden" name="practice_id" value={row.practice_id}/>
-            <label>Renew for<select name="plan_months" defaultValue={String(row.plan_months)}>
+            <label>Renew for<select name="plan_months" defaultValue={String(row.plan_months ?? 12)}>
               <option value="3">3 months</option><option value="6">6 months</option>
               <option value="9">9 months</option><option value="12">12 months</option>
             </select></label>
@@ -105,7 +105,7 @@ export default async function PlatformLicencesPage({
             {row.status === "suspended"
               ? <button className="secondary-btn" name="licence_action" value="activate" disabled={isExpired}>Reactivate</button>
               : <button className="secondary-btn" name="licence_action" value="suspend">Suspend</button>}
-          </form>}
+          </form>
         </article>;
       })}</div> : <p className="patient-empty">No clinic licences have been created yet.</p>}
     </section>
