@@ -2,11 +2,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getActivePractice } from "@/lib/active-practice";
 async function context(){
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user) redirect("/login");
- const {data:memberships,error}=await supabase.from("practice_members").select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(100);
- if(error||!memberships?.length) throw new Error("No active clinic membership was found.");
- return {supabase,user,memberships};
+ const {membership}=await getActivePractice(supabase,user.id);
+ if(!membership) throw new Error("No active clinic membership was found.");
+ return {supabase,user,memberships:[membership]};
 }
 function clinicRole(memberships:Array<{practice_id:string;role:string}>,practiceId:string){
  const member=memberships.find(candidate=>candidate.practice_id===practiceId);
