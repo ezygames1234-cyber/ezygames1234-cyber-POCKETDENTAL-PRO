@@ -4,17 +4,16 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getActivePractice } from "@/lib/active-practice";
 
 async function getBillingContext(practiceId: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   if (!practiceId) throw new Error("Select a clinic before continuing.");
-  const { data: memberships, error } = await supabase.from("practice_members")
-    .select("practice_id, role").eq("user_id", user.id).eq("is_active", true).limit(100);
-  if (error || !memberships?.length) redirect("/setup/clinic");
-  const member = memberships.find(candidate => candidate.practice_id === practiceId);
-  if (!member) throw new Error("The selected clinic is not available to this account.");
+  const { membership: member } = await getActivePractice(supabase, user.id);
+  if (!member) redirect("/setup/clinic");
+  if (member.practice_id !== practiceId) throw new Error("The selected clinic changed. Refresh Billing and try again.");
   if (!["owner", "admin", "receptionist", "accountant"].includes(member.role)) {
     throw new Error("Your role in this clinic cannot manage billing.");
   }
