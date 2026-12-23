@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { activityActor, activityLabel, formatActivityDate, type ClinicActivityItem } from "@/lib/activity";
 import {
   Activity, CalendarDays, ChevronDown, CircleHelp, ClipboardList, CreditCard, LogOut,
   FileBarChart, FlaskConical, LayoutDashboard, Menu, Package, Plus, Search,
@@ -163,8 +164,11 @@ export default function Dashboard({
             </section>
 
             <section className="panel activity-panel">
-              <div className="panel-head"><div><h2>Recent activity</h2><p>Clinic actions and record updates</p></div><Activity size={18} color="#8b98a7"/></div>
-              <div className="empty-state activity-empty"><ClipboardList size={24}/><strong>Activity history is not connected yet</strong><span>This panel will show verified clinic activity after the audit timeline is implemented.</span></div>
+              <div className="panel-head"><div><h2>Recent activity</h2><p>Verified clinic actions and record updates</p></div><button type="button" className="text-btn" onClick={() => router.push("/activity")}>View history <ArrowUpRight size={14}/></button></div>
+              {activity.length ? <div className="activity-list">{activity.map((item) => <article className="activity-entry" key={item.id}>
+                <span className="activity-entry-icon"><Activity size={15}/></span>
+                <div className="activity-entry-copy"><strong>{activityLabel(item.action, item.entity_type)}</strong><span>{activityActor(item.actor_role)} · {formatActivityDate(item.created_at)}</span></div>
+              </article>)}</div> : <div className="empty-state activity-empty"><ClipboardList size={24}/><strong>No activity recorded yet</strong><span>New clinic actions will appear here after they are saved.</span></div>}
             </section>
           </div>
 
