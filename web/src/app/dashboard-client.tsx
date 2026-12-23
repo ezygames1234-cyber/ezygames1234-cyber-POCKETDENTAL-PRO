@@ -178,7 +178,7 @@ export default function Dashboard({
             <section className="panel health-panel"><div className="panel-head"><div><h2>Workspace status</h2><p>Current setup information</p></div><span className="soft-pill">Authenticated</span></div>
               <div className="health-row"><span className="health-symbol"><ShieldCheck size={17}/></span><div><b>Clinic access</b><small>Signed-in membership verified</small></div><span className="safe-label">Active</span></div>
               <div className="health-row"><span className="health-symbol amber"><Package size={17}/></span><div><b>Clinic data</b><small>Counts are read from the clinic database</small></div><strong>{patientCount} patients</strong></div>
-              <div className="health-row"><span className="health-symbol green"><Wallet size={17}/></span><div><b>Billing module</b><small>Not enabled in this release</small></div><span className="safe-label">Pending</span></div>
+              <button type="button" className="health-row health-row-action" onClick={() => router.push("/billing")} aria-label="Open Billing and payments"><span className="health-symbol green"><Wallet size={17}/></span><span className="health-copy"><b>Billing module</b><small>Invoices, receipts and outstanding balances</small></span><span className="safe-label">Active</span><ArrowUpRight size={15} aria-hidden="true"/></button>
             </section>
           </div>
           <footer className="page-footer"><span>Product of <a href="https://www.svanamsofts.com" target="_blank" rel="noopener noreferrer">www.svanamsofts.com</a> · © 2026 POCKETDENTAL PRO</span><span>Designed for better clinic care <span className="footer-heart">♥</span></span></footer>
