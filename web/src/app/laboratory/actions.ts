@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getActivePractice } from "@/lib/active-practice";
 
 const createRoles=["owner","admin","dentist"];
 const updateRoles=["owner","admin","dentist","receptionist"];
@@ -12,9 +13,8 @@ async function context(roles:string[]){
  const supabase=await createClient();
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError||!user) redirect("/login");
- const {data:member,error}=await supabase.from("practice_members").select("practice_id,role")
-  .eq("user_id",user.id).eq("is_active",true).limit(1).maybeSingle();
- if(error||!member) redirect("/setup/clinic");
+ const {membership:member}=await getActivePractice(supabase,user.id);
+ if(!member) redirect("/setup/clinic");
  if(!roles.includes(member.role)) throw new Error("Your clinic role cannot perform this laboratory action.");
  return {supabase,user,practiceId:member.practice_id};
 }
