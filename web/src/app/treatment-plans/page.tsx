@@ -2,12 +2,14 @@ import Link from "next/link";
 import {randomUUID} from "node:crypto";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
+import {getActivePractice} from "@/lib/active-practice";
 import {createTreatmentPlan,advanceTreatmentSitting} from "./actions";
 const money=(p:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(p/100);
 const labels:Record<string,string>={PROPOSED:"Proposed estimate",ACTIVE:"Active",COMPLETED:"Completed"};
 export default async function TreatmentPlansPage({searchParams}:{searchParams:Promise<{created?:string;updated?:string;duplicate?:string;patient?:string;tooth?:string;procedure?:string;surface?:string;source?:string}>}){
  const supabase=await createClient();const {data:{user},error:ae}=await supabase.auth.getUser();if(ae||!user)redirect("/login");
- const {data:memberships,error:me}=await supabase.from("practice_members").select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(100);if(me||!memberships?.length)redirect("/setup/clinic");
+ const {membership}=await getActivePractice(supabase,user.id);if(!membership)redirect("/setup/clinic");
+ const memberships=[membership];
  const practiceIds=memberships.map(member=>member.practice_id);
  const manageablePracticeIds=memberships.filter(member=>["owner","admin","dentist"].includes(member.role)).map(member=>member.practice_id);
  const roleByPractice=new Map(memberships.map(member=>[member.practice_id,member.role]));
