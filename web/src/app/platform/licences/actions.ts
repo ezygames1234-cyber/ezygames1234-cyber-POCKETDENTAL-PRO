@@ -174,7 +174,7 @@ export async function updateClinicLicence(formData: FormData) {
   const { user, admin } = await requirePlatformAdmin();
   const { data: current, error: lookupError } = await admin
     .from("practice_licenses")
-    .select("id, status, expires_at")
+    .select("id, status, plan_months, starts_at, expires_at, updated_at")
     .eq("practice_id", practiceId)
     .maybeSingle();
   if (lookupError || !current) throw new Error("Could not find this clinic's licence.");
