@@ -670,3 +670,9 @@ html[data-theme="navy"] .theme-dock-button{background:#0B1F44}
 .news-region-button.india.active{background:#147b55;border-color:#147b55}
 .news-region-button.india:not(.active):hover{border-color:#147b55;color:#147b55}
 html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;border-color:#07856d}
+
+/* Active clinic selector */
+.clinic-switch select{display:block;width:100%;min-width:0;margin-top:3px;border:0;background:transparent;color:inherit;font-size:10px;font-weight:700;outline-offset:2px}
+.clinic-switch select option{color:#172b3e;background:#fff}
+.clinic-switch>button{border:0;background:transparent;color:inherit;display:grid;place-items:center;padding:4px;border-radius:6px}
+.clinic-switch>button:hover{background:#ffffff20}
