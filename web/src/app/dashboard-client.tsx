@@ -33,7 +33,7 @@ const nav = [
   ]}
 ];
 
-type DentalNewsItem = { id: string; title: string; date: string; journal: string; url: string };
+type DentalNewsItem = { id: string; title: string; summary: string; date: string; journal: string; url: string };
 
 type Appointment = {
   id: string;
@@ -212,7 +212,16 @@ export default function Dashboard({
             </div>
             {newsLoading ? <div className="news-state"><span className="news-spinner"/> Loading recent dental publications…</div> :
               newsError ? <div className="news-state news-error">{newsError} <button type="button" onClick={() => setNewsRefresh((value) => value + 1)}>Try again</button></div> :
-              newsItems.length ? <div className="dental-news-list">{newsItems.map((item) => <a className="dental-news-item" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><span className="news-item-copy"><strong>{item.title}</strong><small>{item.journal}{item.date ? ` · ${item.date}` : ""}</small></span><ExternalLink size={15} aria-hidden="true"/></a>)}</div> :
+              newsItems.length ? <>
+                <a className="dental-news-featured" href={newsItems[0].url} target="_blank" rel="noopener noreferrer">
+                  <span className="featured-label">FEATURED RESEARCH BRIEF</span>
+                  <strong>{newsItems[0].title}</strong>
+                  <span className="featured-summary">{newsItems[0].summary}</span>
+                  <small>{newsItems[0].journal}{newsItems[0].date ? ` · ${newsItems[0].date}` : ""}</small>
+                  <span className="featured-link">Read original publication <ExternalLink size={13}/></span>
+                </a>
+                {newsItems.length > 1 && <div className="dental-news-list">{newsItems.slice(1).map((item) => <a className="dental-news-item" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><span className="news-item-copy"><strong>{item.title}</strong><small>{item.journal}{item.date ? ` · ${item.date}` : ""}</small></span><ExternalLink size={15} aria-hidden="true"/></a>)}</div>}
+              </> :
               <div className="news-state">No matching publications were returned for this category.</div>}
             <div className="news-foot"><span>{newsUpdatedAt ? `Feed checked ${new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(newsUpdatedAt))}` : "Updated daily when the feed is requested"}</span><a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener noreferrer">Explore PubMed <ArrowUpRight size={13}/></a></div>
           </section>
