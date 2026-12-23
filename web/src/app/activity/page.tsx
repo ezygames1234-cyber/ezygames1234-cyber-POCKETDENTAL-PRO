@@ -23,7 +23,7 @@ export default async function ActivityPage() {
       .eq("practice_id", member.practice_id).eq("is_active", true),
   ]);
 
-  const roleByUser = new Map((memberRolesResult.data ?? []).map((row) => [row.user_id, row.role]));
+  const roleByUser = new Map<string, string>((memberRolesResult.data ?? []).map((row) => [row.user_id, row.role] as [string, string]));
   const activity: ClinicActivityItem[] = (activityResult.data ?? []).map((row: any) => ({
     id: row.id,
     action: row.action,
