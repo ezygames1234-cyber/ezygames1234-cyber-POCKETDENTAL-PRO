@@ -29,7 +29,7 @@ begin
     raise exception 'An active clinic context is required';
   end if;
 
-  if new_role not in ('admin','dentist','receptionist','assistant','accountant') then
+  if new_role is null or new_role not in ('admin','dentist','receptionist','assistant','accountant') then
     raise exception 'Invalid staff role';
   end if;
 
