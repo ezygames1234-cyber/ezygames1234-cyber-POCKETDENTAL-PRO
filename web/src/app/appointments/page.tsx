@@ -21,7 +21,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
   const { membership: member } = await getActivePractice(supabase, user.id);
-  if (!member) redirect("/setup/clinic");
+  if (!member) redirect("/license-status");
 
   const canManage = ["owner", "admin", "dentist", "receptionist"].includes(member.role);
   const [{ data: patients }, { data: branches }, { data: dentists }, appointmentResult, params] = await Promise.all([

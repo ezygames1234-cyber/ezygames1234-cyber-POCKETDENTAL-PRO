@@ -14,7 +14,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
   if (authError || !user) redirect("/login");
 
   const { membership } = await getActivePractice(supabase, user.id);
-  if (!membership) redirect("/setup/clinic");
+  if (!membership) redirect("/license-status");
 
   const [{ data: practice, error: practiceError }, { data: branches }, params] = await Promise.all([
     supabase.from("practices").select("id, name").eq("id", membership.practice_id).maybeSingle(),

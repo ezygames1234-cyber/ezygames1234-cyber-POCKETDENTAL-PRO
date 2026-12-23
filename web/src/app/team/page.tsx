@@ -24,7 +24,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   if (authError || !user) redirect("/login");
 
   const { membership } = await getActivePractice(supabase, user.id);
-  if (!membership) redirect("/setup/clinic");
+  if (!membership) redirect("/license-status");
 
   const canManage = ["owner", "admin"].includes(membership.role);
   const [memberResult, params, invitationResult] = await Promise.all([

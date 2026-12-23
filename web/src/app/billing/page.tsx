@@ -25,7 +25,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
   const [{ membership: member }, params] = await Promise.all([getActivePractice(supabase, user.id), searchParams]);
-  if (!member) redirect("/setup/clinic");
+  if (!member) redirect("/license-status");
   const patientPractice = params.patient
     ? await supabase.from("patients").select("practice_id").eq("id", params.patient).eq("practice_id", member.practice_id).is("archived_at", null).maybeSingle()
     : { data: null, error: null };

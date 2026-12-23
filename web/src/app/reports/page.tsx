@@ -26,7 +26,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
   const { membership: member } = await getActivePractice(supabase, user.id);
-  if (!member) redirect("/setup/clinic");
+  if (!member) redirect("/license-status");
 
   const [patientsResult, appointmentsResult, invoicesResult, paymentsResult] = await Promise.all([
     supabase.from("patients").select("id, created_at").eq("practice_id", member.practice_id)

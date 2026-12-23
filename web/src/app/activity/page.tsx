@@ -11,7 +11,7 @@ export default async function ActivityPage() {
   if (authError || !user) redirect("/login");
 
   const { membership: member } = await getActivePractice(supabase, user.id);
-  if (!member) redirect("/setup/clinic");
+  if (!member) redirect("/license-status");
 
   const [activityResult, memberRolesResult] = await Promise.all([
     (supabase as any).from("clinic_activity")

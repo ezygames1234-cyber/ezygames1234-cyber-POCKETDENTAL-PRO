@@ -10,7 +10,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   if (authError || !user) redirect("/login");
   const params = await searchParams;
   const { membership: member, practices } = await getActivePractice(supabase, user.id);
-  if (!member) redirect("/setup/clinic");
+  if (!member) redirect("/license-status");
   const selectedPracticeId = member.practice_id;
   const selectedPractice = practices.find(practice => practice.id === selectedPracticeId);
   if (!selectedPractice) throw new Error("The selected clinic is unavailable.");

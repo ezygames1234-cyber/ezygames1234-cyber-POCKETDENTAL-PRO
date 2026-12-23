@@ -22,6 +22,7 @@ export default async function ClinicalRecordsPage() {
   if (authError || !user) redirect("/login");
 
   const { membership } = await getActivePractice(supabase, user.id);
+  if (!membership) redirect("/license-status");
   const clinicalMemberships = membership && ["owner", "admin", "dentist", "assistant"].includes(membership.role)
     ? [membership] : [];
   if (!clinicalMemberships.length) {

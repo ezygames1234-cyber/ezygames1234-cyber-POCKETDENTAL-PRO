@@ -8,7 +8,7 @@ const money=(p:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency
 const labels:Record<string,string>={PROPOSED:"Proposed estimate",ACTIVE:"Active",COMPLETED:"Completed"};
 export default async function TreatmentPlansPage({searchParams}:{searchParams:Promise<{created?:string;updated?:string;duplicate?:string;patient?:string;tooth?:string;procedure?:string;surface?:string;source?:string}>}){
  const supabase=await createClient();const {data:{user},error:ae}=await supabase.auth.getUser();if(ae||!user)redirect("/login");
- const {membership}=await getActivePractice(supabase,user.id);if(!membership)redirect("/setup/clinic");
+ const {membership}=await getActivePractice(supabase,user.id);if(!membership)redirect("/license-status");
  const memberships=[membership];
  const practiceIds=memberships.map(member=>member.practice_id);
  const manageablePracticeIds=memberships.filter(member=>["owner","admin","dentist"].includes(member.role)).map(member=>member.practice_id);
