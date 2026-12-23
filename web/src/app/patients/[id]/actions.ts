@@ -134,17 +134,16 @@ export async function saveToothSurfaceItem(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: memberships, error: memberError } = await supabase.from("practice_members")
-    .select("practice_id,role").eq("user_id",user.id).eq("is_active",true).limit(100);
-  if (memberError || !memberships?.length) throw new Error("No active clinic membership is available for this account.");
+  const { membership } = await getActivePractice(supabase,user.id);
+  if (!membership) throw new Error("No active clinic membership is available for this account.");
   const { data: patient, error: patientError } = await supabase.from("patients").select("id,practice_id")
-    .eq("id",patientId).in("practice_id",memberships.map(candidate=>candidate.practice_id))
+    .eq("id",patientId).eq("practice_id",membership.practice_id)
     .is("archived_at",null).maybeSingle();
-  if (patientError || !patient) throw new Error("Patient not found in a clinic available to this account.");
-  const member = memberships.find(candidate=>candidate.practice_id===patient.practice_id);
-  if (!member || !["owner","admin","dentist"].includes(member.role)) {
+  if (patientError || !patient) throw new Error("Patient not found in the active clinic.");
+  if (!["owner","admin","dentist"].includes(membership.role)) {
     throw new Error("Your role in this patient's clinic cannot edit the FDI surface chart.");
   }
+  const member = membership;
   const {data:session,error:sessionError}=await supabase.from("tooth_chart_sessions")
     .select("id,status").eq("id",sessionId).eq("practice_id",member.practice_id).eq("patient_id",patientId).maybeSingle();
   if(sessionError || !session || session.status!=="OPEN") {
