@@ -37,7 +37,7 @@ export default function LoginPage() {
 
   return <main className="auth-shell"><section className="auth-card">
     <div className="auth-brand"><span className="auth-mark">✚</span><div><b>POCKETDENTAL PRO</b><small>SECURE CLINIC WORKSPACE</small></div></div>
-    <p className="auth-eyebrow">WELCOME BACK</p><h1>Sign in to your clinic</h1><p className="auth-intro">Use the email and password provided by your clinic administrator.</p>
+    <p className="auth-eyebrow">WELCOME BACK</p><h1>Sign in to your clinic</h1><p className="auth-intro">Use the email address from your invitation and the password you created during account setup.</p>
     <form onSubmit={submit} className="auth-form">
       <label>Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@clinic.com"/></label>
       <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/></label>
