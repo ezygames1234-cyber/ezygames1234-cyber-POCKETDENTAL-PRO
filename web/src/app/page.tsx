@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import Dashboard from "./dashboard-client";
 import type { ClinicActivityItem } from "@/lib/activity";
+import { getActivePractice } from "@/lib/active-practice";
 
 function indiaDayBounds() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -21,16 +22,8 @@ export default async function Home() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const { data: memberships, error: membershipError } = await supabase
-    .from("practice_members")
-    .select("practice_id, role")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .limit(1);
-
-  if (membershipError) throw new Error("Could not verify clinic access.");
-  if (!memberships?.length) redirect("/license-status");
-  const membership = memberships[0];
+  const { membership, memberships, practices } = await getActivePractice(supabase, user.id);
+  if (!membership) redirect("/license-status");
   const practiceId = membership.practice_id;
   const bounds = indiaDayBounds();
 
@@ -71,6 +64,9 @@ export default async function Home() {
     <Dashboard
       userEmail={user.email ?? ""}
       role={membership.role}
+      memberships={memberships}
+      practices={practices}
+      activePracticeId={practiceId}
       clinicName={practiceResult.data?.name ?? "Clinic workspace"}
       branchName={branchResult.data?.name ?? "No active branch"}
       patientCount={patientsResult.count ?? 0}
