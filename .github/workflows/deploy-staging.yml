@@ -40,6 +40,15 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_SITE_URL: ${{ secrets.STAGING_SITE_URL }}
 
+      - name: Verify required staging licensing secrets
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          test -n "$POCKETDENTAL_PLATFORM_ADMIN_EMAILS"
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+          POCKETDENTAL_PLATFORM_ADMIN_EMAILS: ${{ secrets.STAGING_PLATFORM_ADMIN_EMAILS }}
+
       - name: Install dependencies
         run: npm install --no-package-lock
 
