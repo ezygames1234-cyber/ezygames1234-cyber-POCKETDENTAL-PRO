@@ -158,6 +158,7 @@ export async function createLicensedClinic(formData: FormData) {
         details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
       });
       if (auditError) {
+        logClinicProvisioningFailure("insert_audit_log_new_owner", auditError);
         await cleanup();
         throw new Error("Clinic creation was rolled back because its audit record could not be saved: " + auditError.message);
       }
