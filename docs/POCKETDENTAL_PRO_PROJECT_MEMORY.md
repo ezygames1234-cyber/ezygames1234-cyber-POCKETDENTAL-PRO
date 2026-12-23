@@ -1,0 +1,198 @@
+# PocketDental PRO — Project Memory / Handover
+_Last updated: 2026-12-24 (Asia/Kolkata)_
+
+This file is the durable project handover for future work on PocketDental PRO. It records the work and decisions from the 23–24 December 2026 sessions, plus the operational context needed to continue safely. Update this file whenever substantial work is completed.
+
+## 1. Repository and scope
+
+- Repository: `ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO`
+- Active branch: `feature/pocketdental-pro-3d`
+- Web application: Next.js 15 under `web/`
+- Backend: Supabase Auth, Postgres, Storage and SQL migrations.
+- Hosting: Cloudflare Workers / OpenNext.
+- Staging URL: https://pocketdental-pro-preview.ezygames1234.workers.dev
+- Staging Supabase project: `pocketdental-pro-staging`, URL `https://fhbhmozmjqtqkvaoflgy.supabase.co`, region `ap-northeast-1`.
+- Production Supabase project: `pocketdental-pro`. **Do not modify it.**
+- Scope is the PocketDental PRO web app and its PWA only. Do not touch the separate Windows offline/Electron app.
+
+## 2. Mandatory operating rules
+
+1. Work only on the PocketDental PRO web app/PWA and the active feature branch unless explicitly instructed otherwise.
+2. Use staging and synthetic/test data only.
+3. No production deployment, production database changes, or production patient-data changes without explicit approval.
+4. Never claim code is deployed unless a successful staging deployment is verified. Report the states separately: committed, CI-verified, and deployed.
+5. Do not expose, request, or paste service-role keys or other secrets in chat, source files, logs, or this memory file.
+6. The user is non-technical and prefers one clear step at a time, with guided clicks/screenshots when user action is needed.
+7. Do not ask the user to run SQL until the migration has been fully reviewed and is ready.
+8. Keep the separate Windows offline/Electron application untouched.
+
+## 3. Central clinic licensing model — confirmed requirements
+
+These are explicit product decisions and must not be changed without asking:
+
+- One central PocketDental PRO licence controller, managed by provider/platform administrators.
+- Each clinic is an independent business. Patients, appointments, billing, charts, imaging and all other clinic records remain isolated.
+- A doctor/staff login identity may belong to multiple clinics (for example one, two or three) and select the active clinic workspace after signing in.
+- Each clinic has its own independent licence start date, expiry date and status. Expiry or suspension of one clinic must not block access to another clinic where the same user has a valid membership.
+- Licence durations: 3, 6, 9 or 12 calendar months.
+- Onboarding: provider creates clinic licence and invites clinic owner; owner privately sets their own password and manages clinic staff.
+- Expiry/suspension blocks access to the affected clinic but preserves its stored data. Renewal restores access.
+- Renewal uses calendar-month arithmetic, not fixed 30-day approximations.
+- Early renewal stacks the next term after the current expiry and must not interrupt access during the already-paid term.
+- Existing staging clinics are grandfathered as legacy-active until assigned term licences.
+
+## 4. Application work completed or integrated in the recent sessions
+
+### 4.1 Multi-clinic identity and workspace selection
+
+- Added shared active-clinic resolution in `web/src/lib/active-practice.ts`.
+- The helper validates the selected clinic against the signed-in user's active memberships and chooses a safe active membership when needed.
+- Added server action `switchActivePractice` in `web/src/app/actions/practice.ts`; it verifies membership and sets a server-managed clinic-selection cookie.
+- Dashboard receives the user's memberships, clinic options and active clinic. The clinic selector is shown when the user belongs to more than one clinic.
+- The selected clinic persists while navigating through app routes.
+- Converted major pages and server actions to use the shared active-clinic context, including appointments, inventory, laboratory, reports, activity, settings, clinical records, treatment plans, patients, patient detail/FDI chart, billing and team.
+- Patient registration and key write actions are scoped to the active clinic. Billing actions verify that the submitted clinic matches the user's active membership.
+- The dashboard selector is the main workspace switch point; some individual module selectors were removed to avoid conflicting clinic context.
+- Important caveat to revisit: an expired/suspended clinic is filtered from active memberships, so it may not appear as an option beside a user's other active clinics. Ensure status visibility is clear without blocking access to a different valid clinic.
+
+### 4.2 Central licensing implementation
+
+Main files:
+- `web/supabase/migrations/0040_central_clinic_licensing.sql`
+- `web/src/app/platform/licences/actions.ts`
+- `web/src/app/platform/licences/page.tsx`
+- `web/src/app/license-status/page.tsx`
+
+Implemented:
+- Central platform licence administration.
+- One licence record per clinic, with supported plan durations and active/suspended status.
+- Legacy-active backfill for existing practices.
+- Server-only service-role operations for platform administration.
+- Clinic creation, licence assignment, owner invitation/attachment, renewal, suspension and activation flows.
+- Clinic licence status enforcement in membership/role helper functions.
+- Clinic-specific licence status page and routing.
+- Platform admin allowlist uses `POCKETDENTAL_PLATFORM_ADMIN_EMAILS` on the server/Worker. This is for access to central platform licence administration only; it is not the list of clinic doctors or clinic staff.
+- Clinic owners invite/manage their own staff through the Team area; ordinary doctors do not need platform-admin allowlist access.
+
+### 4.3 Licensing correctness and safety fixes
+
+- Owner account lookup now paginates through Supabase Auth users in batches of 1,000 until a match is found or there are no more users. The batch size is not a clinic limit and does not cap the number of clinics.
+- Licence routing was corrected so expired/suspended or unavailable memberships go through `/license-status`, rather than being incorrectly redirected to clinic setup.
+- Early renewal metadata now sets `starts_at` to the effective stacked start date, matching the expiry calculation.
+- Migration 0042 changes `is_practice_license_active(target_practice uuid)` so a future `starts_at` value for an early-renewed next term does not interrupt access during the still-valid current term. A null expiry remains legacy-active.
+- Licence changes require audit records. If the audit insert fails, the licence update is rolled back. Rollback errors are surfaced rather than silently reported as success.
+- Clinic provisioning cleanup failures now raise an explicit error and identify the clinic requiring verification before retry; the system must not falsely claim that rollback succeeded.
+- Licence updates use optimistic concurrency on `updated_at`. If another administrator changed the licence, the operation asks the administrator to reload instead of overwriting newer changes. Rollback is also guarded so it cannot overwrite a newer update.
+
+### 4.4 Team-management security
+
+- Migration 0041 scopes team-member role/active changes to the exact selected clinic.
+- The app passes `expected_practice` from the selected membership to the `manage_practice_member` RPC.
+- The RPC checks authentication, non-null clinic and role, allowed roles, target membership ownership by that clinic, active clinic licence, actor owner/admin authority, and restrictions on self/owner/admin changes.
+- The update is scoped to both the target membership ID and expected clinic ID; audit logging is included.
+- Public/anonymous execution is revoked and authenticated execution is granted.
+- A follow-up SQL fix explicitly rejects null `new_role`.
+
+### 4.5 Dental chart, imaging and clinical workspace context
+
+The broader PRO clinical workspace work already present in the branch includes:
+- Interactive FDI tooth chart with tooth-surface selection and lifecycle states.
+- Clinical finding lifecycle tracking and preservation of original chart author, with latest editor tracking.
+- Links from planned findings to treatment estimates and from completed chart procedures to invoices, including prefilled handoffs and duplicate-invoice protection.
+- Role-aware billing handoff permissions.
+- Private patient-linked RVG/radiograph storage, secure upload, signature validation, image viewer and tooth-filtered radiograph history.
+- WhatsApp patient reminder link with phone normalization and appointment-aware messaging.
+- Clinical workspace migration bundle and secure patient imaging policies.
+
+Do not assume any new UI request is complete solely because it was discussed. Verify the actual branch and staging app before reporting it as implemented.
+
+## 5. Database migration status — staging
+
+The user confirmed successful application in the **staging** Supabase SQL Editor:
+- `0040_central_clinic_licensing.sql`
+- `0041_scope_team_management_to_licensed_clinic.sql`
+- `0042_preserve_access_during_early_renewal.sql`
+
+Earlier staging migration `0039_clinic_activity_feed.sql` was also confirmed applied successfully.
+
+Never apply these to production without explicit approval.
+
+## 6. Important commits and CI evidence
+
+Recent relevant commits on the feature branch (full SHA):
+- `b8ea8d4f90a8d01c4d9ed95da2083677e8c3dafd` — central licensing migration/server actions.
+- `747845add6dc0e250bac9fc91c83fef04415d757` — paginate clinic owner account lookup.
+- `0ba17644af069a5500bf974536a114c7c9eb4edb` — route licence status redirects correctly.
+- `46dfb7a3d436f7c2af92e70836fe488c7f475706` — staging workflow preflight checks for required licensing secrets.
+- `96e2b3e1aeb4ed4d4f0bc67b15faeb1cbd8bee68` — include staging deploy workflow in CI path filter.
+- `ca470221d9a57f12d5bddbbfd63f97d0e1576b79` — align renewal start date with stacked expiry.
+- `761dc5b5fb17ff7f794856b566ec93881afd30e4` — preserve access during early renewal (migration 0042).
+- `85b851b5e3fb9c8b24ada43d53756ed05e5e12a2` — require audit records for licence changes (follow-up also completed field restoration).
+- `01cff0318824a81e32e90bc6ade4e765c2ee50e9` — surface clinic provisioning rollback failures.
+- `febdc8d6bf67ad86c82db48ddc9472facf0e9b67` — protect concurrent licence updates.
+
+Verified CI runs:
+- `51390258727` — multi-clinic membership reference fix passed.
+- `51391279363` — team-management migration security fix passed.
+- `51392346097` — owner lookup pagination passed.
+- `51394000511` — licence-status redirect correction passed.
+- `51396015428` — staging workflow path filter and CI passed.
+- `51397495174` — renewal date alignment passed.
+- `51401235744` — early-renewal access migration passed.
+- `51406633171` — audit-record reliability change passed; note that CI association to the subsequent small follow-up field-selection correction was not independently established.
+- `51408541540` — provisioning rollback failure handling passed.
+- `51410200517` — concurrent licence update protection passed.
+
+The latest confirmed CI run above is successful. CI success does not mean the staging Worker has been deployed.
+
+## 7. Staging deployment setup and current checkpoint (2026-12-24)
+
+Workflow:
+- `.github/workflows/deploy-staging.yml`
+- Workflow name: `POCKETDENTAL PRO Staging Deploy`
+- Manual trigger (`workflow_dispatch`) on `feature/pocketdental-pro-3d`.
+- It checks out the feature branch, configures Node, validates staging variables and required licence secrets, installs dependencies, runs typecheck, sets server-only Worker secrets using Wrangler, and deploys the preview Worker.
+
+Expected GitHub Actions secrets:
+- Repository secret `STAGING_SUPABASE_SERVICE_ROLE_KEY`.
+- Repository secret `STAGING_PLATFORM_ADMIN_EMAILS` (workflow maps this into Worker variable `POCKETDENTAL_PLATFORM_ADMIN_EMAILS`).
+- Environment `staging` secrets: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `STAGING_SITE_URL`, `STAGING_SUPABASE_PUBLISHABLE_KEY`, `STAGING_SUPABASE_URL`.
+- Other pre-existing repository secrets include Firebase configuration secrets; do not expose their values.
+
+Deployment troubleshooting:
+- Run `51416198435` failed at step **Verify required staging licensing secrets** before dependency installation, typecheck or deployment.
+- Its log showed `STAGING_SUPABASE_SERVICE_ROLE_KEY` was present, but the workflow's `STAGING_PLATFORM_ADMIN_EMAILS` input was empty.
+- The GitHub settings screenshot showed a repository secret named `POCKETDENTAL_PLATFORM_ADMIN_EMAILS`, which is not the exact name expected by the workflow.
+- User was instructed to add a **Repository secret** named exactly `STAGING_PLATFORM_ADMIN_EMAILS`; user then replied “done”. The existence/value of the exact secret has not yet been confirmed by a subsequent workflow run.
+- Do not copy secret values into this file. Do not ask the user to share the service-role key.
+- Next action: rerun the staging workflow on `feature/pocketdental-pro-3d`, inspect the complete run, and verify that all deployment steps finish successfully. If it fails, inspect the failing step and guide the user one step at a time.
+- Until a successful run and deployment output are verified, staging deployment status is **not confirmed**.
+
+## 8. Product UI request to verify
+
+The user requested:
+- Place **DENTAL INTELLIGENCE** below the clinic module and **Workspace status** in the current UI/UX layout.
+- In Dental Intelligence, use more than one stable knowledge source, not only one source.
+- Add a separate **Indian Dental News** button/section with recent updates and daily refresh.
+
+There was earlier user feedback that the requested implementation was not visible in the app and needed rechecking. Treat this as an outstanding verification item unless the current branch and staging UI demonstrate it is complete. Do not claim the feature is implemented based only on the request.
+
+## 9. Next recommended work sequence
+
+1. Verify the new repository secret by rerunning the staging deploy workflow; do not ask the user to reveal any secret.
+2. Confirm the run reaches and passes dependency installation, typecheck, Worker secret setup, build and Cloudflare deployment.
+3. Verify the staging preview URL and basic health/login flow, using only staging/synthetic data.
+4. Test central platform admin access and clinic creation/owner invitation in staging.
+5. Test one user belonging to multiple clinics: switch clinics, confirm each clinic's patient/appointment/billing/chart data remains isolated, and confirm an expired/suspended clinic does not block another active clinic.
+6. Test early renewal, expiry, suspension, reactivation and audit-log failure/concurrency safeguards.
+7. Recheck the Dental Intelligence and Indian Dental News UI request against the actual running staging app.
+8. Keep production and the Windows offline/Electron app untouched.
+
+## 10. Terminology for future status reports
+
+- **Committed:** changes exist in the Git branch.
+- **CI-verified:** the relevant GitHub Actions checks passed for the commit.
+- **Staging-deployed:** the staging deployment workflow completed successfully and the deployed preview was verified.
+- **Production-deployed:** only after explicit user approval and verified production deployment.
+
+Never conflate these states.
