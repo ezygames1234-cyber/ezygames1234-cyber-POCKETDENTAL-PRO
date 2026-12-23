@@ -53,7 +53,11 @@ export async function createLicensedClinic(formData: FormData) {
     .from("practices").insert({ name }).select("id").single();
   if (practiceError || !practice) throw new Error(practiceError?.message ?? "Clinic creation failed.");
 
-  const cleanup = async () => { await admin.from("practices").delete().eq("id", practice.id); };
+  const cleanup = async () => {
+    const { error } = await admin.from("practices").delete().eq("id", practice.id);
+    if (error) console.error("[ClinicLicence] rollback failed", { practiceId: practice.id, error: error.message });
+    return !error;
+  };
   const { error: licenseError } = await admin.from("practice_licenses").insert({
     practice_id: practice.id,
     plan_months: months,
@@ -92,6 +96,18 @@ export async function createLicensedClinic(formData: FormData) {
       await cleanup();
       throw new Error("Could not attach the existing account as clinic owner: " + memberError.message);
     }
+    const { error: auditError } = await admin.from("audit_logs").insert({
+        practice_id: practice.id,
+        actor_user_id: user.id,
+        action: "platform_clinic_licensed",
+        entity_type: "practice",
+        entity_id: practice.id,
+        details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
+      });
+      if (auditError) {
+        await cleanup();
+        throw new Error("Clinic creation was rolled back because its audit record could not be saved: " + auditError.message);
+      }
   } else {
     const { data: invitation, error: invitationError } = await admin
       .from("practice_invitations")
@@ -108,12 +124,31 @@ export async function createLicensedClinic(formData: FormData) {
       throw new Error("Could not create the owner invitation: " + (invitationError?.message ?? "No invitation returned."));
     }
 
+    const { error: auditError } = await admin.from("audit_logs").insert({
+        practice_id: practice.id,
+        actor_user_id: user.id,
+        action: "platform_clinic_licensed",
+        entity_type: "practice",
+        entity_id: practice.id,
+        details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
+      });
+      if (auditError) {
+        await cleanup();
+        throw new Error("Clinic creation was rolled back because its audit record could not be saved: " + auditError.message);
+      }
+
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
     if (!siteUrl) {
       await cleanup();
       throw new Error("NEXT_PUBLIC_SITE_URL is missing; the clinic was rolled back.");
     }
-    const redirectTo = new URL("/auth/callback?next=/team", siteUrl).toString();
+    let redirectTo: string;
+    try {
+      redirectTo = new URL("/auth/callback?next=/team", siteUrl).toString();
+    } catch (error) {
+      await cleanup();
+      throw new Error("Clinic was rolled back because the invitation URL is invalid: " + (error instanceof Error ? error.message : "Invalid URL"));
+    }
     const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo,
       data: { practice_invitation_id: invitation.id }
@@ -123,15 +158,6 @@ export async function createLicensedClinic(formData: FormData) {
       throw new Error("Clinic was rolled back because the owner invitation could not be sent: " + inviteError.message);
     }
   }
-
-  await admin.from("audit_logs").insert({
-    practice_id: practice.id,
-    actor_user_id: user.id,
-    action: "platform_clinic_licensed",
-    entity_type: "practice",
-    entity_id: practice.id,
-    details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
-  });
 
   revalidatePath("/platform/licences");
   redirect("/platform/licences?created=1");
@@ -177,7 +203,7 @@ export async function updateClinicLicence(formData: FormData) {
   const { error: updateError } = await admin.from("practice_licenses").update(update).eq("id", current.id);
   if (updateError) throw new Error("Licence update failed: " + updateError.message);
 
-  await admin.from("audit_logs").insert({
+  const { error: auditError } = await admin.from("audit_logs").insert({
     practice_id: practiceId,
     actor_user_id: user.id,
     action: "platform_clinic_licence_" + action,
@@ -185,6 +211,20 @@ export async function updateClinicLicence(formData: FormData) {
     entity_id: current.id,
     details: update
   });
+  if (auditError) {
+    const { error: rollbackError } = await admin.from("practice_licenses").update({
+      status: current.status,
+      plan_months: current.plan_months,
+      starts_at: current.starts_at,
+      expires_at: current.expires_at,
+      updated_at: current.updated_at
+    }).eq("id", current.id);
+    if (rollbackError) {
+      console.error("[ClinicLicence] licence rollback failed", { practiceId, rollbackError: rollbackError.message });
+      throw new Error("The licence changed, but its audit record failed and automatic rollback also failed. Stop further changes and contact the platform administrator.");
+    }
+    throw new Error("Licence change was rolled back because its audit record could not be saved: " + auditError.message);
+  }
 
   revalidatePath("/platform/licences");
   redirect("/platform/licences?saved=1");
