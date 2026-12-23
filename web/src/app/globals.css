@@ -529,3 +529,128 @@ body{background:#eaf0f8}
 .health-row-action:active{transform:translateY(1px)}
 .health-row-action .health-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
 .health-row-action>svg:last-child{color:#8a98a8;flex:none}
+
+
+/* POCKETDENTAL PRO theme system — Citrus Cream is the new default. */
+html[data-theme="citrus"]{
+  color-scheme:light;
+  --ink:#3b241c;--muted:#806d62;--line:#eadfd3;--brand:#ef7b18;--brand-dark:#512b1e;
+  --brand-soft:#fff0df;--sky:#f5b94f;--surface:#fffdf9;--page:#fbf3e9;
+  --theme-sidebar:#48271d;--theme-sidebar-hover:#65402f;--theme-focus:#f4a33c;
+}
+html[data-theme="spectrum"]{
+  color-scheme:light;
+  --ink:#10283b;--muted:#60727c;--line:#dce7e7;--brand:#a60e35;--brand-dark:#051a2d;
+  --brand-soft:#fff0f1;--sky:#10bbc3;--surface:#ffffff;--page:#f7f7f4;
+  --theme-sidebar:#051a2d;--theme-sidebar-hover:#12394a;--theme-focus:#10bbc3;
+}
+html[data-theme="citrus"] body,html[data-theme="spectrum"] body{background:var(--page);color:var(--ink)}
+html[data-theme="citrus"] .main-area,html[data-theme="citrus"] .page-content,
+html[data-theme="spectrum"] .main-area,html[data-theme="spectrum"] .page-content{background:var(--page)}
+html[data-theme="citrus"] .sidebar,html[data-theme="spectrum"] .sidebar{background:var(--theme-sidebar);border-right-color:var(--theme-sidebar-hover)}
+html[data-theme="citrus"] .brand strong,html[data-theme="spectrum"] .brand strong{color:#fff}
+html[data-theme="citrus"] .brand span{color:#f6b65a}
+html[data-theme="spectrum"] .brand span{color:#10bbc3}
+html[data-theme="citrus"] .brand-mark,html[data-theme="citrus"] .clinic-avatar,html[data-theme="citrus"] .profile-avatar{background:#68402d;color:#ffd39b}
+html[data-theme="spectrum"] .brand-mark,html[data-theme="spectrum"] .clinic-avatar,html[data-theme="spectrum"] .profile-avatar{background:#12394a;color:#10bbc3}
+html[data-theme="citrus"] .clinic-switch,html[data-theme="citrus"] .help-card{background:#563326;border-color:#76503c;color:#fff}
+html[data-theme="spectrum"] .clinic-switch,html[data-theme="spectrum"] .help-card{background:#0c3042;border-color:#245164;color:#fff}
+html[data-theme="citrus"] .clinic-copy span,html[data-theme="citrus"] .profile-row span,
+html[data-theme="spectrum"] .clinic-copy span,html[data-theme="spectrum"] .profile-row span{color:#e0c8b3}
+html[data-theme="citrus"] .nav-label,html[data-theme="spectrum"] .nav-label{color:#d2b7a1}
+html[data-theme="citrus"] .nav-item,html[data-theme="spectrum"] .nav-item{color:#f1e3d8}
+html[data-theme="citrus"] .nav-item:hover,html[data-theme="citrus"] .nav-active{background:#68402d;color:#fff}
+html[data-theme="spectrum"] .nav-item:hover,html[data-theme="spectrum"] .nav-active{background:#12394a;color:#fff}
+html[data-theme="citrus"] .nav-active{box-shadow:inset 3px 0 #f4a33c}
+html[data-theme="spectrum"] .nav-active{box-shadow:inset 3px 0 #10bbc3}
+html[data-theme="citrus"] .help-card strong,html[data-theme="citrus"] .help-card p,
+html[data-theme="spectrum"] .help-card strong,html[data-theme="spectrum"] .help-card p{color:#fff5ec}
+html[data-theme="citrus"] .help-icon,html[data-theme="citrus"] .help-card button{color:#ffd08b}
+html[data-theme="spectrum"] .help-icon,html[data-theme="spectrum"] .help-card button{color:#10bbc3}
+html[data-theme="citrus"] .profile-row,html[data-theme="spectrum"] .profile-row{border-top-color:#76503c}
+html[data-theme="citrus"] .topbar,html[data-theme="spectrum"] .topbar{background:var(--surface);border-bottom-color:var(--line)}
+html[data-theme="citrus"] .crumb b,html[data-theme="citrus"] .welcome-row h1,html[data-theme="citrus"] .panel-head h2,html[data-theme="citrus"] .stat-value,
+html[data-theme="spectrum"] .crumb b,html[data-theme="spectrum"] .welcome-row h1,html[data-theme="spectrum"] .panel-head h2,html[data-theme="spectrum"] .stat-value{color:var(--ink)}
+html[data-theme="citrus"] .welcome-row h1 span{color:#ef7b18}
+html[data-theme="spectrum"] .welcome-row h1 span{color:#a60e35}
+html[data-theme="citrus"] .panel,html[data-theme="citrus"] .stat-card,html[data-theme="citrus"] .patients-card,
+html[data-theme="spectrum"] .panel,html[data-theme="spectrum"] .stat-card,html[data-theme="spectrum"] .patients-card{background:var(--surface);border-color:var(--line);box-shadow:0 5px 18px rgba(73,43,26,.045)}
+html[data-theme="citrus"] .primary-btn,html[data-theme="citrus"] .auth-submit,html[data-theme="citrus"] .patient-submit{background:#ef7b18;border-color:#ef7b18;color:#fff}
+html[data-theme="spectrum"] .primary-btn,html[data-theme="spectrum"] .auth-submit,html[data-theme="spectrum"] .patient-submit{background:#a60e35;border-color:#a60e35;color:#fff}
+html[data-theme="citrus"] .text-btn,html[data-theme="citrus"] .patients-back,html[data-theme="citrus"] .patient-whatsapp-link{color:#d96810}
+html[data-theme="spectrum"] .text-btn,html[data-theme="spectrum"] .patients-back,html[data-theme="spectrum"] .patient-whatsapp-link{color:#a60e35}
+html[data-theme="citrus"] .teal,html[data-theme="citrus"] .q-teal,html[data-theme="citrus"] .activity-icon,html[data-theme="citrus"] .health-symbol{background:#fff0df;color:#b85b16}
+html[data-theme="spectrum"] .teal,html[data-theme="spectrum"] .q-teal,html[data-theme="spectrum"] .activity-icon,html[data-theme="spectrum"] .health-symbol{background:#e5f8f7;color:#07858b}
+html[data-theme="citrus"] .blue,html[data-theme="citrus"] .q-blue{background:#fff5d9;color:#a66a12}
+html[data-theme="spectrum"] .blue,html[data-theme="spectrum"] .q-blue{background:#e8f8fa;color:#087f88}
+html[data-theme="citrus"] .activity-entry-icon{background:#fff0df;color:#b85b16}
+html[data-theme="spectrum"] .activity-entry-icon{background:#e5f8f7;color:#07858b}
+html[data-theme="citrus"] .auth-shell{background:radial-gradient(ellipse at 50% 0%,#fff0df 0%,#fbf3e9 55%,#fbf3e9 100%)}
+html[data-theme="spectrum"] .auth-shell{background:radial-gradient(ellipse at 50% 0%,#e5f8f7 0%,#f7f7f4 55%,#f7f7f4 100%)}
+html[data-theme="citrus"] .patients-shell{background:#fbf3e9;color:#3b241c}
+html[data-theme="spectrum"] .patients-shell{background:#f7f7f4;color:#10283b}
+html[data-theme="citrus"] .auth-mark,html[data-theme="citrus"] .search-picker-chip{background:#fff0df;color:#b85b16}
+html[data-theme="spectrum"] .auth-mark,html[data-theme="spectrum"] .search-picker-chip{background:#e5f8f7;color:#07858b}
+html[data-theme="citrus"] .auth-eyebrow,html[data-theme="citrus"] .auth-links a,html[data-theme="citrus"] .setup-link{color:#d96810}
+html[data-theme="spectrum"] .auth-eyebrow,html[data-theme="spectrum"] .auth-links a,html[data-theme="spectrum"] .setup-link{color:#a60e35}
+html[data-theme="citrus"] .toast{background:#48271d;border-left-color:#f4a33c}
+html[data-theme="spectrum"] .toast{background:#051a2d;border-left-color:#10bbc3}
+html[data-theme="citrus"] button:focus-visible,html[data-theme="citrus"] a:focus-visible,html[data-theme="citrus"] input:focus-visible,html[data-theme="citrus"] select:focus-visible,html[data-theme="citrus"] textarea:focus-visible{outline-color:#ef7b18}
+html[data-theme="spectrum"] button:focus-visible,html[data-theme="spectrum"] a:focus-visible,html[data-theme="spectrum"] input:focus-visible,html[data-theme="spectrum"] select:focus-visible,html[data-theme="spectrum"] textarea:focus-visible{outline-color:#10bbc3}
+
+/* Compact floating theme switcher. */
+.theme-dock{position:fixed;right:22px;bottom:22px;z-index:120;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.theme-dock-button{display:flex;align-items:center;gap:8px;padding:11px 15px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:#48271d;color:#fff;box-shadow:0 8px 28px rgba(35,22,15,.22);font:700 12px "DM Sans",sans-serif;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+html[data-theme="spectrum"] .theme-dock-button{background:#051a2d}
+html[data-theme="navy"] .theme-dock-button{background:#0B1F44}
+.theme-dock-button:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(35,22,15,.28)}
+.theme-menu{width:min(300px,calc(100vw - 28px));padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 16px 48px rgba(20,30,40,.18)}
+.theme-menu-title{display:block;padding:3px 5px 9px;color:var(--ink);font-size:11px;font-weight:800}
+.theme-option{display:flex;align-items:center;gap:10px;width:100%;padding:9px 7px;border:0;border-radius:10px;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+.theme-option:hover,.theme-option.selected{background:var(--brand-soft)}
+.theme-option>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px}
+.theme-option b{font-size:11px}.theme-option small{color:var(--muted);font-size:9px}
+.theme-swatch{width:29px;height:29px;flex:none;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d8d8d8}
+.theme-swatch.citrus{background:linear-gradient(135deg,#512b1e 0 33%,#ef7b18 33% 66%,#fff1df 66%)}
+.theme-swatch.spectrum{background:linear-gradient(135deg,#a60e35 0 25%,#fea24f 25% 50%,#10bbc3 50% 75%,#051a2d 75%)}
+.theme-swatch.navy{background:linear-gradient(135deg,#0b1f44 0 50%,#007bff 50% 75%,#00c6ff 75%)}
+.theme-check{color:var(--brand);font-weight:900}
+
+/* Dental intelligence panel and source-linked research cards. */
+.dental-news-panel{margin:0 0 22px;min-width:0}
+.dental-news-head{align-items:flex-start}
+.news-eyebrow{display:flex;align-items:center;gap:6px;margin-bottom:5px;color:var(--brand);font-size:9px;font-weight:900;letter-spacing:.13em}
+.dental-news-head h2{margin:0 0 4px}
+.news-refresh{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid var(--line);border-radius:10px;background:var(--brand-soft);color:var(--brand);cursor:pointer}
+.news-refresh:hover{transform:rotate(20deg)}
+.news-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 5px}
+.news-tab{padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);font:700 10px "DM Sans",sans-serif;cursor:pointer}
+.news-tab.active{border-color:var(--brand);background:var(--brand);color:#fff}
+.dental-news-list{display:grid}
+.dental-news-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 3px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.dental-news-item:first-child{border-top:0}
+.dental-news-item:hover .news-item-copy strong{color:var(--brand)}
+.dental-news-item>svg{flex:none;color:var(--brand)}
+.news-item-copy{display:flex;min-width:0;flex-direction:column;gap:5px}
+.news-item-copy strong{font-size:12px;line-height:1.45;font-weight:750}
+.news-item-copy small{color:var(--muted);font-size:9px}
+.news-state{display:flex;align-items:center;gap:9px;min-height:75px;color:var(--muted);font-size:11px}
+.news-state button{border:0;background:transparent;color:var(--brand);font-weight:800;cursor:pointer}
+.news-error{color:#a23b32}
+.news-spinner{width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:news-spin .8s linear infinite}
+@keyframes news-spin{to{transform:rotate(360deg)}}
+.news-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:9px}
+.news-foot a{display:inline-flex;align-items:center;gap:4px;color:var(--brand);font-weight:800;text-decoration:none}
+
+/* Gentle colour movement on primary dashboard actions — never a flashing effect. */
+@media(prefers-reduced-motion:no-preference){
+  .primary-btn,.quick-actions button,.theme-dock-button{background-size:180% 180%;transition:transform .2s ease,box-shadow .2s ease,background-position .45s ease}
+  html[data-theme="citrus"] .primary-btn{background-image:linear-gradient(115deg,#e96f12,#f59b35,#d85c14);border:0}
+  html[data-theme="spectrum"] .primary-btn{background-image:linear-gradient(115deg,#a60e35,#e54c52,#f18c34);border:0}
+  html[data-theme="navy"] .primary-btn{background-image:linear-gradient(115deg,#005fd4,#007bff,#00a8e5);border:0}
+  .primary-btn:hover,.quick-actions button:hover{background-position:100% 50%;transform:translateY(-2px)}
+  .quick-actions button{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+  .quick-actions button:hover{box-shadow:0 8px 22px rgba(20,30,40,.08)}
+}
+@media(prefers-reduced-motion:reduce){.news-spinner{animation:none}.theme-dock-button,.news-refresh,.news-tab,.dental-news-item{transition:none}}
+@media(max-width:640px){.theme-dock{right:13px;bottom:13px}.theme-dock-button{padding:10px 13px}.news-foot{align-items:flex-start;flex-direction:column}.dental-news-head{gap:10px}}
