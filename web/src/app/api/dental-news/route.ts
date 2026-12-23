@@ -46,12 +46,12 @@ export async function GET(request: Request) {
     abstractUrl.search = new URLSearchParams({ db: "pubmed", id: ids.join(","), retmode: "xml" }).toString();
     const abstractResponse = await fetch(abstractUrl, { next: { revalidate: 86400 } });
     const abstractXml = abstractResponse.ok ? await abstractResponse.text() : "";
-    const decodeXml = (value: string) => value.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16))).replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code))).replace(/\\s+/g, " ").trim();
+    const decodeXml = (value: string) => value.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16))).replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code))).replace(/\s+/g, " ").trim();
     const abstracts = new Map<string, string>();
-    for (const match of abstractXml.matchAll(/<PubmedArticle>([\\s\\S]*?)<\\/PubmedArticle>/g)) {
+    for (const match of abstractXml.matchAll(/<PubmedArticle>([\s\S]*?)<\/PubmedArticle>/g)) {
       const article = match[1];
-      const id = article.match(/<PMID[^>]*>(\\d+)<\\/PMID>/)?.[1];
-      const parts = [...article.matchAll(/<AbstractText[^>]*>([\\s\\S]*?)<\\/AbstractText>/g)].map((part) => decodeXml(part[1]));
+      const id = article.match(/<PMID[^>]*>(\d+)<\/PMID>/)?.[1];
+      const parts = [...article.matchAll(/<AbstractText[^>]*>([\s\S]*?)<\/AbstractText>/g)].map((part) => decodeXml(part[1]));
       if (id && parts.length) abstracts.set(id, parts.join(" ").slice(0, 520));
     }
     const items = (result.uids ?? []).map((id) => {
