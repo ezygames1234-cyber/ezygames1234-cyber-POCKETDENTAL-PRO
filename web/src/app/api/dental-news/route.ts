@@ -84,7 +84,7 @@ async function getGoogleIndiaDentalNews(): Promise<NewsItem[]> {
     const response = await fetch(feed, { next: { revalidate: 86400 } });
     if (!response.ok) continue;
     const xml = await response.text();
-    for (const [index, match] of [...xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/g)].entries()) {
+    for (const [index, match] of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].entries()) {
       const block = match[1];
       const field = (name: string) => block.match(new RegExp(`<${name}(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)<\\\\/${name}>`, "i"))?.[1] || "";
       const title = xmlText(field("title"));
