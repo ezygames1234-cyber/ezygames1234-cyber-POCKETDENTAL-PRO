@@ -40,9 +40,22 @@ export default async function Home() {
     supabase.from("appointments").select("id", { count: "exact", head: true }).eq("practice_id", practiceId).gte("starts_at", bounds.start).lt("starts_at", bounds.end),
     supabase.from("practice_members").select("id", { count: "exact", head: true }).eq("practice_id", practiceId).eq("is_active", true),
     supabase.from("appointments").select("id, starts_at, status, reason, patients!appointments_patient_same_practice_fk(full_name)").eq("practice_id", practiceId).gte("starts_at", bounds.start).lt("starts_at", bounds.end).order("starts_at", { ascending: true }).limit(6),
+    (supabase as any).from("clinic_activity").select("id, action, entity_type, entity_id, actor_user_id, created_at").eq("practice_id", practiceId).order("created_at", { ascending: false }).limit(8),
+    supabase.from("practice_members").select("user_id, role").eq("practice_id", practiceId).eq("is_active", true),
   ]);
 
-  const roleByUser = new Map((memberRolesResult.data ?? []).map((row) => [row.user_id, row.role]));\n  const activity: ClinicActivityItem[] = (activityResult.data ?? []).map((row: any) => ({\n    ...row, actor_role: row.actor_user_id ? roleByUser.get(row.actor_user_id) ?? "staff" : "staff"\n  }));\n\n  const appointments = (appointmentsResult.data ?? []).map((row) => {
+  const roleByUser = new Map((memberRolesResult.data ?? []).map((row) => [row.user_id, row.role]));
+  const activity: ClinicActivityItem[] = (activityResult.data ?? []).map((row: any) => ({
+    id: row.id,
+    action: row.action,
+    entity_type: row.entity_type,
+    entity_id: row.entity_id,
+    actor_user_id: row.actor_user_id,
+    created_at: row.created_at,
+    actor_role: row.actor_user_id ? roleByUser.get(row.actor_user_id) ?? "staff" : "staff",
+  }));
+
+  const appointments = (appointmentsResult.data ?? []).map((row) => {
     const patient = Array.isArray(row.patients) ? row.patients[0] : row.patients;
     return {
       id: row.id,
@@ -63,6 +76,7 @@ export default async function Home() {
       appointmentCount={appointmentsCountResult.count ?? 0}
       teamCount={membersResult.count ?? 0}
       appointments={appointments}
+      activity={activity}
     />
   );
 }
