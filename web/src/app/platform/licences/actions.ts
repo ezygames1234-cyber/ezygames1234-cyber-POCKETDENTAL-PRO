@@ -55,8 +55,13 @@ export async function createLicensedClinic(formData: FormData) {
 
   const cleanup = async () => {
     const { error } = await admin.from("practices").delete().eq("id", practice.id);
-    if (error) console.error("[ClinicLicence] rollback failed", { practiceId: practice.id, error: error.message });
-    return !error;
+    if (error) {
+      console.error("[ClinicLicence] rollback failed", { practiceId: practice.id, error: error.message });
+      throw new Error(
+        "Automatic clinic rollback failed. Do not retry this clinic creation until the platform administrator verifies clinic " +
+        practice.id + ". Database error: " + error.message
+      );
+    }
   };
   const { error: licenseError } = await admin.from("practice_licenses").insert({
     practice_id: practice.id,
