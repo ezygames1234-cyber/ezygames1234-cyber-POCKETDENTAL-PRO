@@ -19,7 +19,7 @@ async function clinicContext(patientId: string, allowed: string[]) {
     .eq("id", patientId).eq("practice_id", membership.practice_id).is("archived_at", null).maybeSingle();
   if (patientError || !patient) throw new Error("Patient not found in the active clinic.");
   if (!allowed.includes(membership.role)) throw new Error("Your role in this patient's clinic cannot perform this clinical action.");
-  return { supabase, user, practiceId: member.practice_id };
+  return { supabase, user, practiceId: membership.practice_id };
 }
 
 export async function saveToothState(formData: FormData) {
