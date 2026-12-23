@@ -500,3 +500,24 @@ body{background:#eaf0f8}
   }
   .sidebar-bottom{flex:0 0 auto}
 }
+
+
+/* Clinic audit activity feed */
+.activity-panel{min-width:0}
+.activity-list{display:grid;gap:0}
+.activity-entry{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-top:1px solid #edf1f5;min-width:0}
+.activity-entry:first-child{border-top:0}
+.activity-entry-icon{width:29px;height:29px;display:grid;place-items:center;flex:0 0 29px;border-radius:9px;background:#eaf3ff;color:#007BFF}
+.activity-entry-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.activity-entry-copy strong{font-size:11px;color:#0B1F44;font-weight:700}
+.activity-entry-copy span{font-size:9px;color:#718096;line-height:1.45}
+.activity-history-card{margin-bottom:20px}
+.activity-history-list{list-style:none;padding:0;margin:0;display:grid}
+.activity-history-list li{display:flex;align-items:flex-start;gap:12px;padding:14px 2px;border-top:1px solid #edf1f5}
+.activity-history-list li:first-child{border-top:0}
+.activity-history-list li>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.activity-history-list li strong{font-size:12px;color:#0B1F44}
+.activity-history-list li>div>span{font-size:10px;color:#718096}
+.activity-history-card .patients-card-head>svg{color:#007BFF}
+.activity-page{min-height:100vh}
+@media(max-width:640px){.activity-history-list li{padding:12px 0}.activity-history-list li strong{font-size:11px}}
