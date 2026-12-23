@@ -8,7 +8,7 @@ import {
   Activity, CalendarDays, ChevronDown, CircleHelp, ClipboardList, CreditCard, LogOut,
   FileBarChart, FlaskConical, LayoutDashboard, Menu, Package, Plus, Search,
   Settings, ShieldCheck, Smile, Users, Wallet, Bell, ArrowUpRight,
-  X, Palette, Newspaper, RefreshCw, ExternalLink
+  X, Palette, Newspaper, RefreshCw, ExternalLink, Globe2
 } from "lucide-react";
 import { useClinicTheme, type ClinicTheme } from "@/components/theme-provider";
 
@@ -218,7 +218,7 @@ export default function Dashboard({
           </div>
           <section className="panel dental-news-panel">
             <div className="panel-head dental-news-head">
-              <div><div className="news-eyebrow"><Newspaper size={14}/> DENTAL INTELLIGENCE</div><h2>Dental news & innovations</h2><p>Recent publications from PubMed · Original sources, not clinical advice</p></div>
+              <div><div className="news-eyebrow"><Newspaper size={14}/> DENTAL INTELLIGENCE</div><h2>Dental news & innovations</h2><p>{newsRegion === "india" ? "Indian dental headlines from specialist media and multiple publishers" : "Peer-reviewed research from PubMed / MEDLINE and Europe PMC"}</p></div>
               <button type="button" className="news-refresh" onClick={() => setNewsRefresh((value) => value + 1)} aria-label="Refresh dental news" title="Refresh feed"><RefreshCw size={16}/></button>
             </div>
             <div className="news-region-switch" role="group" aria-label="Choose dental news region">
@@ -241,7 +241,7 @@ export default function Dashboard({
                 {newsItems.length > 1 && <div className="dental-news-list">{newsItems.slice(1).map((item) => <a className="dental-news-item" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><span className="news-item-copy"><strong>{item.title}</strong><small>{item.source || item.journal}{item.date ? ` · ${item.date}` : ""}</small></span><ExternalLink size={15} aria-hidden="true"/></a>)}</div>}
               </> :
               <div className="news-state">No matching publications were returned for this category.</div>}
-            <div className="news-foot"><span>{newsUpdatedAt ? `Updated daily · checked ${new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(newsUpdatedAt))}` : "Updated daily when the feed is requested"}</span><a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener noreferrer">{newsRegion === "india" ? "Open Dental Tribune India" : "Sources: PubMed · Europe PMC"} <ArrowUpRight size={13}/></a></div>
+            <div className="news-foot"><span>{newsUpdatedAt ? `Updated daily · checked ${new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(newsUpdatedAt))}` : "Updated daily when the feed is requested"}</span><a href={newsRegion === "india" ? "https://in.dental-tribune.com/news/" : "https://pubmed.ncbi.nlm.nih.gov/"} target="_blank" rel="noopener noreferrer">{newsRegion === "india" ? "Open Indian dental news" : "Sources: PubMed · Europe PMC"} <ArrowUpRight size={13}/></a></div>
           </section>
 
           <footer className="page-footer"><span>Product of <a href="https://www.svanamsofts.com" target="_blank" rel="noopener noreferrer">www.svanamsofts.com</a> · © 2026 POCKETDENTAL PRO</span><span>Designed for better clinic care <span className="footer-heart">♥</span></span></footer>
