@@ -201,3 +201,37 @@ There was earlier user feedback that the requested implementation was not visibl
 - **Production-deployed:** only after explicit user approval and verified production deployment.
 
 Never conflate these states.
+
+
+## 11. Latest invitation-email rate-limit issue (2026-12-24)
+
+### Current observed result
+- The latest code change added clinic-provisioning failure diagnostics:
+  - `0814c74a6abd54213f3d08d697f91a1feee70d61` — add safe stage/code/message diagnostics for clinic provisioning failures.
+  - `71920aadab9187121a5e9c4fc63833ea941e1273` — catch clinic-creation action failures and return a readable error to the platform licences page while preserving Next.js redirect behavior.
+  - `cca3985987b1b73ec2ae59f5dcb974462de91760` — show the returned clinic-creation error on the platform licences page.
+- CI run `51448857745` passed for exact head SHA `cca3985987b1b73ec2ae59f5dcb974462de91760`.
+- Staging deployment run `51449522248` completed successfully for that same SHA:
+  https://github.com/ezygames1234-cyber/ezygames1234-cyber-POCKETDENTAL-PRO/actions/runs/51449522248
+- User tested clinic creation and the page displayed:
+  `Clinic creation failed. Clinic was rolled back because the owner invitation could not be sent: email rate limit exceeded. No further attempt is needed until this message is reviewed.`
+- This confirms the provisioning flow reached Supabase Auth's owner-invitation email send step. The email send was rejected due to a rate limit, and the current cleanup path rolled back the newly created clinic. Do not assume a clinic from this failed attempt exists; do not repeat clinic creation until checking the clinic list first.
+- The email limit is a temporary Auth email-delivery/provider limit, not a limit on clinic count or licence duration. Exact reset timing for this project/provider has not been independently verified. The user was advised to wait before another attempt and to configure custom SMTP for reliable invitations.
+
+### Important next engineering decision
+- Review `web/src/app/platform/licences/actions.ts` around clinic provisioning, invitation-row creation, `inviteUserByEmail`, and `cleanup()`.
+- Current behavior deletes the clinic/licence/invitation if the Auth invitation email cannot be sent. Consider changing this safely so a transient email-delivery failure does **not** destroy a successfully created clinic and licence: retain the pending invitation record, show a clear “clinic created; invitation email pending” warning, and provide a deliberate resend path after email delivery is restored.
+- Before changing this behavior, inspect the full transaction/order and database constraints, ensure pending invitations cannot create duplicate clinics or duplicate memberships, and add tests. Do not silently leave a partially provisioned clinic without clear status.
+- Do not ask the user to create the same clinic again. First inspect the staging clinic list and confirm whether any record remains from the failed attempt.
+
+### Email provider / operational boundary
+- Custom SMTP is configured in the **staging Supabase Auth project settings**, not by putting SMTP credentials into application source code.
+- A provider account and verified sender domain may be needed. Never ask the user to paste SMTP passwords, API keys, or service-role keys into chat. Guide the user through the provider dashboard and Supabase settings one step at a time; use secure secret-entry fields only.
+- Keep all email-provider work limited to staging project `pocketdental-pro-staging`. Do not modify production Supabase project `pocketdental-pro`.
+- Do not retry invitations repeatedly while the rate limit is active. Do not claim an exact reset time unless verified from the active provider/project settings.
+
+### Next action
+1. Inspect the current staging clinic list before any retry.
+2. Inspect and improve the provisioning/invitation failure handling as described above, with tests and CI.
+3. Configure custom SMTP for staging, then send one controlled test invitation.
+4. Verify the one-time invitation callback and private password-setup flow end-to-end. Each doctor must use their own account/password; never share passwords.
