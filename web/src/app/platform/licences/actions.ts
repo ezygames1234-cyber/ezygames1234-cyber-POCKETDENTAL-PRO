@@ -67,12 +67,22 @@ export async function createLicensedClinic(formData: FormData) {
     throw new Error("Clinic was not licensed: " + licenseError.message);
   }
 
-  const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-  if (usersError) {
-    await cleanup();
-    throw new Error("Could not check whether the clinic owner already has a PocketDental account: " + usersError.message);
+  let existingUser: { id: string; email?: string } | undefined;
+  let userPage = 1;
+  while (true) {
+    const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({
+      page: userPage,
+      perPage: 1000
+    });
+    if (usersError) {
+      await cleanup();
+      throw new Error("Could not check whether the clinic owner already has a PocketDental account: " + usersError.message);
+    }
+
+    existingUser = authUsers.users.find(item => item.email?.toLowerCase() === email);
+    if (existingUser || !authUsers.nextPage) break;
+    userPage = authUsers.nextPage;
   }
-  const existingUser = authUsers.users.find(item => item.email?.toLowerCase() === email);
 
   if (existingUser) {
     const { error: memberError } = await admin.from("practice_members").insert({
