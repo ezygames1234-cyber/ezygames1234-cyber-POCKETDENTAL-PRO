@@ -11,6 +11,10 @@ export type ClinicActivityItem = {
 const actionLabels: Record<string, string> = {
   patient_registered: "Registered a patient",
   patient_updated: "Updated a patient record",
+  clinical_note_added: "Added a clinical note",
+  tooth_chart_updated: "Updated the dental chart",
+  tooth_surface_items_saved: "Saved tooth-surface findings",
+  radiograph_uploaded: "Uploaded a dental radiograph",
   appointment_created: "Created an appointment",
   appointment_status_updated: "Updated appointment status",
   invoice_created: "Created an invoice",
@@ -30,6 +34,7 @@ const actionLabels: Record<string, string> = {
   branch_created: "Created a clinic branch",
   staff_membership_updated: "Updated staff access",
   staff_invitation_accepted: "A staff invitation was accepted",
+  staff_membership_updated: "Updated staff access",
 };
 
 export function activityLabel(action: string, entityType: string) {
