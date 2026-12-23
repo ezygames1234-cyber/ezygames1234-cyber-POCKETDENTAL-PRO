@@ -27,7 +27,7 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
     if (multiple) {
       setSelected(current => current.includes(value) ? current : [...current, value]);
       setQuery("");
-      setOpen(true);
+      setOpen(false);
     } else {
       setSelected([value]);
       setQuery(value);
@@ -47,6 +47,7 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
       <input id={name + "-search"} type="text" autoComplete="off" maxLength={maxLength}
         value={query} placeholder={placeholder}
         onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
         onChange={event => { setQuery(event.target.value); setOpen(true); if (!multiple) setSelected([event.target.value]); }}
         onKeyDown={event => {
           if (event.key === "Enter") {
@@ -66,6 +67,6 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
       </div>}
     </div>
     {hint && <small className="field-hint">{hint}</small>}
-    {multiple && <small className="field-hint">Choose one or more suggestions. Press Enter or use “Add” to include a custom work type.</small>}
+    {multiple && <small className="field-hint">Select a work type, then reopen the list to add another. Custom work types are supported.</small>}
   </div>;
 }
