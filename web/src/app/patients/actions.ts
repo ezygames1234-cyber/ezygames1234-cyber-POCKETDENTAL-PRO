@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getActivePractice } from "@/lib/active-practice";
 
 export async function registerPatient(formData: FormData) {
   const fullName = String(formData.get("full_name") ?? "").trim();
@@ -23,10 +24,8 @@ export async function registerPatient(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: member, error: memberError } = await supabase.from("practice_members")
-    .select("practice_id, role").eq("user_id", user.id).eq("is_active", true)
-    .eq("practice_id", requestedPracticeId).maybeSingle();
-  if (memberError || !member || !["owner","admin","dentist","assistant","receptionist"].includes(member.role)) {
+  const { membership: member } = await getActivePractice(supabase, user.id);
+  if (!member || member.practice_id !== requestedPracticeId || !["owner","admin","dentist","assistant","receptionist"].includes(member.role)) {
     throw new Error("Your account does not have patient-registration access to the selected clinic. Please switch clinics and retry.");
   }
   // Stop an accidental repeat submission for the same patient while allowing
