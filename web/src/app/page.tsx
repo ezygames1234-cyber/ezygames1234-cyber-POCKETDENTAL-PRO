@@ -40,7 +40,7 @@ export default async function Home() {
     supabase.from("appointments").select("id", { count: "exact", head: true }).eq("practice_id", practiceId).gte("starts_at", bounds.start).lt("starts_at", bounds.end),
     supabase.from("practice_members").select("id", { count: "exact", head: true }).eq("practice_id", practiceId).eq("is_active", true),
     supabase.from("appointments").select("id, starts_at, status, reason, patients!appointments_patient_same_practice_fk(full_name)").eq("practice_id", practiceId).gte("starts_at", bounds.start).lt("starts_at", bounds.end).order("starts_at", { ascending: true }).limit(6),
-    (supabase as any).from("clinic_activity").select("id, action, entity_type, entity_id, actor_user_id, created_at").eq("practice_id", practiceId).order("created_at", { ascending: false }).limit(8),
+    (supabase as any).from("clinic_activity").select("id, action, entity_type, entity_id, actor_user_id, created_at").eq("practice_id", practiceId).order("created_at", { ascending: false }).limit(5),
     supabase.from("practice_members").select("user_id, role").eq("practice_id", practiceId).eq("is_active", true),
   ]);
 
