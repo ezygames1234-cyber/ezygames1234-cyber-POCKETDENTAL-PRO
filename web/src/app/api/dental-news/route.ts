@@ -7,64 +7,121 @@ const categories: Record<string, string> = {
   research: '(dentistry OR oral health) AND (clinical trial OR systematic review OR research OR guideline)',
 };
 
+type NewsItem = {
+  id: string;
+  title: string;
+  summary: string;
+  date: string;
+  journal: string;
+  source: string;
+  url: string;
+};
+
 type PubMedSummary = {
-  uid?: string;
   title?: string;
   pubdate?: string;
   fulljournalname?: string;
   source?: string;
 };
 
+function xmlText(value: string) {
+  return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/\s+/g, " ").trim();
+}
+
+async function getPubMed(term: string): Promise<NewsItem[]> {
+  const searchUrl = new URL("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi");
+  searchUrl.search = new URLSearchParams({ db: "pubmed", term, retmode: "json", retmax: "7", sort: "date", datetype: "pdat", reldate: "730" }).toString();
+  const searchResponse = await fetch(searchUrl, { next: { revalidate: 86400 } });
+  if (!searchResponse.ok) throw new Error("PubMed unavailable");
+  const searchData = await searchResponse.json() as { esearchresult?: { idlist?: string[] } };
+  const ids = searchData.esearchresult?.idlist ?? [];
+  if (!ids.length) return [];
+  const [summaryResponse, abstractResponse] = await Promise.all([
+    fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?" + new URLSearchParams({ db: "pubmed", id: ids.join(","), retmode: "json" }), { next: { revalidate: 86400 } }),
+    fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?" + new URLSearchParams({ db: "pubmed", id: ids.join(","), retmode: "xml" }), { next: { revalidate: 86400 } }),
+  ]);
+  if (!summaryResponse.ok) throw new Error("PubMed summaries unavailable");
+  const summaryData = await summaryResponse.json() as { result?: { uids?: string[]; [key: string]: unknown } };
+  const result = summaryData.result ?? {};
+  const xml = abstractResponse.ok ? await abstractResponse.text() : "";
+  const abstracts = new Map<string, string>();
+  for (const match of xml.matchAll(/<PubmedArticle>([\s\S]*?)<\/PubmedArticle>/g)) {
+    const id = match[1].match(/<PMID[^>]*>(\d+)<\/PMID>/)?.[1];
+    const parts = [...match[1].matchAll(/<AbstractText[^>]*>([\s\S]*?)<\/AbstractText>/g)].map((part) => xmlText(part[1]));
+    if (id && parts.length) abstracts.set(id, parts.join(" ").slice(0, 480));
+  }
+  return (result.uids ?? []).flatMap((id) => {
+    const item = result[id] as PubMedSummary | undefined;
+    return item ? [{ id: "pubmed-" + id, title: item.title || "Dental research publication", summary: abstracts.get(id) || "Open the original record for the abstract and study details.", date: item.pubdate || "", journal: item.fulljournalname || item.source || "PubMed", source: "PubMed / MEDLINE", url: `https://pubmed.ncbi.nlm.nih.gov/${id}/` }] : [];
+  });
+}
+
+async function getEuropePmc(term: string): Promise<NewsItem[]> {
+  const url = new URL("https://www.ebi.ac.uk/europepmc/webservices/rest/search");
+  url.search = new URLSearchParams({ query: term + " AND FIRST_PDATE:[NOW-2Y TO NOW]", format: "json", pageSize: "7", sort: "FIRST_PDATE_D desc" }).toString();
+  const response = await fetch(url, { next: { revalidate: 86400 } });
+  if (!response.ok) throw new Error("Europe PMC unavailable");
+  const data = await response.json() as { resultList?: { result?: Array<{ id?: string; title?: string; authorString?: string; journalTitle?: string; journalInfo?: { journal?: { title?: string } }; firstPublicationDate?: string; abstractText?: string; pmcid?: string; pmid?: string; doi?: string }> } };
+  return (data.resultList?.result ?? []).flatMap((item) => {
+    const id = item.pmid || item.pmcid || item.doi || item.id;
+    if (!id || !item.title) return [];
+    const url = item.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${item.pmid}/` : item.pmcid ? `https://europepmc.org/articles/${item.pmcid}` : item.doi ? `https://doi.org/${item.doi}` : `https://europepmc.org/article/MED/${id}`;
+    return [{ id: "epmc-" + id, title: item.title, summary: (item.abstractText || "Open the Europe PMC record for the abstract and publication details.").replace(/<[^>]+>/g, " ").slice(0, 480), date: item.firstPublicationDate || "", journal: item.journalInfo?.journal?.title || item.journalTitle || "Europe PMC", source: "Europe PMC", url }];
+  });
+}
+
+async function getIndianDentalNews(): Promise<NewsItem[]> {
+  const feeds = [
+    "https://in.dental-tribune.com/article-category/news/feed/",
+    "https://in.dental-tribune.com/feed/",
+  ];
+  let lastError: unknown;
+  for (const feed of feeds) {
+    try {
+      const response = await fetch(feed, { headers: { "User-Agent": "PocketDentalPro/1.0 (dental news reader)" }, next: { revalidate: 86400 } });
+      if (!response.ok) throw new Error("Dental Tribune India feed unavailable");
+      const xml = await response.text();
+      const entries = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
+      const items = entries.slice(0, 12).flatMap((entry, index) => {
+        const block = entry[1];
+        const field = (name: string) => block.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`, "i"))?.[1] || "";
+        const title = xmlText(field("title"));
+        const link = xmlText(field("link"));
+        if (!title || !/^https:\/\/in\.dental-tribune\.com\//i.test(link)) return [];
+        const description = xmlText(field("description"));
+        const date = xmlText(field("pubDate"));
+        const guid = xmlText(field("guid")) || link || String(index);
+        return [{ id: "india-" + guid, title, summary: description.slice(0, 480) || "Open the original Indian dental news report for full details.", date, journal: "Dental Tribune India", source: "Dental Tribune India", url: link }];
+      });
+      if (items.length) return items;
+    } catch (error) { lastError = error; }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Indian dental news feed unavailable");
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
+  const region = (searchParams.get("region") || "global").toLowerCase();
   const category = (searchParams.get("category") || "latest").toLowerCase();
-  const term = categories[category] || categories.latest;
-  try {
-    const searchUrl = new URL("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi");
-    searchUrl.search = new URLSearchParams({
-      db: "pubmed",
-      term,
-      retmode: "json",
-      retmax: "8",
-      sort: "date",
-    }).toString();
-    const searchResponse = await fetch(searchUrl, { next: { revalidate: 86400 } });
-    if (!searchResponse.ok) throw new Error("Research index is temporarily unavailable");
-    const searchData = await searchResponse.json() as { esearchresult?: { idlist?: string[] } };
-    const ids = searchData.esearchresult?.idlist ?? [];
-    if (!ids.length) return NextResponse.json({ items: [], updatedAt: new Date().toISOString(), source: "PubMed" });
-
-    const summaryUrl = new URL("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi");
-    summaryUrl.search = new URLSearchParams({ db: "pubmed", id: ids.join(","), retmode: "json" }).toString();
-    const summaryResponse = await fetch(summaryUrl, { next: { revalidate: 86400 } });
-    if (!summaryResponse.ok) throw new Error("Research summaries are temporarily unavailable");
-    const summaryData = await summaryResponse.json() as { result?: { uids?: string[]; [key: string]: unknown } };
-    const result = summaryData.result ?? {};
-    const abstractUrl = new URL("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi");
-    abstractUrl.search = new URLSearchParams({ db: "pubmed", id: ids.join(","), retmode: "xml" }).toString();
-    const abstractResponse = await fetch(abstractUrl, { next: { revalidate: 86400 } });
-    const abstractXml = abstractResponse.ok ? await abstractResponse.text() : "";
-    const decodeXml = (value: string) => value.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16))).replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code))).replace(/\s+/g, " ").trim();
-    const abstracts = new Map<string, string>();
-    for (const match of abstractXml.matchAll(/<PubmedArticle>([\s\S]*?)<\/PubmedArticle>/g)) {
-      const article = match[1];
-      const id = article.match(/<PMID[^>]*>(\d+)<\/PMID>/)?.[1];
-      const parts = [...article.matchAll(/<AbstractText[^>]*>([\s\S]*?)<\/AbstractText>/g)].map((part) => decodeXml(part[1]));
-      if (id && parts.length) abstracts.set(id, parts.join(" ").slice(0, 520));
+  if (region === "india") {
+    try {
+      const items = await getIndianDentalNews();
+      return NextResponse.json({ items, updatedAt: new Date().toISOString(), sources: ["Dental Tribune India"], region: "india" });
+    } catch {
+      return NextResponse.json({ error: "Indian dental news is temporarily unavailable. Please retry shortly.", items: [], sources: ["Dental Tribune India"] }, { status: 503 });
     }
-    const items = (result.uids ?? []).map((id) => {
-      const item = result[id] as PubMedSummary | undefined;
-      return item ? {
-        id,
-        title: item.title || "Dental research publication",
-        summary: abstracts.get(id) || "Open the original PubMed record to review the abstract, study methods and findings.",
-        date: item.pubdate || "",
-        journal: item.fulljournalname || item.source || "PubMed",
-        url: `https://pubmed.ncbi.nlm.nih.gov/${id}/`,
-      } : null;
-    }).filter((item): item is NonNullable<typeof item> => Boolean(item));
-    return NextResponse.json({ items, updatedAt: new Date().toISOString(), source: "PubMed" });
-  } catch {
-    return NextResponse.json({ error: "The dental research feed could not be refreshed. Please try again later." }, { status: 503 });
   }
+  const term = categories[category] || categories.latest;
+  const europeTerm = category === "latest" ? '(DENT OR "dental medicine" OR dentistry OR "oral health")' : term;
+  const settled = await Promise.allSettled([getPubMed(term), getEuropePmc(europeTerm)]);
+  const items = settled.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+  const unique = [...new Map(items.map((item) => [item.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), item])).values()]
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 10);
+  if (!unique.length) return NextResponse.json({ error: "Dental research sources are temporarily unavailable. Please try again later.", items: [], sources: ["PubMed / MEDLINE", "Europe PMC"] }, { status: 503 });
+  return NextResponse.json({ items: unique, updatedAt: new Date().toISOString(), sources: ["PubMed / MEDLINE", "Europe PMC"], region: "global" });
 }
