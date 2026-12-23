@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { activityActor, activityLabel, formatActivityDate, type ClinicActivityItem } from "@/lib/activity";
@@ -8,8 +8,9 @@ import {
   Activity, CalendarDays, ChevronDown, CircleHelp, ClipboardList, CreditCard, LogOut,
   FileBarChart, FlaskConical, LayoutDashboard, Menu, Package, Plus, Search,
   Settings, ShieldCheck, Smile, Users, Wallet, Bell, ArrowUpRight,
-  X
+  X, Palette, Newspaper, RefreshCw, ExternalLink
 } from "lucide-react";
+import { useClinicTheme, type ClinicTheme } from "@/components/theme-provider";
 
 const nav = [
   { label: "Workspace", items: [
@@ -31,6 +32,8 @@ const nav = [
     { name: "Settings", icon: Settings }
   ]}
 ];
+
+type DentalNewsItem = { id: string; title: string; date: string; journal: string; url: string };
 
 type Appointment = {
   id: string;
@@ -73,6 +76,31 @@ export default function Dashboard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState("");
+  const { theme, setTheme } = useClinicTheme();
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const [newsCategory, setNewsCategory] = useState("latest");
+  const [newsItems, setNewsItems] = useState<DentalNewsItem[]>([]);
+  const [newsLoading, setNewsLoading] = useState(true);
+  const [newsError, setNewsError] = useState("");
+  const [newsUpdatedAt, setNewsUpdatedAt] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setNewsLoading(true);
+    setNewsError("");
+    fetch(`/api/dental-news?category=${newsCategory}`, { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Dental news is temporarily unavailable.");
+        setNewsItems(payload.items ?? []);
+        setNewsUpdatedAt(payload.updatedAt ?? "");
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name !== "AbortError") setNewsError(error.message);
+      })
+      .finally(() => { if (!controller.signal.aborted) setNewsLoading(false); });
+    return () => controller.abort();
+  }, [newsCategory]);
 
   function choose(name: string) {
     setActive(name);
@@ -173,6 +201,21 @@ export default function Dashboard({
             </section>
           </div>
 
+          <section className="panel dental-news-panel">
+            <div className="panel-head dental-news-head">
+              <div><div className="news-eyebrow"><Newspaper size={14}/> DENTAL INTELLIGENCE</div><h2>Dental news & innovations</h2><p>Recent publications from PubMed · Original sources, not clinical advice</p></div>
+              <button type="button" className="news-refresh" onClick={() => setNewsCategory((value) => value)} aria-label="Refresh dental news" title="Refresh feed"><RefreshCw size={16}/></button>
+            </div>
+            <div className="news-tabs" role="tablist" aria-label="Dental news categories">
+              {[["latest","Latest"],["treatment","Treatment"],["technology","Technology"],["research","Research"]].map(([value,label]) => <button key={value} type="button" role="tab" aria-selected={newsCategory === value} className={newsCategory === value ? "news-tab active" : "news-tab"} onClick={() => setNewsCategory(value)}>{label}</button>)}
+            </div>
+            {newsLoading ? <div className="news-state"><span className="news-spinner"/> Loading recent dental publications…</div> :
+              newsError ? <div className="news-state news-error">{newsError} <button type="button" onClick={() => setNewsCategory((value) => value)}>Try again</button></div> :
+              newsItems.length ? <div className="dental-news-list">{newsItems.map((item) => <a className="dental-news-item" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><span className="news-item-copy"><strong>{item.title}</strong><small>{item.journal}{item.date ? ` · ${item.date}` : ""}</small></span><ExternalLink size={15} aria-hidden="true"/></a>)}</div> :
+              <div className="news-state">No matching publications were returned for this category.</div>}
+            <div className="news-foot"><span>{newsUpdatedAt ? `Feed checked ${new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(newsUpdatedAt))}` : "Updated daily when the feed is requested"}</span><a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener noreferrer">Explore PubMed <ArrowUpRight size={13}/></a></div>
+          </section>
+
           <div className="bottom-grid">
             <section className="panel quick-panel"><div className="panel-head"><div><h2>Clinic modules</h2><p>Open a section to see its implementation status</p></div></div><div className="quick-actions">
               <button onClick={() => choose("Patients")}><span className="quick-icon q-teal"><Users size={18}/></span><b>Patients</b><small>Patient registration and records</small></button>
@@ -190,6 +233,14 @@ export default function Dashboard({
         </div>
       </section>
       {toast && <div className="toast" role="status">{toast}<button onClick={() => setToast("")} aria-label="Dismiss"><X size={15}/></button></div>}
+      <div className="theme-dock">
+        {themeMenuOpen && <div className="theme-menu" role="group" aria-label="Choose dashboard theme">
+          <span className="theme-menu-title">Choose a colour theme</span>
+          {([["citrus","Citrus cream","Warm cream · orange · chocolate"],["spectrum","Modern spectrum","Crimson · orange · aqua · navy"],["navy","Clinical blue","Deep navy · blue · sky"]] as [ClinicTheme,string,string][]).map(([value,label,description]) => <button key={value} type="button" className={theme === value ? "theme-option selected" : "theme-option"} onClick={() => { setTheme(value); setThemeMenuOpen(false); }}><span className={`theme-swatch ${value}`}/><span><b>{label}</b><small>{description}</small></span>{theme === value && <span className="theme-check">✓</span>}</button>)}
+        </div>}
+        <button type="button" className="theme-dock-button" onClick={() => setThemeMenuOpen((open) => !open)} aria-expanded={themeMenuOpen} aria-label="Open colour theme selector" title="Change colour theme"><Palette size={19}/><span>Theme</span></button>
+      </div>
+
     </main>
   );
 }
