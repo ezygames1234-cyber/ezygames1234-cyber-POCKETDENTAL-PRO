@@ -83,6 +83,7 @@ export default function Dashboard({
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState("");
   const [newsUpdatedAt, setNewsUpdatedAt] = useState("");
+  const [newsRefresh, setNewsRefresh] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -100,7 +101,7 @@ export default function Dashboard({
       })
       .finally(() => { if (!controller.signal.aborted) setNewsLoading(false); });
     return () => controller.abort();
-  }, [newsCategory]);
+  }, [newsCategory, newsRefresh]);
 
   function choose(name: string) {
     setActive(name);
@@ -204,13 +205,13 @@ export default function Dashboard({
           <section className="panel dental-news-panel">
             <div className="panel-head dental-news-head">
               <div><div className="news-eyebrow"><Newspaper size={14}/> DENTAL INTELLIGENCE</div><h2>Dental news & innovations</h2><p>Recent publications from PubMed · Original sources, not clinical advice</p></div>
-              <button type="button" className="news-refresh" onClick={() => setNewsCategory((value) => value)} aria-label="Refresh dental news" title="Refresh feed"><RefreshCw size={16}/></button>
+              <button type="button" className="news-refresh" onClick={() => setNewsRefresh((value) => value + 1)} aria-label="Refresh dental news" title="Refresh feed"><RefreshCw size={16}/></button>
             </div>
             <div className="news-tabs" role="tablist" aria-label="Dental news categories">
               {[["latest","Latest"],["treatment","Treatment"],["technology","Technology"],["research","Research"]].map(([value,label]) => <button key={value} type="button" role="tab" aria-selected={newsCategory === value} className={newsCategory === value ? "news-tab active" : "news-tab"} onClick={() => setNewsCategory(value)}>{label}</button>)}
             </div>
             {newsLoading ? <div className="news-state"><span className="news-spinner"/> Loading recent dental publications…</div> :
-              newsError ? <div className="news-state news-error">{newsError} <button type="button" onClick={() => setNewsCategory((value) => value)}>Try again</button></div> :
+              newsError ? <div className="news-state news-error">{newsError} <button type="button" onClick={() => setNewsRefresh((value) => value + 1)}>Try again</button></div> :
               newsItems.length ? <div className="dental-news-list">{newsItems.map((item) => <a className="dental-news-item" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><span className="news-item-copy"><strong>{item.title}</strong><small>{item.journal}{item.date ? ` · ${item.date}` : ""}</small></span><ExternalLink size={15} aria-hidden="true"/></a>)}</div> :
               <div className="news-state">No matching publications were returned for this category.</div>}
             <div className="news-foot"><span>{newsUpdatedAt ? `Feed checked ${new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(newsUpdatedAt))}` : "Updated daily when the feed is requested"}</span><a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener noreferrer">Explore PubMed <ArrowUpRight size={13}/></a></div>
