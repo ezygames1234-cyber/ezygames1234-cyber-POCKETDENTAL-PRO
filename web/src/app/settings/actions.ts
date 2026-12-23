@@ -3,22 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getActivePractice } from "@/lib/active-practice";
 
 async function getManagerContext() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: membership, error } = await supabase
-    .from("practice_members")
-    .select("practice_id, role")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .in("role", ["owner", "admin"])
-    .limit(1)
-    .maybeSingle();
-
-  if (error || !membership) throw new Error("Only an active clinic owner or administrator can change clinic settings.");
+  const { membership } = await getActivePractice(supabase, user.id);
+  if (!membership || !["owner", "admin"].includes(membership.role)) {
+    throw new Error("Only an active clinic owner or administrator can change the selected clinic settings.");
+  }
   return { supabase, user, practiceId: membership.practice_id };
 }
 
