@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 
-export const runtime = "edge";
-
 const categories: Record<string, string> = {
   latest: '(dentistry OR dental OR oral health) AND (clinical OR treatment OR technology OR innovation)',
   treatment: '(dentistry OR dental) AND (treatment OR implant OR endodontic OR orthodontic OR periodontic OR restorative)',
