@@ -34,7 +34,6 @@ const actionLabels: Record<string, string> = {
   branch_created: "Created a clinic branch",
   staff_membership_updated: "Updated staff access",
   staff_invitation_accepted: "A staff invitation was accepted",
-  staff_membership_updated: "Updated staff access",
 };
 
 export function activityLabel(action: string, entityType: string) {
