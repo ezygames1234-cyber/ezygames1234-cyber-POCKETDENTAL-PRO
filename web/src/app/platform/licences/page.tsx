@@ -13,7 +13,7 @@ function formatDate(value: string | null) {
 export default async function PlatformLicencesPage({
   searchParams
 }: {
-  searchParams: Promise<{ created?: string; saved?: string }>;
+  searchParams: Promise<{ created?: string; saved?: string; error?: string }>;
 }) {
   const auth = await createClient();
   const { data: { user }, error } = await auth.auth.getUser();
@@ -84,6 +84,7 @@ export default async function PlatformLicencesPage({
 
     {params.created && <div className="patients-success" role="status">Clinic created and licence assigned. If the owner was new to PocketDental, an invitation email was sent.</div>}
     {params.saved && <div className="patients-success" role="status">Clinic licence updated successfully.</div>}
+    {params.error && <div className="patients-error" role="alert"><strong>Clinic creation failed.</strong><p>{params.error}</p><p>No further attempt is needed until this message is reviewed.</p></div>}
 
     <section className="patients-card">
       <div className="patients-card-head"><div><h2>Create a clinic and assign its licence</h2>
