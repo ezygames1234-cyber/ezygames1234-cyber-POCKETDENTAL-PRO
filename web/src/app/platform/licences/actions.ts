@@ -7,6 +7,18 @@ import { createClient } from "@/lib/supabase/server";
 
 const allowedDurations = [3, 6, 9, 12];
 
+function logClinicProvisioningFailure(stage: string, error: unknown) {
+  const value = error && typeof error === "object" ? error as Record<string, unknown> : {};
+  console.error("[ClinicLicence] provisioning step failed", {
+    stage,
+    code: typeof value.code === "string" ? value.code : undefined,
+    message: typeof value.message === "string" ? value.message : error instanceof Error ? error.message : "Unknown error",
+    details: typeof value.details === "string" ? value.details : undefined,
+    hint: typeof value.hint === "string" ? value.hint : undefined
+  });
+}
+
+
 function addCalendarMonths(from: Date, months: number) {
   const result = new Date(from);
   const day = result.getUTCDate();
@@ -51,7 +63,10 @@ export async function createLicensedClinic(formData: FormData) {
 
   const { data: practice, error: practiceError } = await admin
     .from("practices").insert({ name }).select("id").single();
-  if (practiceError || !practice) throw new Error(practiceError?.message ?? "Clinic creation failed.");
+  if (practiceError || !practice) {
+    logClinicProvisioningFailure("insert_practice", practiceError ?? new Error("No clinic row returned"));
+    throw new Error(practiceError?.message ?? "Clinic creation failed.");
+  }
 
   const cleanup = async () => {
     const { error } = await admin.from("practices").delete().eq("id", practice.id);
@@ -72,6 +87,7 @@ export async function createLicensedClinic(formData: FormData) {
     created_by: user.id
   });
   if (licenseError) {
+    logClinicProvisioningFailure("insert_practice_license", licenseError);
     await cleanup();
     throw new Error("Clinic was not licensed: " + licenseError.message);
   }
@@ -84,6 +100,7 @@ export async function createLicensedClinic(formData: FormData) {
       perPage: 1000
     });
     if (usersError) {
+      logClinicProvisioningFailure("list_auth_users", usersError);
       await cleanup();
       throw new Error("Could not check whether the clinic owner already has a PocketDental account: " + usersError.message);
     }
@@ -98,6 +115,7 @@ export async function createLicensedClinic(formData: FormData) {
       practice_id: practice.id, user_id: existingUser.id, role: "owner", is_active: true
     });
     if (memberError) {
+      logClinicProvisioningFailure("insert_owner_membership", memberError);
       await cleanup();
       throw new Error("Could not attach the existing account as clinic owner: " + memberError.message);
     }
@@ -110,6 +128,7 @@ export async function createLicensedClinic(formData: FormData) {
         details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
       });
       if (auditError) {
+        logClinicProvisioningFailure("insert_audit_log", auditError);
         await cleanup();
         throw new Error("Clinic creation was rolled back because its audit record could not be saved: " + auditError.message);
       }
@@ -125,6 +144,7 @@ export async function createLicensedClinic(formData: FormData) {
       }).select("id").single();
 
     if (invitationError || !invitation) {
+      logClinicProvisioningFailure("insert_practice_invitation", invitationError ?? new Error("No invitation row returned"));
       await cleanup();
       throw new Error("Could not create the owner invitation: " + (invitationError?.message ?? "No invitation returned."));
     }
@@ -144,6 +164,7 @@ export async function createLicensedClinic(formData: FormData) {
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
     if (!siteUrl) {
+      logClinicProvisioningFailure("missing_site_url", new Error("NEXT_PUBLIC_SITE_URL is not configured"));
       await cleanup();
       throw new Error("NEXT_PUBLIC_SITE_URL is missing; the clinic was rolled back.");
     }
@@ -151,6 +172,7 @@ export async function createLicensedClinic(formData: FormData) {
     try {
       redirectTo = new URL("/auth/callback?next=/team", siteUrl).toString();
     } catch (error) {
+      logClinicProvisioningFailure("build_invitation_redirect_url", error);
       await cleanup();
       throw new Error("Clinic was rolled back because the invitation URL is invalid: " + (error instanceof Error ? error.message : "Invalid URL"));
     }
@@ -159,6 +181,7 @@ export async function createLicensedClinic(formData: FormData) {
       data: { practice_invitation_id: invitation.id }
     });
     if (inviteError) {
+      logClinicProvisioningFailure("send_owner_invitation", inviteError);
       await cleanup();
       throw new Error("Clinic was rolled back because the owner invitation could not be sent: " + inviteError.message);
     }
