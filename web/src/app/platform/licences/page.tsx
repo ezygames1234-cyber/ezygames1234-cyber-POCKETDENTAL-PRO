@@ -41,13 +41,35 @@ export default async function PlatformLicencesPage({
   const admin = createSupabaseClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
   });
-  const [{ data: licences, error: licenceError }, params] = await Promise.all([
-    admin.from("practice_licenses")
-      .select("id, practice_id, plan_months, status, starts_at, expires_at, practices(name)")
-      .order("created_at", { ascending: false }),
-    searchParams
-  ]);
-  if (licenceError) throw new Error("Could not load clinic licences: " + licenceError.message);
+  let licencesResult: Awaited<ReturnType<typeof admin.from>> | null = null;
+  let params: { created?: string; saved?: string };
+  try {
+    const results = await Promise.all([
+      admin.from("practice_licenses")
+        .select("id, practice_id, plan_months, status, starts_at, expires_at, practices(name)")
+        .order("created_at", { ascending: false }),
+      searchParams
+    ]);
+    licencesResult = results[0] as typeof licencesResult;
+    params = results[1];
+  } catch (error) {
+    console.error("[PlatformLicences] Page data loading threw an exception", {
+      stage: "load-licences",
+      message: error instanceof Error ? error.message : String(error)
+    });
+    throw error;
+  }
+  const { data: licences, error: licenceError } = licencesResult as NonNullable<typeof licencesResult>;
+  if (licenceError) {
+    console.error("[PlatformLicences] Supabase licence query failed", {
+      stage: "query-practice-licenses",
+      code: licenceError.code,
+      message: licenceError.message,
+      details: licenceError.details,
+      hint: licenceError.hint
+    });
+    throw new Error("Could not load clinic licences: " + licenceError.message);
+  }
 
   const rows = licences ?? [];
   const active = rows.filter(row => row.status === "active" && (!row.expires_at || new Date(row.expires_at).getTime() > Date.now())).length;
