@@ -55,6 +55,9 @@ type DashboardProps = {
   teamCount: number;
   appointments: Appointment[];
   activity: ClinicActivityItem[];
+  memberships: ActivePracticeMembership[];
+  practices: ActivePracticeOption[];
+  activePracticeId: string;
 };
 
 function formatTime(value: string) {
@@ -70,7 +73,7 @@ function titleCase(value: string) {
 }
 
 export default function Dashboard({
-  userEmail, role, clinicName, branchName, patientCount, appointmentCount, teamCount, appointments, activity
+  userEmail, role, clinicName, branchName, patientCount, appointmentCount, teamCount, appointments, activity, memberships, practices, activePracticeId
 }: DashboardProps) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
