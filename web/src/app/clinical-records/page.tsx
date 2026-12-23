@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getActivePractice } from "@/lib/active-practice";
 
 type ClinicalNote = {
   id: string;
@@ -20,17 +21,9 @@ export default async function ClinicalRecordsPage() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const { data: memberships, error: membershipError } = await supabase
-    .from("practice_members")
-    .select("practice_id,role")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .limit(100);
-
-  if (membershipError) throw new Error("Clinic access could not be verified.");
-  const clinicalMemberships = (memberships ?? []).filter(item =>
-    ["owner", "admin", "dentist", "assistant"].includes(item.role)
-  );
+  const { membership } = await getActivePractice(supabase, user.id);
+  const clinicalMemberships = membership && ["owner", "admin", "dentist", "assistant"].includes(membership.role)
+    ? [membership] : [];
   if (!clinicalMemberships.length) {
     return <main className="patients-shell">
       <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Clinical records</h1><p className="patients-subtitle">Clinical notes are available to authorized clinical team members.</p></div></header>
