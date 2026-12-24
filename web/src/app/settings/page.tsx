@@ -57,6 +57,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
     : licenceTiming.invalidExpiry || licenceTiming.invalidStart ? "Date unavailable"
     : licence.status === "suspended" ? "Suspended"
     : licenceTiming.isExpired ? "Expired"
+    : licenceTiming.daysUntilStart !== null ? "Scheduled"
     : "Active";
   const daysRemaining = licenceTiming.daysRemaining;
 
@@ -96,9 +97,11 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
                 <span>Term: {licence.plan_months ? licence.plan_months + " calendar months" : licence.plan_days ? licence.plan_days + " days" : "Legacy · no expiry"}</span>
               </div>
               <div className="branch-detail" style={{textAlign:"right"}}>
-                {daysRemaining !== null
-                  ? <><strong style={{fontSize:"1.5rem"}}>{daysRemaining}</strong><span>days remaining</span></>
-                  : <><strong>{licenceTiming.invalidExpiry || licenceTiming.invalidStart ? "Date unavailable" : licenceTiming.isExpired ? "Expired" : "No expiry"}</strong><span>{licence.expires_at ? "Remaining" : "Legacy licence"}</span></>}
+                {licenceTiming.daysUntilStart !== null
+                  ? <><strong style={{fontSize:"1.5rem"}}>{licenceTiming.daysUntilStart}</strong><span>days until activation</span></>
+                  : daysRemaining !== null
+                    ? <><strong style={{fontSize:"1.5rem"}}>{daysRemaining}</strong><span>days remaining</span></>
+                    : <><strong>{licenceTiming.invalidExpiry || licenceTiming.invalidStart ? "Date unavailable" : licenceTiming.isExpired ? "Expired" : "No expiry"}</strong><span>{licence.expires_at ? "Remaining" : "Legacy licence"}</span></>}
               </div>
             </article>
           </div>}
