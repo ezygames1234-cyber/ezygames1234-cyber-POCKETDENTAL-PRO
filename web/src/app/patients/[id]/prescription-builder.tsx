@@ -19,7 +19,7 @@ const catalogue:Medicine[] = [
   {name:"Custom medicine",strength:"",form:"Other",route:"As directed"}
 ];
 function localDatePlus(days:number){const d=new Date();d.setDate(d.getDate()+days);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
-export default function PrescriptionBuilder({patientId,patientName,patientPhone,clinicName,doctorName,doctorEmail,canPrescribe}:{patientId:string;patientName:string;patientPhone:string;clinicName:string;doctorName:string;doctorEmail:string;canPrescribe:boolean}){
+export default function PrescriptionBuilder({patientId,patientName,patientPhone,clinicName,doctorName,doctorEmail,canPrescribe}:{patientId:string;patientName:string;patientPhone:string;clinicName:string;doctorName:string;canPrescribe:boolean}){
  const [items,setItems]=useState<PrescriptionItem[]>([]);
  const [selected,setSelected]=useState("0");
  const [nextMode,setNextMode]=useState("days");
@@ -29,7 +29,6 @@ export default function PrescriptionBuilder({patientId,patientName,patientPhone,
  const [registration,setRegistration]=useState("");
  const [instructions,setInstructions]=useState("");
  const [error,setError]=useState("");
- const [saved,setSaved]=useState(false);
  const add=()=>{const m=catalogue[Number(selected)];if(!m)return;setItems(old=>[...old,{...m,dose:"",frequency:"",duration:"",quantity:"",instructions:""}]);};
  const update=(i:number,key:keyof PrescriptionItem,value:string)=>setItems(old=>old.map((x,n)=>n===i?{...x,[key]:value}:x));
  const remove=(i:number)=>setItems(old=>old.filter((_,n)=>n!==i));
