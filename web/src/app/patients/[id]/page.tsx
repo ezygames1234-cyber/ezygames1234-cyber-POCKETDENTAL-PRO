@@ -7,6 +7,7 @@ import FdiSurfaceChart from "./fdi-surface-chart";
 import PatientRadiographs from "./radiographs";
 import FdiChartComparison from "./fdi-chart-comparison";
 import ExaminationTitleField from "../../components/ExaminationTitleField";
+import PrescriptionBuilder from "./prescription-builder";
 
 
 export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string}>}) {
@@ -23,6 +24,13 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     .is("archived_at",null).maybeSingle();
   if(patientError || !patient) notFound();
   const member=membership;
+  const [{data:practice},{data:prescriptions,error:prescriptionsError}]=await Promise.all([
+    supabase.from("practices").select("name").eq("id",member.practice_id).maybeSingle(),
+    supabase.from("patient_prescriptions").select("id,doctor_name,doctor_qualification,registration_number,clinic_name,items,instructions,next_visit_date,created_at").eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30)
+  ]);
+  if(prescriptionsError && prescriptionsError.code!=="42P01" && prescriptionsError.code!=="PGRST205") throw new Error("Patient prescriptions could not be loaded safely.");
+  const doctorName=String(user.user_metadata?.full_name??user.user_metadata?.name??user.email??"Clinic dentist");
+  const canPrescribe=["owner","admin","dentist"].includes(member.role);
   const [notesResult,appointmentResult] = await Promise.all([
     supabase.from("clinical_notes").select("id,subjective,objective,assessment,plan_text,prescription_summary,signed,created_at,author_user_id")
       .eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
@@ -222,6 +230,17 @@ export default async function PatientWorkspace({ params, searchParams }: {params
           <small>{new Date(event.occurred_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} · Clinician action</small>
         </article>; })}</div>:<p className="patient-empty">No chart history events recorded yet. New surface-chart saves will appear here after the history migration is applied.</p>}
       </div>
+    </section>
+
+    <PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} doctorEmail={user.email??""} canPrescribe={canPrescribe}/>
+    <section className="patients-card"><div className="patients-card-head"><div><h2>Prescription history</h2><p>Latest 30 prescriptions · Previously issued prescriptions are preserved.</p></div></div>
+      {(prescriptions??[]).length ? <div className="clinical-note-list">{(prescriptions??[]).map((rx:any)=><article className="clinical-note" key={rx.id}>
+        <div><strong>{new Date(rx.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}</strong><span>{rx.doctor_name}</span></div>
+        <p><b>Clinic:</b> {rx.clinic_name}</p>
+        {Array.isArray(rx.items)&&rx.items.map((item:any,i:number)=><p key={i}><b>{i+1}. {item.name} {item.strength}</b> · {item.dose} · {item.frequency} · {item.duration}{item.quantity?" · Qty "+item.quantity:""}</p>)}
+        {rx.instructions&&<p><b>Instructions:</b> {rx.instructions}</p>}
+        {rx.next_visit_date&&<p><b>Next visit:</b> {new Date(rx.next_visit_date+"T00:00:00").toLocaleDateString("en-IN")}</p>}
+      </article>)}</div>:<p className="patient-empty">No structured prescriptions have been issued yet.</p>}
     </section>
     {canAddNote && <section className="patients-card"><div className="patients-card-head"><div><h2>Add clinical note</h2><p>New notes are saved as unsigned entries. Existing notes are not overwritten.</p></div></div>
       <form action={addClinicalNote} className="clinical-form"><input type="hidden" name="patient_id" value={id}/>
