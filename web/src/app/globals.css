@@ -744,3 +744,16 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 .prescription-builder button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:640px){.prescription-clinician-grid,.prescription-fields{grid-template-columns:1fr}.prescription-wide{grid-column:auto}}
 @media print{body *{visibility:hidden!important}.prescription-print,.prescription-print *{visibility:visible!important}.prescription-print{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12mm;color:#111;background:#fff;font:13px Arial,sans-serif}.prescription-print h1{font-size:22px}.prescription-print h2{font-size:26px}.prescription-print footer{position:fixed;bottom:12mm;right:12mm}}
+
+/* Dashboard patient search: usable on narrow clinic screens. */
+.global-search{min-width:0;flex:none}
+.global-search input{min-width:0}
+.patient-search-form{display:grid;gap:7px;margin:0 0 16px;max-width:560px}
+.patient-search-form>label{font-size:11px;font-weight:700;color:var(--ink)}
+.patient-search-form>div{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.patient-search-form input{flex:1 1 220px;min-width:0;min-height:40px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:12px "DM Sans",sans-serif}
+.patient-search-form button{min-height:40px;padding:0 15px;border:1px solid var(--brand);border-radius:8px;background:var(--brand);color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+.patient-search-form a{padding:8px;color:var(--brand);font-size:11px;font-weight:700;text-decoration:none}
+@media(max-width:900px){.global-search{width:min(38vw,250px)}}
+@media(max-width:640px){.topbar{padding:0 14px;gap:8px}.top-actions{gap:8px}.global-search{width:min(54vw,250px);height:38px;padding:0 8px}.global-search input{font-size:11px}.global-search kbd{display:none}.account-meta{display:none}}
+@media(max-width:420px){.top-brand{display:none}.global-search{width:min(64vw,260px)}}
