@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { createLicensedClinic, updateClinicLicence } from "./actions";
+import { createLicensedClinic, resendClinicOwnerInvitation, updateClinicLicence } from "./actions";
 
 function formatDate(value: string | null) {
   if (!value) return "No expiry (legacy clinic)";
@@ -13,7 +13,7 @@ function formatDate(value: string | null) {
 export default async function PlatformLicencesPage({
   searchParams
 }: {
-  searchParams: Promise<{ created?: string; saved?: string; error?: string }>;
+  searchParams: Promise<{ created?: string; saved?: string; error?: string; warning?: string; sent?: string; inviteError?: string }>;
 }) {
   const auth = await createClient();
   const { data: { user }, error } = await auth.auth.getUser();
@@ -64,13 +64,20 @@ export default async function PlatformLicencesPage({
       throw error;
     }
   };
-  const [{ data: licences, error: licenceError }, params] = await Promise.all([
+  const [{ data: licences, error: licenceError }, { data: pendingInvitations, error: invitationError }, params] = await Promise.all([
     loadLicences(),
+    admin.from("practice_invitations")
+      .select("id, email, created_at, expires_at, practices(name)")
+      .eq("role", "owner")
+      .eq("status", "pending")
+      .order("created_at", { ascending: false }),
     searchParams
   ]);
   if (licenceError) throw new Error("Could not load clinic licences: " + licenceError.message);
+  if (invitationError) throw new Error("Could not load pending owner invitations: " + invitationError.message);
 
   const rows = licences ?? [];
+  const pendingOwnerInvitations = pendingInvitations ?? [];
   const active = rows.filter(row => row.status === "active" && (!row.expires_at || new Date(row.expires_at).getTime() > Date.now())).length;
   const expired = rows.filter(row => row.expires_at && new Date(row.expires_at).getTime() <= Date.now()).length;
   const suspended = rows.filter(row => row.status === "suspended").length;
@@ -85,6 +92,9 @@ export default async function PlatformLicencesPage({
     {params.created && <div className="patients-success" role="status">Clinic created and licence assigned. If the owner was new to PocketDental, an invitation email was sent.</div>}
     {params.saved && <div className="patients-success" role="status">Clinic licence updated successfully.</div>}
     {params.error && <div className="patients-error" role="alert"><strong>Clinic creation failed.</strong><p>{params.error}</p><p>No further attempt is needed until this message is reviewed.</p></div>}
+    {params.warning && <div className="patients-error" role="status"><strong>Clinic created; invitation pending.</strong><p>{params.warning}</p></div>}
+    {params.inviteError && <div className="patients-error" role="alert"><strong>Invitation not sent.</strong><p>{params.inviteError}</p></div>}
+    {params.sent && <div className="patients-success" role="status">Owner invitation email sent successfully.</div>}
 
     <section className="patients-card">
       <div className="patients-card-head"><div><h2>Create a clinic and assign its licence</h2>
@@ -99,6 +109,23 @@ export default async function PlatformLicencesPage({
         <button className="patient-submit" type="submit">Create clinic &amp; activate licence</button>
       </form>
       <p className="settings-readonly">The licence starts when you create the clinic. Expiry is calculated using calendar months in UTC. No patient records are copied between clinics.</p>
+      {pendingOwnerInvitations.length > 0 && <div className="clinical-note-list" style={{marginTop:18}}>
+        <h3>Pending owner invitations</h3>
+        <p className="settings-readonly">These clinics and licences are already created. Retry only the email invitation; this will not create another clinic or licence.</p>
+        {pendingOwnerInvitations.map(invitation => {
+          const practice = Array.isArray(invitation.practices) ? invitation.practices[0] : invitation.practices;
+          const expired = new Date(invitation.expires_at).getTime() <= Date.now();
+          return <article className="clinical-note" key={invitation.id}>
+            <div className="team-member-head"><div><strong>{practice?.name ?? "Clinic"}</strong><span>{invitation.email}</span></div>
+              <span className={expired ? "branch-inactive" : "branch-active"}>{expired ? "Invitation expired" : "Awaiting email"}</span>
+            </div>
+            <form action={resendClinicOwnerInvitation} className="team-edit-form">
+              <input type="hidden" name="invitation_id" value={invitation.id}/>
+              <button className="patient-submit" type="submit" disabled={expired}>Send owner invitation again</button>
+            </form>
+          </article>;
+        })}
+      </div>}
     </section>
 
     <section className="patients-card">
