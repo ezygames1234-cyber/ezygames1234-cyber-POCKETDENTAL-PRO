@@ -47,9 +47,10 @@ export default function PatientRegistrationHelp() {
   function start() { setHelpOpen(false); setStep(0); }
 
   const current = step === null ? null : steps[step];
+  const currentIndex = step ?? 0;
   return <>
     {current && <div className="pd-tour-card" role="dialog" aria-modal="false" aria-labelledby="pd-tour-title">
-      <div className="pd-tour-top"><span>Patient registration guide · {step + 1} of {steps.length}</span><button type="button" aria-label="Close guide" onClick={finish}>×</button></div>
+      <div className="pd-tour-top"><span>Patient registration guide · {currentIndex + 1} of {steps.length}</span><button type="button" aria-label="Close guide" onClick={finish}>×</button></div>
       <div className="pd-tour-progress"><i style={{ width: `${((step + 1) / steps.length) * 100}%` }}/></div>
       <h3 id="pd-tour-title">{current.title} <small>{current.required ? "Required" : "Optional"}</small></h3>
       <p>{current.why}</p>
@@ -59,10 +60,10 @@ export default function PatientRegistrationHelp() {
       <div className="pd-tour-actions">
         <button type="button" className="pd-tour-text" onClick={finish}>Skip tour</button>
         <span/>
-        <button type="button" className="pd-tour-secondary" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
+        <button type="button" className="pd-tour-secondary" disabled={step === 0} onClick={() => setStep(currentIndex - 1)}>Back</button>
         {step === steps.length - 1
           ? <button type="button" className="pd-tour-primary" onClick={finish}>Finish</button>
-          : <button type="button" className="pd-tour-primary" onClick={() => setStep(step + 1)}>Next</button>}
+          : <button type="button" className="pd-tour-primary" onClick={() => setStep(currentIndex + 1)}>Next</button>}
       </div>
     </div>}
     <div className="pd-help-dock">
