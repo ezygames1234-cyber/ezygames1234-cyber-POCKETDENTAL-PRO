@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { savePatientPrescription, savePrescriptionProfile, addPrescriptionBrand, removePrescriptionBrand } from "./actions";
 
 type Brand={id:string;brand_name:string;strength:string};
@@ -31,9 +31,8 @@ function localDatePlus(days:number){const d=new Date();d.setDate(d.getDate()+day
 export default function PrescriptionBuilder({patientId,patientName,patientPhone,clinicName,doctorName,canPrescribe,brands,profile,savedPrescription}:{patientId:string;patientName:string;patientPhone:string;clinicName:string;doctorName:string;canPrescribe:boolean;brands:Brand[];profile:Profile;savedPrescription?:SavedPrescription|null}){
  const [tab,setTab]=useState<"prescribe"|"brands"|"profile">("prescribe");
  const [items,setItems]=useState<Item[]>(()=>Array.isArray(savedPrescription?.items)?savedPrescription!.items!.map((item:any)=>({name:String(item.name??""),strength:String(item.strength??""),frequency:String(item.frequency??""),quantity:String(item.quantity??""),instructions:String(item.instructions??"")})):[]);
- const [selected,setSelected]=useState("");
- const [manualName,setManualName]=useState("");
- const [manualStrength,setManualStrength]=useState("");
+ const [medicineName,setMedicineName]=useState("");
+ const [medicineStrength,setMedicineStrength]=useState("");
  const [frequency,setFrequency]=useState("Select frequency");
  const [quantity,setQuantity]=useState("");
  const [nextDate,setNextDate]=useState(savedPrescription?.next_visit_date??localDatePlus(7));
@@ -46,13 +45,13 @@ export default function PrescriptionBuilder({patientId,patientName,patientPhone,
  const [doctor,setDoctor]=useState(savedPrescription?.doctor_name??profile.doctor_name??doctorName);
  const [qualification,setQualification]=useState(savedPrescription?.doctor_qualification??profile.qualification);
  const [registration,setRegistration]=useState(savedPrescription?.registration_number??profile.registration_number);
- const selectedBrand=brands.find(b=>b.id===selected);
+ const matchingBrand=brands.find(b=>b.brand_name.toLowerCase()===medicineName.trim().toLowerCase());
  const summary=useMemo(()=>items.map((x,i)=>(i+1)+". "+x.name+" "+x.strength+(x.frequency&&x.frequency!=="Select frequency"?" · "+x.frequency:"")+(x.quantity?" · Qty "+x.quantity:"")+(x.instructions?"\n   "+x.instructions:"")).join("\n"),[items]);
- const add=()=>{if(!selectedBrand){setError("Choose a brand from your clinic's brand list first.");return;}if(frequency==="Select frequency"){setError("Select the frequency for this medicine.");return;}setItems(old=>[...old,{name:selectedBrand.brand_name,strength:selectedBrand.strength,frequency,quantity:quantity.trim(),instructions:""}]);setSelected("");setFrequency("Select frequency");setQuantity("");setError("");};
- const addManual=()=>{const name=manualName.trim();const strength=manualStrength.trim();if(!name){setError("Enter the medicine name.");return;}if(frequency==="Select frequency"){setError("Select the frequency for this medicine.");return;}setItems(old=>[...old,{name,strength,frequency,quantity:quantity.trim(),instructions:""}]);setManualName("");setManualStrength("");setFrequency("Select frequency");setQuantity("");setError("");};
+ const add=()=>{const name=medicineName.trim();if(!name){setError("Enter or select a medicine.");return;}if(frequency==="Select frequency"){setError("Select the frequency for this medicine.");return;}setItems(old=>[...old,{name,strength:medicineStrength.trim()||matchingBrand?.strength||"",frequency,quantity:quantity.trim(),instructions:""}]);setMedicineName("");setMedicineStrength("");setFrequency("Select frequency");setQuantity("");setError("");};
  const print=()=>window.print();
  const share=()=>{const phone=(customPhone||patientPhone).replace(/\D/g,"");const normalized=phone.length===10?"91"+phone:phone.startsWith("0")?"91"+phone.slice(1):phone;const msg=["Prescription from "+clinicName,clinicAddress,"Doctor: "+doctor+" · "+qualification,"Patient: "+patientName,"Date: "+today(),"",summary,"Instructions: "+instructions,"Next visit: "+nextDate,"","PDF: please attach the downloaded prescription PDF."].join("\n");window.open("https://wa.me/"+normalized+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");};
- const validate=(e:React.FormEvent<HTMLFormElement>)=>{if(!items.length){e.preventDefault();setError("Add at least one medicine.");}};
+ useEffect(()=>{const key="rx-scroll:"+patientId;const saved=window.sessionStorage.getItem(key);if(saved!==null){window.sessionStorage.removeItem(key);const y=Number(saved);requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,y)));}},[patientId]);
+ const validate=(e:React.FormEvent<HTMLFormElement>)=>{if(!items.length){e.preventDefault();setError("Add at least one medicine.");return;}window.sessionStorage.setItem("rx-scroll:"+patientId,String(window.scrollY));};
  return <section className="patients-card prescription-builder">
   <div className="patients-card-head"><div><h2>Prescription pad</h2><p>Prepare a clear, compact prescription for this patient.</p></div></div>
   {!canPrescribe?<p className="patient-empty">Only clinic owners, administrators and dentists can issue prescriptions.</p>:<>
@@ -72,12 +71,12 @@ export default function PrescriptionBuilder({patientId,patientName,patientPhone,
     <div className="rx-add-panel rx-compact-entry">
      <h3>Medicine</h3>
      <div className="rx-entry-fields rx-entry-compact">
-      <label>Brand · strength<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select brand</option>{brands.map(b=><option key={b.id} value={b.id}>{b.brand_name} · {b.strength}</option>)}</select></label>
+      <label>Medicine name<input list="rx-brand-suggestions" value={medicineName} onChange={e=>{setMedicineName(e.target.value);const match=brands.find(b=>b.brand_name.toLowerCase()===e.target.value.trim().toLowerCase());setMedicineStrength(match?.strength??"");}} maxLength={300} placeholder="Type or select a medicine"/><datalist id="rx-brand-suggestions">{brands.map(b=><option key={b.id} value={b.brand_name}>{b.strength}</option>)}</datalist></label>
+      <label>Strength (optional)<input value={medicineStrength} onChange={e=>setMedicineStrength(e.target.value)} maxLength={300} placeholder="e.g. 500 mg"/></label>
       <label>Frequency<select value={frequency} onChange={e=>setFrequency(e.target.value)}>{frequencies.map(f=><option key={f}>{f}</option>)}</select></label>
       <label>Quantity (optional)<input value={quantity} onChange={e=>setQuantity(e.target.value)} placeholder="e.g. 10 tablets"/></label>
      </div>
-     <button type="button" className="patient-submit" onClick={add} disabled={!brands.length}>+ Add selected brand</button>{!brands.length&&<p className="rx-hint">No saved brands yet. You can still enter a medicine manually below.</p>}
-     <div className="rx-manual-entry"><h4>Medicine not in your list?</h4><div className="rx-entry-fields rx-entry-compact"><label>Medicine name<input value={manualName} onChange={e=>setManualName(e.target.value)} maxLength={300} placeholder="Enter medicine name"/></label><label>Strength (optional)<input value={manualStrength} onChange={e=>setManualStrength(e.target.value)} maxLength={300} placeholder="e.g. 500 mg"/></label></div><button type="button" className="patient-submit" onClick={addManual}>+ Add manually entered medicine</button></div>
+     <button type="button" className="patient-submit" onClick={add}>+ Add medicine</button>
     </div>
     {items.map((x,i)=><article className="rx-item" key={i}><div><strong>{i+1}. {x.name}</strong><span>{x.strength}{x.frequency&&x.frequency!=="Select frequency"?" · "+x.frequency:""}{x.quantity?" · "+x.quantity:""}</span><button type="button" onClick={()=>setItems(old=>old.filter((_,n)=>n!==i))}>Remove</button></div></article>)}
     <form action={savePatientPrescription} onSubmit={validate} className="clinical-form rx-prescription-form"><input type="hidden" name="patient_id" value={patientId}/><input type="hidden" name="items_json" value={JSON.stringify(items)}/><input type="hidden" name="next_visit_date" value={nextDate}/><input type="hidden" name="doctor_qualification" value={qualification}/><input type="hidden" name="registration_number" value={registration}/><input type="hidden" name="instructions" value={instructions}/>
