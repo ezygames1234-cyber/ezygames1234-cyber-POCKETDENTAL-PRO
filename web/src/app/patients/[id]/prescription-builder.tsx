@@ -1,85 +1,68 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { savePatientPrescription } from "./actions";
+import { savePatientPrescription, savePrescriptionProfile, addPrescriptionBrand, removePrescriptionBrand } from "./actions";
 
-type Medicine = { name:string; strength:string; form:string; route:string };
-type PrescriptionItem = Medicine & { dose:string; frequency:string; duration:string; quantity:string; instructions:string };
-const catalogue:Medicine[] = [
-  {name:"Amoxicillin",strength:"500 mg",form:"Capsule",route:"Oral"},
-  {name:"Amoxicillin + Clavulanic acid",strength:"625 mg",form:"Tablet",route:"Oral"},
-  {name:"Metronidazole",strength:"400 mg",form:"Tablet",route:"Oral"},
-  {name:"Azithromycin",strength:"500 mg",form:"Tablet",route:"Oral"},
-  {name:"Ibuprofen",strength:"400 mg",form:"Tablet",route:"Oral"},
-  {name:"Paracetamol",strength:"500 mg",form:"Tablet",route:"Oral"},
-  {name:"Chlorhexidine gluconate",strength:"0.2%",form:"Mouthwash",route:"Rinse"},
-  {name:"Benzydamine",strength:"0.15%",form:"Mouthwash",route:"Rinse"},
-  {name:"Diclofenac",strength:"50 mg",form:"Tablet",route:"Oral"},
-  {name:"Lidocaine",strength:"2%",form:"Topical gel",route:"Topical"},
-  {name:"Custom medicine",strength:"",form:"Other",route:"As directed"}
-];
+type Brand={id:string;brand_name:string;strength:string};
+type Profile={clinic_address:string;clinic_phone:string;doctor_name:string;qualification:string;registration_number:string};
+type Item={name:string;strength:string;dose:string;frequency:string;duration:string;quantity:string;instructions:string};
+const frequencies=["Daily once","Daily twice","Daily thrice","At bedtime","As needed","Other (specify)"];
+const today=()=>new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"});
 function localDatePlus(days:number){const d=new Date();d.setDate(d.getDate()+days);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
-export default function PrescriptionBuilder({patientId,patientName,patientPhone,clinicName,doctorName,canPrescribe}:{patientId:string;patientName:string;patientPhone:string;clinicName:string;doctorName:string;canPrescribe:boolean}){
- const [items,setItems]=useState<PrescriptionItem[]>([]);
- const [selected,setSelected]=useState("0");
- const [nextMode,setNextMode]=useState("days");
- const [days,setDays]=useState("7");
- const [date,setDate]=useState(localDatePlus(7));
- const [qualification,setQualification]=useState("");
- const [registration,setRegistration]=useState("");
+
+export default function PrescriptionBuilder({patientId,patientName,patientPhone,clinicName,doctorName,canPrescribe,brands,profile}:{patientId:string;patientName:string;patientPhone:string;clinicName:string;doctorName:string;canPrescribe:boolean;brands:Brand[];profile:Profile}){
+ const [tab,setTab]=useState<"prescribe"|"brands"|"profile">("prescribe");
+ const [items,setItems]=useState<Item[]>([]);
+ const [selected,setSelected]=useState("");
+ const [dose,setDose]=useState("");
+ const [frequency,setFrequency]=useState("Daily twice");
+ const [duration,setDuration]=useState("");
+ const [quantity,setQuantity]=useState("");
+ const [nextDate,setNextDate]=useState(localDatePlus(7));
  const [instructions,setInstructions]=useState("");
+ const [customPhone,setCustomPhone]=useState("");
  const [error,setError]=useState("");
- const add=()=>{const m=catalogue[Number(selected)];if(!m)return;setItems(old=>[...old,{...m,dose:"",frequency:"",duration:"",quantity:"",instructions:""}]);};
- const update=(i:number,key:keyof PrescriptionItem,value:string)=>setItems(old=>old.map((x,n)=>n===i?{...x,[key]:value}:x));
- const remove=(i:number)=>setItems(old=>old.filter((_,n)=>n!==i));
- const nextDate=useMemo(()=>nextMode==="days"&&/^\d+$/.test(days)&&Number(days)>0?localDatePlus(Number(days)):date,[nextMode,days,date]);
- const summary=useMemo(()=>items.map((x,i)=>`${i+1}. ${x.name} ${x.strength} (${x.form})\n   Dose: ${x.dose||"—"} | Frequency: ${x.frequency||"—"} | Duration: ${x.duration||"—"} | Qty: ${x.quantity||"—"}\n   ${x.route}${x.instructions?" · "+x.instructions:""}`).join("\n"),[items]);
- const whatsapp=()=>{const phone=patientPhone.replace(/\D/g,"");const full=phone.length===10?"91"+phone:phone.startsWith("0")?"91"+phone.slice(1):phone;const msg=`Prescription from ${clinicName}\nDoctor: ${doctorName}${qualification?" · "+qualification:""}\nPatient: ${patientName}\nDate: ${new Date().toLocaleDateString("en-IN")}\n\n${summary}\n\nGeneral instructions: ${instructions||"As advised by your dentist."}\nNext visit: ${nextDate||"To be scheduled"}\n\nPlease contact the clinic if you have questions.`;window.open(`https://wa.me/${full}?text=${encodeURIComponent(msg)}`,"_blank","noopener,noreferrer");};
+ const [clinicAddress,setClinicAddress]=useState(profile.clinic_address);
+ const [clinicPhone,setClinicPhone]=useState(profile.clinic_phone);
+ const [doctor,setDoctor]=useState(profile.doctor_name||doctorName);
+ const [qualification,setQualification]=useState(profile.qualification);
+ const [registration,setRegistration]=useState(profile.registration_number);
+ const selectedBrand=brands.find(b=>b.id===selected);
+ const summary=useMemo(()=>items.map((x,i)=>`${i+1}. ${x.name} ${x.strength}\n   ${x.dose} · ${x.frequency} · ${x.duration}${x.quantity?" · Qty "+x.quantity:""}${x.instructions?"\n   "+x.instructions:""}`).join("\n"),[items]);
+ const add=()=>{if(!selectedBrand){setError("Choose a brand from your clinic's brand list first.");return;}if(!dose.trim()||!frequency.trim()||!duration.trim()){setError("Enter dose, frequency and duration before adding this medicine.");return;}setItems(old=>[...old,{name:selectedBrand.brand_name,strength:selectedBrand.strength,dose:dose.trim(),frequency,duration:duration.trim(),quantity:quantity.trim(),instructions:""}]);setSelected("");setDose("");setFrequency("Daily twice");setDuration("");setQuantity("");setError("");};
+ const update=(i:number,key:keyof Item,value:string)=>setItems(old=>old.map((x,n)=>n===i?{...x,[key]:value}:x));
  const print=()=>window.print();
- const handleSubmit=(e:React.FormEvent<HTMLFormElement>)=>{setError("");if(!items.length){e.preventDefault();setError("Add at least one medicine.");return;}if(items.some(x=>!x.name.trim()||!x.dose.trim()||!x.frequency.trim()||!x.duration.trim())){e.preventDefault();setError("Complete dose, frequency and duration for every medicine.");return;}if(nextMode==="days"&&(!/^\d+$/.test(days)||Number(days)<1||Number(days)>365)){e.preventDefault();setError("Enter a follow-up interval from 1 to 365 days.");return;}};
+ const share=()=>{const phone=(customPhone||patientPhone).replace(/\D/g,"");const normalized=phone.length===10?"91"+phone:phone.startsWith("0")?"91"+phone.slice(1):phone;const msg=`Prescription from ${clinicName}\n${clinicAddress}\nDoctor: ${doctor} · ${qualification}\nPatient: ${patientName}\nDate: ${today()}\n\n${summary}\nInstructions: ${instructions}\nNext visit: ${nextDate}\n\nPDF: please attach the downloaded prescription PDF.`;window.open("https://wa.me/"+normalized+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");};
+ const validate=(e:React.FormEvent<HTMLFormElement>)=>{if(!items.length){e.preventDefault();setError("Add at least one medicine.");}};
  return <section className="patients-card prescription-builder">
-  <div className="patients-card-head"><div><h2>Prescription summary</h2><p>Build a structured prescription, review it, then save or share it with the patient.</p></div></div>
+  <div className="patients-card-head"><div><h2>Prescription pad</h2><p>Manage your clinic's prescription brands and issue a clear, printable prescription.</p></div></div>
   {!canPrescribe?<p className="patient-empty">Only clinic owners, administrators and dentists can issue prescriptions.</p>:<>
-   <div className="prescription-toolbar"><label>Choose medicine<select value={selected} onChange={e=>setSelected(e.target.value)}>{catalogue.map((m,i)=><option key={i} value={i}>{m.name} · {m.strength||"custom"} · {m.form}</option>)}</select></label><button type="button" className="patient-submit" onClick={add}>+ Add medicine</button></div>
-   <form action={savePatientPrescription} onSubmit={handleSubmit} className="clinical-form">
-    <input type="hidden" name="patient_id" value={patientId}/>
-    <input type="hidden" name="items_json" value={JSON.stringify(items)}/>
-    <input type="hidden" name="next_visit_date" value={nextDate}/>
-    <div className="prescription-clinician-grid">
-     <label>Doctor name<input value={doctorName} readOnly/></label>
-     <label>Qualification (optional)<input value={qualification} onChange={e=>setQualification(e.target.value)} maxLength={120} placeholder="e.g. BDS, MDS"/></label>
-     <label>Registration number (optional)<input value={registration} onChange={e=>setRegistration(e.target.value)} maxLength={80}/></label>
-     <label>Clinic<input value={clinicName} readOnly/></label>
+   <nav className="rx-tabs" aria-label="Prescription tasks">
+    <button type="button" className={tab==="prescribe"?"active":""} onClick={()=>setTab("prescribe")}>New prescription</button>
+    <button type="button" className={tab==="brands"?"active":""} onClick={()=>setTab("brands")}>Medicine brands</button>
+    <button type="button" className={tab==="profile"?"active":""} onClick={()=>setTab("profile")}>Clinic & doctor profile</button>
+   </nav>
+   {tab==="brands"&&<div className="rx-panel"><h3>Your prescription brand list</h3><p>Only brand name and strength are stored here. This list is separate from stock and inventory.</p>
+    <form action={addPrescriptionBrand} className="rx-brand-form"><input type="hidden" name="patient_id" value={patientId}/><label>Brand name<input name="brand_name" placeholder="e.g. Brand name" maxLength={120} required/></label><label>Strength<input name="strength" placeholder="e.g. 500 mg" maxLength={80} required/></label><button type="submit" className="patient-submit">Add to brand list</button></form>
+    <div className="rx-brand-list">{brands.map(b=><div key={b.id}><strong>{b.brand_name}</strong><span>{b.strength}</span><form action={removePrescriptionBrand}><input type="hidden" name="patient_id" value={patientId}/><input type="hidden" name="brand_id" value={b.id}/><button type="submit" aria-label={"Remove "+b.brand_name}>Remove</button></form></div>)}{!brands.length&&<p className="patient-empty">No brands yet. Add your clinic's commonly prescribed brands above.</p>}</div>
+   </div>}
+   {tab==="profile"&&<div className="rx-panel"><h3>Saved clinic and doctor details</h3><p>Save these once. They will appear automatically on future prescriptions for this clinic and doctor.</p>
+    <form action={savePrescriptionProfile} className="rx-profile-form"><input type="hidden" name="patient_id" value={patientId}/><label>Clinic name<input value={clinicName} readOnly/></label><label>Clinic address<textarea name="clinic_address" value={clinicAddress} onChange={e=>setClinicAddress(e.target.value)} maxLength={500} rows={2}/></label><label>Clinic contact number<input name="clinic_phone" value={clinicPhone} onChange={e=>setClinicPhone(e.target.value)} maxLength={30}/></label><label>Doctor name<input name="doctor_name" value={doctor} onChange={e=>setDoctor(e.target.value)} maxLength={160} required/></label><label>Qualification<input name="qualification" value={qualification} onChange={e=>setQualification(e.target.value)} maxLength={120} placeholder="BDS, MDS etc."/></label><label>Registration number<input name="registration_number" value={registration} onChange={e=>setRegistration(e.target.value)} maxLength={80}/></label><button type="submit" className="patient-submit">Save profile details</button></form>
+   </div>}
+   {tab==="prescribe"&&<>
+    <div className="rx-add-panel"><div><h3>Add medicine</h3><p>Select a saved brand, then specify the clinical instructions.</p></div><label>Brand · strength<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select from your brand list</option>{brands.map(b=><option key={b.id} value={b.id}>{b.brand_name} · {b.strength}</option>)}</select></label>
+     <div className="rx-entry-fields"><label>Dose<input value={dose} onChange={e=>setDose(e.target.value)} placeholder="Doctor specifies dose"/></label><label>Frequency<select value={frequency} onChange={e=>setFrequency(e.target.value)}>{frequencies.map(f=><option key={f}>{f}</option>)}</select></label><label>Duration<input value={duration} onChange={e=>setDuration(e.target.value)} placeholder="e.g. 5 days"/></label><label>Quantity (optional)<input value={quantity} onChange={e=>setQuantity(e.target.value)} placeholder="e.g. 10 tablets"/></label></div>
+     <button type="button" className="patient-submit" onClick={add} disabled={!brands.length}>+ Add medicine to prescription</button>{!brands.length&&<p className="rx-hint">First add your own brands in the Medicine brands tab.</p>}
     </div>
-    {items.map((x,i)=><article className="prescription-medicine" key={i}>
-     <div className="prescription-medicine-head"><strong>{i+1}. {x.name} · {x.strength||"Custom strength"}</strong><button type="button" className="clinical-clear-selection" onClick={()=>remove(i)}>Remove</button></div>
-     <div className="prescription-fields">
-      <label>Medicine name<input value={x.name} onChange={e=>update(i,"name",e.target.value)} required/></label>
-      <label>Strength<input value={x.strength} onChange={e=>update(i,"strength",e.target.value)} placeholder="e.g. 250 mg"/></label>
-      <label>Form<input value={x.form} onChange={e=>update(i,"form",e.target.value)}/></label>
-      <label>Route<input value={x.route} onChange={e=>update(i,"route",e.target.value)}/></label>
-      <label>Dose<input value={x.dose} onChange={e=>update(i,"dose",e.target.value)} placeholder="Doctor to specify" required/></label>
-      <label>Frequency<input value={x.frequency} onChange={e=>update(i,"frequency",e.target.value)} placeholder="e.g. as prescribed" required/></label>
-      <label>Duration<input value={x.duration} onChange={e=>update(i,"duration",e.target.value)} placeholder="e.g. 3 days" required/></label>
-      <label>Quantity<input value={x.quantity} onChange={e=>update(i,"quantity",e.target.value)} placeholder="e.g. 9 tablets"/></label>
-      <label className="prescription-wide">Medicine instructions<input value={x.instructions} onChange={e=>update(i,"instructions",e.target.value)} placeholder="e.g. after food (if clinically appropriate)"/></label>
-     </div>
-    </article>)}
-    <label>General instructions<textarea value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={1500} rows={2}/></label>
-    <input type="hidden" name="doctor_qualification" value={qualification}/>
-    <input type="hidden" name="registration_number" value={registration}/>
-    <input type="hidden" name="instructions" value={instructions}/>
-    <div className="prescription-followup"><h3>Next visit / review</h3><div className="prescription-followup-options"><label><input type="radio" checked={nextMode==="days"} onChange={()=>setNextMode("days")}/> After number of days</label><label><input type="radio" checked={nextMode==="date"} onChange={()=>setNextMode("date")}/> Select calendar date</label></div>{nextMode==="days"?<label>Review after (days)<input type="number" min="1" max="365" value={days} onChange={e=>setDays(e.target.value)}/></label>:<label>Next visit date<input type="date" min={localDatePlus(0)} value={date} onChange={e=>setDate(e.target.value)}/></label>}<p>Calculated next visit: <strong>{nextDate?new Date(nextDate+"T00:00:00").toLocaleDateString("en-IN",{dateStyle:"long"}):"Not set"}</strong></p></div>
-    {error&&<p role="alert" className="patients-error">{error}</p>}
-    <button type="submit" className="patient-submit">Save prescription</button>
-   </form>
-   {items.length>0&&<div className="prescription-actions"><button type="button" className="patient-submit" onClick={print}>Print / Save as PDF</button><button type="button" className="patient-submit" onClick={whatsapp} disabled={!/^\d{10,15}$/.test(patientPhone.replace(/\D/g,""))}>Share prescription text on WhatsApp</button></div>}
-   <div className="prescription-print">
-    <header><h1>{clinicName}</h1><p>Dental prescription</p><hr/></header>
-    <p><b>Doctor:</b> {doctorName}{qualification?" · "+qualification:""} {registration?" · Reg. "+registration:""}</p>
-    <p><b>Patient:</b> {patientName} <span> <b>Date:</b> {new Date().toLocaleDateString("en-IN")}</span></p>
-    <h2>℞</h2><pre>{summary}</pre><p><b>Instructions:</b> {instructions||"As advised by your dentist."}</p><p><b>Next visit:</b> {nextDate||"To be scheduled"}</p><footer>{doctorName}<br/>Doctor's signature</footer>
-   </div>
+    {items.map((x,i)=><article className="rx-item" key={i}><div><strong>{i+1}. {x.name}</strong><span>{x.strength}</span><button type="button" onClick={()=>setItems(old=>old.filter((_,n)=>n!==i))}>Remove</button></div><p>{x.dose} · {x.frequency} · {x.duration}{x.quantity?" · "+x.quantity:""}</p></article>)}
+    <form action={savePatientPrescription} onSubmit={validate} className="clinical-form"><input type="hidden" name="patient_id" value={patientId}/><input type="hidden" name="items_json" value={JSON.stringify(items)}/><input type="hidden" name="next_visit_date" value={nextDate}/><input type="hidden" name="doctor_qualification" value={qualification}/><input type="hidden" name="registration_number" value={registration}/><input type="hidden" name="instructions" value={instructions}/>
+     <label>General instructions<textarea value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={1500} rows={2} placeholder="Additional instructions for the patient"/></label>
+     <label>Next visit date<input type="date" min={localDatePlus(0)} value={nextDate} onChange={e=>setNextDate(e.target.value)}/></label>
+     {error&&<p role="alert" className="patients-error">{error}</p>}<button type="submit" className="patient-submit">Save prescription</button>
+    </form>
+    {items.length>0&&<div className="prescription-actions"><button type="button" className="patient-submit" onClick={print}>Print / Save PDF</button><label>WhatsApp number<input value={customPhone} onChange={e=>setCustomPhone(e.target.value)} placeholder={patientPhone||"Registered or custom number"}/></label><button type="button" className="patient-submit" onClick={share} disabled={!/\d{10,15}/.test((customPhone||patientPhone).replace(/\D/g,""))}>Share on WhatsApp</button></div>}
+    <div className="prescription-print rx-print"><header><h1>{clinicName}</h1><p>{clinicAddress}</p><p>{clinicPhone}</p><h2>MEDICAL PRESCRIPTION</h2></header><div className="rx-doctor-row"><div><b>{doctor}</b><br/>{qualification}<br/>Reg. No. {registration}</div><div>Date: {today()}</div></div><p><b>Patient:</b> {patientName}</p><h2 className="rx-symbol">℞</h2><pre>{summary}</pre><p><b>Instructions:</b> {instructions||"As advised by your dentist."}</p><p><b>Next visit:</b> {nextDate}</p><footer>{doctor}<br/>Signature</footer></div>
+   </>}
   </>}
  </section>;
 }
