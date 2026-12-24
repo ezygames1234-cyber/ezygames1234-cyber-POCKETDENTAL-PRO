@@ -65,6 +65,12 @@ function todayInIndia() {
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
+
+function daysAgoInIndia(days: number) {
+  const [year, month, day] = todayInIndia().split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day - days)).toISOString().slice(0, 10).replaceAll("-", "/");
+}
+
 function removeFuturePublications(items: NewsItem[]) {
   const today = todayInIndia();
   return items.filter((item) => !item.date || item.date.slice(0, 10) <= today);
@@ -72,7 +78,7 @@ function removeFuturePublications(items: NewsItem[]) {
 
 async function getPubMed(term: string): Promise<NewsItem[]> {
   const searchUrl = new URL("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi");
-  searchUrl.search = new URLSearchParams({ db: "pubmed", term, retmode: "json", retmax: "7", sort: "date", datetype: "pdat", reldate: "730" }).toString();
+  searchUrl.search = new URLSearchParams({ db: "pubmed", term, retmode: "json", retmax: "7", sort: "date", datetype: "pdat", mindate: daysAgoInIndia(730), maxdate: todayInIndia().replaceAll("-", "/") }).toString();
   const searchResponse = await fetch(searchUrl, { next: { revalidate: 86400 } });
   if (!searchResponse.ok) throw new Error("PubMed unavailable");
   const searchData = await searchResponse.json() as { esearchresult?: { idlist?: string[] } };
