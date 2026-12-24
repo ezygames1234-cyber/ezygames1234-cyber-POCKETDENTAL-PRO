@@ -259,3 +259,47 @@ export async function savePatientPrescription(formData: FormData) {
   revalidatePath("/patients/"+patientId);
   redirect("/patients/"+patientId+"?prescription=1");
 }
+
+
+export async function savePrescriptionProfile(formData: FormData) {
+  const supabase=await createClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user) redirect("/login");
+  const {membership}=await getActivePractice(supabase,user.id);
+  if(!membership || !["owner","admin","dentist"].includes(membership.role)) throw new Error("You cannot edit prescription profile details.");
+  const clinicAddress=String(formData.get("clinic_address")??"").trim();
+  const clinicPhone=String(formData.get("clinic_phone")??"").trim();
+  const doctorName=String(formData.get("doctor_name")??"").trim();
+  const qualification=String(formData.get("qualification")??"").trim();
+  const registration=String(formData.get("registration_number")??"").trim();
+  if(clinicAddress.length>500||clinicPhone.length>30||doctorName.length<2||doctorName.length>160||qualification.length>120||registration.length>80) throw new Error("Please check the clinic and doctor profile fields.");
+  const {error:clinicError}=await supabase.from("practice_prescription_clinics").upsert({practice_id:membership.practice_id,clinic_address:clinicAddress,clinic_phone:clinicPhone,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"practice_id"});
+  if(clinicError) throw new Error("Could not save clinic prescription details. "+clinicError.message);
+  const {error:doctorError}=await supabase.from("practice_prescription_doctors").upsert({practice_id:membership.practice_id,user_id:user.id,doctor_name:doctorName,qualification,registration_number:registration,updated_at:new Date().toISOString()},{onConflict:"practice_id,user_id"});
+  if(doctorError) throw new Error("Could not save doctor prescription details. "+doctorError.message);
+  revalidatePath("/patients");
+  redirect("/patients/"+String(formData.get("patient_id")??"")+"?prescription_profile=saved");
+}
+
+export async function addPrescriptionBrand(formData: FormData) {
+  const patientId=String(formData.get("patient_id")??"").trim();
+  const brandName=String(formData.get("brand_name")??"").trim();
+  const strength=String(formData.get("strength")??"").trim();
+  if(!/^[0-9a-f-]{36}$/i.test(patientId)||brandName.length<1||brandName.length>120||strength.length<1||strength.length>80) throw new Error("Enter a brand name and strength.");
+  const {supabase,user,practiceId}=await clinicContext(patientId,["owner","admin","dentist"]);
+  const {error}=await supabase.from("practice_prescription_brands").insert({practice_id:practiceId,brand_name:brandName,strength,created_by:user.id});
+  if(error) throw new Error(error.code==="23505"?"This brand and strength are already in your clinic list.":"Could not add brand. "+error.message);
+  revalidatePath("/patients/"+patientId);
+  redirect("/patients/"+patientId+"?prescription_brands=saved");
+}
+
+export async function removePrescriptionBrand(formData: FormData) {
+  const patientId=String(formData.get("patient_id")??"").trim();
+  const brandId=String(formData.get("brand_id")??"").trim();
+  if(!/^[0-9a-f-]{36}$/i.test(patientId)||!/^[0-9a-f-]{36}$/i.test(brandId)) throw new Error("Invalid brand selection.");
+  const {supabase,practiceId}=await clinicContext(patientId,["owner","admin","dentist"]);
+  const {error}=await supabase.from("practice_prescription_brands").delete().eq("id",brandId).eq("practice_id",practiceId);
+  if(error) throw new Error("Could not remove brand. "+error.message);
+  revalidatePath("/patients/"+patientId);
+  redirect("/patients/"+patientId+"?prescription_brands=updated");
+}
