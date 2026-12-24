@@ -2,13 +2,8 @@ import { redirect } from "next/navigation";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createLicensedClinic, resendClinicOwnerInvitation, updateClinicLicence } from "./actions";
+import { formatLicenceDate, getLicenceTiming } from "@/lib/licence-dates";
 
-function formatDate(value: string | null) {
-  if (!value) return "No expiry (legacy clinic)";
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata"
-  }).format(new Date(value));
-}
 
 export default async function PlatformLicencesPage({
   searchParams
@@ -78,8 +73,9 @@ export default async function PlatformLicencesPage({
 
   const rows = licences ?? [];
   const pendingOwnerInvitations = pendingInvitations ?? [];
-  const active = rows.filter(row => row.status === "active" && (!row.expires_at || new Date(row.expires_at).getTime() > Date.now())).length;
-  const expired = rows.filter(row => row.expires_at && new Date(row.expires_at).getTime() <= Date.now()).length;
+  const now = new Date();
+  const active = rows.filter(row => row.status === "active" && !getLicenceTiming(row.expires_at, now).isExpired && !getLicenceTiming(row.expires_at, now).invalidExpiry).length;
+  const expired = rows.filter(row => row.status !== "suspended" && getLicenceTiming(row.expires_at, now).isExpired).length;
   const suspended = rows.filter(row => row.status === "suspended").length;
 
   return <main className="patients-shell">
@@ -137,13 +133,15 @@ export default async function PlatformLicencesPage({
       </div>
       {rows.length ? <div className="clinical-note-list">{rows.map(row => {
         const practice = Array.isArray(row.practices) ? row.practices[0] : row.practices;
-        const isExpired = Boolean(row.expires_at && new Date(row.expires_at).getTime() <= Date.now());
-        const state = row.status === "suspended" ? "Suspended" : isExpired ? "Expired" : "Active";
+        const timing = getLicenceTiming(row.expires_at, now);
+        const isExpired = timing.isExpired || timing.invalidExpiry;
+        const state = row.status === "suspended" ? "Suspended" : timing.invalidExpiry ? "Date unavailable" : timing.isExpired ? "Expired" : "Active";
         return <article className="clinical-note" key={row.id}>
           <div className="team-member-head"><div><strong>{practice?.name ?? "Clinic"}</strong>
             <span>{row.plan_months ? row.plan_months + "-month licence" : "Legacy staging clinic"}</span></div>
             <span className={state === "Active" ? "branch-active" : "branch-inactive"}>{state}</span></div>
-          <p><b>Starts:</b> {formatDate(row.starts_at)} · <b>Expires:</b> {formatDate(row.expires_at)}</p>
+          <p><b>Starts:</b> {formatLicenceDate(row.starts_at, "Legacy (no recorded start date)")} · <b>Expires:</b> {formatLicenceDate(row.expires_at, "No expiry (legacy clinic)")}</p>
+          <p><b>Days remaining:</b> {timing.daysRemaining !== null ? timing.daysRemaining + " days" : timing.invalidExpiry ? "Date unavailable" : timing.isExpired ? "Expired" : "No expiry"}</p>
           <form action={updateClinicLicence} className="team-edit-form">
             <input type="hidden" name="practice_id" value={row.practice_id}/>
             <label>Renew for<select name="plan_months" defaultValue={String(row.plan_months ?? 12)}>
