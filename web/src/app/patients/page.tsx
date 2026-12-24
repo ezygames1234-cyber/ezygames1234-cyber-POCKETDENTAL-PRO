@@ -15,7 +15,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const selectedPracticeId = member.practice_id;
   const selectedPractice = practices.find(practice => practice.id === selectedPracticeId);
   if (!selectedPractice) throw new Error("The selected clinic is unavailable.");
-  const searchTerm = (params.search ?? "").replace(/[,%()*]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 80);
+  const searchTerm = (params.search ?? "").replace(/[,%()*]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
   let patientSearch = supabase.from("patients").select("id, patient_code, full_name, phone, date_of_birth, medical_alerts, created_at")
     .eq("practice_id", selectedPracticeId).is("archived_at", null);
   if (searchTerm) {
