@@ -32,6 +32,8 @@ export default function PrescriptionBuilder({patientId,patientName,patientPhone,
  const [tab,setTab]=useState<"prescribe"|"brands"|"profile">("prescribe");
  const [items,setItems]=useState<Item[]>(()=>Array.isArray(savedPrescription?.items)?savedPrescription!.items!.map((item:any)=>({name:String(item.name??""),strength:String(item.strength??""),frequency:String(item.frequency??""),quantity:String(item.quantity??""),instructions:String(item.instructions??"")})):[]);
  const [selected,setSelected]=useState("");
+ const [manualName,setManualName]=useState("");
+ const [manualStrength,setManualStrength]=useState("");
  const [frequency,setFrequency]=useState("Select frequency");
  const [quantity,setQuantity]=useState("");
  const [nextDate,setNextDate]=useState(savedPrescription?.next_visit_date??localDatePlus(7));
@@ -47,6 +49,7 @@ export default function PrescriptionBuilder({patientId,patientName,patientPhone,
  const selectedBrand=brands.find(b=>b.id===selected);
  const summary=useMemo(()=>items.map((x,i)=>(i+1)+". "+x.name+" "+x.strength+(x.frequency&&x.frequency!=="Select frequency"?" · "+x.frequency:"")+(x.quantity?" · Qty "+x.quantity:"")+(x.instructions?"\n   "+x.instructions:"")).join("\n"),[items]);
  const add=()=>{if(!selectedBrand){setError("Choose a brand from your clinic's brand list first.");return;}if(frequency==="Select frequency"){setError("Select the frequency for this medicine.");return;}setItems(old=>[...old,{name:selectedBrand.brand_name,strength:selectedBrand.strength,frequency,quantity:quantity.trim(),instructions:""}]);setSelected("");setFrequency("Select frequency");setQuantity("");setError("");};
+ const addManual=()=>{const name=manualName.trim();const strength=manualStrength.trim();if(!name){setError("Enter the medicine name.");return;}if(frequency==="Select frequency"){setError("Select the frequency for this medicine.");return;}setItems(old=>[...old,{name,strength,frequency,quantity:quantity.trim(),instructions:""}]);setManualName("");setManualStrength("");setFrequency("Select frequency");setQuantity("");setError("");};
  const print=()=>window.print();
  const share=()=>{const phone=(customPhone||patientPhone).replace(/\D/g,"");const normalized=phone.length===10?"91"+phone:phone.startsWith("0")?"91"+phone.slice(1):phone;const msg=["Prescription from "+clinicName,clinicAddress,"Doctor: "+doctor+" · "+qualification,"Patient: "+patientName,"Date: "+today(),"",summary,"Instructions: "+instructions,"Next visit: "+nextDate,"","PDF: please attach the downloaded prescription PDF."].join("\n");window.open("https://wa.me/"+normalized+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");};
  const validate=(e:React.FormEvent<HTMLFormElement>)=>{if(!items.length){e.preventDefault();setError("Add at least one medicine.");}};
@@ -73,7 +76,8 @@ export default function PrescriptionBuilder({patientId,patientName,patientPhone,
       <label>Frequency<select value={frequency} onChange={e=>setFrequency(e.target.value)}>{frequencies.map(f=><option key={f}>{f}</option>)}</select></label>
       <label>Quantity (optional)<input value={quantity} onChange={e=>setQuantity(e.target.value)} placeholder="e.g. 10 tablets"/></label>
      </div>
-     <button type="button" className="patient-submit" onClick={add} disabled={!brands.length}>+ Add medicine</button>{!brands.length&&<p className="rx-hint">First add your own brands in the Medicine brands tab.</p>}
+     <button type="button" className="patient-submit" onClick={add} disabled={!brands.length}>+ Add selected brand</button>{!brands.length&&<p className="rx-hint">No saved brands yet. You can still enter a medicine manually below.</p>}
+     <div className="rx-manual-entry"><h4>Medicine not in your list?</h4><div className="rx-entry-fields rx-entry-compact"><label>Medicine name<input value={manualName} onChange={e=>setManualName(e.target.value)} maxLength={300} placeholder="Enter medicine name"/></label><label>Strength (optional)<input value={manualStrength} onChange={e=>setManualStrength(e.target.value)} maxLength={300} placeholder="e.g. 500 mg"/></label></div><button type="button" className="patient-submit" onClick={addManual}>+ Add manually entered medicine</button></div>
     </div>
     {items.map((x,i)=><article className="rx-item" key={i}><div><strong>{i+1}. {x.name}</strong><span>{x.strength}{x.frequency&&x.frequency!=="Select frequency"?" · "+x.frequency:""}{x.quantity?" · "+x.quantity:""}</span><button type="button" onClick={()=>setItems(old=>old.filter((_,n)=>n!==i))}>Remove</button></div></article>)}
     <form action={savePatientPrescription} onSubmit={validate} className="clinical-form rx-prescription-form"><input type="hidden" name="patient_id" value={patientId}/><input type="hidden" name="items_json" value={JSON.stringify(items)}/><input type="hidden" name="next_visit_date" value={nextDate}/><input type="hidden" name="doctor_qualification" value={qualification}/><input type="hidden" name="registration_number" value={registration}/><input type="hidden" name="instructions" value={instructions}/>
