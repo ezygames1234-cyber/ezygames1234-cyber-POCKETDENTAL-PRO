@@ -29,7 +29,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
   // Use the server-only service role, scoped to the already-verified active membership.
   const serviceUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  let licence: { plan_months: number | null; status: string; starts_at: string | null; expires_at: string | null } | null = null;
+  let licence: { plan_months: number | null; plan_days: number | null; status: string; starts_at: string | null; expires_at: string | null } | null = null;
   let licenceUnavailable = false;
   if (!serviceUrl || !serviceKey) {
     licenceUnavailable = true;
@@ -38,7 +38,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
     });
     const { data, error } = await admin.from("practice_licenses")
-      .select("plan_months, status, starts_at, expires_at")
+      .select("plan_months, plan_days, status, starts_at, expires_at")
       .eq("practice_id", membership.practice_id)
       .maybeSingle();
     if (error) {
@@ -90,9 +90,9 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
           : <div className="branch-list">
             <article className="branch-item">
               <div className="branch-detail">
-                <strong>{licence.plan_months ? licence.plan_months + "-month licence" : "Legacy clinic licence"}</strong>
+                <strong>{licence.plan_months ? licence.plan_months + "-month licence" : licence.plan_days ? licence.plan_days + "-day custom licence" : "Legacy clinic licence"}</strong>
                 <span>Starts: {formatLicenceDate(licence.starts_at, "Legacy (no recorded start date)") }</span>
-                <span>Expires: {licence.expires_at ? formatLicenceDate(licence.expires_at, "No expiry (legacy clinic)") : "No expiry (legacy clinic)"}</span>
+                <span>Expires: {licence.expires_at ? formatLicenceDate(licence.expires_at, "No expiry (legacy clinic)") : "No expiry (legacy clinic)"}</span>\n                <span>Term: {licence.plan_months ? licence.plan_months + " calendar months" : licence.plan_days ? licence.plan_days + " days" : "Legacy · no expiry"}</span>
               </div>
               <div className="branch-detail" style={{textAlign:"right"}}>
                 {daysRemaining !== null
