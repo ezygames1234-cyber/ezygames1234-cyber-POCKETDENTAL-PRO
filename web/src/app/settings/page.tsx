@@ -4,19 +4,12 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { addBranch, updateClinicName } from "./actions";
 import { getActivePractice } from "@/lib/active-practice";
+import { formatLicenceDate, getLicenceTiming } from "@/lib/licence-dates";
 
 type SettingsPageProps = {
   searchParams: Promise<{ saved?: string }>;
 };
 
-function licenceDateLabel(value: string | null) {
-  if (!value) return "No expiry (legacy clinic)";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date unavailable";
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata"
-  }).format(date);
-}
 
 export default async function SettingsPage({ searchParams }: SettingsPageProps) {
   const supabase = await createClient();
@@ -59,16 +52,13 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
     }
   }
 
-  const now = Date.now();
-  const expiryTime = licence?.expires_at ? new Date(licence.expires_at).getTime() : null;
-  const isExpired = expiryTime !== null && (!Number.isFinite(expiryTime) || expiryTime <= now);
+  const licenceTiming = getLicenceTiming(licence?.expires_at ?? null);
   const licenceState = !licence ? "Unavailable"
+    : licenceTiming.invalidExpiry ? "Date unavailable"
     : licence.status === "suspended" ? "Suspended"
-    : isExpired ? "Expired"
+    : licenceTiming.isExpired ? "Expired"
     : "Active";
-  const daysRemaining = expiryTime !== null && Number.isFinite(expiryTime) && expiryTime > now
-    ? Math.ceil((expiryTime - now) / 86400000)
-    : null;
+  const daysRemaining = licenceTiming.daysRemaining;
 
   // A failed clinic-profile read must not send an existing member into the
   // clinic-onboarding redirect loop. Keep Settings reachable and explain the
@@ -92,7 +82,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
 
       <section className="settings-card" aria-labelledby="subscription-heading">
         <div className="settings-card-heading">
-          <div><h2 id="subscription-heading">Clinic subscription</h2><p>Licence details for your currently selected clinic.</p></div>
+          <div><h2 id="subscription-heading">Clinic subscription</h2><p>Licence details for {practice?.name ?? "your currently selected clinic"}.</p></div>
           <span className={licenceState === "Active" ? "branch-active" : "branch-inactive"}>{licenceState}</span>
         </div>
         {licenceUnavailable ? <p className="settings-empty" role="status">Subscription details are temporarily unavailable. Please contact SVANAM SOFTS; no licence changes have been made.</p>
@@ -101,13 +91,13 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
             <article className="branch-item">
               <div className="branch-detail">
                 <strong>{licence.plan_months ? licence.plan_months + "-month licence" : "Legacy clinic licence"}</strong>
-                <span>Starts: {licenceDateLabel(licence.starts_at)}</span>
-                <span>Expires: {licence.expires_at ? licenceDateLabel(licence.expires_at) : "No expiry (legacy clinic)"}</span>
+                <span>Starts: {formatLicenceDate(licence.starts_at, "Legacy (no recorded start date)") }</span>
+                <span>Expires: {licence.expires_at ? formatLicenceDate(licence.expires_at, "No expiry (legacy clinic)") : "No expiry (legacy clinic)"}</span>
               </div>
               <div className="branch-detail" style={{textAlign:"right"}}>
                 {daysRemaining !== null
                   ? <><strong style={{fontSize:"1.5rem"}}>{daysRemaining}</strong><span>days remaining</span></>
-                  : <><strong>{licence.expires_at ? (isExpired ? "0 days" : "—") : "No expiry"}</strong><span>{licence.expires_at ? "Remaining" : "Legacy licence"}</span></>}
+                  : <><strong>{licenceTiming.invalidExpiry ? "Date unavailable" : licenceTiming.isExpired ? "Expired" : "No expiry"}</strong><span>{licence.expires_at ? "Remaining" : "Legacy licence"}</span></>}
               </div>
             </article>
           </div>}
