@@ -7,6 +7,46 @@ import { createClient } from "@/lib/supabase/server";
 
 const allowedDurations = [3, 6, 9, 12];
 
+function parseLicenceTerm(formData: FormData) {
+  const type = String(formData.get("plan_type") ?? "months");
+  if (type === "months") {
+    const months = Number(formData.get("plan_months"));
+    if (!allowedDurations.includes(months)) throw new Error("Choose 3, 6, 9 or 12 months.");
+    return { plan_months: months, plan_days: null as number | null, amount: months, type };
+  }
+  if (type === "days") {
+    const days = Number(formData.get("custom_days"));
+    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+      throw new Error("Enter a custom licence duration from 1 to 3650 days.");
+    }
+    return { plan_months: null, plan_days: days, amount: days, type };
+  }
+  throw new Error("Choose a month-based or custom-day licence.");
+}
+
+function parseStartDate(value: FormDataEntryValue | null) {
+  const raw = String(value ?? "");
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) throw new Error("Choose a valid licence start date.");
+  const date = new Date(raw + "T00:00:00.000Z");
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== raw) {
+    throw new Error("Choose a valid licence start date.");
+  }
+  return date;
+}
+
+function addLicenceTerm(start: Date, term: ReturnType<typeof parseLicenceTerm>) {
+  if (term.type === "days") {
+    const expiry = new Date(start);
+    expiry.setUTCDate(expiry.getUTCDate() + term.amount);
+    return expiry;
+  }
+  return addCalendarMonths(start, term.amount);
+}
+
+function dateInputValue(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
 function logClinicProvisioningFailure(stage: string, error: unknown) {
   const value = error && typeof error === "object" ? error as Record<string, unknown> : {};
   console.error("[ClinicLicence] provisioning step failed", {
@@ -81,9 +121,10 @@ export async function createLicensedClinic(formData: FormData) {
     };
     const { error: licenseError } = await admin.from("practice_licenses").insert({
       practice_id: practice.id,
-      plan_months: months,
+      plan_months: term.plan_months,
+      plan_days: term.plan_days,
       status: "active",
-      starts_at: now.toISOString(),
+      starts_at: startsAt.toISOString(),
       expires_at: expiresAt.toISOString(),
       created_by: user.id
     });
@@ -126,7 +167,7 @@ export async function createLicensedClinic(formData: FormData) {
           action: "platform_clinic_licensed",
           entity_type: "practice",
           entity_id: practice.id,
-          details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
+          details: { plan_months: term.plan_months, plan_days: term.plan_days, starts_at: startsAt.toISOString(), expires_at: expiresAt.toISOString(), owner_email: email }
         });
         if (auditError) {
           logClinicProvisioningFailure("insert_audit_log", auditError);
@@ -156,7 +197,7 @@ export async function createLicensedClinic(formData: FormData) {
           action: "platform_clinic_licensed",
           entity_type: "practice",
           entity_id: practice.id,
-          details: { plan_months: months, expires_at: expiresAt.toISOString(), owner_email: email }
+          details: { plan_months: term.plan_months, plan_days: term.plan_days, starts_at: startsAt.toISOString(), expires_at: expiresAt.toISOString(), owner_email: email }
         });
         if (auditError) {
           logClinicProvisioningFailure("insert_audit_log_new_owner", auditError);
@@ -335,15 +376,15 @@ export async function resendClinicOwnerInvitation(formData: FormData) {
 export async function updateClinicLicence(formData: FormData) {
   const practiceId = String(formData.get("practice_id") ?? "");
   const action = String(formData.get("licence_action") ?? "");
-  const months = Number(formData.get("plan_months"));
   if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(practiceId)) throw new Error("Invalid clinic reference.");
   if (!["renew", "suspend", "activate"].includes(action)) throw new Error("Invalid licence action.");
-  if (action === "renew" && !allowedDurations.includes(months)) throw new Error("Choose a valid renewal duration.");
+  const term = action === "renew" ? parseLicenceTerm(formData) : null;
+  const startsAt = action === "renew" ? parseStartDate(formData.get("starts_at")) : null;
 
   const { user, admin } = await requirePlatformAdmin();
   const { data: current, error: lookupError } = await admin
     .from("practice_licenses")
-    .select("id, status, plan_months, starts_at, expires_at, updated_at")
+    .select("id, status, plan_months, plan_days, starts_at, expires_at, updated_at")
     .eq("practice_id", practiceId)
     .maybeSingle();
   if (lookupError || !current) throw new Error("Could not find this clinic's licence.");
@@ -356,15 +397,14 @@ export async function updateClinicLicence(formData: FormData) {
     }
     update.status = "active";
   }
-  if (action === "renew") {
+  if (action === "renew" && term && startsAt) {
     const now = new Date();
-    const previousExpiry = current.expires_at ? new Date(current.expires_at) : now;
-    const startsFrom = previousExpiry.getTime() > now.getTime() ? previousExpiry : now;
     update = {
       status: "active",
-      plan_months: months,
-      starts_at: startsFrom.toISOString(),
-      expires_at: addCalendarMonths(startsFrom, months).toISOString(),
+      plan_months: term.plan_months,
+      plan_days: term.plan_days,
+      starts_at: startsAt.toISOString(),
+      expires_at: addLicenceTerm(startsAt, term).toISOString(),
       updated_at: now.toISOString()
     };
   }
@@ -393,6 +433,7 @@ export async function updateClinicLicence(formData: FormData) {
     const { data: restored, error: rollbackError } = await admin.from("practice_licenses").update({
       status: current.status,
       plan_months: current.plan_months,
+      plan_days: current.plan_days,
       starts_at: current.starts_at,
       expires_at: current.expires_at,
       updated_at: current.updated_at
