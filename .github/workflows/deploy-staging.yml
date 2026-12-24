@@ -37,6 +37,7 @@ jobs:
         working-directory: web
     steps:
       - name: Validate version and deployment reference
+        working-directory: .
         shell: bash
         env:
           VERSION: ${{ inputs.version }}
