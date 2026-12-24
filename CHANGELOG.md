@@ -20,3 +20,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 - Baseline version before structured prescription builder.
 - Existing clinic dashboard, patient workspace, and dental chart functionality.
+
+- Redesign the prescription pad around a clinic-owned medicine brand list (brand and strength only), separate from inventory.
+- Add saved clinic address/contact and per-doctor qualification/registration details for prescription headers.
+- Add compact medicine selection, clinician-entered dose/duration, quick frequency choices, next-visit date, print/PDF and WhatsApp text sharing.
+- Add staging migration `0048_prescription_profile_and_brands.sql`; apply it to staging before testing the redesign.
