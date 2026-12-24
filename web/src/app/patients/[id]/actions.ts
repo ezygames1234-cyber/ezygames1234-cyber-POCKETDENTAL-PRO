@@ -242,7 +242,7 @@ export async function savePatientPrescription(formData: FormData) {
     return value;
   });
   const nextDate=String(formData.get("next_visit_date")??"").trim()||null;
-  if(nextDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(nextDate))throw new Error("Enter a valid next visit date.");
+  if(nextDate&&!/^\d{4}-\d{2}-\d{2}$/.test(nextDate))throw new Error("Enter a valid next visit date.");
   const doctorName=String(user.user_metadata?.full_name??user.user_metadata?.name??user.email??"Clinic dentist").trim().slice(0,160);
   const qualification=String(formData.get("doctor_qualification")??"").trim().slice(0,120);
   const registration=String(formData.get("registration_number")??"").trim().slice(0,80);
