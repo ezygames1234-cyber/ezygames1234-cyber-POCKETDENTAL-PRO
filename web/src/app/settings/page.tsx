@@ -52,9 +52,9 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
     }
   }
 
-  const licenceTiming = getLicenceTiming(licence?.expires_at ?? null);
+  const licenceTiming = getLicenceTiming(licence?.expires_at ?? null, new Date(), licence?.starts_at ?? null);
   const licenceState = !licence ? "Unavailable"
-    : licenceTiming.invalidExpiry ? "Date unavailable"
+    : licenceTiming.invalidExpiry || licenceTiming.invalidStart ? "Date unavailable"
     : licence.status === "suspended" ? "Suspended"
     : licenceTiming.isExpired ? "Expired"
     : "Active";
@@ -83,7 +83,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
       <section className="settings-card" aria-labelledby="subscription-heading">
         <div className="settings-card-heading">
           <div><h2 id="subscription-heading">Clinic subscription</h2><p>Licence details for {practice?.name ?? "your currently selected clinic"}.</p></div>
-          <span className={licenceState === "Active" ? "branch-active" : "branch-inactive"}>{licenceState}</span>
+          <span className={licenceState === "Active" || licenceState === "Scheduled" ? "branch-active" : "branch-inactive"}>{licenceState}</span>
         </div>
         {licenceUnavailable ? <p className="settings-empty" role="status">Subscription details are temporarily unavailable. Please contact SVANAM SOFTS; no licence changes have been made.</p>
           : !licence ? <p className="settings-empty" role="status">No licence record was found for this clinic. Please contact SVANAM SOFTS.</p>
@@ -98,7 +98,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
               <div className="branch-detail" style={{textAlign:"right"}}>
                 {daysRemaining !== null
                   ? <><strong style={{fontSize:"1.5rem"}}>{daysRemaining}</strong><span>days remaining</span></>
-                  : <><strong>{licenceTiming.invalidExpiry ? "Date unavailable" : licenceTiming.isExpired ? "Expired" : "No expiry"}</strong><span>{licence.expires_at ? "Remaining" : "Legacy licence"}</span></>}
+                  : <><strong>{licenceTiming.invalidExpiry || licenceTiming.invalidStart ? "Date unavailable" : licenceTiming.isExpired ? "Expired" : "No expiry"}</strong><span>{licence.expires_at ? "Remaining" : "Legacy licence"}</span></>}
               </div>
             </article>
           </div>}
