@@ -235,3 +235,18 @@ Never conflate these states.
 2. Inspect and improve the provisioning/invitation failure handling as described above, with tests and CI.
 3. Configure custom SMTP for staging, then send one controlled test invitation.
 4. Verify the one-time invitation callback and private password-setup flow end-to-end. Each doctor must use their own account/password; never share passwords.
+
+## 11. Owner invitation email rate-limit handling (2026-12-24)
+
+- Staging reported: `email rate limit exceeded` while creating a clinic for a new owner.
+- Supabase's built-in Auth email provider currently documents a project-wide limit of 2 emails per hour across Auth email-sending endpoints. Invitations, password resets and other Auth emails share this limit. The limit applies on every plan; configure custom SMTP or a Send Email Auth Hook for higher-volume delivery. The precise next reset time cannot be inferred from the error alone.
+- Code correction on `feature/pocketdental-pro-3d`:
+  - If sending a new clinic owner's invitation fails, preserve the already-created clinic, licence, audit record and pending invitation instead of deleting the clinic.
+  - Platform licence page shows a warning that clinic/licence creation succeeded but email delivery failed.
+  - Platform licence page lists pending owner invitations and provides a retry action that resends the email for the existing invitation; it does not create another clinic or licence.
+- Commits:
+  - `2b44d81375e39c8179b27663fc946d8a34c7f76a` — preserve clinic when owner invitation email is rate limited.
+  - `68262e528cd40813d58a60e12debfcce6cb326a2` — show and retry pending clinic owner invitations.
+- Status at handover: committed to feature branch; CI and staging deployment not yet verified for these commits. No Supabase Auth configuration was changed. Production remains untouched.
+- Next: run CI, deploy staging only after explicit user approval, then configure custom SMTP for the staging Supabase project if the user wants to send invitations to arbitrary owner addresses reliably. Do not disable email confirmation as a workaround.
+
