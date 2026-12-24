@@ -262,3 +262,23 @@ Never conflate these states.
 - Production and production Supabase remain untouched. No clinic, licence, or patient data was changed by these code commits.
 
 - Follow-up audit attribution correction: commit `ed563b0ed6e72b0b170770599a7e4caa24036d40` records the platform administrator as the actor for the owner-link audit event (rather than the linked owner). The final code head is this commit plus the page and memory commits that follow; check CI against the latest branch head before staging deployment.
+
+
+## 13. Patient registration training and contextual help (2026-12-24)
+
+User requested a detailed Lesson 2 Patient Registration PDF plus first-time animated walkthrough popups and persistent floating help on the Patients module.
+
+Implemented on `feature/pocketdental-pro-3d`:
+- `web/src/app/patients/patient-registration-help.tsx`: first-run guided tour covering the actual form anchors in order: full name, mobile, DOB, gender, branch, phone relationship, address, emergency contact, medical alerts, Register patient. Each step explains purpose, how to use, example and next action. Supports Back, Next, Skip, Finish and restart.
+- The tour uses browser localStorage key `pd-patients-tour-v1`; first-run status is per browser/device, not synced across accounts/devices. Users can restart via the floating Help launcher.
+- `web/src/app/patients/page.tsx`: wires the help component only when the registration form is available and adds the submit button anchor.
+- `web/src/app/globals.css`: adds animated tour card, field highlight, floating Help dock, responsive layout, reduced-motion support and printable guide styling.
+- `web/src/app/guides/patient-registration/page.tsx`: printable in-app field guide; browser Print -> Save as PDF is available from that page.
+- A separate ChatGPT-generated training PDF was delivered in the conversation as `PocketDental_PRO_Patient_Registration_Training.pdf`; it is not yet stored in the repository's public assets.
+
+Latest implementation commit: `703081464762b94c372f97e19318b84401d43947`.
+CI run `51611033939` passed for that exact commit (typecheck, build and Cloudflare OpenNext build all succeeded).
+- Earlier CI attempts exposed TypeScript nullable-step errors; those were corrected before the passing run.
+- Staging deployment has NOT been run for this feature. Do not claim it is live on the preview URL until the staging workflow is run and the browser UI is verified.
+- User-provided module URL: `https://pocketdental-pro-preview.ezygames1234.workers.dev/patients`.
+- Next: deploy to staging only after explicit approval (if not already understood from the user's implementation request), then verify first-time tour, skip/restart behavior, all 10 anchors, floating help, printable guide route, mobile/responsive layout, reduced motion, and no interference with registration. Use synthetic patient data only. Production remains untouched.
