@@ -1,0 +1,19 @@
+# POCKETDENTAL PRO — Changelog
+
+All notable application updates are recorded here. Versions follow Semantic Versioning: `MAJOR.MINOR.PATCH`.
+
+## [Unreleased]
+
+- Future changes go here before they are assigned a deployment version.
+
+## [0.2.0] — Prescription builder candidate (not deployed)
+
+- Add structured dental prescriptions with editable medicine, dose, frequency, and duration fields.
+- Add clinic and doctor details, next-visit scheduling, print/PDF layout, and WhatsApp text sharing.
+- Add clinic-scoped prescription history and authorization.
+- Staging deployment is pending approval and the required Supabase staging migration.
+
+## [0.1.0] — Existing baseline
+
+- Baseline version before structured prescription builder.
+- Existing clinic dashboard, patient workspace, and dental chart functionality.
