@@ -708,3 +708,18 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 @keyframes pd-help-pulse{0%,100%{box-shadow:0 0 0 5px #1677d21c}50%{box-shadow:0 0 0 9px #1677d22c}}
 @media(max-width:600px){.pd-help-dock{right:14px;bottom:14px}.pd-tour-card{right:14px;bottom:78px;width:calc(100vw - 28px);max-height:72vh}.pd-tour-actions button{padding:9px 8px}.pd-tour-card h3{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.pd-help-highlight,.pd-tour-card,.pd-help-menu{animation:none!important}.pd-tour-progress i{transition:none}}
+
+
+/* Printable patient registration guide */
+.pd-guide-page{max-width:900px;margin:0 auto;padding:32px 24px 60px;color:#243449;font-size:15px;line-height:1.65}
+.pd-guide-actions{display:flex;justify-content:space-between;gap:16px;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:16px;margin-bottom:28px;font-size:12px;color:#64748b}
+.pd-guide-actions a{color:#1768b5;text-decoration:none;font-weight:700}
+.pd-guide-page header{padding:22px 0;border-bottom:2px solid #dbeafe;margin-bottom:22px}
+.pd-guide-page header>p:first-child{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#1768b5}
+.pd-guide-page h1{font-size:32px;line-height:1.2;margin:8px 0;color:#172b4d}
+.pd-guide-page h2{font-size:20px;color:#172b4d;margin:26px 0 10px}
+.pd-guide-page h3{font-size:15px;color:#1768b5;margin:14px 0 3px}
+.pd-guide-page section{border-bottom:1px solid #e8edf3;padding-bottom:16px}
+.pd-guide-page p,.pd-guide-page li{font-size:13px;line-height:1.7}
+.pd-guide-page footer{margin-top:28px;border-top:1px solid #e2e8f0;padding-top:14px;color:#64748b;font-size:11px}
+@media print{body{background:#fff!important}.pd-guide-page{max-width:none;padding:0 8mm;color:#111}.pd-guide-actions{display:none}.pd-guide-page h1,.pd-guide-page h2,.pd-guide-page h3{break-after:avoid}.pd-guide-page article,.pd-guide-page section{break-inside:avoid}.pd-guide-page footer{position:static}}
