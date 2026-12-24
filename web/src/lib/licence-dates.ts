@@ -28,22 +28,38 @@ export function formatLicenceDate(value: string | null, emptyLabel: string) {
   }).format(date);
 }
 
-export function getLicenceTiming(expiresAt: string | null, now = new Date()) {
+export function getLicenceTiming(expiresAt: string | null, now = new Date(), startsAt: string | null = null) {
+  if (startsAt) {
+    const start = new Date(startsAt);
+    if (!Number.isFinite(start.getTime())) {
+      return { isExpired: false, invalidExpiry: false, invalidStart: true, daysRemaining: null as number | null, daysUntilStart: null as number | null };
+    }
+    if (start.getTime() > now.getTime()) {
+      return {
+        isExpired: false,
+        invalidExpiry: false,
+        invalidStart: false,
+        daysRemaining: null as number | null,
+        daysUntilStart: Math.max(0, clinicCalendarDayNumber(start) - clinicCalendarDayNumber(now))
+      };
+    }
+  }
+
   if (!expiresAt) {
-    return { isExpired: false, invalidExpiry: false, daysRemaining: null as number | null };
+    return { isExpired: false, invalidExpiry: false, invalidStart: false, daysRemaining: null as number | null, daysUntilStart: null as number | null };
   }
 
   const expiry = new Date(expiresAt);
   const expiryTime = expiry.getTime();
   if (!Number.isFinite(expiryTime)) {
-    return { isExpired: false, invalidExpiry: true, daysRemaining: null as number | null };
+    return { isExpired: false, invalidExpiry: true, invalidStart: false, daysRemaining: null as number | null, daysUntilStart: null as number | null };
   }
   if (expiryTime <= now.getTime()) {
-    return { isExpired: true, invalidExpiry: false, daysRemaining: null as number | null };
+    return { isExpired: true, invalidExpiry: false, invalidStart: false, daysRemaining: null as number | null, daysUntilStart: null as number | null };
   }
 
   // Count calendar dates in the same timezone used to display the start/end dates.
   // This avoids fractional-day and time-of-day rounding errors from milliseconds / 24h.
   const daysRemaining = Math.max(0, clinicCalendarDayNumber(expiry) - clinicCalendarDayNumber(now));
-  return { isExpired: false, invalidExpiry: false, daysRemaining };
+  return { isExpired: false, invalidExpiry: false, invalidStart: false, daysRemaining, daysUntilStart: null as number | null };
 }
