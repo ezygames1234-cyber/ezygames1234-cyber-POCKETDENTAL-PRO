@@ -6,6 +6,7 @@ import { savePatientPrescription, savePrescriptionProfile, addPrescriptionBrand,
 type Brand={id:string;brand_name:string;strength:string};
 type Profile={clinic_address:string;clinic_phone:string;doctor_name:string;qualification:string;registration_number:string};
 type Item={name:string;strength:string;frequency:string;quantity:string;instructions:string};
+type SavedPrescription={items:any[]|null;instructions:string|null;next_visit_date:string|null;clinic_address?:string|null;clinic_phone?:string|null;doctor_name?:string|null;doctor_qualification?:string|null;registration_number?:string|null};
 const frequencies=["Select frequency","Daily once","Daily twice","Daily thrice","At bedtime","As needed","Other (specify)"];
 const instructionOptions=[
  "Take after food",
@@ -27,22 +28,22 @@ const instructionOptions=[
 const today=()=>new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"});
 function localDatePlus(days:number){const d=new Date();d.setDate(d.getDate()+days);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
 
-export default function PrescriptionBuilder({patientId,patientName,patientPhone,clinicName,doctorName,canPrescribe,brands,profile}:{patientId:string;patientName:string;patientPhone:string;clinicName:string;doctorName:string;canPrescribe:boolean;brands:Brand[];profile:Profile}){
+export default function PrescriptionBuilder({patientId,patientName,patientPhone,clinicName,doctorName,canPrescribe,brands,profile,savedPrescription}:{patientId:string;patientName:string;patientPhone:string;clinicName:string;doctorName:string;canPrescribe:boolean;brands:Brand[];profile:Profile;savedPrescription?:SavedPrescription|null}){
  const [tab,setTab]=useState<"prescribe"|"brands"|"profile">("prescribe");
- const [items,setItems]=useState<Item[]>([]);
+ const [items,setItems]=useState<Item[]>(()=>Array.isArray(savedPrescription?.items)?savedPrescription!.items!.map((item:any)=>({name:String(item.name??""),strength:String(item.strength??""),frequency:String(item.frequency??""),quantity:String(item.quantity??""),instructions:String(item.instructions??"")})):[]);
  const [selected,setSelected]=useState("");
  const [frequency,setFrequency]=useState("Select frequency");
  const [quantity,setQuantity]=useState("");
- const [nextDate,setNextDate]=useState(localDatePlus(7));
+ const [nextDate,setNextDate]=useState(savedPrescription?.next_visit_date??localDatePlus(7));
  const [instructionChoice,setInstructionChoice]=useState("");
- const [instructions,setInstructions]=useState("");
+ const [instructions,setInstructions]=useState(savedPrescription?.instructions??"");
  const [customPhone,setCustomPhone]=useState("");
  const [error,setError]=useState("");
- const [clinicAddress,setClinicAddress]=useState(profile.clinic_address);
- const [clinicPhone,setClinicPhone]=useState(profile.clinic_phone);
- const [doctor,setDoctor]=useState(profile.doctor_name||doctorName);
- const [qualification,setQualification]=useState(profile.qualification);
- const [registration,setRegistration]=useState(profile.registration_number);
+ const [clinicAddress,setClinicAddress]=useState(savedPrescription?.clinic_address??profile.clinic_address);
+ const [clinicPhone,setClinicPhone]=useState(savedPrescription?.clinic_phone??profile.clinic_phone);
+ const [doctor,setDoctor]=useState(savedPrescription?.doctor_name??profile.doctor_name??doctorName);
+ const [qualification,setQualification]=useState(savedPrescription?.doctor_qualification??profile.qualification);
+ const [registration,setRegistration]=useState(savedPrescription?.registration_number??profile.registration_number);
  const selectedBrand=brands.find(b=>b.id===selected);
  const summary=useMemo(()=>items.map((x,i)=>(i+1)+". "+x.name+" "+x.strength+(x.frequency&&x.frequency!=="Select frequency"?" · "+x.frequency:"")+(x.quantity?" · Qty "+x.quantity:"")+(x.instructions?"\n   "+x.instructions:"")).join("\n"),[items]);
  const add=()=>{if(!selectedBrand){setError("Choose a brand from your clinic's brand list first.");return;}if(frequency==="Select frequency"){setError("Select the frequency for this medicine.");return;}setItems(old=>[...old,{name:selectedBrand.brand_name,strength:selectedBrand.strength,frequency,quantity:quantity.trim(),instructions:""}]);setSelected("");setFrequency("Select frequency");setQuantity("");setError("");};
