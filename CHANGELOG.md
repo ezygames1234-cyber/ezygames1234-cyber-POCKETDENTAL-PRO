@@ -4,6 +4,9 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Allow clinicians to add medicines manually when a drug is absent from the clinic brand list; manually entered name and strength are included in saved prescription items, print/PDF, and WhatsApp summary.
+- Keep print/PDF and WhatsApp sharing available for the just-saved prescription, and keep prescription history compact (label and date only).
+
 - Simplify the prescription composer: remove dose and duration fields, add selectable dental instruction templates with editable custom text, retain next-visit scheduling, and use a compact A5 print layout without browser print headers/footers.
 
 - Grant authenticated read/insert privileges for structured prescriptions while retaining append-only RLS authorization.
