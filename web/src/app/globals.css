@@ -723,3 +723,24 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 .pd-guide-page p,.pd-guide-page li{font-size:13px;line-height:1.7}
 .pd-guide-page footer{margin-top:28px;border-top:1px solid #e2e8f0;padding-top:14px;color:#64748b;font-size:11px}
 @media print{body{background:#fff!important}.pd-guide-page{max-width:none;padding:0 8mm;color:#111}.pd-guide-actions{display:none}.pd-guide-page h1,.pd-guide-page h2,.pd-guide-page h3{break-after:avoid}.pd-guide-page article,.pd-guide-page section{break-inside:avoid}.pd-guide-page footer{position:static}}
+
+.prescription-builder .prescription-toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:14px 0 20px}
+.prescription-toolbar label,.prescription-fields label,.prescription-clinician-grid label,.prescription-followup>label{display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px;font-size:12px;font-weight:600;color:#43536a}
+.prescription-toolbar select,.prescription-fields input,.prescription-clinician-grid input,.prescription-followup input[type=number],.prescription-followup input[type=date]{width:100%;min-height:40px;border:1px solid #dce3eb;border-radius:8px;padding:9px 10px;background:white;color:#17233b}
+.prescription-clinician-grid,.prescription-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.prescription-medicine{border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:14px 0;background:#fbfdff}
+.prescription-medicine-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.prescription-wide{grid-column:1/-1}
+.prescription-followup{border:1px solid #dce8f5;border-radius:10px;padding:14px;margin:16px 0}
+.prescription-followup h3{margin:0 0 12px;font-size:14px}
+.prescription-followup-options{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.prescription-followup-options label{display:flex;align-items:center;gap:7px;font-weight:500}
+.prescription-followup p{margin:10px 0 0;color:#516176}
+.prescription-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.prescription-print{display:none}
+.prescription-print pre{white-space:pre-wrap;font:13px/1.6 Arial,sans-serif}
+.prescription-print header{text-align:center}
+.prescription-print footer{text-align:right;margin-top:50px;padding-top:8px}
+.prescription-builder button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:640px){.prescription-clinician-grid,.prescription-fields{grid-template-columns:1fr}.prescription-wide{grid-column:auto}}
+@media print{body *{visibility:hidden!important}.prescription-print,.prescription-print *{visibility:visible!important}.prescription-print{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12mm;color:#111;background:#fff;font:13px Arial,sans-serif}.prescription-print h1{font-size:22px}.prescription-print h2{font-size:26px}.prescription-print footer{position:fixed;bottom:12mm;right:12mm}}
