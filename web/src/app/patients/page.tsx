@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { registerPatient } from "./actions";
 import { getActivePractice } from "@/lib/active-practice";
+import PatientRegistrationHelp from "./patient-registration-help";
 
 export default async function PatientsPage({ searchParams }: { searchParams: Promise<{created?: string; duplicate?: string; practice_id?: string}> }) {
   const supabase = await createClient();
@@ -26,6 +27,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const canRegister = ["owner","admin","dentist","assistant","receptionist"].includes(member.role);
   return <main className="patients-shell">
     <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC WORKSPACE</p><h1>Patients</h1><p className="patients-subtitle">Patient registration and clinic records.</p><p className="patients-subtitle">Active clinic: <strong>{selectedPractice.name}</strong></p></div><div><Link href="/treatment-plans" className="patients-back">Open Treatment Plans →</Link><span className="patients-count">{patients?.length ?? 0} recent records</span></div></header>
+    <PatientRegistrationHelp />
     {params.created && <div className="patients-success" role="status">Patient registered successfully.</div>}{params.duplicate && <div className="patients-warning" role="status">This patient name and mobile number are already registered. Open the existing record instead of creating another entry.</div>}
     {canRegister && <section className="patients-card"><div className="patients-card-head"><div><h2>Register a patient</h2><p>Create a patient record in this clinic.</p></div></div>
       <form action={registerPatient} className="patient-form">
@@ -39,7 +41,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
         <div className="patient-wide"><label htmlFor="p-address">Address</label><input id="p-address" name="address" placeholder="House, street, area, city" maxLength={500}/></div>
         <div><label htmlFor="p-emergency">Emergency contact</label><input id="p-emergency" name="emergency_contact" placeholder="Name and phone" maxLength={120}/></div>
         <div><label htmlFor="p-alerts">Medical alerts</label><input id="p-alerts" name="medical_alerts" placeholder="Allergy, diabetes, BP (comma separated)"/></div>
-        <button className="patient-submit" type="submit">Register patient</button>
+        <button id="patient-register-submit" className="patient-submit" type="submit">Register patient</button>
       </form>
     </section>}
     <section className="patients-card"><div className="patients-card-head"><div><h2>Recent patients</h2><p>Latest 100 patient records in this clinic.</p></div></div>
