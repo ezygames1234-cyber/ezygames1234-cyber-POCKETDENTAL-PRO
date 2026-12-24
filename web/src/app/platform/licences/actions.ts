@@ -210,7 +210,7 @@ export async function resendClinicOwnerInvitation(formData: FormData) {
     throw new Error("Invalid owner invitation.");
   }
 
-  const { admin } = await requirePlatformAdmin();
+  const { user, admin } = await requirePlatformAdmin();
   const { data: invitation, error: lookupError } = await admin
     .from("practice_invitations")
     .select("id, email, practice_id, role, status, expires_at")
@@ -283,7 +283,7 @@ export async function resendClinicOwnerInvitation(formData: FormData) {
 
     const { error: auditError } = await admin.from("audit_logs").insert({
       practice_id: invitation.practice_id,
-      actor_user_id: existingOwner.id,
+      actor_user_id: user.id,
       action: "platform_existing_owner_linked",
       entity_type: "practice_invitation",
       entity_id: invitation.id,
