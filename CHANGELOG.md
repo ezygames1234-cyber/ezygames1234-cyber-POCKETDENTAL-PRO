@@ -4,6 +4,10 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Use one medicine-name field with clinic-brand suggestions while allowing any typed medicine to be added with the same Add medicine control; remove the separate manual-entry block.
+- Collapse prescription history behind one toggle button and reveal only the prescription label and date when opened.
+- Preserve the doctor's current page scroll position when a prescription is saved and the patient page reloads.
+
 - Allow clinicians to add medicines manually when a drug is absent from the clinic brand list; manually entered name and strength are included in saved prescription items, print/PDF, and WhatsApp summary.
 - Keep print/PDF and WhatsApp sharing available for the just-saved prescription, and keep prescription history compact (label and date only).
 
