@@ -24,9 +24,17 @@ function logQueryError(stage: string, error: { code?: string; message?: string }
 export default async function LicenceStatusPage() {
   console.info("[license-status] stage=auth_start");
   const auth = await createClient();
-  const { data: { user }, error } = await auth.auth.getUser();
-  if (error) console.error("[license-status] auth lookup failed", { message: error.message });
-  if (error || !user) redirect("/login");
+  let user = null;
+  try {
+    const { data, error } = await auth.auth.getUser();
+    if (error) console.error("[license-status] auth lookup failed", { message: error.message });
+    user = data.user;
+  } catch (authError) {
+    console.warn("[license-status] auth lookup returned no usable session", {
+      message: authError instanceof Error ? authError.message : "Unknown auth error"
+    });
+  }
+  if (!user) redirect("/login");
   console.info("[license-status] stage=auth_ok");
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
