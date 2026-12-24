@@ -91,7 +91,8 @@ export default async function PlatformLicencesPage({
     {params.error && <div className="patients-error" role="alert"><strong>Clinic creation failed.</strong><p>{params.error}</p><p>No further attempt is needed until this message is reviewed.</p></div>}
     {params.warning && <div className="patients-error" role="status"><strong>Clinic created; invitation pending.</strong><p>{params.warning}</p></div>}
     {params.inviteError && <div className="patients-error" role="alert"><strong>Invitation not sent.</strong><p>{params.inviteError}</p></div>}
-    {params.sent && <div className="patients-success" role="status">Owner invitation email sent successfully.</div>}\n    {params.linked && <div className="patients-success" role="status">Existing verified account linked as clinic owner. No invitation email was needed. The owner can sign in with their existing password.</div>}
+    {params.sent && <div className="patients-success" role="status">Owner invitation email sent successfully.</div>}
+    {params.linked && <div className="patients-success" role="status">Existing verified account linked as clinic owner. No invitation email was needed. The owner can sign in with their existing password.</div>}
 
     <section className="patients-card">
       <div className="patients-card-head"><div><h2>Create a clinic and assign its licence</h2>
