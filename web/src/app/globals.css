@@ -743,7 +743,7 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 .prescription-print footer{text-align:right;margin-top:50px;padding-top:8px}
 .prescription-builder button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:640px){.prescription-clinician-grid,.prescription-fields{grid-template-columns:1fr}.prescription-wide{grid-column:auto}}
-@media print{body *{visibility:hidden!important}.prescription-print,.prescription-print *{visibility:visible!important}.prescription-print{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12mm;color:#111;background:#fff;font:13px Arial,sans-serif}.prescription-print h1{font-size:22px}.prescription-print h2{font-size:26px}.prescription-print footer{position:fixed;bottom:12mm;right:12mm}}
+@media print{html,body{height:210mm!important;max-height:210mm!important;overflow:hidden!important}body *{visibility:hidden!important}.prescription-print,.prescription-print *{visibility:visible!important}.prescription-print{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12mm;color:#111;background:#fff;font:13px Arial,sans-serif}.prescription-print h1{font-size:22px}.prescription-print h2{font-size:26px}.prescription-print footer{position:static;margin-top:12mm}}
 
 /* Dashboard patient search: usable on narrow clinic screens. */
 .global-search{min-width:0;flex:none}
@@ -802,8 +802,8 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 @media(max-width:680px){.rx-entry-compact,.rx-instruction-grid{grid-template-columns:1fr}.rx-next-visit{max-width:none}}
 @page{size:A5 portrait;margin:0}
 @media print{
- html,body{width:148mm!important;margin:0!important;padding:0!important;background:#fff!important}
- .rx-print{display:block!important;position:absolute!important;left:0!important;top:0!important;width:148mm!important;min-height:210mm!important;box-sizing:border-box!important;padding:10mm!important;margin:0!important;color:#111!important;background:#fff!important;font:10pt Arial,sans-serif!important;overflow:hidden!important}
+ html,body{width:148mm!important;height:210mm!important;max-height:210mm!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
+ .rx-print{display:block!important;position:absolute!important;left:0!important;top:0!important;width:148mm!important;height:210mm!important;max-height:210mm!important;min-height:0!important;box-sizing:border-box!important;padding:10mm!important;margin:0!important;color:#111!important;background:#fff!important;font:10pt Arial,sans-serif!important;overflow:hidden!important;break-after:avoid!important;page-break-after:avoid!important;break-inside:avoid!important;page-break-inside:avoid!important}
  .rx-print header{padding:0 0 5mm!important;border-bottom:1.5pt solid #1769aa!important}
  .rx-print header h1{font-size:17pt!important}
  .rx-print header h2{font-size:11pt!important;margin-top:4mm!important}
