@@ -66,3 +66,7 @@ create policy "clinical staff remove prescription brands"
 grant select, insert, update on public.practice_prescription_clinics to authenticated;
 grant select, insert, update on public.practice_prescription_doctors to authenticated;
 grant select, insert, update, delete on public.practice_prescription_brands to authenticated;
+
+alter table public.patient_prescriptions
+  add column if not exists clinic_address text not null default '',
+  add column if not exists clinic_phone text not null default '';
