@@ -4,10 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       deploy_ref:
-        description: "Git branch or commit to deploy (use the approved feature branch)"
+        description: "Select the approved prescription feature branch for staging deployment"
         required: true
         default: "feature/dental-prescription-builder"
-        type: string
+        type: choice
+        options:
+          - feature/dental-prescription-builder
       version:
         description: "New release version in MAJOR.MINOR.PATCH format (example: 0.2.0)"
         required: true
@@ -42,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must be MAJOR.MINOR.PATCH, for example 0.2.0"; exit 1; }
-          [[ "$DEPLOY_REF" != "main" ]] || { echo "Production/main deployments are not allowed from this staging workflow."; exit 1; }
+          [[ "$DEPLOY_REF" == "feature/dental-prescription-builder" ]] || { echo "Only feature/dental-prescription-builder is approved for this staging release. Select it from the dropdown."; exit 1; }
 
       - name: Checkout selected update
         uses: actions/checkout@v4
