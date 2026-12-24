@@ -4,6 +4,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Simplify the prescription composer: remove dose and duration fields, add selectable dental instruction templates with editable custom text, retain next-visit scheduling, and use a compact A5 print layout without browser print headers/footers.
+
 - Grant authenticated read/insert privileges for structured prescriptions while retaining append-only RLS authorization.
 
 - Keep patient workspace available if the optional structured prescription-history read fails; show a clear warning instead of crashing the entire patient page.
