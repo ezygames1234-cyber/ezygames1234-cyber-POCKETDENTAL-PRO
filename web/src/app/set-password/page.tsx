@@ -36,11 +36,11 @@ export default function SetPasswordPage() {
           <div><b>POCKETDENTAL PRO</b><small>FIRST-TIME ACCOUNT SETUP</small></div>
         </div>
         <p className="auth-eyebrow">WELCOME TO YOUR CLINIC</p>
-        <h1>Create your password</h1>
-        <p className="auth-intro">Choose a private password for your account. This one-time setup is required before your first sign-in. Use at least 10 characters.</p>
+        <h1>Create New Password</h1>
+        <p className="auth-intro">This is your one-time account setup. Create and confirm your own password before using the clinic workspace. Use at least 10 characters.</p>
         <form onSubmit={submit} className="auth-form">
           <label>New password<input name="password" type="password" required minLength={10} autoComplete="new-password" /></label>
-          <label>Confirm password<input name="confirm_password" type="password" required minLength={10} autoComplete="new-password" /></label>
+          <label>Confirm new password<input name="confirm_password" type="password" required minLength={10} autoComplete="new-password" /></label>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="auth-submit" disabled={busy}>{busy ? "Saving…" : "Create password"}</button>
         </form>
