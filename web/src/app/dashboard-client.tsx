@@ -68,6 +68,15 @@ function formatTime(value: string) {
   }).format(new Date(value));
 }
 
+function formatNewsDate(value: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata",
+  }).format(date);
+}
+
 function titleCase(value: string) {
   return value.replaceAll("_", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase());
 }
@@ -256,10 +265,10 @@ export default function Dashboard({
                   <span className="featured-label">{newsRegion === "india" ? "INDIAN DENTAL NEWS HIGHLIGHT" : "FEATURED RESEARCH BRIEF"}</span>
                   <strong>{newsItems[0].title}</strong>
                   <span className="featured-summary">{newsItems[0].summary}</span>
-                  <small>{newsItems[0].source || newsItems[0].journal}{newsItems[0].date ? ` · ${newsItems[0].date}` : ""}</small>
+                  <small>{newsItems[0].source || newsItems[0].journal}{newsItems[0].date ? ` · ${formatNewsDate(newsItems[0].date)}` : ""}</small>
                   <span className="featured-link">Read original publication <ExternalLink size={13}/></span>
                 </a>
-                {newsItems.length > 1 && <div className="dental-news-list">{newsItems.slice(1).map((item) => <a className="dental-news-item" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><span className="news-item-copy"><strong>{item.title}</strong><small>{item.source || item.journal}{item.date ? ` · ${item.date}` : ""}</small></span><ExternalLink size={15} aria-hidden="true"/></a>)}</div>}
+                {newsItems.length > 1 && <div className="dental-news-list">{newsItems.slice(1).map((item) => <a className="dental-news-item" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><span className="news-item-copy"><strong>{item.title}</strong><small>{item.source || item.journal}{item.date ? ` · ${formatNewsDate(item.date)}` : ""}</small></span><ExternalLink size={15} aria-hidden="true"/></a>)}</div>}
               </> :
               <div className="news-state">No matching publications were returned for this category.</div>}
             <div className="news-foot"><span>{newsUpdatedAt ? `Updated daily · checked ${new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(newsUpdatedAt))}` : "Updated daily when the feed is requested"}</span><a href={newsRegion === "india" ? "https://in.dental-tribune.com/news/" : "https://pubmed.ncbi.nlm.nih.gov/"} target="_blank" rel="noopener noreferrer">{newsRegion === "india" ? "Open Indian dental news" : "Sources: PubMed · Europe PMC"} <ArrowUpRight size={13}/></a></div>
