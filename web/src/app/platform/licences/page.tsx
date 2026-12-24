@@ -75,8 +75,8 @@ export default async function PlatformLicencesPage({
   const pendingOwnerInvitations = pendingInvitations ?? [];
   const now = new Date();
   const todayDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-  const active = rows.filter(row => row.status === "active" && !getLicenceTiming(row.expires_at, now, row.starts_at).isExpired && !getLicenceTiming(row.expires_at, now).invalidExpiry).length;
-  const expired = rows.filter(row => row.status !== "suspended" && getLicenceTiming(row.expires_at, now).isExpired).length;
+  const active = rows.filter(row => row.status === "active" && !getLicenceTiming(row.expires_at, now, row.starts_at).isExpired && !getLicenceTiming(row.expires_at, now, row.starts_at).invalidExpiry && !getLicenceTiming(row.expires_at, now, row.starts_at).invalidStart && getLicenceTiming(row.expires_at, now, row.starts_at).daysUntilStart === null).length;
+  const expired = rows.filter(row => row.status !== "suspended" && getLicenceTiming(row.expires_at, now, row.starts_at).isExpired).length;
   const suspended = rows.filter(row => row.status === "suspended").length;
 
   return <main className="patients-shell">
@@ -139,7 +139,7 @@ export default async function PlatformLicencesPage({
       </div>
       {rows.length ? <div className="clinical-note-list">{rows.map(row => {
         const practice = Array.isArray(row.practices) ? row.practices[0] : row.practices;
-        const timing = getLicenceTiming(row.expires_at, now);
+        const timing = getLicenceTiming(row.expires_at, now, row.starts_at);
         const isExpired = timing.isExpired || timing.invalidExpiry || timing.invalidStart;
         const state = row.status === "suspended" ? "Suspended" : timing.invalidExpiry || timing.invalidStart ? "Date unavailable" : timing.isExpired ? "Expired" : timing.daysUntilStart !== null ? "Scheduled" : "Active";
         return <article className="clinical-note" key={row.id}>
