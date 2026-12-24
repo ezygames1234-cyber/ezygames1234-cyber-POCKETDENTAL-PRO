@@ -92,15 +92,14 @@ async function requirePlatformAdmin() {
 export async function createLicensedClinic(formData: FormData) {
   const name = String(formData.get("clinic_name") ?? "").trim();
   const email = String(formData.get("owner_email") ?? "").trim().toLowerCase();
-  const months = Number(formData.get("plan_months"));
   if (name.length < 2 || name.length > 120) throw new Error("Enter a clinic name between 2 and 120 characters.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid clinic owner's email.");
-  if (!allowedDurations.includes(months)) throw new Error("Choose a 3, 6, 9 or 12-month licence.");
+  const term = parseLicenceTerm(formData);
+  const startsAt = parseStartDate(formData.get("starts_at"));
+  const expiresAt = addLicenceTerm(startsAt, term);
 
   const { user, admin } = await requirePlatformAdmin();
   try {
-    const now = new Date();
-    const expiresAt = addCalendarMonths(now, months);
   
     const { data: practice, error: practiceError } = await admin
       .from("practices").insert({ name }).select("id").single();
