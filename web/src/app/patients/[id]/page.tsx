@@ -232,7 +232,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       </div>
     </section>
 
-    <PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} doctorEmail={user.email??""} canPrescribe={canPrescribe}/>
+    <PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} canPrescribe={canPrescribe}/>
     <section className="patients-card"><div className="patients-card-head"><div><h2>Prescription history</h2><p>Latest 30 prescriptions · Previously issued prescriptions are preserved.</p></div></div>
       {(prescriptions??[]).length ? <div className="clinical-note-list">{(prescriptions??[]).map((rx:any)=><article className="clinical-note" key={rx.id}>
         <div><strong>{new Date(rx.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}</strong><span>{rx.doctor_name}</span></div>
