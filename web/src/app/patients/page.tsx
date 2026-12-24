@@ -5,7 +5,7 @@ import { registerPatient } from "./actions";
 import { getActivePractice } from "@/lib/active-practice";
 import PatientRegistrationHelp from "./patient-registration-help";
 
-export default async function PatientsPage({ searchParams }: { searchParams: Promise<{created?: string; duplicate?: string; practice_id?: string}> }) {
+export default async function PatientsPage({ searchParams }: { searchParams: Promise<{created?: string; duplicate?: string; practice_id?: string; intent?: string}> }) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
@@ -26,7 +26,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const branches = branchesResult.data;
   const canRegister = ["owner","admin","dentist","assistant","receptionist"].includes(member.role);
   return <main className="patients-shell">
-    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC WORKSPACE</p><h1>Patients</h1><p className="patients-subtitle">Patient registration and clinic records.</p><p className="patients-subtitle">Active clinic: <strong>{selectedPractice.name}</strong></p></div><div><Link href="/treatment-plans" className="patients-back">Open Treatment Plans →</Link><span className="patients-count">{patients?.length ?? 0} recent records</span></div></header>
+    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC WORKSPACE</p><h1>{params.intent === "dental-chart" ? "Select a patient for Dental Chart" : "Patients"}</h1><p className="patients-subtitle">{params.intent === "dental-chart" ? "Choose a patient to open their existing dated FDI dental chart." : "Patient registration and clinic records."}</p><p className="patients-subtitle">Active clinic: <strong>{selectedPractice.name}</strong></p></div><div><Link href="/treatment-plans" className="patients-back">Open Treatment Plans →</Link><span className="patients-count">{patients?.length ?? 0} recent records</span></div></header>
     {canRegister && <PatientRegistrationHelp />}
     {params.created && <div className="patients-success" role="status">Patient registered successfully.</div>}{params.duplicate && <div className="patients-warning" role="status">This patient name and mobile number are already registered. Open the existing record instead of creating another entry.</div>}
     {canRegister && <section className="patients-card"><div className="patients-card-head"><div><h2>Register a patient</h2><p>Create a patient record in this clinic.</p></div></div>
@@ -46,7 +46,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
     </section>}
     <section className="patients-card"><div className="patients-card-head"><div><h2>Recent patients</h2><p>Latest 100 patient records in this clinic.</p></div></div>
       <div className="patient-table-wrap"><table className="patient-table"><thead><tr><th>Patient</th><th>Mobile</th><th>Date of birth</th><th>Medical alerts</th></tr></thead><tbody>
-        {(patients ?? []).map(p => <tr key={p.id}><td><Link href={`/patients/${p.id}`} className="patient-record-link"><strong>{p.full_name}</strong><small>{p.patient_code || "Code pending"} · Open patient record →</small></Link></td><td>{p.phone || "—"}</td><td>{p.date_of_birth ? new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeZone:"Asia/Kolkata"}).format(new Date(p.date_of_birth + "T00:00:00+05:30")) : "—"}</td><td>{p.medical_alerts?.length ? <span className="patient-alert">{p.medical_alerts.join(", ")}</span> : <span className="patient-muted">None recorded</span>}</td></tr>)}
+        {(patients ?? []).map(p => <tr key={p.id}><td><Link href={`/patients/${p.id}`} className="patient-record-link"><strong>{p.full_name}</strong><small>{p.patient_code || "Code pending"} · {params.intent === "dental-chart" ? "Open dental chart →" : "Open patient record →"}</small></Link></td><td>{p.phone || "—"}</td><td>{p.date_of_birth ? new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeZone:"Asia/Kolkata"}).format(new Date(p.date_of_birth + "T00:00:00+05:30")) : "—"}</td><td>{p.medical_alerts?.length ? <span className="patient-alert">{p.medical_alerts.join(", ")}</span> : <span className="patient-muted">None recorded</span>}</td></tr>)}
         {!patients?.length && <tr><td colSpan={4} className="patient-empty">No patients registered yet. Use the form above to create the first record.</td></tr>}
       </tbody></table></div>
     </section>
