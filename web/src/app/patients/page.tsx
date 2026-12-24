@@ -27,7 +27,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const canRegister = ["owner","admin","dentist","assistant","receptionist"].includes(member.role);
   return <main className="patients-shell">
     <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC WORKSPACE</p><h1>Patients</h1><p className="patients-subtitle">Patient registration and clinic records.</p><p className="patients-subtitle">Active clinic: <strong>{selectedPractice.name}</strong></p></div><div><Link href="/treatment-plans" className="patients-back">Open Treatment Plans →</Link><span className="patients-count">{patients?.length ?? 0} recent records</span></div></header>
-    <PatientRegistrationHelp />
+    {canRegister && <PatientRegistrationHelp />}
     {params.created && <div className="patients-success" role="status">Patient registered successfully.</div>}{params.duplicate && <div className="patients-warning" role="status">This patient name and mobile number are already registered. Open the existing record instead of creating another entry.</div>}
     {canRegister && <section className="patients-card"><div className="patients-card-head"><div><h2>Register a patient</h2><p>Create a patient record in this clinic.</p></div></div>
       <form action={registerPatient} className="patient-form">
