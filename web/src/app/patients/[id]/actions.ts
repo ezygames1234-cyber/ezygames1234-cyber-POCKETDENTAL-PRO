@@ -243,16 +243,19 @@ export async function savePatientPrescription(formData: FormData) {
   });
   const nextDate=String(formData.get("next_visit_date")??"").trim()||null;
   if(nextDate&&!/^\d{4}-\d{2}-\d{2}$/.test(nextDate))throw new Error("Enter a valid next visit date.");
-  const doctorName=String(user.user_metadata?.full_name??user.user_metadata?.name??user.email??"Clinic dentist").trim().slice(0,160);
-  const qualification=String(formData.get("doctor_qualification")??"").trim().slice(0,120);
-  const registration=String(formData.get("registration_number")??"").trim().slice(0,80);
+  const {data:doctorProfile}=await supabase.from("practice_prescription_doctors").select("doctor_name,qualification,registration_number").eq("practice_id",practiceId).eq("user_id",user.id).maybeSingle();
+  const {data:clinicProfile}=await supabase.from("practice_prescription_clinics").select("clinic_address,clinic_phone").eq("practice_id",practiceId).maybeSingle();
+  const doctorName=String(doctorProfile?.doctor_name||user.user_metadata?.full_name||user.user_metadata?.name||user.email||"Clinic dentist").trim().slice(0,160);
+  const qualification=String(doctorProfile?.qualification??formData.get("doctor_qualification")??"").trim().slice(0,120);
+  const registration=String(doctorProfile?.registration_number??formData.get("registration_number")??"").trim().slice(0,80);
   const instructions=String(formData.get("instructions")??"").trim().slice(0,1500);
   const {data:practice,error:practiceError}=await supabase.from("practices").select("name").eq("id",practiceId).maybeSingle();
   if(practiceError||!practice)throw new Error("Clinic profile could not be verified.");
   const {error}=await supabase.from("patient_prescriptions").insert({
     practice_id:practiceId,patient_id:patientId,issued_by:user.id,doctor_name:doctorName,
     doctor_qualification:qualification||null,registration_number:registration||null,
-    clinic_name:practice.name,items:clean,instructions,next_visit_date:nextDate
+    clinic_name:practice.name,clinic_address:clinicProfile?.clinic_address??"",clinic_phone:clinicProfile?.clinic_phone??"",
+    items:clean,instructions,next_visit_date:nextDate
   });
   if(error)throw new Error("Could not save prescription. Apply migration 0047 and retry. "+error.message);
   await supabase.from("audit_logs").insert({practice_id:practiceId,actor_user_id:user.id,action:"patient_prescription_issued",entity_type:"patient",entity_id:patientId,details:{item_count:clean.length,next_visit_date:nextDate}});
