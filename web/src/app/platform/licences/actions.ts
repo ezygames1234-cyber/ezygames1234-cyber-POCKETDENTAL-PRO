@@ -43,9 +43,6 @@ function addLicenceTerm(start: Date, term: ReturnType<typeof parseLicenceTerm>) 
   return addCalendarMonths(start, term.amount);
 }
 
-function dateInputValue(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
 
 function logClinicProvisioningFailure(stage: string, error: unknown) {
   const value = error && typeof error === "object" ? error as Record<string, unknown> : {};
