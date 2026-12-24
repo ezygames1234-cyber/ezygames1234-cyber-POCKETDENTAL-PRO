@@ -380,7 +380,7 @@ export async function updateClinicLicence(formData: FormData) {
   const { user, admin } = await requirePlatformAdmin();
   const { data: current, error: lookupError } = await admin
     .from("practice_licenses")
-    .select("id, status, plan_months, plan_days, starts_at, expires_at, updated_at")
+    .select("id, status, plan_months, plan_days, starts_at, expires_at, access_until, updated_at")
     .eq("practice_id", practiceId)
     .maybeSingle();
   if (lookupError || !current) throw new Error("Could not find this clinic's licence.");
@@ -395,12 +395,19 @@ export async function updateClinicLicence(formData: FormData) {
   }
   if (action === "renew" && term && startsAt) {
     const now = new Date();
+    const existingStartIsActive = !current.starts_at || new Date(current.starts_at).getTime() <= now.getTime();
+    const carriedAccessUntil = current.access_until && new Date(current.access_until).getTime() > now.getTime()
+      ? current.access_until
+      : existingStartIsActive && current.expires_at && new Date(current.expires_at).getTime() > now.getTime()
+        ? current.expires_at
+        : null;
     update = {
       status: "active",
       plan_months: term.plan_months,
       plan_days: term.plan_days,
       starts_at: startsAt.toISOString(),
       expires_at: addLicenceTerm(startsAt, term).toISOString(),
+      access_until: carriedAccessUntil,
       updated_at: now.toISOString()
     };
   }
@@ -432,6 +439,7 @@ export async function updateClinicLicence(formData: FormData) {
       plan_days: current.plan_days,
       starts_at: current.starts_at,
       expires_at: current.expires_at,
+      access_until: current.access_until,
       updated_at: current.updated_at
     }).eq("id", current.id).eq("updated_at", String(update.updated_at)).select("id").maybeSingle();
     if (rollbackError || !restored) {
