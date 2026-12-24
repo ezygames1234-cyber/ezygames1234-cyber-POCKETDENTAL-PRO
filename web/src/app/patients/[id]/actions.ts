@@ -225,3 +225,37 @@ export async function signToothChartSession(formData: FormData) {
   revalidatePath("/patients/"+patientId);
   redirect("/patients/"+patientId+"?session="+sessionId);
 }
+
+export async function savePatientPrescription(formData: FormData) {
+  const patientId=String(formData.get("patient_id")??"").trim();
+  if(!/^[0-9a-f-]{36}$/i.test(patientId)) throw new Error("A valid patient is required.");
+  const {supabase,user,practiceId}=await clinicContext(patientId,["owner","admin","dentist"]);
+  let items: unknown;
+  try { items=JSON.parse(String(formData.get("items_json")??"")); } catch { throw new Error("Prescription items are invalid."); }
+  if(!Array.isArray(items)||items.length<1||items.length>30) throw new Error("Add between 1 and 30 medicines.");
+  const clean=items.map((raw:any)=>{
+    if(!raw||typeof raw!=="object") throw new Error("Invalid medicine entry.");
+    const fields=["name","strength","form","route","dose","frequency","duration","quantity","instructions"];
+    const value:any={};
+    for(const field of fields){const v=String(raw[field]??"").trim();if(v.length>300)throw new Error("Prescription fields must be under 300 characters.");value[field]=v;}
+    if(!value.name||!value.dose||!value.frequency||!value.duration)throw new Error("Medicine, dose, frequency and duration are required.");
+    return value;
+  });
+  const nextDate=String(formData.get("next_visit_date")??"").trim()||null;
+  if(nextDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(nextDate))throw new Error("Enter a valid next visit date.");
+  const doctorName=String(user.user_metadata?.full_name??user.user_metadata?.name??user.email??"Clinic dentist").trim().slice(0,160);
+  const qualification=String(formData.get("doctor_qualification")??"").trim().slice(0,120);
+  const registration=String(formData.get("registration_number")??"").trim().slice(0,80);
+  const instructions=String(formData.get("instructions")??"").trim().slice(0,1500);
+  const {data:practice,error:practiceError}=await supabase.from("practices").select("name").eq("id",practiceId).maybeSingle();
+  if(practiceError||!practice)throw new Error("Clinic profile could not be verified.");
+  const {error}=await supabase.from("patient_prescriptions").insert({
+    practice_id:practiceId,patient_id:patientId,issued_by:user.id,doctor_name:doctorName,
+    doctor_qualification:qualification||null,registration_number:registration||null,
+    clinic_name:practice.name,items:clean,instructions,next_visit_date:nextDate
+  });
+  if(error)throw new Error("Could not save prescription. Apply migration 0047 and retry. "+error.message);
+  await supabase.from("audit_logs").insert({practice_id:practiceId,actor_user_id:user.id,action:"patient_prescription_issued",entity_type:"patient",entity_id:patientId,details:{item_count:clean.length,next_visit_date:nextDate}});
+  revalidatePath("/patients/"+patientId);
+  redirect("/patients/"+patientId+"?prescription=1");
+}
