@@ -24,9 +24,12 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     .is("archived_at",null).maybeSingle();
   if(patientError || !patient) notFound();
   const member=membership;
-  const [{data:practice},{data:prescriptions,error:prescriptionsError}]=await Promise.all([
+  const [{data:practice},{data:prescriptions,error:prescriptionsError},{data:prescriptionBrands},{data:prescriptionClinic},{data:prescriptionDoctor}]=await Promise.all([
     supabase.from("practices").select("name").eq("id",member.practice_id).maybeSingle(),
-    supabase.from("patient_prescriptions").select("id,doctor_name,doctor_qualification,registration_number,clinic_name,items,instructions,next_visit_date,created_at").eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30)
+    supabase.from("patient_prescriptions").select("id,doctor_name,doctor_qualification,registration_number,clinic_name,items,instructions,next_visit_date,created_at").eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
+    supabase.from("practice_prescription_brands").select("id,brand_name,strength").eq("practice_id",member.practice_id).order("brand_name"),
+    supabase.from("practice_prescription_clinics").select("clinic_address,clinic_phone").eq("practice_id",member.practice_id).maybeSingle(),
+    supabase.from("practice_prescription_doctors").select("doctor_name,qualification,registration_number").eq("practice_id",member.practice_id).eq("user_id",user.id).maybeSingle()
   ]);
   // Prescription history is an optional add-on: a read failure must not block access
   // to the patient's core chart, notes, appointments, or radiographs.
@@ -239,7 +242,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       </div>
     </section>
 
-    <PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} canPrescribe={canPrescribe}/>
+    <PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} canPrescribe={canPrescribe} brands={prescriptionBrands??[]} profile={{clinic_address:prescriptionClinic?.clinic_address??"",clinic_phone:prescriptionClinic?.clinic_phone??"",doctor_name:prescriptionDoctor?.doctor_name??doctorName,qualification:prescriptionDoctor?.qualification??"",registration_number:prescriptionDoctor?.registration_number??""}}/>
     <section className="patients-card"><div className="patients-card-head"><div><h2>Prescription history</h2><p>Latest 30 prescriptions · Previously issued prescriptions are preserved.</p></div></div>
       {prescriptionHistoryUnavailable
         ? <p className="patient-empty" role="alert">Prescription history is temporarily unavailable. The rest of the patient record remains accessible; please retry later.</p>
