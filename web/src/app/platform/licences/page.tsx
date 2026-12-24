@@ -39,7 +39,7 @@ export default async function PlatformLicencesPage({
   const loadLicences = async () => {
     try {
       const result = await admin.from("practice_licenses")
-        .select("id, practice_id, plan_months, status, starts_at, expires_at, practices(name)")
+        .select("id, practice_id, plan_months, plan_days, status, starts_at, expires_at, practices(name)")
         .order("created_at", { ascending: false });
       if (result.error) {
         console.error("[PlatformLicences] Supabase licence query failed", {
@@ -74,6 +74,7 @@ export default async function PlatformLicencesPage({
   const rows = licences ?? [];
   const pendingOwnerInvitations = pendingInvitations ?? [];
   const now = new Date();
+  const todayDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   const active = rows.filter(row => row.status === "active" && !getLicenceTiming(row.expires_at, now).isExpired && !getLicenceTiming(row.expires_at, now).invalidExpiry).length;
   const expired = rows.filter(row => row.status !== "suspended" && getLicenceTiming(row.expires_at, now).isExpired).length;
   const suspended = rows.filter(row => row.status === "suspended").length;
@@ -98,13 +99,18 @@ export default async function PlatformLicencesPage({
       <form action={createLicensedClinic} className="team-edit-form">
         <label>Clinic name<input name="clinic_name" required minLength={2} maxLength={120} placeholder="e.g. ABC Dental Clinic"/></label>
         <label>Owner email<input name="owner_email" type="email" required maxLength={254} placeholder="doctor@example.com"/></label>
-        <label>Licence duration<select name="plan_months" defaultValue="12">
+        <label>Licence start date<input type="date" name="starts_at" defaultValue={todayDate} required/></label>
+        <label>Licence duration type<select name="plan_type" defaultValue="months">
+          <option value="months">Fixed months</option><option value="days">Custom days</option>
+        </select></label>
+        <label>Licence duration (months)<select name="plan_months" defaultValue="12">
           <option value="3">3 months</option><option value="6">6 months</option>
           <option value="9">9 months</option><option value="12">12 months</option>
         </select></label>
+        <label>Custom duration (days)<input type="number" name="custom_days" min="1" max="3650" step="1" placeholder="e.g. 15 or 18"/></label>
         <button className="patient-submit" type="submit">Create clinic &amp; activate licence</button>
       </form>
-      <p className="settings-readonly">The licence starts when you create the clinic. Expiry is calculated using calendar months in UTC. No patient records are copied between clinics.</p>
+      <p className="settings-readonly">Choose the start date and either a 3, 6, 9 or 12-month term, or a custom duration from 1 to 3650 days. Expiry is calculated from the selected start date. No patient records are copied between clinics.</p>
       {pendingOwnerInvitations.length > 0 && <div className="clinical-note-list" style={{marginTop:18}}>
         <h3>Pending owner invitations</h3>
         <p className="settings-readonly">These clinics and licences are already created. This action checks whether the owner already has an account and links it when verified; otherwise it sends the invitation. It will not create another clinic or licence.</p>
@@ -138,16 +144,22 @@ export default async function PlatformLicencesPage({
         const state = row.status === "suspended" ? "Suspended" : timing.invalidExpiry ? "Date unavailable" : timing.isExpired ? "Expired" : "Active";
         return <article className="clinical-note" key={row.id}>
           <div className="team-member-head"><div><strong>{practice?.name ?? "Clinic"}</strong>
-            <span>{row.plan_months ? row.plan_months + "-month licence" : "Legacy staging clinic"}</span></div>
+            <span>{row.plan_months ? row.plan_months + "-month licence" : row.plan_days ? row.plan_days + "-day custom licence" : "Legacy staging clinic"}</span></div>
             <span className={state === "Active" ? "branch-active" : "branch-inactive"}>{state}</span></div>
           <p><b>Starts:</b> {formatLicenceDate(row.starts_at, "Legacy (no recorded start date)")} · <b>Expires:</b> {formatLicenceDate(row.expires_at, "No expiry (legacy clinic)")}</p>
+          <p><b>Term:</b> {row.plan_months ? row.plan_months + " calendar months" : row.plan_days ? row.plan_days + " days" : "Legacy · no expiry"}</p>
           <p><b>Days remaining:</b> {timing.daysRemaining !== null ? timing.daysRemaining + " days" : timing.invalidExpiry ? "Date unavailable" : timing.isExpired ? "Expired" : "No expiry"}</p>
           <form action={updateClinicLicence} className="team-edit-form">
             <input type="hidden" name="practice_id" value={row.practice_id}/>
-            <label>Renew for<select name="plan_months" defaultValue={String(row.plan_months ?? 12)}>
+            <label>New start date<input type="date" name="starts_at" defaultValue={row.expires_at && new Date(row.expires_at).getTime() > now.getTime() ? new Date(row.expires_at).toISOString().slice(0, 10) : todayDate} required/></label>
+            <label>Term type<select name="plan_type" defaultValue={row.plan_days ? "days" : "months"}>
+              <option value="months">Fixed months</option><option value="days">Custom days</option>
+            </select></label>
+            <label>Months<select name="plan_months" defaultValue={String(row.plan_months ?? 12)}>
               <option value="3">3 months</option><option value="6">6 months</option>
               <option value="9">9 months</option><option value="12">12 months</option>
             </select></label>
+            <label>Custom days<input type="number" name="custom_days" min="1" max="3650" step="1" defaultValue={row.plan_days ?? ""} placeholder="e.g. 15 or 18"/></label>
             <button className="patient-submit" name="licence_action" value="renew">Renew</button>
             {row.status === "suspended"
               ? <button className="secondary-btn" name="licence_action" value="activate" disabled={isExpired}>Reactivate</button>
