@@ -26,7 +26,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
   const member=membership;
   const [{data:practice},{data:prescriptions,error:prescriptionsError},{data:prescriptionBrands},{data:prescriptionClinic},{data:prescriptionDoctor}]=await Promise.all([
     supabase.from("practices").select("name").eq("id",member.practice_id).maybeSingle(),
-    supabase.from("patient_prescriptions").select("id,doctor_name,doctor_qualification,registration_number,clinic_name,items,instructions,next_visit_date,created_at").eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
+    supabase.from("patient_prescriptions").select("id,doctor_name,doctor_qualification,registration_number,clinic_name,clinic_address,clinic_phone,items,instructions,next_visit_date,created_at").eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30),
     supabase.from("practice_prescription_brands").select("id,brand_name,strength").eq("practice_id",member.practice_id).order("brand_name"),
     supabase.from("practice_prescription_clinics").select("clinic_address,clinic_phone").eq("practice_id",member.practice_id).maybeSingle(),
     supabase.from("practice_prescription_doctors").select("doctor_name,qualification,registration_number").eq("practice_id",member.practice_id).eq("user_id",user.id).maybeSingle()
