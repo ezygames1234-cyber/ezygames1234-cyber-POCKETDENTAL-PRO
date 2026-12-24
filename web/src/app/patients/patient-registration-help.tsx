@@ -70,7 +70,7 @@ export default function PatientRegistrationHelp() {
         <div className="pd-help-menu-head"><b>Patients help</b><button type="button" onClick={() => setHelpOpen(false)} aria-label="Close help">×</button></div>
         <p>Need a hand with patient registration?</p>
         <button type="button" onClick={start}>▶ Start / restart walkthrough</button>
-        <a href="/guides/patient-registration" target="_blank" rel="noreferrer">Read the patient registration guide ↗</a>
+        <a href="/guides/patient-registration" target="_blank" rel="noreferrer">Open printable guide · Save as PDF ↗</a>
         <small>Use fictional information while learning. Do not enter real patient data for practice.</small>
       </div>}
       <button type="button" className="pd-help-launcher" aria-expanded={helpOpen} onClick={() => setHelpOpen(!helpOpen)}>
