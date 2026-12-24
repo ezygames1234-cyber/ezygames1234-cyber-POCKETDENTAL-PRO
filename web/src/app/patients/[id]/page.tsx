@@ -28,7 +28,14 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     supabase.from("practices").select("name").eq("id",member.practice_id).maybeSingle(),
     supabase.from("patient_prescriptions").select("id,doctor_name,doctor_qualification,registration_number,clinic_name,items,instructions,next_visit_date,created_at").eq("patient_id",id).eq("practice_id",member.practice_id).order("created_at",{ascending:false}).limit(30)
   ]);
-  if(prescriptionsError && prescriptionsError.code!=="42P01" && prescriptionsError.code!=="PGRST205") throw new Error("Patient prescriptions could not be loaded safely.");
+  // Prescription history is an optional add-on: a read failure must not block access
+  // to the patient's core chart, notes, appointments, or radiographs.
+  const prescriptionHistoryUnavailable=Boolean(prescriptionsError);
+  if(prescriptionsError){
+    console.error("[PatientWorkspace] Prescription history could not be loaded",{
+      patientId:id,code:prescriptionsError.code,message:prescriptionsError.message
+    });
+  }
   const doctorName=String(user.user_metadata?.full_name??user.user_metadata?.name??user.email??"Clinic dentist");
   const canPrescribe=["owner","admin","dentist"].includes(member.role);
   const [notesResult,appointmentResult] = await Promise.all([
@@ -234,7 +241,9 @@ export default async function PatientWorkspace({ params, searchParams }: {params
 
     <PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} canPrescribe={canPrescribe}/>
     <section className="patients-card"><div className="patients-card-head"><div><h2>Prescription history</h2><p>Latest 30 prescriptions · Previously issued prescriptions are preserved.</p></div></div>
-      {(prescriptions??[]).length ? <div className="clinical-note-list">{(prescriptions??[]).map((rx:any)=><article className="clinical-note" key={rx.id}>
+      {prescriptionHistoryUnavailable
+        ? <p className="patient-empty" role="alert">Prescription history is temporarily unavailable. The rest of the patient record remains accessible; please retry later.</p>
+        : (prescriptions??[]).length ? <div className="clinical-note-list">{(prescriptions??[]).map((rx:any)=><article className="clinical-note" key={rx.id}>
         <div><strong>{new Date(rx.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}</strong><span>{rx.doctor_name}</span></div>
         <p><b>Clinic:</b> {rx.clinic_name}</p>
         {Array.isArray(rx.items)&&rx.items.map((item:any,i:number)=><p key={i}><b>{i+1}. {item.name} {item.strength}</b> · {item.dose} · {item.frequency} · {item.duration}{item.quantity?" · Qty "+item.quantity:""}</p>)}
