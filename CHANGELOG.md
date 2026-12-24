@@ -29,3 +29,5 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 - Add saved clinic address/contact and per-doctor qualification/registration details for prescription headers.
 - Add compact medicine selection, clinician-entered dose/duration, quick frequency choices, next-visit date, print/PDF and WhatsApp text sharing.
 - Add staging migration `0048_prescription_profile_and_brands.sql`; apply it to staging before testing the redesign.
+
+- Fix prescription printing so the A5 prescription is isolated from the hidden application layout and constrained to one page.
