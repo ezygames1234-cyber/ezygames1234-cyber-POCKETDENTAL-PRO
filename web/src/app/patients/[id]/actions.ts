@@ -235,10 +235,10 @@ export async function savePatientPrescription(formData: FormData) {
   if(!Array.isArray(items)||items.length<1||items.length>30) throw new Error("Add between 1 and 30 medicines.");
   const clean=items.map((raw:any)=>{
     if(!raw||typeof raw!=="object") throw new Error("Invalid medicine entry.");
-    const fields=["name","strength","form","route","dose","frequency","duration","quantity","instructions"];
+    const fields=["name","strength","form","route","frequency","quantity","instructions"];
     const value:any={};
     for(const field of fields){const v=String(raw[field]??"").trim();if(v.length>300)throw new Error("Prescription fields must be under 300 characters.");value[field]=v;}
-    if(!value.name||!value.dose||!value.frequency||!value.duration)throw new Error("Medicine, dose, frequency and duration are required.");
+    if(!value.name)throw new Error("Medicine brand is required.");
     return value;
   });
   const nextDate=String(formData.get("next_visit_date")??"").trim()||null;
@@ -257,7 +257,7 @@ export async function savePatientPrescription(formData: FormData) {
     clinic_name:practice.name,clinic_address:clinicProfile?.clinic_address??"",clinic_phone:clinicProfile?.clinic_phone??"",
     items:clean,instructions,next_visit_date:nextDate
   });
-  if(error)throw new Error("Could not save prescription. Apply migration 0047 and retry. "+error.message);
+  if(error)throw new Error("Could not save prescription. Check the staging prescription permissions and retry. "+error.message);
   await supabase.from("audit_logs").insert({practice_id:practiceId,actor_user_id:user.id,action:"patient_prescription_issued",entity_type:"patient",entity_id:patientId,details:{item_count:clean.length,next_visit_date:nextDate}});
   revalidatePath("/patients/"+patientId);
   redirect("/patients/"+patientId+"?prescription=1");
