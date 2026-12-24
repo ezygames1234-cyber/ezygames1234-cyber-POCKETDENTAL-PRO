@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +11,26 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const errorCode = fragment.get("error_code");
+    const authError = fragment.get("error");
+    const authType = fragment.get("type");
+
+    if (authType === "recovery" || fragment.has("access_token")) {
+      router.replace("/reset-password");
+      return;
+    }
+    if (errorCode === "otp_expired" || authError === "access_denied") {
+      router.replace("/forgot-password?error=link_invalid");
+      return;
+    }
+
+    if (new URLSearchParams(window.location.search).get("password_updated") === "1") {
+      setError("Your password has been updated. Please sign in with your new password.");
+    }
+  }, [router]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
