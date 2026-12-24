@@ -124,6 +124,7 @@ export default function Dashboard({
     if (name === "Clinical records") { router.push("/clinical-records"); return; }
     if (name === "Settings") { router.push("/settings"); return; }
     if (name === "Patients") { router.push("/patients"); return; }
+    if (name === "Dental chart") { router.push("/patients?intent=dental-chart"); return; }
     if (name === "Appointments") { router.push("/appointments"); return; }
     if (name === "Treatment plans") { router.push("/treatment-plans"); return; }
     if (name === "Billing & payments") { router.push("/billing"); return; }
