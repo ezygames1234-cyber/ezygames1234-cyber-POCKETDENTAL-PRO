@@ -183,9 +183,13 @@ export async function createLicensedClinic(formData: FormData) {
         data: { practice_invitation_id: invitation.id }
       });
       if (inviteError) {
+        // Email delivery is a separate operation: preserve the clinic, licence,
+        // audit record and pending invitation so the administrator can retry.
         logClinicProvisioningFailure("send_owner_invitation", inviteError);
-        await cleanup();
-        throw new Error("Clinic was rolled back because the owner invitation could not be sent: " + inviteError.message);
+        redirect("/platform/licences?warning=" + encodeURIComponent(
+          "Clinic and licence were created, but the owner invitation email was not sent: " +
+          inviteError.message + ". Use the pending invitation section to retry after email delivery is available."
+        ));
       }
     }
   
@@ -198,6 +202,64 @@ export async function createLicensedClinic(formData: FormData) {
     console.error("[ClinicLicence] action failed", { message });
     redirect("/platform/licences?error=" + encodeURIComponent(message.slice(0, 240)));
   }
+}
+
+export async function resendClinicOwnerInvitation(formData: FormData) {
+  const invitationId = String(formData.get("invitation_id") ?? "");
+  if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(invitationId)) {
+    throw new Error("Invalid owner invitation.");
+  }
+
+  const { admin } = await requirePlatformAdmin();
+  const { data: invitation, error: lookupError } = await admin
+    .from("practice_invitations")
+    .select("id, email, practice_id, role, status, expires_at")
+    .eq("id", invitationId)
+    .eq("role", "owner")
+    .eq("status", "pending")
+    .maybeSingle();
+
+  if (lookupError || !invitation) {
+    redirect("/platform/licences?inviteError=" + encodeURIComponent(
+      "The pending owner invitation could not be found. Reload the page and verify its status."
+    ));
+  }
+  if (new Date(invitation.expires_at).getTime() <= Date.now()) {
+    redirect("/platform/licences?inviteError=" + encodeURIComponent(
+      "This invitation has expired. A new invitation must be created before it can be sent."
+    ));
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!siteUrl) {
+    redirect("/platform/licences?inviteError=" + encodeURIComponent(
+      "The staging site URL is not configured, so the invitation was not sent."
+    ));
+  }
+
+  let redirectTo: string;
+  try {
+    redirectTo = new URL("/auth/callback?next=/team", siteUrl).toString();
+  } catch {
+    redirect("/platform/licences?inviteError=" + encodeURIComponent(
+      "The staging invitation URL is invalid. The invitation was not sent."
+    ));
+  }
+
+  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(invitation.email, {
+    redirectTo,
+    data: { practice_invitation_id: invitation.id }
+  });
+  if (inviteError) {
+    logClinicProvisioningFailure("resend_owner_invitation", inviteError);
+    redirect("/platform/licences?inviteError=" + encodeURIComponent(
+      "Invitation email was not sent: " + inviteError.message +
+      ". The clinic, licence and pending invitation remain intact."
+    ));
+  }
+
+  revalidatePath("/platform/licences");
+  redirect("/platform/licences?sent=1");
 }
 
 export async function updateClinicLicence(formData: FormData) {
