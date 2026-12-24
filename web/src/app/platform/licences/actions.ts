@@ -230,6 +230,76 @@ export async function resendClinicOwnerInvitation(formData: FormData) {
     ));
   }
 
+  // If the owner has registered since this pending invitation was created,
+  // attach that verified identity instead of calling inviteUserByEmail again.
+  let existingOwner: { id: string; email_confirmed_at?: string | null } | undefined;
+  let userPage = 1;
+  while (true) {
+    const { data: authUsers, error: usersError } = await admin.auth.admin.listUsers({
+      page: userPage,
+      perPage: 1000
+    });
+    if (usersError) {
+      logClinicProvisioningFailure("lookup_existing_owner_for_pending_invitation", usersError);
+      redirect("/platform/licences?inviteError=" + encodeURIComponent(
+        "Could not check the existing owner account. The invitation and licence remain unchanged."
+      ));
+    }
+    existingOwner = authUsers.users.find(item => item.email?.toLowerCase() === invitation.email.toLowerCase());
+    if (existingOwner || !authUsers.nextPage) break;
+    userPage = authUsers.nextPage;
+  }
+
+  if (existingOwner) {
+    if (!existingOwner.email_confirmed_at) {
+      redirect("/platform/licences?inviteError=" + encodeURIComponent(
+        "This email already has an account, but its email is not verified. The owner must sign in and complete email verification before clinic access can be linked."
+      ));
+    }
+
+    const { error: memberError } = await admin.from("practice_members").upsert({
+      practice_id: invitation.practice_id,
+      user_id: existingOwner.id,
+      role: "owner",
+      is_active: true
+    }, { onConflict: "practice_id,user_id" });
+    if (memberError) {
+      logClinicProvisioningFailure("attach_existing_owner_membership", memberError);
+      redirect("/platform/licences?inviteError=" + encodeURIComponent(
+        "The existing account was found, but could not be linked as clinic owner. The pending invitation and licence remain intact."
+      ));
+    }
+
+    const { error: acceptedError } = await admin.from("practice_invitations")
+      .update({ status: "accepted", accepted_user_id: existingOwner.id })
+      .eq("id", invitation.id)
+      .eq("status", "pending");
+    if (acceptedError) {
+      logClinicProvisioningFailure("mark_existing_owner_invitation_accepted", acceptedError);
+      redirect("/platform/licences?inviteError=" + encodeURIComponent(
+        "The account was linked, but the invitation status could not be updated. Contact the platform administrator before retrying."
+      ));
+    }
+
+    const { error: auditError } = await admin.from("audit_logs").insert({
+      practice_id: invitation.practice_id,
+      actor_user_id: existingOwner.id,
+      action: "platform_existing_owner_linked",
+      entity_type: "practice_invitation",
+      entity_id: invitation.id,
+      details: { email: invitation.email, role: "owner" }
+    });
+    if (auditError) {
+      logClinicProvisioningFailure("audit_existing_owner_link", auditError);
+      redirect("/platform/licences?inviteError=" + encodeURIComponent(
+        "The existing account was linked, but the audit record failed. Stop and contact the platform administrator."
+      ));
+    }
+
+    revalidatePath("/platform/licences");
+    redirect("/platform/licences?linked=1");
+  }
+
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!siteUrl) {
     redirect("/platform/licences?inviteError=" + encodeURIComponent(
