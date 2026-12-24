@@ -250,3 +250,13 @@ Never conflate these states.
 - Status at handover: committed to feature branch; CI and staging deployment not yet verified for these commits. No Supabase Auth configuration was changed. Production remains untouched.
 - Next: run CI, deploy staging only after explicit user approval, then configure custom SMTP for the staging Supabase project if the user wants to send invitations to arbitrary owner addresses reliably. Do not disable email confirmation as a workaround.
 
+
+
+## 12. Existing account owner-invitation correction (2026-12-24)
+
+- User retried the pending owner invitation for Sreeshtti Dental clinic and Supabase returned: `A user with this email address has already been registered`. Clinic and 3-month licence remain intact; pending invitation remains intact.
+- Root cause in the app flow: the clinic was created when the email did not resolve to an existing Auth user, so a pending owner invitation was saved. The recipient subsequently registered independently. The resend action still called `inviteUserByEmail`, which cannot invite an already-registered Auth identity.
+- Updated `web/src/app/platform/licences/actions.ts` in commit `0db3029e1fd1b6bfe0a13b2ebd9548be6f6ccc54`: resend now searches Auth users in pages; if the exact email exists and is verified, it upserts that user as owner for the pending clinic, marks the invitation accepted, writes an audit record, and redirects with a linked-success state. If the account exists but email is unverified, it stops and preserves the pending invitation/licence. If no account exists, it retains the normal email invitation path.
+- Updated `web/src/app/platform/licences/page.tsx` in commit `6523f0cf75871bd4f22a0649122b6e157a3237ea`: displays the distinct existing-account-linked success message and clarifies the pending action checks for an existing account before sending email.
+- Both commits are on `feature/pocketdental-pro-3d`. CI and staging deployment for these two commits are **not yet verified**. Do not tell the user to retry until the new staging code is deployed.
+- Production and production Supabase remain untouched. No clinic, licence, or patient data was changed by these code commits.
