@@ -248,7 +248,6 @@ export default async function PatientWorkspace({ params, searchParams }: {params
         <label>Objective / examination findings<textarea name="objective" rows={3} maxLength={5000}/></label>
         <label>Assessment / diagnosis<textarea name="assessment" rows={3} maxLength={5000}/></label>
         <label>Plan<textarea name="plan_text" rows={3} maxLength={5000}/></label>
-        <label>Prescription summary<textarea name="prescription_summary" rows={2} maxLength={5000}/></label>
         <button className="patient-submit" type="submit">Save unsigned clinical note</button>
       </form>
     </section>}
