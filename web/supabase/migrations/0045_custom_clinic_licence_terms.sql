@@ -17,9 +17,9 @@ alter table public.practice_licenses
       and expires_at is not null
       and expires_at > starts_at
       and (
-        (plan_months in (3, 6, 9, 12) and plan_days is null)
+        (plan_months is not null and plan_months in (3, 6, 9, 12) and plan_days is null)
         or
-        (plan_months is null and plan_days between 1 and 3650)
+        (plan_months is null and plan_days is not null and plan_days between 1 and 3650)
       )
     )
   );
