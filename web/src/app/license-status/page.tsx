@@ -4,15 +4,30 @@ import { createClient } from "@/lib/supabase/server";
 
 function dateLabel(value: string | null) {
   if (!value) return "No expiry date";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Expiry date unavailable";
   return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit", month: "long", year: "numeric", timeZone: "Asia/Kolkata"
-  }).format(new Date(value));
+  }).format(date);
+}
+
+function logQueryError(stage: string, error: { code?: string; message?: string } | null) {
+  if (!error) return;
+  // Never log user email, clinic names, identifiers, or credentials.
+  console.error("[license-status] database query failed", {
+    stage,
+    code: error.code ?? "unknown",
+    message: error.message ?? "No database error message"
+  });
 }
 
 export default async function LicenceStatusPage() {
+  console.info("[license-status] stage=auth_start");
   const auth = await createClient();
   const { data: { user }, error } = await auth.auth.getUser();
+  if (error) console.error("[license-status] auth lookup failed", { message: error.message });
   if (error || !user) redirect("/login");
+  console.info("[license-status] stage=auth_ok");
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -23,20 +38,35 @@ export default async function LicenceStatusPage() {
     </section></main>;
   }
 
+  console.info("[license-status] stage=admin_client_start");
   const admin = createSupabaseClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
   });
+  console.info("[license-status] stage=admin_client_ready");
   const { data: memberships, error: membershipError } = await admin
     .from("practice_members").select("practice_id, is_active")
     .eq("user_id", user.id);
+  logQueryError("memberships", membershipError);
   if (membershipError) throw new Error("Could not verify clinic membership.");
+  console.info("[license-status] stage=memberships_loaded", { count: memberships?.length ?? 0 });
   if (!memberships?.length) redirect("/setup/clinic");
 
   const ids = memberships.map(row => row.practice_id);
-  const [{ data: practices }, { data: licences }] = await Promise.all([
+  const [practiceResult, licenceResult] = await Promise.all([
     admin.from("practices").select("id, name").in("id", ids),
     admin.from("practice_licenses").select("practice_id, status, plan_months, expires_at").in("practice_id", ids)
   ]);
+  logQueryError("practices", practiceResult.error);
+  logQueryError("practice_licenses", licenceResult.error);
+  if (practiceResult.error || licenceResult.error) {
+    throw new Error("Could not load clinic licence details.");
+  }
+  const practices = practiceResult.data;
+  const licences = licenceResult.data;
+  console.info("[license-status] stage=clinic_and_licences_loaded", {
+    practiceCount: practices?.length ?? 0,
+    licenceCount: licences?.length ?? 0
+  });
   const practiceById = new Map((practices ?? []).map(row => [row.id, row]));
   const licenceByPractice = new Map((licences ?? []).map(row => [row.practice_id, row]));
   const rows = memberships.map(member => ({
@@ -46,6 +76,7 @@ export default async function LicenceStatusPage() {
   }));
   const hasActive = rows.some(row => row.memberActive && row.licence?.status === "active" &&
     (!row.licence.expires_at || new Date(row.licence.expires_at).getTime() > Date.now()));
+  console.info("[license-status] stage=access_decision", { hasActiveLicence: hasActive, membershipCount: rows.length });
   if (hasActive) redirect("/");
 
   return <main className="auth-shell"><section className="auth-card">
