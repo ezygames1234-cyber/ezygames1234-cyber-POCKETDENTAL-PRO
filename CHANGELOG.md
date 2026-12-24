@@ -4,6 +4,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Keep patient workspace available if the optional structured prescription-history read fails; show a clear warning instead of crashing the entire patient page.
+- Correct next-visit date validation in prescription saving.
 - Make dashboard patient search responsive and connect it to clinic-scoped patient lookup by name, mobile number, or patient code.
 - Restrict the staging deployment selector to the approved prescription feature branch to prevent accidental baseline deployments.
 
