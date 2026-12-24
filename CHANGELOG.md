@@ -4,6 +4,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Grant authenticated read/insert privileges for structured prescriptions while retaining append-only RLS authorization.
+
 - Keep patient workspace available if the optional structured prescription-history read fails; show a clear warning instead of crashing the entire patient page.
 - Correct next-visit date validation in prescription saving.
 - Make dashboard patient search responsive and connect it to clinic-scoped patient lookup by name, mobile number, or patient code.
