@@ -757,3 +757,30 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 @media(max-width:900px){.global-search{width:min(38vw,250px)}}
 @media(max-width:640px){.topbar{padding:0 14px;gap:8px}.top-actions{gap:8px}.global-search{width:min(54vw,250px);height:38px;padding:0 8px}.global-search input{font-size:11px}.global-search kbd{display:none}.account-meta{display:none}}
 @media(max-width:420px){.top-brand{display:none}.global-search{width:min(64vw,260px)}}
+
+
+/* Prescription pad redesign: clear, colourful, compact clinical workflow. */
+.prescription-builder{border:1px solid #c9dff4;background:linear-gradient(145deg,#f4faff,#fff 58%,#fff8ee)}
+.rx-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0;padding-bottom:12px;border-bottom:1px solid #dce8f4}
+.rx-tabs button{border:1px solid #cbd9e8;border-radius:999px;background:#fff;color:#34516e;padding:10px 16px;font-weight:800;font-size:12px;cursor:pointer}
+.rx-tabs button.active{background:#1769aa;border-color:#1769aa;color:#fff}
+.rx-panel,.rx-add-panel{padding:18px;border:1px solid #d7e6f4;border-radius:15px;background:#fff;margin:14px 0}
+.rx-panel h3,.rx-add-panel h3{margin:0 0 6px;color:#123b60;font-size:17px}
+.rx-panel p,.rx-add-panel p,.rx-hint{color:#526b82;font-size:12px;line-height:1.5}
+.rx-brand-form,.rx-profile-form,.rx-entry-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.rx-brand-form label,.rx-profile-form label,.rx-add-panel label,.prescription-actions label{display:flex;flex-direction:column;gap:6px;color:#294760;font-size:12px;font-weight:750}
+.rx-brand-form input,.rx-profile-form input,.rx-profile-form textarea,.rx-add-panel input,.rx-add-panel select,.prescription-actions input{width:100%;min-height:42px;padding:10px 12px;border:1px solid #cbd9e8;border-radius:9px;background:#fbfdff;color:#18334d;font:600 13px "DM Sans",sans-serif}
+.rx-profile-form>button,.rx-brand-form>button{align-self:end}
+.rx-brand-list{display:grid;gap:7px;margin-top:15px}
+.rx-brand-list>div{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:10px;background:#f1f7fd;border:1px solid #e0edf8}
+.rx-brand-list strong{color:#173d60}.rx-brand-list span{flex:1;color:#47637b;font-size:12px}
+.rx-brand-list form button,.rx-item>div button{border:0;background:#fff0ed;color:#a33b31;border-radius:7px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer}
+.rx-entry-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rx-add-panel>label{max-width:480px;margin:12px 0}
+.rx-item{padding:13px 15px;margin:10px 0;border:1px solid #cfe2f3;border-left:5px solid #2084c8;border-radius:11px;background:#f5faff}
+.rx-item>div{display:flex;align-items:center;gap:10px}.rx-item>div strong{color:#173d60;font-size:14px}.rx-item>div span{flex:1;color:#59748c;font-size:12px}.rx-item p{margin:8px 0 0;color:#304c65;font-weight:650;font-size:12px}
+.rx-print{font-family:Arial,sans-serif}.rx-print header{padding:8px 0 18px;border-bottom:3px solid #1769aa}.rx-print header h1{color:#123b60;font-size:28px;margin:0 0 5px}.rx-print header p{margin:3px 0;font-size:12px}.rx-print header h2{margin:14px 0 0;color:#1769aa;letter-spacing:2px;font-size:17px}
+.rx-doctor-row{display:flex;justify-content:space-between;gap:20px;margin:22px 0 14px;font-size:13px;line-height:1.7}.rx-symbol{color:#1769aa;font-size:32px!important;margin:20px 0 8px}.rx-print pre{font: bold 15px/1.8 Arial,sans-serif;color:#142d43;padding:15px;background:#f1f7fd;border-radius:10px}.rx-print>p{font-size:14px;line-height:1.7}.rx-print footer{font-weight:700}
+@media(max-width:700px){.rx-entry-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.rx-brand-form,.rx-profile-form{grid-template-columns:1fr}}
+@media(max-width:420px){.rx-entry-fields{grid-template-columns:1fr}.rx-tabs button{padding:9px 11px;font-size:11px}}
+@media print{.rx-print{padding:14mm!important}.rx-print pre{background:#f1f7fd!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
