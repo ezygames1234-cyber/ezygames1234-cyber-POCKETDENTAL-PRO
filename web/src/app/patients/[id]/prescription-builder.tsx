@@ -19,7 +19,7 @@ const catalogue:Medicine[] = [
   {name:"Custom medicine",strength:"",form:"Other",route:"As directed"}
 ];
 function localDatePlus(days:number){const d=new Date();d.setDate(d.getDate()+days);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
-export default function PrescriptionBuilder({patientId,patientName,patientPhone,clinicName,doctorName,doctorEmail,canPrescribe}:{patientId:string;patientName:string;patientPhone:string;clinicName:string;doctorName:string;canPrescribe:boolean}){
+export default function PrescriptionBuilder({patientId,patientName,patientPhone,clinicName,doctorName,canPrescribe}:{patientId:string;patientName:string;patientPhone:string;clinicName:string;doctorName:string;canPrescribe:boolean}){
  const [items,setItems]=useState<PrescriptionItem[]>([]);
  const [selected,setSelected]=useState("0");
  const [nextMode,setNextMode]=useState("days");
