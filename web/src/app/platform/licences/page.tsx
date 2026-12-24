@@ -75,7 +75,7 @@ export default async function PlatformLicencesPage({
   const pendingOwnerInvitations = pendingInvitations ?? [];
   const now = new Date();
   const todayDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-  const active = rows.filter(row => row.status === "active" && !getLicenceTiming(row.expires_at, now).isExpired && !getLicenceTiming(row.expires_at, now).invalidExpiry).length;
+  const active = rows.filter(row => row.status === "active" && !getLicenceTiming(row.expires_at, now, row.starts_at).isExpired && !getLicenceTiming(row.expires_at, now).invalidExpiry).length;
   const expired = rows.filter(row => row.status !== "suspended" && getLicenceTiming(row.expires_at, now).isExpired).length;
   const suspended = rows.filter(row => row.status === "suspended").length;
 
@@ -140,15 +140,15 @@ export default async function PlatformLicencesPage({
       {rows.length ? <div className="clinical-note-list">{rows.map(row => {
         const practice = Array.isArray(row.practices) ? row.practices[0] : row.practices;
         const timing = getLicenceTiming(row.expires_at, now);
-        const isExpired = timing.isExpired || timing.invalidExpiry;
-        const state = row.status === "suspended" ? "Suspended" : timing.invalidExpiry ? "Date unavailable" : timing.isExpired ? "Expired" : "Active";
+        const isExpired = timing.isExpired || timing.invalidExpiry || timing.invalidStart;
+        const state = row.status === "suspended" ? "Suspended" : timing.invalidExpiry || timing.invalidStart ? "Date unavailable" : timing.isExpired ? "Expired" : timing.daysUntilStart !== null ? "Scheduled" : "Active";
         return <article className="clinical-note" key={row.id}>
           <div className="team-member-head"><div><strong>{practice?.name ?? "Clinic"}</strong>
             <span>{row.plan_months ? row.plan_months + "-month licence" : row.plan_days ? row.plan_days + "-day custom licence" : "Legacy staging clinic"}</span></div>
-            <span className={state === "Active" ? "branch-active" : "branch-inactive"}>{state}</span></div>
+            <span className={state === "Active" || state === "Scheduled" ? "branch-active" : "branch-inactive"}>{state}</span></div>
           <p><b>Starts:</b> {formatLicenceDate(row.starts_at, "Legacy (no recorded start date)")} · <b>Expires:</b> {formatLicenceDate(row.expires_at, "No expiry (legacy clinic)")}</p>
           <p><b>Term:</b> {row.plan_months ? row.plan_months + " calendar months" : row.plan_days ? row.plan_days + " days" : "Legacy · no expiry"}</p>
-          <p><b>Days remaining:</b> {timing.daysRemaining !== null ? timing.daysRemaining + " days" : timing.invalidExpiry ? "Date unavailable" : timing.isExpired ? "Expired" : "No expiry"}</p>
+          <p><b>{timing.daysUntilStart !== null ? "Starts in:" : "Days remaining:"}</b> {timing.daysUntilStart !== null ? timing.daysUntilStart + " days" : timing.daysRemaining !== null ? timing.daysRemaining + " days" : timing.invalidExpiry || timing.invalidStart ? "Date unavailable" : timing.isExpired ? "Expired" : "No expiry"}</p>
           <form action={updateClinicLicence} className="team-edit-form">
             <input type="hidden" name="practice_id" value={row.practice_id}/>
             <label>New start date<input type="date" name="starts_at" defaultValue={row.expires_at && new Date(row.expires_at).getTime() > now.getTime() ? new Date(row.expires_at).toISOString().slice(0, 10) : todayDate} required/></label>
