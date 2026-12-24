@@ -20,7 +20,15 @@ export async function middleware(request: NextRequest) {
 
   // Refresh and validate the Supabase session. Authorization is checked again
   // on the server page before any clinic workspace is rendered.
-  await supabase.auth.getUser();
+  try {
+    await supabase.auth.getUser();
+  } catch (error) {
+    // A missing/expired session is an unauthenticated request, not a server error.
+    // Protected pages perform their own authoritative auth check.
+    console.warn("[auth-middleware] session refresh unavailable; continuing to page auth check", {
+      error: error instanceof Error ? error.message : "Unknown auth error"
+    });
+  }
   return response;
 }
 
