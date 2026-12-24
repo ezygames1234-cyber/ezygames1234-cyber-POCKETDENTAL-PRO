@@ -260,3 +260,5 @@ Never conflate these states.
 - Updated `web/src/app/platform/licences/page.tsx` in commit `6523f0cf75871bd4f22a0649122b6e157a3237ea`: displays the distinct existing-account-linked success message and clarifies the pending action checks for an existing account before sending email.
 - Both commits are on `feature/pocketdental-pro-3d`. CI and staging deployment for these two commits are **not yet verified**. Do not tell the user to retry until the new staging code is deployed.
 - Production and production Supabase remain untouched. No clinic, licence, or patient data was changed by these code commits.
+
+- Follow-up audit attribution correction: commit `ed563b0ed6e72b0b170770599a7e4caa24036d40` records the platform administrator as the actor for the owner-link audit event (rather than the linked owner). The final code head is this commit plus the page and memory commits that follow; check CI against the latest branch head before staging deployment.
