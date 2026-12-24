@@ -10,7 +10,7 @@ import ExaminationTitleField from "../../components/ExaminationTitleField";
 import PrescriptionBuilder from "./prescription-builder";
 
 
-export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string}>}) {
+export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string;prescription?:string}>}) {
   const {id} = await params;
   const query = await searchParams;
   const supabase = await createClient();
@@ -242,16 +242,12 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       </div>
     </section>
 
-    <PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} canPrescribe={canPrescribe} brands={prescriptionBrands??[]} profile={{clinic_address:prescriptionClinic?.clinic_address??"",clinic_phone:prescriptionClinic?.clinic_phone??"",doctor_name:prescriptionDoctor?.doctor_name??doctorName,qualification:prescriptionDoctor?.qualification??"",registration_number:prescriptionDoctor?.registration_number??""}}/>
+    <PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} canPrescribe={canPrescribe} brands={prescriptionBrands??[]} profile={{clinic_address:prescriptionClinic?.clinic_address??"",clinic_phone:prescriptionClinic?.clinic_phone??"",doctor_name:prescriptionDoctor?.doctor_name??doctorName,qualification:prescriptionDoctor?.qualification??"",registration_number:prescriptionDoctor?.registration_number??""}} savedPrescription={query.prescription==="1"?(prescriptions?.[0]??null):null}/>
     <section className="patients-card"><div className="patients-card-head"><div><h2>Prescription history</h2><p>Latest 30 prescriptions · Previously issued prescriptions are preserved.</p></div></div>
       {prescriptionHistoryUnavailable
         ? <p className="patient-empty" role="alert">Prescription history is temporarily unavailable. The rest of the patient record remains accessible; please retry later.</p>
         : (prescriptions??[]).length ? <div className="clinical-note-list">{(prescriptions??[]).map((rx:any)=><article className="clinical-note" key={rx.id}>
-        <div><strong>{new Date(rx.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}</strong><span>{rx.doctor_name}</span></div>
-        <p><b>Clinic:</b> {rx.clinic_name}</p>
-        {Array.isArray(rx.items)&&rx.items.map((item:any,i:number)=><p key={i}><b>{i+1}. {item.name} {item.strength}</b> · {item.dose} · {item.frequency} · {item.duration}{item.quantity?" · Qty "+item.quantity:""}</p>)}
-        {rx.instructions&&<p><b>Instructions:</b> {rx.instructions}</p>}
-        {rx.next_visit_date&&<p><b>Next visit:</b> {new Date(rx.next_visit_date+"T00:00:00").toLocaleDateString("en-IN")}</p>}
+        <div><strong>Prescription</strong><span>{new Date(rx.created_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium"})}</span></div>
       </article>)}</div>:<p className="patient-empty">No structured prescriptions have been issued yet.</p>}
     </section>
     {canAddNote && <section className="patients-card"><div className="patients-card-head"><div><h2>Add clinical note</h2><p>New notes are saved as unsigned entries. Existing notes are not overwritten.</p></div></div>
