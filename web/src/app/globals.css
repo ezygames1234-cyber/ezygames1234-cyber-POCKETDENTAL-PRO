@@ -784,3 +784,32 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 @media(max-width:700px){.rx-entry-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.rx-brand-form,.rx-profile-form{grid-template-columns:1fr}}
 @media(max-width:420px){.rx-entry-fields{grid-template-columns:1fr}.rx-tabs button{padding:9px 11px;font-size:11px}}
 @media print{.rx-print{padding:14mm!important}.rx-print pre{background:#f1f7fd!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+
+/* Compact prescription composer and clean A5 print output. */
+.prescription-builder{max-width:920px;margin-left:auto;margin-right:auto}
+.rx-compact-entry{padding:14px 16px}
+.rx-entry-compact{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}
+.rx-entry-compact label{min-width:0}
+.rx-instruction-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:12px;align-items:start}
+.rx-instruction-grid label,.rx-next-visit{display:flex;flex-direction:column;gap:6px;color:#294760;font-size:12px;font-weight:750}
+.rx-instruction-grid select,.rx-instruction-grid textarea,.rx-next-visit input{width:100%;min-height:40px;padding:9px 11px;border:1px solid #cbd9e8;border-radius:9px;background:#fff;color:#18334d;font:500 13px "DM Sans",sans-serif}
+.rx-next-visit{max-width:240px;margin:12px 0}
+.rx-prescription-form{padding:14px;border:1px solid #d7e6f4;border-radius:12px;background:#fff}
+.rx-item{padding:10px 13px;margin:8px 0}
+.rx-item>div{flex-wrap:wrap}
+.rx-item>div span{flex:1 1 180px}
+@media(max-width:680px){.rx-entry-compact,.rx-instruction-grid{grid-template-columns:1fr}.rx-next-visit{max-width:none}}
+@page{size:A5 portrait;margin:0}
+@media print{
+ html,body{width:148mm!important;margin:0!important;padding:0!important;background:#fff!important}
+ .rx-print{display:block!important;position:absolute!important;left:0!important;top:0!important;width:148mm!important;min-height:210mm!important;box-sizing:border-box!important;padding:10mm!important;margin:0!important;color:#111!important;background:#fff!important;font:10pt Arial,sans-serif!important;overflow:hidden!important}
+ .rx-print header{padding:0 0 5mm!important;border-bottom:1.5pt solid #1769aa!important}
+ .rx-print header h1{font-size:17pt!important}
+ .rx-print header h2{font-size:11pt!important;margin-top:4mm!important}
+ .rx-doctor-row{margin:6mm 0 4mm!important;font-size:9pt!important}
+ .rx-print>p{font-size:9pt!important;line-height:1.45!important;margin:3mm 0!important}
+ .rx-symbol{font-size:22pt!important;margin:5mm 0 2mm!important}
+ .rx-print pre{font-size:10pt!important;line-height:1.45!important;padding:4mm!important;margin:2mm 0 4mm!important;white-space:pre-wrap!important}
+ .rx-print footer{position:static!important;margin-top:12mm!important;padding-top:2mm!important;font-size:9pt!important}
+}
