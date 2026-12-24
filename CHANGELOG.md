@@ -4,7 +4,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
-- Future changes go here before they are assigned a deployment version.
+- Make dashboard patient search responsive and connect it to clinic-scoped patient lookup by name, mobile number, or patient code.
+- Restrict the staging deployment selector to the approved prescription feature branch to prevent accidental baseline deployments.
 
 ## [0.2.0] — Prescription builder candidate (not deployed)
 
