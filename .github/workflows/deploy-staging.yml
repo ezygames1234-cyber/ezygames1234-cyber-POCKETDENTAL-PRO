@@ -61,6 +61,12 @@ jobs:
             exit 1
           fi
 
+      - name: Capture exact source commit
+        id: source
+        working-directory: .
+        shell: bash
+        run: echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -97,6 +103,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
           DEPLOY_REF: ${{ inputs.deploy_ref }}
+          SOURCE_COMMIT: ${{ steps.source.outputs.commit_sha }}
         run: |
           set -euo pipefail
           mkdir -p public
@@ -106,7 +113,7 @@ jobs:
             app: "POCKETDENTAL PRO",
             version: process.env.VERSION,
             git_ref: process.env.DEPLOY_REF,
-            commit: process.env.GITHUB_SHA,
+            commit: process.env.SOURCE_COMMIT,
             deployed_at: new Date().toISOString(),
             environment: "staging",
             release_notes: process.env.RELEASE_NOTES
@@ -141,14 +148,15 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
+          SOURCE_COMMIT: ${{ steps.source.outputs.commit_sha }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "v$VERSION" "$GITHUB_SHA" -m "POCKETDENTAL PRO v$VERSION"
+          git tag -a "v$VERSION" "$SOURCE_COMMIT" -m "POCKETDENTAL PRO v$VERSION"
           git push origin "v$VERSION"
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "POCKETDENTAL PRO v$VERSION" --notes "$RELEASE_NOTES"
+          gh release create "v$VERSION" --target "$SOURCE_COMMIT" --title "POCKETDENTAL PRO v$VERSION" --notes "$RELEASE_NOTES"
 
       - name: Save deployment version record
         if: always()
