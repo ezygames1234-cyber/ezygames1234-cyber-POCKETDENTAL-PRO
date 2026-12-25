@@ -13,9 +13,10 @@ type Props = {
   defaultValue?: string;
   required?: boolean;
   onValueChange?: (value: string) => void;
+  onSelect?: (value: string) => void;
 };
 
-export default function SearchablePicker({ name, label, options, placeholder, multiple = false, maxLength = 120, hint, defaultValue = "", required = false, onValueChange }: Props) {
+export default function SearchablePicker({ name, label, options, placeholder, multiple = false, maxLength = 120, hint, defaultValue = "", required = false, onValueChange, onSelect }: Props) {
   const [query, setQuery] = useState(defaultValue);
   const [selected, setSelected] = useState<string[]>(defaultValue ? [defaultValue] : []);
   const [open, setOpen] = useState(false);
@@ -51,11 +52,13 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
     if (multiple) {
       setSelected(current => current.includes(value) ? current : [...current, value]);
       onValueChange?.(value);
+      onSelect?.(value);
       setQuery("");
       setOpen(false);
     } else {
       setSelected([value]);
       onValueChange?.(value);
+      onSelect?.(value);
       setQuery(value);
       setOpen(false);
     }
