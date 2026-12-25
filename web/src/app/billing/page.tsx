@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createInvoice, recordInvoicePayment } from "./actions";
 import { getActivePractice } from "@/lib/active-practice";
-import SearchablePicker from "../components/SearchablePicker";
+import InvoiceComposer from "./invoice-composer";
 import InvoiceDocumentActions from "./invoice-document-actions";
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
@@ -258,10 +258,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     throw new Error("Patient clinic could not be verified. Please reopen billing and select the clinic.");
   }
   const prefilledPatientId = patientPractice.data ? params.patient : undefined;
-  const [{ data: patients }, { data: invoices }, { data: payments }] = await Promise.all([
+  const [{ data: patients }, { data: invoices }, { data: payments }, { data: treatmentPlans }] = await Promise.all([
     supabase.from("patients").select("id, full_name, patient_code").eq("practice_id", member.practice_id).is("archived_at", null).order("full_name"),
-    supabase.from("invoices").select("id, patient_id, source_surface_item_id, invoice_number, description, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(100),
-    supabase.from("invoice_payments").select("id, invoice_id, amount_paise, method, reference, received_at").eq("practice_id", member.practice_id).order("received_at", { ascending: false }).limit(300)
+    supabase.from("invoices").select("id, patient_id, source_surface_item_id, invoice_number, description, items_json, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(100),
+    supabase.from("invoice_payments").select("id, invoice_id, amount_paise, method, reference, received_at").eq("practice_id", member.practice_id).order("received_at", { ascending: false }).limit(300),
+    supabase.from("treatment_plans").select("id, patient_id, title, procedure_name, fdi_code, unit_fee_paise, gst_bps, status").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(500)
   ]);
   const invoiceIds = (invoices ?? []).map(invoice => invoice.id);
   const chartContextResult = invoiceIds.length
@@ -296,17 +297,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <article className="stat-card"><div className="stat-top"><span>Outstanding balance</span></div><div className="stat-value">{money(totalOutstanding)}</div><div className="stat-foot">Excludes void invoices</div></article>
       <article className="stat-card"><div className="stat-top"><span>Invoices</span></div><div className="stat-value">{invoices?.length ?? 0}</div><div className="stat-foot">Latest 100 clinic invoices</div></article>
     </div>
-    {canManage && <section className="patients-card"><div className="patients-card-head"><div><h2>Create invoice</h2><p>Issue an invoice to an existing patient. Amounts are stored in paise.</p>{params.source && <p className="patients-success">Prefilled from a completed FDI chart procedure. Confirm the amount before issuing.</p>}</div></div>
-      <form action={createInvoice} className="patient-form"><input type="hidden" name="practice_id" value={member.practice_id}/>
-        <input type="hidden" name="source_surface_item_id" value={prefilledPatientId ? (params.source ?? "") : ""}/>
-        <div><label>Patient *</label><select name="patient_id" required defaultValue={prefilledPatientId ?? ""}><option value="" disabled>Select patient</option>{(patients ?? []).map(p => <option key={p.id} value={p.id}>{p.full_name} · {p.patient_code ?? "No code"}</option>)}</select></div>
-        <SearchablePicker name="description" label="Invoice description *" options={invoiceDescriptions} defaultValue={params.description ?? ""} placeholder="Search dental treatment or type a custom description" maxLength={300} required hint="Search the Indian dental procedure list, or type and add your own description. Add tooth number / surfaces in the description when needed." />
-        <div><label>Amount before GST (₹) *</label><input name="subtotal_rupees" inputMode="decimal" placeholder="e.g. 5000.00" required/></div>
-        <div><label>GST (%)</label><input name="gst_percent" type="number" min="0" max="28" step="0.01" defaultValue="0" required/></div>
-        <div><label>Due date</label><input name="due_date" type="date" min={todayIndia()}/></div>
-        <div className="patient-wide"><button className="patient-submit" type="submit">Create and issue invoice</button></div>
-      </form>
-    </section>}
+    {canManage && <InvoiceComposer practiceId={member.practice_id} patients={(patients ?? []).map(p => ({ id: p.id, full_name: p.full_name, patient_code: p.patient_code }))} plans={(treatmentPlans ?? []).map(p => ({ id: p.id, patient_id: p.patient_id, title: p.title, procedure_name: p.procedure_name, fdi_code: p.fdi_code, unit_fee_paise: p.unit_fee_paise, gst_bps: p.gst_bps, status: p.status }))} prefilledPatientId={prefilledPatientId} sourceSurfaceItemId={prefilledPatientId ? (params.source ?? "") : ""} initialDescription={params.description} dueDateMin={todayIndia()}/>}
     <section className="patients-card"><div className="patients-card-head"><div><h2>Clinic invoices</h2><p>Latest 100 invoices · Receipts are recorded separately and cannot be edited here.</p></div></div>
       {(invoices ?? []).length ? <div className="clinical-note-list">{(invoices ?? []).map(invoice => {
         const outstanding = invoice.total_paise - invoice.paid_paise;
@@ -326,7 +317,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           })()}
           <p><b>Subtotal:</b> {money(invoice.subtotal_paise)} · <b>GST:</b> {money(invoice.tax_paise)} · <b>Total:</b> {money(invoice.total_paise)}</p>
           <p><b>Paid:</b> {money(invoice.paid_paise)} · <b>Balance:</b> {money(outstanding)}{invoice.due_date ? ` · Due: ${invoice.due_date}` : ""}</p>
-          <InvoiceDocumentActions clinicName="POCKETDENTAL PRO" patientName={patientNames.get(invoice.patient_id) ?? "Patient"} invoiceNumber={invoice.invoice_number} issueDate={invoice.issue_date} description={invoice.description} subtotalPaise={invoice.subtotal_paise} taxPaise={invoice.tax_paise} totalPaise={invoice.total_paise} paidPaise={invoice.paid_paise} dueDate={invoice.due_date}/>
+          <InvoiceDocumentActions clinicName="POCKETDENTAL PRO" patientName={patientNames.get(invoice.patient_id) ?? "Patient"} invoiceNumber={invoice.invoice_number} issueDate={invoice.issue_date} description={invoice.description} items={(Array.isArray(invoice.items_json) ? invoice.items_json : []).map((item: {description:string;amount_paise:number}) => ({description:item.description,amountPaise:item.amount_paise}))} subtotalPaise={invoice.subtotal_paise} taxPaise={invoice.tax_paise} totalPaise={invoice.total_paise} paidPaise={invoice.paid_paise} dueDate={invoice.due_date}/>
           <p className="billing-developer-credit">Developer: <b>SVANAM SOFTS</b> · <a href="https://www.svanamsofts.com" target="_blank" rel="noreferrer">www.svanamsofts.com</a></p>
           {invoicePayments.length > 0 && <div className="billing-receipts"><b>Receipts</b>{invoicePayments.map(payment => <p key={payment.id}>{money(payment.amount_paise)} · {payment.method.replaceAll("_", " ")} · {new Date(payment.received_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}{payment.reference ? ` · Ref: ${payment.reference}` : ""}</p>)}</div>}
           {canManage && outstanding > 0 && invoice.status !== "VOID" && <form action={recordInvoicePayment} className="billing-payment-form"><input type="hidden" name="practice_id" value={member.practice_id}/>
