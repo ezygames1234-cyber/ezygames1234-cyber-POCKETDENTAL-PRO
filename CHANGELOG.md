@@ -4,6 +4,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Clear the medicine-name picker after a saved-brand selection while retaining the chosen medicine and auto-filled strength for adding it to the prescription.
+- Add selectable A4 full-page, A5 half-page, 80 mm thermal and 58 mm thermal prescription print formats, with compact receipt-specific layout.
 - Make searchable dropdowns close on Escape or outside click, restoring the last committed value when Escape is pressed.
 - Replace the prescription medicine datalist with the shared searchable picker so medicine entry matches the rest of the app while supporting custom names and brand-strength autofill.
 - Apply predefined plan-title suggestions and exact procedure matching when creating a treatment plan from an individual patient's FDI chart; retain manual entry.
