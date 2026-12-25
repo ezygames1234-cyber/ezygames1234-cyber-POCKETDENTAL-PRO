@@ -11,9 +11,10 @@ type Props = {
   maxLength?: number;
   hint?: string;
   defaultValue?: string;
+  required?: boolean;
 };
 
-export default function SearchablePicker({ name, label, options, placeholder, multiple = false, maxLength = 120, hint, defaultValue = "" }: Props) {
+export default function SearchablePicker({ name, label, options, placeholder, multiple = false, maxLength = 120, hint, defaultValue = "", required = false }: Props) {
   const [query, setQuery] = useState(defaultValue);
   const [selected, setSelected] = useState<string[]>(defaultValue ? [defaultValue] : []);
   const [open, setOpen] = useState(false);
@@ -46,7 +47,7 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
         <span className="search-picker-chip" key={item}>{item}<button type="button" aria-label={"Remove " + item} onClick={() => remove(item)}>×</button></span>
       )}</div>}
       <input id={name + "-search"} type="text" autoComplete="off" maxLength={maxLength}
-        value={query} placeholder={placeholder}
+        value={query} placeholder={placeholder} required={required}
         onFocus={() => setOpen(true)}
         onClick={() => setOpen(true)}
         onChange={event => { setQuery(event.target.value); setOpen(true); if (!multiple) setSelected([event.target.value]); }}
