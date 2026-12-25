@@ -4,6 +4,10 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Close searchable dropdowns with Escape and restore the last committed selection, discarding unfinished text.
+- Search the full clinic patient list rather than restricting patient matches to the latest 100 records.
+- Add dashboard-wide clinic search across patients, appointments, treatment plans, laboratory orders, invoices, inventory and authorized clinical notes.
+
 - Allow up to four predefined or custom dental instructions per prescription and print them at the lower-left of the A5 prescription.
 - Enforce the four-instruction limit on the server and expand the dental aftercare instruction library.
 - Refine the prescription medicine picker to visually match the frequency selector while retaining free-text medicine entry.
