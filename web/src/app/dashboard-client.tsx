@@ -103,15 +103,18 @@ export default function Dashboard({
     const controller = new AbortController();
     setNewsLoading(true);
     setNewsError("");
+    setNewsItems([]);
     fetch(`/api/dental-news?region=${newsRegion}&category=${newsCategory}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "Dental news is temporarily unavailable.");
-        setNewsItems(payload.items ?? []);
+        const loadedItems = Array.isArray(payload.items) ? payload.items : [];
+        if (!loadedItems.length) throw new Error("No global dental research results were returned. Please refresh in a moment.");
+        setNewsItems(loadedItems);
         setNewsUpdatedAt(payload.updatedAt ?? "");
       })
       .catch((error: unknown) => {
-        if (error instanceof Error && error.name !== "AbortError") setNewsError(error.message);
+        if (error instanceof Error && error.name !== "AbortError") { setNewsItems([]); setNewsError(error.message); }
       })
       .finally(() => { if (!controller.signal.aborted) setNewsLoading(false); });
     return () => controller.abort();
