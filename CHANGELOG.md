@@ -4,6 +4,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Require exactly 10 digits for patient mobile numbers in the registration form and server action; reject 11-digit and other-length entries with a clear validation message.
+
 - Add a mobile PWA usability layer with safe-area-aware spacing, a sticky compact dashboard header, improved touch targets, cleaner mobile cards and grids, responsive clinic forms, horizontal table handling, and mobile-friendly modal layouts. Presentation-only changes; app architecture, routes, database, authentication, and business logic remain unchanged.
 
 
