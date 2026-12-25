@@ -302,10 +302,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       {(invoices ?? []).length ? <div className="clinical-note-list">{(invoices ?? []).map(invoice => {
         const outstanding = invoice.total_paise - invoice.paid_paise;
         const invoicePayments = paymentsByInvoice.get(invoice.id) ?? [];
+        const invoiceItems = Array.isArray(invoice.items_json) ? invoice.items_json as Array<{description:string;amount_paise:number}> : [];
         return <article className="clinical-note" key={invoice.id}>
           <div><strong>{invoice.invoice_number}</strong><span>{statusLabels[invoice.status] ?? invoice.status}</span></div>
           <p><b>Patient:</b> {patientNames.get(invoice.patient_id) ?? "Patient record"} · <b>Issued:</b> {invoice.issue_date}</p>
           <p><b>Description:</b> {invoice.description}</p>
+          {invoiceItems.length > 0 && <div className="billing-receipts"><b>Invoice items</b>{invoiceItems.map((item, index) => <p key={index}>{item.description} · {money(item.amount_paise)}</p>)}</div>}
           {invoice.source_surface_item_id && (() => {
             const context = chartContextByInvoice.get(invoice.id);
             if (!context) return <p><b>Clinical source:</b> Linked FDI chart details unavailable — verify the original chart record.</p>;
