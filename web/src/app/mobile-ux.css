@@ -1,0 +1,126 @@
+/* Mobile PWA usability layer — presentation only; no route, data, or workflow changes. */
+@media (max-width: 760px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { overflow-x: hidden; padding-bottom: env(safe-area-inset-bottom); }
+  button, a, input, select, textarea { touch-action: manipulation; }
+  button, input, select, textarea { font-size: 16px; }
+  button, [role="button"], .nav-item, .primary-btn, .patient-submit,
+  .auth-submit, .secondary-btn, .text-btn, .schedule-footer {
+    min-height: 42px;
+  }
+
+  /* Dashboard shell */
+  .app-shell { min-height: 100dvh; }
+  .sidebar {
+    width: min(88vw, 320px);
+    padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .sidebar-open { box-shadow: 18px 0 55px #17233b30; }
+  .mobile-scrim { z-index: 29; }
+  .sidebar { z-index: 30; }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 18;
+    min-height: 58px;
+    height: auto;
+    padding: 8px 13px;
+    gap: 8px;
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .top-left { min-width: 0; gap: 8px; }
+  .crumb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-brand { display: none; }
+  .top-actions { gap: 7px; }
+  .global-search { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; background: #f5f8fb; }
+  .icon-btn { min-width: 38px; min-height: 38px; border-radius: 10px; }
+  .page-content { width: 100%; max-width: 100%; padding: 20px 14px calc(28px + env(safe-area-inset-bottom)); }
+  .welcome-row { align-items: center; margin-bottom: 17px; }
+  .welcome-row h1 { line-height: 1.18; letter-spacing: -.45px; }
+  .welcome-row p { max-width: 34ch; line-height: 1.5; }
+  .welcome-row .primary-btn { flex: 0 0 42px; width: 42px; height: 42px; justify-content: center; border-radius: 12px; }
+  .stats-grid, .stats-grid-three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat-card { min-height: 116px; padding: 12px; border-radius: 13px; }
+  .stat-value { margin: 9px 0 2px; }
+  .stat-foot { max-width: 22ch; line-height: 1.35; }
+  .content-grid, .bottom-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .panel { min-width: 0; padding: 15px 13px; border-radius: 14px; }
+  .panel-head { gap: 10px; align-items: flex-start; }
+  .panel-head h2 { line-height: 1.3; }
+  .panel-head p { line-height: 1.45; }
+  .appointment { grid-template-columns: 54px 30px minmax(0, 1fr); gap: 8px; padding: 12px 0; }
+  .appointment .status { grid-column: 3; justify-self: start; margin-top: -2px; }
+  .appointment .patient-info { grid-column: 3; grid-row: 1; }
+  .appointment .patient-avatar { grid-column: 2; grid-row: 1; }
+  .appointment .time-col { grid-column: 1; grid-row: 1; }
+  .quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .quick-actions button { min-height: 112px; padding: 12px; border-radius: 12px; }
+  .activity-entry, .activity-item { gap: 9px; }
+  .page-footer { flex-wrap: wrap; gap: 7px; line-height: 1.5; }
+  .theme-dock { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
+
+  /* Consistent page gutters and cards across clinic modules */
+  .patients-shell, .appointments-shell, .billing-shell, .settings-shell,
+  .reports-shell, .team-shell, .laboratory-shell, .inventory-shell,
+  .clinical-records-shell, .treatment-plans-shell {
+    width: 100%;
+    max-width: 100%;
+    padding: 18px 13px calc(28px + env(safe-area-inset-bottom));
+  }
+  .patients-header, .appointments-header, .team-member-head {
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .patients-header h1, .appointments-header h1 { font-size: clamp(21px, 6vw, 25px); line-height: 1.2; }
+  .patients-card { padding: 15px 13px; border-radius: 13px; }
+  .patients-card-head { gap: 10px; align-items: flex-start; }
+  .patient-form, .appointment-form { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .patient-wide { grid-column: auto; }
+  .patient-form input, .patient-form select, .appointment-form input,
+  .appointment-form select, .appointment-status-form select {
+    width: 100%; min-height: 44px; font-size: 16px;
+  }
+  .patient-submit { width: 100%; min-height: 46px; border-radius: 10px; font-size: 14px; }
+  .patient-table-wrap, .table-wrap, .data-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .patient-table { min-width: 620px; }
+  .appointment-status-form { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .appointment-status-form select { max-width: none; flex: 1 1 150px; }
+  .appointment-status-form button { min-height: 40px; }
+
+  /* Prevent wide clinical forms and charts from squeezing controls */
+  .billing-payment-form, .team-edit-form, .clinical-tooth-form,
+  .fdi-entry-form, .rvg-upload-form { grid-template-columns: minmax(0, 1fr); }
+  .billing-payment-form label:first-child, .fdi-notes-field { grid-column: auto; }
+  .billing-payment-form button, .team-edit-form .patient-submit,
+  .clinical-tooth-form .patient-submit, .fdi-entry-form .patient-submit,
+  .rvg-upload-form .patient-submit { grid-column: auto; width: 100%; }
+  .clinical-chart, .fdi-chart, .rvg-workspace, .fdi-surface-workspace { min-width: 0; }
+  .clinical-tooth-arch, .fdi-tooth-grid { overflow-x: auto; }
+  .fdi-arch, .patient-chart-rvg-pane { padding: 10px; }
+  .fdi-chart-toolbar { gap: 10px; }
+  .fdi-view-switch { max-width: 100%; flex-wrap: wrap; }
+  .fdi-view-switch button { min-height: 38px; }
+  .modal-backdrop { align-items: end; padding: 10px; }
+  .modal { width: 100%; max-height: min(88dvh, 760px); overflow-y: auto; border-radius: 18px 18px 12px 12px; padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions button { width: 100%; min-height: 44px; }
+  .toast { right: 12px; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; }
+}
+
+@media (max-width: 420px) {
+  .page-content { padding-left: 11px; padding-right: 11px; }
+  .stats-grid, .stats-grid-three { gap: 8px; }
+  .stat-card { padding: 10px; min-height: 108px; }
+  .stat-top { gap: 5px; align-items: flex-start; }
+  .stat-value { font-size: 21px; }
+  .panel { padding: 13px 11px; }
+  .quick-actions button { min-height: 105px; padding: 10px; }
+  .patients-shell, .appointments-shell { padding-left: 11px; padding-right: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .nav-item, .primary-btn, .quick-actions button { transition: none !important; }
+}
