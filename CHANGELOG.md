@@ -4,6 +4,9 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Add grouped dropdown presets for common Indian dental-clinic additional invoice charges, including consultation, imaging, preventive care, restorations, endodontics, prosthetics, surgery, orthodontics, implants, paediatric services, materials and laboratory fees; retain a custom-charge option with editable amounts.
+- Simplify the printed invoice/PDF developer footer to the clickable `Developer: www.svanamsofts.com` credit.
+
 - Add a patient-specific planned-procedure picker to Billing, editable procedure fees, custom additional charge rows, live subtotal/GST/total calculations, server-side treatment-plan ownership checks, and persisted itemized invoice lines for history, print/PDF and WhatsApp sharing. Original treatment-plan estimates remain unchanged.
 
 - Add print / Save PDF and WhatsApp sharing actions to each saved billing invoice, including invoice totals, paid amount, outstanding balance, and a centered SVANAM SOFTS developer credit with website link on printed bills.
