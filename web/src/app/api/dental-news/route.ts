@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 const categories: Record<string, string> = {
-  latest: '(dentistry OR dental OR oral health) AND (clinical OR treatment OR technology OR innovation)',
+  latest: '("Dentistry"[MeSH Terms] OR dental[Title/Abstract] OR dentistry[Title/Abstract] OR "oral health"[Title/Abstract])',
   treatment: '(dentistry OR dental) AND (treatment OR implant OR endodontic OR orthodontic OR periodontic OR restorative)',
   technology: '(dentistry OR dental) AND (artificial intelligence OR 3D printing OR digital dentistry OR robotics OR imaging)',
   research: '(dentistry OR oral health) AND (clinical trial OR systematic review OR research OR guideline)',
@@ -88,7 +88,7 @@ async function getPubMed(term: string): Promise<NewsItem[]> {
     fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?" + new URLSearchParams({ db: "pubmed", id: ids.join(","), retmode: "json" }), { next: { revalidate: 86400 } }),
     fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?" + new URLSearchParams({ db: "pubmed", id: ids.join(","), retmode: "xml" }), { next: { revalidate: 86400 } }),
   ]);
-  if (!summaryResponse.ok) throw new Error("PubMed summaries unavailable");
+  if (!summaryResponse.ok) return ids.map((id) => ({ id: "pubmed-" + id, title: "Dental research publication", summary: "Open the PubMed record for publication details.", date: "", journal: "PubMed", source: "PubMed / MEDLINE", url: "https://pubmed.ncbi.nlm.nih.gov/" + id + "/" }));
   const summaryData = await summaryResponse.json() as { result?: { uids?: string[]; [key: string]: unknown } };
   const result = summaryData.result ?? {};
   const xml = abstractResponse.ok ? await abstractResponse.text() : "";
@@ -188,7 +188,7 @@ export async function GET(request: Request) {
     }
   }
   const term = categories[category] || categories.latest;
-  const europeTerm = category === "latest" ? '(DENT OR "dental medicine" OR dentistry OR "oral health")' : term;
+  const europeTerm = category === "latest" ? 'TITLE_ABS:(dentistry OR dental OR "oral health")' : term;
   const settled = await Promise.allSettled([getPubMed(term), getEuropePmc(europeTerm)]);
   const items = settled.flatMap((result) => result.status === "fulfilled" ? result.value : []);
   const unique = removeFuturePublications([...new Map(items.map((item) => [item.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), item])).values()])
