@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import "./globals.css";
+import "./mobile-ux.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import ScrollStability from "@/components/scroll-stability";
 
