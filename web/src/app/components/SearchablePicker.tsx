@@ -57,7 +57,12 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
             if (filtered[0] && query.trim().toLowerCase() === filtered[0].toLowerCase()) add(filtered[0]);
             else add(query);
           }
-          if (event.key === "Escape") {\n            event.preventDefault();\n            setOpen(false);\n            setQuery(multiple ? "" : (selected[0] || defaultValue));\n          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(false);
+            setQuery(multiple ? "" : (selected[0] || defaultValue));
+          }
         }}
       />
       {open && <div className="search-picker-options" role="listbox">
