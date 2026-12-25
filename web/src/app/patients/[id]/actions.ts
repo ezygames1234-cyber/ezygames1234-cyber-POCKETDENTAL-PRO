@@ -248,7 +248,9 @@ export async function savePatientPrescription(formData: FormData) {
   const doctorName=String(doctorProfile?.doctor_name||user.user_metadata?.full_name||user.user_metadata?.name||user.email||"Clinic dentist").trim().slice(0,160);
   const qualification=String(doctorProfile?.qualification??formData.get("doctor_qualification")??"").trim().slice(0,120);
   const registration=String(doctorProfile?.registration_number??formData.get("registration_number")??"").trim().slice(0,80);
-  const instructions=String(formData.get("instructions")??"").trim().slice(0,1500);
+  const instructionList=String(formData.get("instructions")??"").split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
+  if(instructionList.length>4||instructionList.some(value=>value.length>220))throw new Error("A prescription can contain up to four dental instructions, each under 220 characters.");
+  const instructions=instructionList.join("\n");
   const {data:practice,error:practiceError}=await supabase.from("practices").select("name").eq("id",practiceId).maybeSingle();
   if(practiceError||!practice)throw new Error("Clinic profile could not be verified.");
   const {error}=await supabase.from("patient_prescriptions").insert({
