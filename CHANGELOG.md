@@ -4,6 +4,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Replace in-page prescription printing with an isolated print document so hidden patient-workspace content cannot create repeated pages or push thermal receipts to later pages. Generate a content-sized thermal page and scale A4/A5 content to fit one sheet.
+
 - Keep a selected medicine visible in the medicine-name field while its details are completed; clear the field only after Add medicine is clicked.
 - Rework A4, A5, 80 mm and 58 mm prescription print layouts to isolate a single page/receipt, contain overflow and avoid trailing blank PDF pages.
 - Make searchable dropdowns close on Escape or outside click, restoring the last committed value when Escape is pressed.
