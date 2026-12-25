@@ -16,7 +16,7 @@ export async function registerPatient(formData: FormData) {
   const requestedPracticeId = String(formData.get("practice_id") ?? "").trim();
   const alerts = String(formData.get("medical_alerts") ?? "").split(",").map(x => x.trim()).filter(Boolean).slice(0, 20);
   if (fullName.length < 2 || fullName.length > 120) throw new Error("Enter a valid patient name.");
-  if (phone.length < 10 || phone.length > 13) throw new Error("Enter a valid 10 to 13 digit phone number.");
+  if (!/^\d{10}$/.test(phone)) throw new Error("Enter a valid 10-digit Indian mobile number.");
   if (dob && (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || new Date(dob) > new Date())) throw new Error("Enter a valid date of birth.");
   if (!["Male","Female","Other","Prefer not to say"].includes(gender)) throw new Error("Select a gender.");
   if (address.length > 500 || emergency.length > 120 || relation.length > 40) throw new Error("Please shorten the contact details.");
