@@ -781,6 +781,7 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 .rx-item>div{display:flex;align-items:center;gap:10px}.rx-item>div strong{color:#173d60;font-size:14px}.rx-item>div span{flex:1;color:#59748c;font-size:12px}.rx-item p{margin:8px 0 0;color:#304c65;font-weight:650;font-size:12px}
 .rx-print{font-family:Arial,sans-serif}.rx-print header{padding:8px 0 18px;border-bottom:3px solid #1769aa}.rx-print header h1{color:#123b60;font-size:28px;margin:0 0 5px}.rx-print header p{margin:3px 0;font-size:12px}.rx-print header h2{margin:14px 0 0;color:#1769aa;letter-spacing:2px;font-size:17px}
 .rx-doctor-row{display:flex;justify-content:space-between;gap:20px;margin:22px 0 14px;font-size:13px;line-height:1.7}.rx-symbol{color:#1769aa;font-size:32px!important;margin:20px 0 8px}.rx-print pre{font: bold 15px/1.8 Arial,sans-serif;color:#142d43;padding:15px;background:#f1f7fd;border-radius:10px}.rx-print>p{font-size:14px;line-height:1.7}.rx-print footer{font-weight:700}
+.rx-developer-credit{text-align:center;font-size:10px;color:#526579;margin-top:10px}.rx-developer-credit a{color:#1769aa;text-decoration:underline;font-weight:700}
 @media(max-width:700px){.rx-entry-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.rx-brand-form,.rx-profile-form{grid-template-columns:1fr}}
 @media(max-width:420px){.rx-entry-fields{grid-template-columns:1fr}.rx-tabs button{padding:9px 11px;font-size:11px}}
 @media print{.rx-print{padding:14mm!important}.rx-print pre{background:#f1f7fd!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
@@ -843,4 +844,6 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
  .rx-print-instructions ul{margin:0!important;padding-left:4mm!important}
  .rx-print-instructions li{margin:0 0 1mm!important;break-inside:avoid!important}
  .rx-print footer{position:absolute!important;right:9mm!important;bottom:9mm!important;width:45mm!important;margin:0!important;padding-top:2mm!important;text-align:right!important;font-size:8pt!important;border-top:1px solid #777!important}
+ .rx-developer-credit{position:absolute!important;left:9mm!important;right:9mm!important;bottom:2.5mm!important;margin:0!important;text-align:center!important;font-size:6.5pt!important;color:#526579!important;white-space:nowrap!important}
+ .rx-developer-credit a{color:#1769aa!important;text-decoration:underline!important}
 }
