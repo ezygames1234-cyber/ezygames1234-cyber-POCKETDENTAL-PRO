@@ -4,6 +4,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Add a centered bottom-of-page developer credit to printed prescriptions, with a clickable https://www.svanamsofts.com link that remains interactive in supported PDF exports and when the PDF is shared as a WhatsApp document.
+
 - Close searchable dropdowns with Escape and restore the last committed selection, discarding unfinished text.
 - Search the full clinic patient list rather than restricting patient matches to the latest 100 records.
 - Add dashboard-wide clinic search across patients, appointments, treatment plans, laboratory orders, invoices, inventory and authorized clinical notes.
