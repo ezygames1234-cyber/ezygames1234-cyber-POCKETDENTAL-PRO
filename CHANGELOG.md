@@ -4,6 +4,13 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Allow up to four predefined or custom dental instructions per prescription and print them at the lower-left of the A5 prescription.
+- Refine the prescription medicine picker to visually match the frequency selector while retaining free-text medicine entry.
+- Constrain prescription printing to one A5 page and suppress extra blank pages with a dedicated print-only layout.
+- Add searchable predefined Indian dental laboratory instructions / notes, with custom notes supported.
+- Add searchable predefined treatment-plan titles and dental procedures, retaining custom entry and required-field validation.
+- Improve global Dental Intelligence research queries and show clear empty/error states instead of leaving stale or blank loading content.
+
 - Add app-wide scroll preservation for form submissions and server actions across the workspace. Save the viewport position before a form action and restore it after redirects, page refreshes, or server-rendered content updates; do not force navigation clicks to retain an old page position.
 - Use one medicine-name field with clinic-brand suggestions while allowing any typed medicine to be added with the same Add medicine control; remove the separate manual-entry block.
 - Collapse prescription history behind one toggle button and reveal only the prescription label and date when opened.
