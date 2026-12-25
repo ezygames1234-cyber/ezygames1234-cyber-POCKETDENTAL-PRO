@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createInvoice, recordInvoicePayment } from "./actions";
 import { getActivePractice } from "@/lib/active-practice";
 import SearchablePicker from "../components/SearchablePicker";
+import InvoiceDocumentActions from "./invoice-document-actions";
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 const statusLabels: Record<string, string> = { ISSUED: "Issued", PARTIALLY_PAID: "Partially paid", PAID: "Paid", VOID: "Void" };
@@ -325,6 +326,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           })()}
           <p><b>Subtotal:</b> {money(invoice.subtotal_paise)} · <b>GST:</b> {money(invoice.tax_paise)} · <b>Total:</b> {money(invoice.total_paise)}</p>
           <p><b>Paid:</b> {money(invoice.paid_paise)} · <b>Balance:</b> {money(outstanding)}{invoice.due_date ? ` · Due: ${invoice.due_date}` : ""}</p>
+          <InvoiceDocumentActions clinicName="POCKETDENTAL PRO" patientName={patientNames.get(invoice.patient_id) ?? "Patient"} invoiceNumber={invoice.invoice_number} issueDate={invoice.issue_date} description={invoice.description} subtotalPaise={invoice.subtotal_paise} taxPaise={invoice.tax_paise} totalPaise={invoice.total_paise} paidPaise={invoice.paid_paise} dueDate={invoice.due_date}/>
+          <p className="billing-developer-credit">Developer: <b>SVANAM SOFTS</b> · <a href="https://www.svanamsofts.com" target="_blank" rel="noreferrer">www.svanamsofts.com</a></p>
           {invoicePayments.length > 0 && <div className="billing-receipts"><b>Receipts</b>{invoicePayments.map(payment => <p key={payment.id}>{money(payment.amount_paise)} · {payment.method.replaceAll("_", " ")} · {new Date(payment.received_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}{payment.reference ? ` · Ref: ${payment.reference}` : ""}</p>)}</div>}
           {canManage && outstanding > 0 && invoice.status !== "VOID" && <form action={recordInvoicePayment} className="billing-payment-form"><input type="hidden" name="practice_id" value={member.practice_id}/>
             <input type="hidden" name="invoice_id" value={invoice.id}/>
