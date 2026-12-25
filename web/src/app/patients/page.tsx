@@ -23,12 +23,20 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
     patientSearch = patientSearch.or(`full_name.ilike.${pattern},phone.ilike.${pattern},patient_code.ilike.${pattern}`);
   }
   const [patientsResult, branchesResult] = await Promise.all([
-    patientSearch.order("created_at", {ascending:false}).limit(100),
+    patientSearch.order("created_at", {ascending:false}).limit(searchTerm ? 1000 : 100),
     supabase.from("branches").select("id, name").eq("practice_id", selectedPracticeId).eq("is_active", true).order("created_at"),
   ]);
   if (patientsResult.error) throw new Error("Could not load patients for this clinic. Please retry.");
   if (branchesResult.error) throw new Error("Could not load clinic branches. Please retry.");
-  const patients = patientsResult.data;
+  const patients = [...(patientsResult.data ?? [])];
+  if (searchTerm && patients.length === 1000) {
+    for (let from = 1000; ; from += 1000) {
+      const { data: page, error } = await patientSearch.order("created_at", { ascending: false }).range(from, from + 999);
+      if (error) throw new Error("Could not complete the patient search. Please retry.");
+      patients.push(...(page ?? []));
+      if (!page || page.length < 1000) break;
+    }
+  }
   const branches = branchesResult.data;
   const canRegister = ["owner","admin","dentist","assistant","receptionist"].includes(member.role);
   return <main className="patients-shell">
