@@ -817,7 +817,6 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 
 
 /* Prescription refinements: four concise instructions and a single A5 print sheet. */
-.rx-medicine-picker{appearance:none!important;-webkit-appearance:none!important;padding-right:38px!important;background-color:#fbfdff!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23526b82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;cursor:text}
 .rx-instruction-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end}
 .rx-selected-instructions{display:grid;gap:6px;margin:10px 0 14px}
 .rx-selected-instructions>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid #d7e6f4;border-radius:8px;background:#f5faff;color:#294760;font-size:12px}
