@@ -50,14 +50,14 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
         value={query} placeholder={placeholder} required={required}
         onFocus={() => setOpen(true)}
         onClick={() => setOpen(true)}
-        onChange={event => { setQuery(event.target.value); setOpen(true); if (!multiple) setSelected([event.target.value]); }}
+        onChange={event => { setQuery(event.target.value); setOpen(true); }}
         onKeyDown={event => {
           if (event.key === "Enter") {
             event.preventDefault();
             if (filtered[0] && query.trim().toLowerCase() === filtered[0].toLowerCase()) add(filtered[0]);
             else add(query);
           }
-          if (event.key === "Escape") setOpen(false);
+          if (event.key === "Escape") {\n            event.preventDefault();\n            setOpen(false);\n            setQuery(multiple ? "" : (selected[0] || defaultValue));\n          }
         }}
       />
       {open && <div className="search-picker-options" role="listbox">
