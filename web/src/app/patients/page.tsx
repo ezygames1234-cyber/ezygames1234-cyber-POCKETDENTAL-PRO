@@ -47,7 +47,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
       <form action={registerPatient} className="patient-form">
         <input type="hidden" name="practice_id" value={selectedPracticeId}/>
         <div><label htmlFor="p-name">Full name *</label><input id="p-name" name="full_name" placeholder="Patient full name" maxLength={120} required/></div>
-        <div><label htmlFor="p-phone">Mobile number *</label><input id="p-phone" name="phone" type="tel" inputMode="numeric" placeholder="10-digit mobile number" maxLength={13} required/></div>
+        <div><label htmlFor="p-phone">Mobile number *</label><input id="p-phone" name="phone" type="tel" inputMode="numeric" placeholder="10-digit mobile number" minLength={10} maxLength={10} pattern="[0-9]{10}" title="Enter exactly 10 digits" required/></div>
         <div><label htmlFor="p-dob">Date of birth</label><input id="p-dob" name="date_of_birth" type="date"/></div>
         <div><label htmlFor="p-gender">Gender *</label><select id="p-gender" name="gender" defaultValue="" required><option value="" disabled>Select gender</option><option>Female</option><option>Male</option><option>Other</option><option>Prefer not to say</option></select></div>
         <div><label htmlFor="p-branch">Branch</label><select id="p-branch" name="branch_id" defaultValue=""><option value="">No branch selected</option>{(branches ?? []).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
