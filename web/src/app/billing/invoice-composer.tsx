@@ -23,7 +23,22 @@ export default function InvoiceComposer({ practiceId, patients, plans, prefilled
   const [gst, setGst] = useState("0");
   const [dueDate, setDueDate] = useState("");
   const [description, setDescription] = useState(initialDescription ?? "");
+  const [chargeCategory, setChargeCategory] = useState(initialDescription ? "custom" : "");
   const [customAmount, setCustomAmount] = useState("");
+  const predefinedCharges = [
+    { group: "Consultation & visits", items: ["New patient consultation", "Review consultation", "Emergency consultation", "Follow-up visit", "Treatment review"] },
+    { group: "Radiology & diagnostics", items: ["IOPA X-ray", "Bitewing X-ray", "OPG X-ray", "Lateral cephalogram", "CBCT scan", "RVG / digital X-ray", "Diagnostic photographs", "Study models"] },
+    { group: "Preventive dentistry", items: ["Oral prophylaxis / scaling", "Polishing", "Fluoride application", "Pit and fissure sealant", "Oral hygiene instruction"] },
+    { group: "Restorative dentistry", items: ["GIC restoration", "Composite restoration", "Temporary restoration", "Amalgam restoration", "Core build-up", "Post and core"] },
+    { group: "Endodontics", items: ["Root canal treatment (RCT)", "Re-RCT", "Pulpectomy", "Pulp capping", "Intracanal dressing"] },
+    { group: "Crowns, bridges & prosthetics", items: ["PFM crown", "Zirconia crown", "All-ceramic crown", "Metal crown", "Temporary crown", "Dental bridge", "Complete denture", "Partial denture", "Denture reline / repair"] },
+    { group: "Oral surgery", items: ["Simple extraction", "Surgical extraction", "Wisdom tooth extraction", "Impaction surgery", "Incision and drainage", "Suture removal", "Alveoloplasty"] },
+    { group: "Periodontics", items: ["Gingival treatment", "Root planing", "Periodontal flap surgery", "Gum dressing"] },
+    { group: "Orthodontics", items: ["Orthodontic records", "Braces adjustment", "Orthodontic appliance", "Retainer", "Aligner review"] },
+    { group: "Implants", items: ["Implant placement", "Implant abutment", "Implant crown", "Implant review"] },
+    { group: "Paediatric & other services", items: ["Fluoride varnish", "Stainless steel crown", "Space maintainer", "Sports mouthguard", "Night guard", "Emergency pain relief dressing"] },
+    { group: "Materials & laboratory", items: ["Dental materials charge", "Consumables charge", "Laboratory charge", "Crown fabrication charge", "Denture fabrication charge", "Labouratory / technician charge"] }
+  ];
   const patientPlans = useMemo(() => plans.filter(p => p.patient_id === patientId), [plans, patientId]);
   const allLines = [...selected, ...extras];
   const subtotal = allLines.reduce((sum, item) => sum + parsePaise(item.amount), 0);
@@ -42,6 +57,7 @@ export default function InvoiceComposer({ practiceId, patients, plans, prefilled
     if (!description.trim() || parsePaise(customAmount) <= 0) return;
     setExtras(current => [...current, { key: "extra-" + Date.now(), description: description.trim(), amount: customAmount }]);
     setDescription("");
+    setChargeCategory("");
     setCustomAmount("");
   };
   const summary = allLines.map(line => line.description).join("; ");
@@ -66,7 +82,7 @@ export default function InvoiceComposer({ practiceId, patients, plans, prefilled
         })}</div> : <p className="patient-empty">No treatment plans are recorded for this patient yet. You can still add charges below.</p>}
       </div>}
       <div className="patient-wide"><h3>Additional charges</h3><p className="patients-subtitle">Add consultation, X-ray, materials, laboratory or any other charge. Each amount is editable.</p>
-        <div className="billing-extra-row"><input aria-label="Additional charge description" value={description} onChange={event => setDescription(event.target.value)} maxLength={180} placeholder="e.g. Consultation / X-ray / laboratory charge"/><input aria-label="Additional charge amount in rupees" inputMode="decimal" value={customAmount} onChange={event => setCustomAmount(event.target.value)} placeholder="Amount ₹"/><button type="button" className="patient-submit" onClick={addExtra}>Add charge</button></div>
+        <div className="billing-extra-row"><select aria-label="Predefined dental charge" value={chargeCategory} onChange={event => { const value = event.target.value; setChargeCategory(value); setDescription(value === "custom" ? "" : value); }}><option value="">Choose a common dental charge</option>{predefinedCharges.map(group => <optgroup key={group.group} label={group.group}>{group.items.map(item => <option key={item} value={item}>{item}</option>)}</optgroup>)}<option value="custom">Other / custom charge</option></select>{chargeCategory === "custom" && <input aria-label="Custom additional charge description" value={description} onChange={event => setDescription(event.target.value)} maxLength={180} placeholder="Enter custom charge"/>}<input aria-label="Additional charge amount in rupees" inputMode="decimal" value={customAmount} onChange={event => setCustomAmount(event.target.value)} placeholder="Amount ₹"/><button type="button" className="patient-submit" onClick={addExtra}>Add charge</button></div>
         {extras.map(item => <div className="billing-extra-row" key={item.key}><b>{item.description}</b><label>₹ <input inputMode="decimal" value={item.amount} onChange={event => updateLine(item.key, event.target.value, true)}/></label><button type="button" className="patient-secondary" onClick={() => setExtras(current => current.filter(line => line.key !== item.key))}>Remove</button></div>)}
       </div>
       <div><label>GST (%)</label><input name="gst_percent" type="number" min="0" max="28" step="0.01" value={gst} onChange={event => setGst(event.target.value)} required/></div>
