@@ -36,8 +36,8 @@ export async function createInvoice(formData: FormData) {
   const patientId = String(formData.get("patient_id") ?? "").trim();
   const sourceSurfaceItemId = String(formData.get("source_surface_item_id") ?? "").trim();
   let description = String(formData.get("description") ?? "").trim();
-  let subtotal = toPaise(String(formData.get("subtotal_rupees") ?? ""));
   const itemsRaw = String(formData.get("items_json") ?? "").trim();
+  let subtotal = itemsRaw ? 1 : toPaise(String(formData.get("subtotal_rupees") ?? ""));
   let invoiceItems: Array<{ plan_id: string | null; description: string; amount_paise: number }> = [];
   if (itemsRaw) {
     let parsed: unknown;
