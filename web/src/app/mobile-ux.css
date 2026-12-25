@@ -3,7 +3,7 @@
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { overflow-x: hidden; padding-bottom: env(safe-area-inset-bottom); }
   button, a, input, select, textarea { touch-action: manipulation; }
-  button, input, select, textarea { font-size: 16px; }
+  input, select, textarea { font-size: 16px; }
   button, [role="button"], .nav-item, .primary-btn, .patient-submit,
   .auth-submit, .secondary-btn, .text-btn, .schedule-footer {
     min-height: 42px;
