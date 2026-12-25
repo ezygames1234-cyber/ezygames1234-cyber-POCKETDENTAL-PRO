@@ -4,6 +4,7 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Add app-wide scroll preservation for form submissions and server actions across the workspace. Save the viewport position before a form action and restore it after redirects, page refreshes, or server-rendered content updates; do not force navigation clicks to retain an old page position.
 - Use one medicine-name field with clinic-brand suggestions while allowing any typed medicine to be added with the same Add medicine control; remove the separate manual-entry block.
 - Collapse prescription history behind one toggle button and reveal only the prescription label and date when opened.
 - Preserve the doctor's current page scroll position when a prescription is saved and the patient page reloads.
