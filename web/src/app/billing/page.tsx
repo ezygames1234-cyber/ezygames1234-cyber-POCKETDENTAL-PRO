@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createInvoice, recordInvoicePayment } from "./actions";
+import { recordInvoicePayment } from "./actions";
 import { getActivePractice } from "@/lib/active-practice";
 import InvoiceComposer from "./invoice-composer";
 import InvoiceDocumentActions from "./invoice-document-actions";
