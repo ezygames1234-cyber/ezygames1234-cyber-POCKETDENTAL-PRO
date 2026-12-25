@@ -4,6 +4,9 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Add a mobile PWA usability layer with safe-area-aware spacing, a sticky compact dashboard header, improved touch targets, cleaner mobile cards and grids, responsive clinic forms, horizontal table handling, and mobile-friendly modal layouts. Presentation-only changes; app architecture, routes, database, authentication, and business logic remain unchanged.
+
+
 - Replace in-page prescription printing with an isolated print document so hidden patient-workspace content cannot create repeated pages or push thermal receipts to later pages. Generate a content-sized thermal page and scale A4/A5 content to fit one sheet.
 
 - Keep a selected medicine visible in the medicine-name field while its details are completed; clear the field only after Add medicine is clicked.
