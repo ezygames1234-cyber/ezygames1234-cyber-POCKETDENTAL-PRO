@@ -65,3 +65,7 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 - Keep the chosen medicine name visible until it is added to the prescription, then reset the picker and medicine-entry fields.
 - Replace conflicting prescription print overrides with fixed one-page A4/A5 canvases and compact continuous thermal receipts; keep receipt content within a single print job for end-of-job cutting.
+
+## Unreleased
+- Reworked prescription print output into a standalone print document with fixed A4/A5 page canvases and independently sized 58mm/80mm thermal receipts; removed the oversized fixed-height thermal page and corrected receipt content flow.
+- Constrained standard paper output to one physical page and scaled content to fit instead of generating repeated overflow pages. Browser/PDF and physical thermal-printer verification remains required.
