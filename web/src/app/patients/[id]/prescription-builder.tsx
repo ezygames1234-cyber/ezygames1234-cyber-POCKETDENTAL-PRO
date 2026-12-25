@@ -23,6 +23,18 @@ const instructionOptions=[
  "Apply locally as directed",
  "Complete the prescribed course",
  "Return if pain or swelling increases",
+ "Eat soft foods and chew on the opposite side",
+ "Avoid smoking and tobacco during healing",
+ "Do not disturb the extraction site or blood clot",
+ "Avoid rinsing, spitting or using a straw for 24 hours after extraction",
+ "Begin warm saline rinses after 24 hours if advised",
+ "Apply a cold pack externally as advised",
+ "Use the prescribed mouth rinse as directed",
+ "Keep the crown, bridge or denture clean",
+ "Use an interdental brush or floss as demonstrated",
+ "Avoid biting hard objects with the treated tooth",
+ "Attend the scheduled suture removal appointment",
+ "Return for review if fever, persistent bleeding or increasing swelling occurs",
  "Custom instruction"
 ];
 const today=()=>new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"});
