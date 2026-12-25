@@ -198,7 +198,7 @@ export default function Dashboard({
           <div className="top-left"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open navigation"><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div></div>
           <a className="top-brand" href="https://www.svanamsofts.com" target="_blank" rel="noopener noreferrer" aria-label="Visit SVANAM SOFTS website"><img src="/svanam-softs-logo.svg" alt="SVANAM SOFTS — Technology that moves business forward" /></a>
           <div className="top-actions">
-            <form className="global-search" action="/patients" method="get" role="search" aria-label="Search clinic patients"><Search size={17}/><input name="search" type="search" placeholder="Search patients by name or mobile..." aria-label="Search patients by name or mobile number" /><kbd>Enter</kbd></form>
+            <form className="global-search" action="/search" method="get" role="search" aria-label="Search clinic records"><Search size={17}/><input name="q" type="search" placeholder="Search all clinic records..." aria-label="Search all clinic records" /><kbd>Enter</kbd></form>
             <button className="icon-btn notification" aria-label="Notifications" onClick={() => setToast("There are no notifications to show.")}><Bell size={19}/></button>
             <div className="account-chip"><div className="account-meta"><b>{userEmail}</b><span>{titleCase(role)}</span></div><button className="icon-btn signout-btn" aria-label="Sign out" title="Sign out" disabled={signingOut} onClick={signOut}><LogOut size={17}/></button></div>
           </div>
