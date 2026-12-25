@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Props = {
   name: string;
@@ -12,12 +12,34 @@ type Props = {
   hint?: string;
   defaultValue?: string;
   required?: boolean;
+  onValueChange?: (value: string) => void;
 };
 
-export default function SearchablePicker({ name, label, options, placeholder, multiple = false, maxLength = 120, hint, defaultValue = "", required = false }: Props) {
+export default function SearchablePicker({ name, label, options, placeholder, multiple = false, maxLength = 120, hint, defaultValue = "", required = false, onValueChange }: Props) {
   const [query, setQuery] = useState(defaultValue);
   const [selected, setSelected] = useState<string[]>(defaultValue ? [defaultValue] : []);
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function closeOutside(event: PointerEvent) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || !open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      const restored = multiple ? "" : (selected[0] || defaultValue);
+      setQuery(restored);
+      onValueChange?.(restored);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape, true);
+    };
+  }, [open, multiple, selected, defaultValue, onValueChange]);
   const filtered = useMemo(() => options.filter(option =>
     option.toLowerCase().includes(query.trim().toLowerCase()) &&
     (!multiple || !selected.includes(option))
@@ -28,10 +50,12 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
     if (!value) return;
     if (multiple) {
       setSelected(current => current.includes(value) ? current : [...current, value]);
+      onValueChange?.(value);
       setQuery("");
       setOpen(false);
     } else {
       setSelected([value]);
+      onValueChange?.(value);
       setQuery(value);
       setOpen(false);
     }
@@ -39,7 +63,7 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
   function remove(valueToRemove: string) {
     setSelected(current => current.filter(value => value !== valueToRemove));
   }
-  return <div className="search-picker">
+  return <div className="search-picker" ref={rootRef}>
     <label htmlFor={name + "-search"}>{label}</label>
     <input type="hidden" name={name} value={value} />
     <div className="search-picker-control">
@@ -50,7 +74,7 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
         value={query} placeholder={placeholder} required={required}
         onFocus={() => setOpen(true)}
         onClick={() => setOpen(true)}
-        onChange={event => { setQuery(event.target.value); setOpen(true); }}
+        onChange={event => { setQuery(event.target.value); onValueChange?.(event.target.value); setOpen(true); }}
         onKeyDown={event => {
           if (event.key === "Enter") {
             event.preventDefault();
@@ -61,7 +85,9 @@ export default function SearchablePicker({ name, label, options, placeholder, mu
             event.preventDefault();
             event.stopPropagation();
             setOpen(false);
-            setQuery(multiple ? "" : (selected[0] || defaultValue));
+            const restored = multiple ? "" : (selected[0] || defaultValue);
+            setQuery(restored);
+            onValueChange?.(restored);
           }
         }}
       />
