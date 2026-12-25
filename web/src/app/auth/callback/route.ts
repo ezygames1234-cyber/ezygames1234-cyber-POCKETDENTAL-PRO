@@ -83,10 +83,10 @@ export async function GET(request: Request) {
   }
 
   const validInvitationId = typeof invitationId === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(invitationId);
+    /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(invitationId) ? invitationId : null;
   if (validInvitationId) {
     const { error: invitationError } = await supabase.rpc("accept_practice_invitation", {
-      target_invitation: invitationId,
+      target_invitation: validInvitationId,
     });
     if (invitationError) {
       console.error("[AuthCallback] Secure invitation acceptance failed:", invitationError.message);
