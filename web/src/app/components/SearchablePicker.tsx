@@ -10,11 +10,12 @@ type Props = {
   multiple?: boolean;
   maxLength?: number;
   hint?: string;
+  defaultValue?: string;
 };
 
-export default function SearchablePicker({ name, label, options, placeholder, multiple = false, maxLength = 120, hint }: Props) {
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
+export default function SearchablePicker({ name, label, options, placeholder, multiple = false, maxLength = 120, hint, defaultValue = "" }: Props) {
+  const [query, setQuery] = useState(defaultValue);
+  const [selected, setSelected] = useState<string[]>(defaultValue ? [defaultValue] : []);
   const [open, setOpen] = useState(false);
   const filtered = useMemo(() => options.filter(option =>
     option.toLowerCase().includes(query.trim().toLowerCase()) &&
