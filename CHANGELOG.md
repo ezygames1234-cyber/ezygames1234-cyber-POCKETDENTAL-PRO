@@ -4,8 +4,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
-- Clear the medicine-name picker after a saved-brand selection while retaining the chosen medicine and auto-filled strength for adding it to the prescription.
-- Add selectable A4 full-page, A5 half-page, 80 mm thermal and 58 mm thermal prescription print formats, with compact receipt-specific layout.
+- Keep a selected medicine visible in the medicine-name field while its details are completed; clear the field only after Add medicine is clicked.
+- Rework A4, A5, 80 mm and 58 mm prescription print layouts to isolate a single page/receipt, contain overflow and avoid trailing blank PDF pages.
 - Make searchable dropdowns close on Escape or outside click, restoring the last committed value when Escape is pressed.
 - Replace the prescription medicine datalist with the shared searchable picker so medicine entry matches the rest of the app while supporting custom names and brand-strength autofill.
 - Apply predefined plan-title suggestions and exact procedure matching when creating a treatment plan from an individual patient's FDI chart; retain manual entry.
@@ -60,3 +60,6 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 - Add staging migration `0048_prescription_profile_and_brands.sql`; apply it to staging before testing the redesign.
 
 - Fix prescription printing so the A5 prescription is isolated from the hidden application layout and constrained to one page.
+
+- Keep the chosen medicine name visible until it is added to the prescription, then reset the picker and medicine-entry fields.
+- Replace conflicting prescription print overrides with fixed one-page A4/A5 canvases and compact continuous thermal receipts; keep receipt content within a single print job for end-of-job cutting.
