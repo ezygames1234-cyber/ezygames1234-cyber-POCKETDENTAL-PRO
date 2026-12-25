@@ -1120,3 +1120,18 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
     white-space: normal !important;
   }
 }
+
+
+/* Itemised invoice composer */
+.billing-extra-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,180px) auto;gap:9px;align-items:center;margin:9px 0}
+.billing-extra-row input{width:100%;min-width:0;height:38px;border:1px solid #dfe5eb;border-radius:7px;padding:0 10px;font:12px 'DM Sans',sans-serif;color:#24334a;background:#fff}
+.billing-extra-row label{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700}
+.invoice-plan-choice{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px!important;font-size:12px!important}
+.invoice-plan-choice input{width:17px;height:17px;margin-top:2px;flex:0 0 auto}
+.invoice-plan-choice span{display:flex;flex-direction:column;gap:4px}
+.invoice-plan-choice small{font-size:10px;color:#758294;font-weight:500}
+.billing-total-preview{padding:13px 15px;background:#f8fafb;border:1px solid #e8edf2;border-radius:9px}
+.billing-total-preview p{display:flex;justify-content:space-between;margin:5px 0;font-size:12px}
+.billing-total-preview h3{margin:12px 0 0;font-size:17px}
+.patient-secondary{border:1px solid #dce3ea;border-radius:7px;padding:8px 12px;background:#fff;color:#475569;font-size:11px;font-weight:700;cursor:pointer}
+@media(max-width:640px){.billing-extra-row{grid-template-columns:1fr 1fr}.billing-extra-row>b{grid-column:1/-1}.billing-extra-row button{grid-column:1/-1;width:100%}}
