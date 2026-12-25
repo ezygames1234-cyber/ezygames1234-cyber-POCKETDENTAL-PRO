@@ -4,6 +4,11 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Make searchable dropdowns close on Escape or outside click, restoring the last committed value when Escape is pressed.
+- Replace the prescription medicine datalist with the shared searchable picker so medicine entry matches the rest of the app while supporting custom names and brand-strength autofill.
+- Apply predefined plan-title suggestions and exact procedure matching when creating a treatment plan from an individual patient's FDI chart; retain manual entry.
+
+
 - Add a centered bottom-of-page developer credit to printed prescriptions, with a clickable https://www.svanamsofts.com link that remains interactive in supported PDF exports and when the PDF is shared as a WhatsApp document.
 
 - Close searchable dropdowns with Escape and restore the last committed selection, discarding unfinished text.
