@@ -5,6 +5,7 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 ## [Unreleased]
 
 - Allow up to four predefined or custom dental instructions per prescription and print them at the lower-left of the A5 prescription.
+- Enforce the four-instruction limit on the server and expand the dental aftercare instruction library.
 - Refine the prescription medicine picker to visually match the frequency selector while retaining free-text medicine entry.
 - Constrain prescription printing to one A5 page and suppress extra blank pages with a dedicated print-only layout.
 - Add searchable predefined Indian dental laboratory instructions / notes, with custom notes supported.
