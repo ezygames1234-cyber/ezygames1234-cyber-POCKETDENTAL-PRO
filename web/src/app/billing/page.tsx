@@ -334,7 +334,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       })}</div> : <p className="patient-empty">No outstanding bills. All issued invoices are fully paid.</p>}
     </section>
     <InvoiceHistory invoices={(invoices ?? []).filter(invoice => invoice.status === "PAID" || (invoice.total_paise > 0 && invoice.paid_paise >= invoice.total_paise)).map(invoice => ({ id: invoice.id, issueDate: invoice.issue_date, amountPaidPaise: invoice.paid_paise }))} />
-    </section>
     <p className="patients-footnote">This module records clinic invoices and receipts; it is not a GST-compliant tax invoice generator. Confirm GST applicability, invoice numbering, tax treatment and required invoice particulars with your accountant before issuing real patient invoices.</p>
   </main>;
 }
