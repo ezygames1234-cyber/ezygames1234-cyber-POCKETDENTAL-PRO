@@ -275,7 +275,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   }
   const prefilledPatientId = patientPractice.data ? params.patient : undefined;
   const pageSize = 20;
-  const requestedPage = /^\\d+$/.test(params.page ?? "") ? Math.max(1, Number(params.page)) : 1;
+  const requestedPage = /^\d+$/.test(params.page ?? "") ? Math.max(1, Number(params.page)) : 1;
   const [{ data: patients }, invoiceResult, { data: treatmentPlans }, { data: billingTotals, error: totalsError }] = await Promise.all([
     supabase.from("patients").select("id, full_name, patient_code").eq("practice_id", member.practice_id).is("archived_at", null).order("full_name"),
     supabase.from("invoices").select("id, patient_id, source_surface_item_id, invoice_number, description, items_json, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at", { count: "exact" }).eq("practice_id", member.practice_id).order("created_at", { ascending: false }).range((requestedPage - 1) * pageSize, requestedPage * pageSize - 1),
@@ -371,7 +371,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <button className="patient-submit" type="submit">Record payment</button>
           </form>}
         </article>;
-      })}</div> : <p className="patient-empty">No outstanding bills. All issued invoices are fully paid.</p>}
+      })}</div> : <p className="patient-empty">No outstanding bills on this page. Check other invoice pages for earlier records.</p>}
     </section>
     <InvoiceHistory invoices={invoices.filter(invoice => invoice.status === "PAID" || (invoice.total_paise > 0 && invoice.paid_paise >= invoice.total_paise)).map(invoice => ({ id: invoice.id, issueDate: invoice.issue_date, amountPaidPaise: invoice.paid_paise }))} />
     <nav className="patients-card billing-pagination" aria-label="Invoice pages"><span>Page {currentPage} of {pageCount} · {invoiceCount} invoices</span><div>{currentPage > 1 && <Link className="patient-secondary" href={`/billing?page=${currentPage - 1}${prefilledPatientId ? `&patient=${encodeURIComponent(prefilledPatientId)}` : ""}`}>Previous</Link>}{currentPage < pageCount && <Link className="patient-secondary" href={`/billing?page=${currentPage + 1}${prefilledPatientId ? `&patient=${encodeURIComponent(prefilledPatientId)}` : ""}`}>Next</Link>}</div></nav>
