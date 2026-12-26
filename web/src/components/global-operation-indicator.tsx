@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
-type OperationKind = "navigation" | "request";
+type OperationKind = "navigation" | "request" | "form";
 
 export default function GlobalOperationIndicator() {
   const pathname = usePathname();
