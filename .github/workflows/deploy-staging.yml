@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       deploy_ref:
-        description: "Select the approved prescription feature branch for staging deployment"
+        description: "Select the unified web/PWA branch for staging deployment"
         required: true
-        default: "feature/dental-prescription-builder"
+        default: "live-pocketdental-pro-web-pwa"
         type: choice
         options:
-          - feature/dental-prescription-builder
+          - live-pocketdental-pro-web-pwa
       version:
         description: "New release version in MAJOR.MINOR.PATCH format (example: 0.2.0)"
         required: true
@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must be MAJOR.MINOR.PATCH, for example 0.2.0"; exit 1; }
-          [[ "$DEPLOY_REF" == "feature/dental-prescription-builder" ]] || { echo "Only feature/dental-prescription-builder is approved for this staging release. Select it from the dropdown."; exit 1; }
+          [[ "$DEPLOY_REF" == "live-pocketdental-pro-web-pwa" ]] || { echo "Only live-pocketdental-pro-web-pwa is approved for this staging release. Select it from the dropdown."; exit 1; }
 
       - name: Checkout selected update
         uses: actions/checkout@v4
