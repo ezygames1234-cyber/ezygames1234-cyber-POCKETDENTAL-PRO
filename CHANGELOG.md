@@ -1,4 +1,5 @@
 ## 2026-12-26 — Validate invoice line items in the database
+- Keep the immutable validation function executable by authenticated inserts, as PostgreSQL evaluates CHECK constraints under the inserting role; public and anonymous execution remain revoked.
 - Validate every persisted invoice line item as an object with a bounded description, positive integer paise amount, and a null or UUID treatment-plan reference.
 - Require the sum of item amounts to equal the invoice subtotal and cap the number of items and total at the supported limits.
 - Preserve legacy invoices with an empty line-item array; no existing invoice or payment records are rewritten.
