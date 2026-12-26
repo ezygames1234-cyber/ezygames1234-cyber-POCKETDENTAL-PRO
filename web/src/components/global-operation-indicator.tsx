@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
-type OperationKind = "navigation" | "request" | "form";
+type OperationKind = "navigation" | "request";
 
 export default function GlobalOperationIndicator() {
   const pathname = usePathname();
@@ -15,7 +15,7 @@ export default function GlobalOperationIndicator() {
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastPathRef = useRef(pathname);
+  const lastPathRef = useRef(pathname);\n  const visibleRef = useRef(false);\n  visibleRef.current = visible;
 
   useEffect(() => {
     const clearTimers = () => {
@@ -29,7 +29,7 @@ export default function GlobalOperationIndicator() {
       setActiveCount(countRef.current);
       if (countRef.current > 0) {
         if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-        if (!showTimerRef.current && !visible) {
+        if (!showTimerRef.current && !visibleRef.current) {
           showTimerRef.current = setTimeout(() => {
             setVisible(true);
             showTimerRef.current = null;
@@ -105,12 +105,12 @@ export default function GlobalOperationIndicator() {
 
     const originalOpen = XMLHttpRequest.prototype.open;
     const originalSend = XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.open = function(method: string, url: string | URL, ...rest: unknown[]) {
+    XMLHttpRequest.prototype.open = function(method: string, url: string | URL, async = true, username?: string | null, password?: string | null) {
       (this as XMLHttpRequest & { __pdMethod?: string; __pdUrl?: string }).__pdMethod = method;
       (this as XMLHttpRequest & { __pdMethod?: string; __pdUrl?: string }).__pdUrl = String(url);
-      return originalOpen.call(this, method, url, ...(rest as []));
+      return originalOpen.call(this, method, url, async, username, password);
     };
-    XMLHttpRequest.prototype.send = function(...args: [Document | XMLHttpRequestBodyInit | null]) {
+    XMLHttpRequest.prototype.send = function(body?: Document | XMLHttpRequestBodyInit | null) {
       const xhr = this as XMLHttpRequest & { __pdEnd?: () => void; __pdMethod?: string; __pdUrl?: string };
       const end = begin("request", /upload|storage/i.test(xhr.__pdUrl || "") ? "Uploading your file…" : (xhr.__pdMethod || "GET").toUpperCase() === "GET" ? "Loading information…" : "Saving your information…");
       xhr.__pdEnd = end;
@@ -118,7 +118,7 @@ export default function GlobalOperationIndicator() {
         xhr.__pdEnd?.();
         xhr.__pdEnd = undefined;
       }, { once: true });
-      return originalSend.apply(this, args);
+      return originalSend.call(this, body);
     };
 
     document.addEventListener("click", onClick, true);
@@ -131,7 +131,7 @@ export default function GlobalOperationIndicator() {
       XMLHttpRequest.prototype.open = originalOpen;
       XMLHttpRequest.prototype.send = originalSend;
     };
-  }, [pathname, visible]);
+  }, []);
 
   useEffect(() => {
     if (lastPathRef.current !== pathname) {
