@@ -1,3 +1,9 @@
+## 2026-12-26 — Preserve patient context and align licence access checks
+- Preserve the originating patient when consent is recorded or treatment sittings are advanced, and return Billing to the originating patient workspace after invoice creation, duplicate detection or payment recording.
+- Validate the Billing return patient against the authenticated active clinic before showing a patient-specific Back to workspace link; keep the dashboard fallback for independently opened Billing.
+- Align the licence-status gate with the database licence rule, including future start dates and `access_until` carry-forward access for early renewals; show scheduled and preserved-access details without changing licence records.
+- No Android, Firebase, database schema, or production deployment changes.
+
 ## 2026-12-26 — Return to the originating Clinical Workspace after treatment estimates
 - Preserve the selected patient ID when a treatment estimate is saved or a duplicate submission is detected.
 - Make the Treatment Plans “Back to workspace” link return to that patient’s Clinical Workspace when the patient belongs to the active clinic; retain the dashboard fallback for plans opened without a patient context.
