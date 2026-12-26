@@ -7,6 +7,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Give each patient a stable, distinct colour tab and matching invoice-card accent in Outstanding Bills so reception staff can visually track multiple invoices by patient; invoice amount edits remain separate from saved treatment-plan estimates.
+
 - Add a Clinical Workspace first-visit walkthrough and floating Help menu covering patient overview, dated examinations, copy-forward and signing, FDI tooth/surface findings, RVG uploads, comparisons, chart history, prescriptions and clinical notes; add a printable step-by-step guide at `/guides/clinical-workspace`.
 
 - Show only unpaid and partially paid invoices in the main Billing screen; move fully paid invoices into a collapsible Invoice History that displays only invoice date and amount paid.
