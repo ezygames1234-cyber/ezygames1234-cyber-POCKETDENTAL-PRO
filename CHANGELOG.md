@@ -1,3 +1,7 @@
+## 2026-12-26 — Enforce appointment dentist membership
+- Validate every assigned dentist against an active `dentist` membership in the appointment's clinic at the database boundary, including direct inserts and reassignment updates.
+- Add migration `0056_validate_appointment_dentist_membership.sql`; unassigned appointments remain allowed and existing appointment rows are not rewritten.
+
 ## 2026-12-26 — Validate invoice line items in the database
 - Validate every non-null treatment-plan reference in invoice items against the invoice's own patient and clinic, and reject duplicate plan references at the database boundary.
 - Add migration `0055_validate_invoice_item_plan_references.sql`; it does not modify existing invoice records.
