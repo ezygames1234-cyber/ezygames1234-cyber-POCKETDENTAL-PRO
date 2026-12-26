@@ -1,3 +1,10 @@
+## 2026-12-26 — Make billing audit events transactional
+- Write invoice-created and invoice-payment-received audit records from PostgreSQL AFTER INSERT triggers in the same transaction as the billing record.
+- If an audit write fails, the invoice or payment insert rolls back instead of silently succeeding without an audit event.
+- Remove duplicate best-effort audit writes from Billing server actions; keep the existing actor, clinic, invoice and receipt metadata.
+- Add migration `0059_transactional_billing_audit.sql`; apply it to Supabase before testing invoice and payment workflows.
+- No existing invoice/payment/audit rows are rewritten; no native Android/Firebase or deployment changes.
+
 ## 2026-12-26 — Correct billing pagination page parsing
 - Correct the page-number matcher so numeric query values such as `?page=2` are parsed as page numbers.
 - Clarify that an empty outstanding-bills section refers only to the currently displayed invoice page.
