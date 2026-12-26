@@ -16,7 +16,7 @@ export default function ClinicalNoteField({ name, label, rows = 3, suggestions }
   function addSuggestion(next: string) {
     setSelected("");
     if (!next) return;
-    setValue(current => current.trim() ? current.trimEnd() + "\\n" + next : next);
+    setValue(current => current.trim() ? current.trimEnd() + "\n" + next : next);
   }
 
   return (
