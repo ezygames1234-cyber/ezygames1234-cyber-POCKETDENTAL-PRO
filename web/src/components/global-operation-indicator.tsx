@@ -107,7 +107,7 @@ export default function GlobalOperationIndicator() {
 
     const originalOpen = XMLHttpRequest.prototype.open;
     const originalSend = XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.open = function(method: string, url: string | URL, async = true, username?: string | null, password?: string | null) {
+    XMLHttpRequest.prototype.open = function(method: string, url: string | URL, async: boolean = true, username?: string | null, password?: string | null) {
       (this as XMLHttpRequest & { __pdMethod?: string; __pdUrl?: string }).__pdMethod = method;
       (this as XMLHttpRequest & { __pdMethod?: string; __pdUrl?: string }).__pdUrl = String(url);
       return originalOpen.call(this, method, url, async, username, password);
