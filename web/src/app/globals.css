@@ -1188,3 +1188,15 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 .clinical-form .clinical-note-field textarea:focus,.clinical-form>label textarea:focus,.clinical-form .clinical-note-field select:focus{outline:2px solid #007BFF;outline-offset:1px}
 .clinical-form .clinical-note-field small{color:#64748b;font-size:10px;font-weight:500;line-height:1.4}
 @media(max-width:650px){.clinical-form .clinical-note-field{padding:10px}.clinical-form .clinical-note-field select{min-height:46px;font-size:16px}.clinical-form .clinical-note-field textarea,.clinical-form>label textarea{min-height:110px;font-size:16px}}
+
+
+/* Selected FDI tooth actions: available before saving and independent of X-ray uploads. */
+.fdi-selection-actions{display:grid;gap:10px;margin:10px 0 14px;padding:13px;border:1px solid #b9d8f7;border-radius:10px;background:#f3f9ff;min-width:0}
+.fdi-selection-actions h4{margin:0 0 4px;color:#0B1F44;font:800 12px Manrope,sans-serif}
+.fdi-selection-actions p,.fdi-action-note{margin:0;color:#526477;font-size:11px;line-height:1.5}
+.fdi-selection-action-buttons{display:flex;flex-wrap:wrap;gap:9px;min-width:0}
+.fdi-selection-action-buttons .patient-submit{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #007BFF;border-radius:8px;background:#007BFF;color:#fff;font-size:12px;font-weight:800;text-align:center;text-decoration:none;white-space:normal}
+.fdi-selection-action-buttons .patient-submit:hover{background:#005dcc}
+.fdi-selection-action-buttons .patient-submit:focus-visible{outline:3px solid #00C6FF;outline-offset:2px}
+.fdi-action-note{margin:8px 0;padding:9px 11px;border-radius:8px;background:#f5f8fb}
+@media(max-width:640px){.fdi-selection-actions{padding:12px}.fdi-selection-action-buttons{display:grid;grid-template-columns:1fr}.fdi-selection-action-buttons .patient-submit{width:100%;min-height:48px;font-size:14px}}
