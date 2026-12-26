@@ -218,7 +218,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
         </form>}
       </section>
       <div className="patient-chart-rvg-layout">
-        <section className="patient-chart-rvg-pane">
+        <section id="cw-fdi-chart" className="patient-chart-rvg-pane">
           <div className="patients-card-head"><div><h3>Surface-level findings and treatment status</h3><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
           {activeSession ? <FdiSurfaceChart patientId={id} sessionId={activeSession.id} sessionStatus={activeSession.status} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} radiographs={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill} initialToothFilter={query.rvgTooth??""}/> : <p className="patient-empty">Create a dated examination to display the FDI chart.</p>}
         </section>
@@ -244,8 +244,8 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       </div>
     </section>
 
-    <div id="cw-prescription"><PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} canPrescribe={canPrescribe} brands={prescriptionBrands??[]} profile={{clinic_address:prescriptionClinic?.clinic_address??"",clinic_phone:prescriptionClinic?.clinic_phone??"",doctor_name:prescriptionDoctor?.doctor_name??doctorName,qualification:prescriptionDoctor?.qualification??"",registration_number:prescriptionDoctor?.registration_number??""}} savedPrescription={query.prescription==="1"?(prescriptions?.[0]??null):null}/>
-    <PrescriptionHistory prescriptions={prescriptions??[]} unavailable={prescriptionHistoryUnavailable}/></div>
+    <div id="cw-prescription"><PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} canPrescribe={canPrescribe} brands={prescriptionBrands??[]} profile={{clinic_address:prescriptionClinic?.clinic_address??"",clinic_phone:prescriptionClinic?.clinic_phone??"",doctor_name:prescriptionDoctor?.doctor_name??doctorName,qualification:prescriptionDoctor?.qualification??"",registration_number:prescriptionDoctor?.registration_number??""}} savedPrescription={query.prescription==="1"?(prescriptions?.[0]??null):null}/></div>
+    <div id="cw-prescription-history"><PrescriptionHistory prescriptions={prescriptions??[]} unavailable={prescriptionHistoryUnavailable}/></div>
     {canAddNote && <section id="cw-add-note" className="patients-card"><div className="patients-card-head"><div><h2>Add clinical note</h2><p>New notes are saved as unsigned entries. Existing notes are not overwritten.</p></div></div>
       <form action={addClinicalNote} className="clinical-form"><input type="hidden" name="patient_id" value={id}/>
         <label>Subjective / patient complaint<textarea name="subjective" rows={3} maxLength={5000}/></label>
@@ -261,5 +261,6 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       </article>)}</div> : <p className="patient-empty">No clinical notes have been recorded.</p>}
     </section>
     <p className="patients-footnote">Clinical information is scoped to this clinic. This workspace does not replace clinical judgement or a verified medical record workflow.</p>
-    <ClinicalWorkspaceHelp />\n  </main>;
+    <ClinicalWorkspaceHelp />
+  </main>;
 }
