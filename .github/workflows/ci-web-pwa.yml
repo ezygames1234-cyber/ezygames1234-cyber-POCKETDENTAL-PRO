@@ -1,0 +1,41 @@
+name: POCKETDENTAL PRO Unified Web PWA CI
+
+on:
+  push:
+    branches:
+      - live-pocketdental-pro-web-pwa
+    paths:
+      - "web/**"
+      - ".github/workflows/ci-web-pwa.yml"
+  pull_request:
+    branches:
+      - live-pocketdental-pro-web-pwa
+    paths:
+      - "web/**"
+      - ".github/workflows/ci-web-pwa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: Web/PWA TypeScript validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout unified branch
+        uses: actions/checkout@v4
+        with:
+          ref: live-pocketdental-pro-web-pwa
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-package-lock
+      - name: Typecheck
+        run: npm run typecheck
