@@ -1,3 +1,9 @@
+## 2026-12-26 — Tighten laboratory update and prescription read permissions
+- Revoke direct table UPDATE on laboratory orders for authenticated users; workflow status changes must use the validated `transition_lab_order()` RPC.
+- Replace the all-members prescription read policy with an owner/admin/dentist-only policy, matching the currently defined prescription issuing roles.
+- Add migration `0052_restrict_prescription_reads_and_lab_updates.sql`. Apply it to the target Supabase project before treating the permission changes as active.
+- No patient data, native Android/Firebase code, or deployment settings changed.
+
 ## 2026-12-26 — Remove legacy broad clinical-record read policies
 - Add migration `0051_remove_legacy_member_read_policies.sql` to remove the original member-wide patient and appointment SELECT policies.
 - Keep the existing role-specific RLS policies as the effective authorization rules; PostgreSQL OR-combines permissive policies, so leaving the older policies in place would bypass those role restrictions.
