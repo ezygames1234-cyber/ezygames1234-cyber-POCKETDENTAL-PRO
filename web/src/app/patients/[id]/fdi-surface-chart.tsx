@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import Tooth3DViewer from "./tooth-3d-viewer";
 import { saveToothSurfaceItem } from "./actions";
@@ -42,16 +43,24 @@ const patientStatusMeaning: Record<string,string> = {
   COMPLETED: "This is recorded as completed in the dental chart. Your dentist can confirm the result and any follow-up schedule."
 };
 
-export default function FdiSurfaceChart({ patientId, sessionId, sessionStatus, items, radiographs, canEdit, canBill, initialToothFilter = "" }: {
-  patientId: string; sessionId: string; sessionStatus: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean; initialToothFilter?: string;
+function SaveChartButton({ selectedCount }: { selectedCount: number }) {
+  const { pending } = useFormStatus();
+  return <button className="patient-submit" type="submit" disabled={!selectedCount || pending}>{pending ? "Saving dental chart…" : `Save ${selectedCount || ""} selected tooth${selectedCount === 1 ? "" : "/teeth"}`}</button>;
+}
+
+export default function FdiSurfaceChart({ patientId, sessionId, sessionStatus, items, radiographs, canEdit, canBill, initialToothFilter = "", initialSelectedTeeth = "", initialSelectedDentition = "", initialSelectedSurface = "" }: {
+  patientId: string; sessionId: string; sessionStatus: string; items: SurfaceItem[]; radiographs: PatientRadiograph[]; canEdit: boolean; canBill: boolean; initialToothFilter?: string; initialSelectedTeeth?: string; initialSelectedDentition?: string; initialSelectedSurface?: string;
 }) {
   const canEditSession = canEdit && sessionStatus === "OPEN";
   const initialIsPrimary = primaryUpper.concat(primaryLower).includes(initialToothFilter);
   const initialIsAdult = adultUpper.concat(adultLower).includes(initialToothFilter);
-  const [dentitionView,setDentitionView] = useState<"ADULT"|"PRIMARY"|"MIXED">(initialIsPrimary ? "PRIMARY" : "ADULT");
-  const [selected,setSelected] = useState<string[]>(initialIsPrimary || initialIsAdult ? [initialToothFilter] : []);
-  const [selectedType,setSelectedType] = useState<Dentition>(initialIsPrimary ? "PRIMARY" : "ADULT");
-  const [surface,setSurface] = useState("O");
+  const restoredDentition: Dentition = initialSelectedDentition === "PRIMARY" ? "PRIMARY" : initialSelectedDentition === "ADULT" ? "ADULT" : initialIsPrimary ? "PRIMARY" : "ADULT";
+  const validRestoredCodes = restoredDentition === "ADULT" ? adultUpper.concat(adultLower) : primaryUpper.concat(primaryLower);
+  const restoredTeeth = initialSelectedTeeth.split(",").filter(code => validRestoredCodes.includes(code)).slice(0,32);
+  const [dentitionView,setDentitionView] = useState<"ADULT"|"PRIMARY"|"MIXED">(restoredTeeth.length ? restoredDentition : initialIsPrimary ? "PRIMARY" : "ADULT");
+  const [selected,setSelected] = useState<string[]>(restoredTeeth.length ? restoredTeeth : initialIsPrimary || initialIsAdult ? [initialToothFilter] : []);
+  const [selectedType,setSelectedType] = useState<Dentition>(restoredTeeth.length ? restoredDentition : initialIsPrimary ? "PRIMARY" : "ADULT");
+  const [surface,setSurface] = useState(surfaces.includes(initialSelectedSurface) ? initialSelectedSurface : "O");
   const [finding,setFinding] = useState("CARIES");
   const [lifecycle,setLifecycle] = useState("PLANNED");
   const [notes,setNotes] = useState("");
@@ -197,7 +206,7 @@ export default function FdiSurfaceChart({ patientId, sessionId, sessionStatus, i
       <label className="fdi-notes-field">Clinical notes
         <textarea name="notes" value={notes} onChange={e=>setNotes(e.target.value)} maxLength={1500} rows={2} placeholder="Optional surface-specific findings"/>
       </label>
-      <button className="patient-submit" type="submit" disabled={!selected.length}>Save {selected.length||""} selected tooth{selected.length===1?"":"/teeth"}</button>
+      <SaveChartButton selectedCount={selected.length}/>
     </form> : <p className="patients-footnote" role="status">{sessionStatus === "SIGNED" ? "This examination is signed and locked. Its clinical findings cannot be edited. Create a new examination to record additional findings; the signed record remains unchanged." : "Your role has read-only access to surface-level charting."}</p>}
     <div className="fdi-history">
       <h4>Recorded surface findings</h4>
