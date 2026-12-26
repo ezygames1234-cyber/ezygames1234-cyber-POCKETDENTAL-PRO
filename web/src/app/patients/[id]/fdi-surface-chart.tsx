@@ -88,6 +88,23 @@ export default function FdiSurfaceChart({ patientId, sessionId, sessionStatus, i
       setSurface(availableSurfaces[0] ?? "WHOLE");
     }
   }, [selected, availableSurfaces, surface]);
+  const openSelectedExplanation = () => {
+    if (selected.length !== 1) return;
+    const toothCode = selected[0];
+    const now = new Date().toISOString();
+    setExplanationItem({
+      id: "unsaved-selection",
+      dentition_type: selectedType,
+      fdi_code: toothCode,
+      surface_code: surface,
+      finding_code: finding,
+      lifecycle_state: lifecycle,
+      notes: notes.trim() || null,
+      created_at: now,
+      updated_at: now
+    });
+    setActiveXrayId(radiographs.find(image => image.fdi_code === toothCode)?.id ?? null);
+  };
   const visible = dentitionView === "ADULT" ? [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower}]
     : dentitionView === "PRIMARY" ? [{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}]
     : [{name:"Adult · upper arch",type:"ADULT" as const,codes:adultUpper},{name:"Adult · lower arch",type:"ADULT" as const,codes:adultLower},{name:"Primary · upper arch",type:"PRIMARY" as const,codes:primaryUpper},{name:"Primary · lower arch",type:"PRIMARY" as const,codes:primaryLower}];
@@ -172,6 +189,15 @@ export default function FdiSurfaceChart({ patientId, sessionId, sessionStatus, i
       <button type="button" onClick={()=>setSelected([])} disabled={!selected.length}>Clear selection</button>
       {selected.length===1&&<Link className="fdi-handoff-link" href={`/patients/${patientId}?rvgTooth=${selected[0]}#rvg-images`}>View X-rays for tooth #{selected[0]} →</Link>}
     </div>
+    {selected.length===1&&<section className="fdi-selection-actions" aria-label="Actions for selected tooth">
+      <div><h4>Next steps for tooth #{selected[0]}</h4><p>These actions work with the clinical chart even when no X-ray is available. An X-ray is optional supporting information.</p></div>
+      <div className="fdi-selection-action-buttons">
+        <button type="button" className="patient-submit" onClick={openSelectedExplanation}>Explain to patient · tooth view</button>
+        {canEditSession&&<Link className="patient-submit" href={`/treatment-plans?patient=${patientId}&tooth=${selected[0]}&procedure=${encodeURIComponent(({CARIES:"Composite restoration",RESTORATION:"Tooth-coloured filling",FRACTURE:"Composite restoration",SEALANT:"Pit and fissure sealant",RCT:"Root canal treatment (RCT)",CROWN:"Crown preparation and cementation",EXTRACTION:"Simple extraction",IMPLANT:"Dental implant placement",OTHER:"Oral examination and treatment planning"} as Record<string,string>)[finding]??findingLabel[finding]??finding)}&surface=${surface}`}>Create treatment estimate →</Link>}
+      </div>
+      {!canEditSession&&<p className="fdi-action-note">This examination is read-only. You can explain the selected tooth, but a new estimate must be created from an editable examination.</p>}
+    </section>}
+    {selected.length>1&&<p className="fdi-action-note">You can save findings for multiple teeth together. For a patient explanation or treatment estimate, select one tooth at a time so the correct tooth and surface are carried forward.</p>}
     {selected.length>0&&<section className="fdi-selected-findings" aria-live="polite" aria-label="Findings for selected teeth">
       <h4>Selected teeth · recorded findings</h4>
       {items.filter(item=>selected.includes(item.fdi_code)&&item.dentition_type===selectedType).length
@@ -232,7 +258,7 @@ export default function FdiSurfaceChart({ patientId, sessionId, sessionStatus, i
         </section>
         <div className="patient-explain-grid">
           <article className="patient-explain-panel"><h4>Interactive 3D dental anatomy</h4><Tooth3DViewer fdiCode={explanationItem.fdi_code} surfaceCode={explanationItem.surface_code}/><p className="patient-explain-note">Educational anatomy only; the 3D model is not a diagnostic image. Its source dataset omits primary teeth and third molars and has not undergone clinical validation.</p></article>
-          <article className="patient-explain-panel"><h4>Patient X-ray · same FDI tooth</h4>{radiographs.filter(image=>image.fdi_code===explanationItem.fdi_code).length?(()=>{const matches=radiographs.filter(image=>image.fdi_code===explanationItem.fdi_code);const chosen=matches.find(image=>image.id===activeXrayId)??matches[0];return <><label className="patient-explain-xray-select">Available images<select value={chosen.id} onChange={event=>setActiveXrayId(event.target.value)}>{matches.map(image=><option key={image.id} value={image.id}>{new Date(image.created_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})} · {image.original_file_name}</option>)}</select></label><div className="patient-explain-xray"><img src={chosen.signed_url} alt={"Patient X-ray for FDI "+explanationItem.fdi_code}/></div><p className="patient-explain-note">{chosen.notes||"No image note recorded."}</p></>;})():<div className="patient-explain-no-xray"><p>No X-ray is tagged to FDI {explanationItem.fdi_code} for this patient.</p><Link href={`/patients/${patientId}?rvgTooth=${explanationItem.fdi_code}#rvg-images`}>Open this patient’s X-ray section →</Link></div>}</article>
+          <article className="patient-explain-panel"><h4>Optional patient X-ray · same FDI tooth</h4>{radiographs.filter(image=>image.fdi_code===explanationItem.fdi_code).length?(()=>{const matches=radiographs.filter(image=>image.fdi_code===explanationItem.fdi_code);const chosen=matches.find(image=>image.id===activeXrayId)??matches[0];return <><label className="patient-explain-xray-select">Available images<select value={chosen.id} onChange={event=>setActiveXrayId(event.target.value)}>{matches.map(image=><option key={image.id} value={image.id}>{new Date(image.created_at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})} · {image.original_file_name}</option>)}</select></label><div className="patient-explain-xray"><img src={chosen.signed_url} alt={"Patient X-ray for FDI "+explanationItem.fdi_code}/></div><p className="patient-explain-note">{chosen.notes||"No image note recorded."}</p></>;})():<div className="patient-explain-no-xray"><p>No X-ray is tagged to FDI {explanationItem.fdi_code}. You can still use the tooth illustration and clinical chart to explain the finding; an X-ray is not required.</p><Link href={`/patients/${patientId}?rvgTooth=${explanationItem.fdi_code}#rvg-images`}>Open X-ray section (optional) →</Link></div>}</article>
         </div>
         <footer><p>Review the actual radiograph clinically. The software does not automatically interpret or diagnose the image.</p><button type="button" className="patient-submit" onClick={()=>setExplanationItem(null)}>Close</button></footer>
       </section>
