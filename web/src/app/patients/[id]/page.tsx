@@ -9,6 +9,7 @@ import FdiChartComparison from "./fdi-chart-comparison";
 import ExaminationTitleField from "../../components/ExaminationTitleField";
 import PrescriptionBuilder from "./prescription-builder";
 import PrescriptionHistory from "./prescription-history";
+import ClinicalWorkspaceHelp from "./clinical-workspace-help";
 
 
 export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string;prescription?:string}>}) {
@@ -187,12 +188,12 @@ export default async function PatientWorkspace({ params, searchParams }: {params
     {query.note && <div className="patients-success" role="status">Clinical note saved as an unsigned entry.</div>}
     {query.surface && <div className="patients-success" role="status">FDI surface findings saved successfully.</div>}
     {query.rvg && <div className="patients-success" role="status">Patient X-ray image uploaded successfully.</div>}
-    <section className="patients-card"><div className="patients-card-head"><div><h2>Patient overview</h2><p>{patient.gender ?? "Gender not recorded"}{patient.date_of_birth ? " · DOB "+patient.date_of_birth : ""}</p></div></div>
+    <section id="cw-patient-overview" className="patients-card"><div className="patients-card-head"><div><h2>Patient overview</h2><p>{patient.gender ?? "Gender not recorded"}{patient.date_of_birth ? " · DOB "+patient.date_of_birth : ""}</p></div></div>
       <div className="clinical-overview"><div><b>Address</b><span>{patient.address || "Not recorded"}</span></div><div><b>Emergency contact</b><span>{patient.emergency_contact || "Not recorded"}</span></div><div><b>Medical alerts</b><span>{patient.medical_alerts?.length ? patient.medical_alerts.join(", ") : "None recorded"}</span></div></div>
     </section>
     <section className="patients-card patient-chart-rvg-card">
       <div className="patients-card-head"><div><h2>Dental chart and patient imaging</h2><p>Review the same patient's 2D FDI chart and tagged RVG images together.</p></div></div>
-      <section className="fdi-history" aria-label="Dated examinations">
+      <section id="cw-examinations" className="fdi-history" aria-label="Dated examinations">
         <h4>Dated dental examinations</h4>
         {activeSession ? <div className="fdi-history-list">
           <article><b>{new Date(activeSession.examination_date+"T00:00:00").toLocaleDateString("en-IN",{dateStyle:"long"})} · {activeSession.title||"Dental examination"}</b>
@@ -201,13 +202,13 @@ export default async function PatientWorkspace({ params, searchParams }: {params
           </article>
         </div> : <p className="patient-empty">No dated examination exists yet. Create the first examination to begin session-based charting.</p>}
         {(chartSessions??[]).length>1&&<div className="fdi-session-links">{chartSessions!.map(session=><Link key={session.id} href={`/patients/${id}?session=${session.id}`} className={session.id===activeSession?.id?"fdi-handoff-link is-active":"fdi-handoff-link"}>{new Date(session.examination_date+"T00:00:00").toLocaleDateString("en-IN")} · {session.title||session.status}</Link>)}</div>}
-        {canEditChart&&activeSession?.status==="OPEN"&&<form action={signToothChartSession} className="clinical-form">
+        {canEditChart&&activeSession?.status==="OPEN"&&<form id="cw-sign-examination" action={signToothChartSession} className="clinical-form">
           <input type="hidden" name="patient_id" value={id}/>
           <input type="hidden" name="session_id" value={activeSession.id}/>
           <p className="patients-footnote">Signing freezes this examination. Review the copied findings and notes before signing; ordinary edits will no longer be allowed.</p>
           <button className="patient-submit" type="submit">Sign and lock this examination</button>
         </form>}
-        {canEditChart&&<form action={createToothChartSession} className="clinical-form">
+        {canEditChart&&<form id="cw-examination-create" action={createToothChartSession} className="clinical-form">
           <input type="hidden" name="patient_id" value={id}/>
           <label>New examination date<input name="examination_date" type="date" required max={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})} defaultValue={new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})}/></label>
           <ExaminationTitleField />
@@ -227,7 +228,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
         </section>
       </div>
       {activeSession&&<FdiChartComparison current={activeSession} previous={previousSession} currentItems={surfaceItems} previousItems={previousSurfaceItems} currentRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===activeSession.id)} previousRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===previousSession?.id)}/>}
-      <div className="fdi-history"><h4>FDI chart change history · all examinations</h4>
+      <div id="cw-chart-history" className="fdi-history"><h4>FDI chart change history · all examinations</h4>
         <p className="patients-footnote">Patient-wide audit history. Each event identifies its dated examination; the chart and comparison above show only the selected examination.</p>
         {(chartEvents??[]).length?<div className="fdi-history-list">{(chartEvents??[]).map(event=>{ const owningSession=chartSessionById.get(event.session_id); return <article key={event.id}>
           <b>#{event.new_fdi_code} · {event.new_surface_code==="WHOLE"?"Whole tooth":event.new_surface_code}</b>
@@ -243,9 +244,9 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       </div>
     </section>
 
-    <PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} canPrescribe={canPrescribe} brands={prescriptionBrands??[]} profile={{clinic_address:prescriptionClinic?.clinic_address??"",clinic_phone:prescriptionClinic?.clinic_phone??"",doctor_name:prescriptionDoctor?.doctor_name??doctorName,qualification:prescriptionDoctor?.qualification??"",registration_number:prescriptionDoctor?.registration_number??""}} savedPrescription={query.prescription==="1"?(prescriptions?.[0]??null):null}/>
-    <PrescriptionHistory prescriptions={prescriptions??[]} unavailable={prescriptionHistoryUnavailable}/>
-    {canAddNote && <section className="patients-card"><div className="patients-card-head"><div><h2>Add clinical note</h2><p>New notes are saved as unsigned entries. Existing notes are not overwritten.</p></div></div>
+    <div id="cw-prescription"><PrescriptionBuilder patientId={id} patientName={patient.full_name} patientPhone={patient.phone??""} clinicName={practice?.name??"Dental clinic"} doctorName={doctorName} canPrescribe={canPrescribe} brands={prescriptionBrands??[]} profile={{clinic_address:prescriptionClinic?.clinic_address??"",clinic_phone:prescriptionClinic?.clinic_phone??"",doctor_name:prescriptionDoctor?.doctor_name??doctorName,qualification:prescriptionDoctor?.qualification??"",registration_number:prescriptionDoctor?.registration_number??""}} savedPrescription={query.prescription==="1"?(prescriptions?.[0]??null):null}/>
+    <PrescriptionHistory prescriptions={prescriptions??[]} unavailable={prescriptionHistoryUnavailable}/></div>
+    {canAddNote && <section id="cw-add-note" className="patients-card"><div className="patients-card-head"><div><h2>Add clinical note</h2><p>New notes are saved as unsigned entries. Existing notes are not overwritten.</p></div></div>
       <form action={addClinicalNote} className="clinical-form"><input type="hidden" name="patient_id" value={id}/>
         <label>Subjective / patient complaint<textarea name="subjective" rows={3} maxLength={5000}/></label>
         <label>Objective / examination findings<textarea name="objective" rows={3} maxLength={5000}/></label>
@@ -254,11 +255,11 @@ export default async function PatientWorkspace({ params, searchParams }: {params
         <button className="patient-submit" type="submit">Save unsigned clinical note</button>
       </form>
     </section>}
-    <section className="patients-card"><div className="patients-card-head"><div><h2>Clinical history</h2><p>Latest 30 entries · Append-only notes</p></div></div>
+    <section id="cw-clinical-history" className="patients-card"><div className="patients-card-head"><div><h2>Clinical history</h2><p>Latest 30 entries · Append-only notes</p></div></div>
       {(notes ?? []).length ? <div className="clinical-note-list">{(notes ?? []).map(note=><article className="clinical-note" key={note.id}><div><strong>{new Date(note.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}</strong><span>{note.signed ? "Signed" : "Unsigned"}</span></div>
         {note.subjective && <p><b>Subjective:</b> {note.subjective}</p>}{note.objective && <p><b>Objective:</b> {note.objective}</p>}{note.assessment && <p><b>Assessment:</b> {note.assessment}</p>}{note.plan_text && <p><b>Plan:</b> {note.plan_text}</p>}{note.prescription_summary && <p><b>Prescription:</b> {note.prescription_summary}</p>}
       </article>)}</div> : <p className="patient-empty">No clinical notes have been recorded.</p>}
     </section>
     <p className="patients-footnote">Clinical information is scoped to this clinic. This workspace does not replace clinical judgement or a verified medical record workflow.</p>
-  </main>;
+    <ClinicalWorkspaceHelp />\n  </main>;
 }
