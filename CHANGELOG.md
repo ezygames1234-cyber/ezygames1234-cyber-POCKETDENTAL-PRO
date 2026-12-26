@@ -1,5 +1,6 @@
 ## 2026-12-26 — Enforce treatment-plan progress through a validated database transition
 - Revoke direct authenticated UPDATE privileges on treatment plans, including previously granted column-level update privileges.
+- Require every new treatment plan to start as PROPOSED with zero completed sittings and no consent; consent activation then runs through the same validated RPC.
 - Add `transition_treatment_plan(uuid,text,text)` as the only permitted path for consent activation and sitting progression; it checks the clinic role, locks the plan row, validates the current state and prevents progress beyond planned sittings.
 - Route the Treatment Plans server actions through the database function and retain clinic audit-log entries and patient-context redirects.
 - Add migration `0053_validate_treatment_plan_transitions.sql`. Apply it to Supabase before testing these workflow changes.
