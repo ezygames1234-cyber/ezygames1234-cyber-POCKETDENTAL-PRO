@@ -35,8 +35,35 @@ export async function createInvoice(formData: FormData) {
   const { supabase, user, member } = await getBillingContext(practiceId);
   const patientId = String(formData.get("patient_id") ?? "").trim();
   const sourceSurfaceItemId = String(formData.get("source_surface_item_id") ?? "").trim();
-  const description = String(formData.get("description") ?? "").trim();
-  const subtotal = toPaise(String(formData.get("subtotal_rupees") ?? ""));
+  let description = String(formData.get("description") ?? "").trim();
+  const itemsRaw = String(formData.get("items_json") ?? "").trim();
+  let subtotal = itemsRaw ? 1 : toPaise(String(formData.get("subtotal_rupees") ?? ""));
+  let invoiceItems: Array<{ plan_id: string | null; description: string; amount_paise: number }> = [];
+  if (itemsRaw) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(itemsRaw); } catch { throw new Error("Invoice items could not be read. Refresh Billing and try again."); }
+    if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 100) throw new Error("Add at least one invoice item (maximum 100).");
+    const planIds: string[] = [];
+    invoiceItems = parsed.map((value: unknown) => {
+      if (!value || typeof value !== "object") throw new Error("An invoice item is invalid.");
+      const item = value as Record<string, unknown>;
+      const planId = item.plan_id === null ? null : String(item.plan_id ?? "");
+      const itemDescription = String(item.description ?? "").trim();
+      const amount = Number(item.amount_paise);
+      if ((planId !== null && !/^[0-9a-f-]{36}$/i.test(planId)) || itemDescription.length < 2 || itemDescription.length > 180 || !Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) throw new Error("Check every invoice description and amount.");
+      if (planId) planIds.push(planId);
+      return { plan_id: planId, description: itemDescription, amount_paise: amount };
+    });
+    if (new Set(planIds).size !== planIds.length) throw new Error("A treatment plan cannot be added more than once.");
+    if (planIds.length) {
+      const { data: verifiedPlans, error: planError } = await supabase.from("treatment_plans")
+        .select("id, patient_id").eq("practice_id", member.practice_id).eq("patient_id", patientId).in("id", planIds);
+      if (planError || (verifiedPlans ?? []).length !== planIds.length) throw new Error("One or more selected treatment plans do not belong to this patient and clinic.");
+    }
+    subtotal = invoiceItems.reduce((sum, item) => sum + item.amount_paise, 0);
+    if (subtotal < 1 || subtotal > 1000000000) throw new Error("Invoice total is outside the supported amount limit.");
+    description = invoiceItems.length === 1 ? invoiceItems[0].description : "Multiple dental procedures and clinic charges";
+  }
   const gst = Number(formData.get("gst_percent") ?? 0);
   const dueDate = String(formData.get("due_date") ?? "").trim();
   if (!patientId || description.length < 2 || description.length > 300) throw new Error("Select a patient and enter an invoice description.");
@@ -60,7 +87,8 @@ export async function createInvoice(formData: FormData) {
     practice_id: member.practice_id, branch_id: patient.branch_id, patient_id: patientId,
     invoice_number: invoiceNumber, description, subtotal_paise: subtotal,
     gst_bps: Math.round(gst * 100), due_date: dueDate || null, created_by: user.id,
-    source_surface_item_id: sourceSurfaceItemId || null
+    source_surface_item_id: sourceSurfaceItemId || null,
+    ...(itemsRaw ? { items_json: invoiceItems } : {})
   }).select("id").single();
   if (error?.code === "23505" && sourceSurfaceItemId) redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&duplicate=1`);
   if (error || !invoice) throw new Error("Invoice could not be saved. " + (error?.message ?? ""));

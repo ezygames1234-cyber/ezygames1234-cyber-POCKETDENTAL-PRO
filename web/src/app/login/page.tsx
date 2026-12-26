@@ -47,6 +47,20 @@ export default function LoginPage() {
         setBusy(false);
         return;
       }
+
+      // Repair invitations for staff who completed the email link but whose
+      // Supabase session did not retain the custom invitation metadata.
+      const acceptanceResponse = await fetch("/api/team/accept-invitation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const acceptance = await acceptanceResponse.json().catch(() => ({}));
+      if (!acceptanceResponse.ok) {
+        setError(acceptance.error || "Your clinic invitation could not be completed. Please contact the clinic owner.");
+        setBusy(false);
+        return;
+      }
+
       router.replace("/");
       router.refresh();
     } catch (cause) {

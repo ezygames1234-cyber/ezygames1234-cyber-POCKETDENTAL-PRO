@@ -20,21 +20,12 @@ export async function GET(request: Request) {
   let verifiedType: AllowedOtpType | null = null;
   let authError: { message: string } | null = null;
 
-  // Supabase may deliver either a PKCE authorization code or an email OTP hash.
-  // Support both so invitation and recovery emails establish the same SSR cookie session.
   if (code) {
     const result = await supabase.auth.exchangeCodeForSession(code);
     authError = result.error;
-  } else if (
-    tokenHash &&
-    requestedType &&
-    allowedOtpTypes.includes(requestedType as AllowedOtpType)
-  ) {
+  } else if (tokenHash && requestedType && allowedOtpTypes.includes(requestedType as AllowedOtpType)) {
     verifiedType = requestedType as AllowedOtpType;
-    const result = await supabase.auth.verifyOtp({
-      token_hash: tokenHash,
-      type: verifiedType,
-    });
+    const result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: verifiedType });
     authError = result.error;
   } else {
     authError = { message: "The email link did not contain a supported authentication token." };
@@ -53,49 +44,72 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login?error=auth_callback", requestUrl.origin));
   }
 
-  // Recovery emails must always land on the password form, never the main login page.
   if (verifiedType === "recovery" || requestedType === "recovery" || next === "/reset-password") {
     return NextResponse.redirect(new URL("/reset-password", requestUrl.origin));
   }
 
-  const invitationId = user.user_metadata?.practice_invitation_id;
-  if (
-    (verifiedType === "invite" || typeof invitationId === "string") &&
-    typeof invitationId === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(invitationId)
-  ) {
+  let invitationId: unknown = user.user_metadata?.practice_invitation_id;
+  const hasInvitationMetadata = typeof invitationId === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(invitationId);
+
+  // Some Supabase invite-link flows establish a verified session but omit custom
+  // user metadata. Recover only when exactly one live invitation matches this
+  // verified email; never guess between invitations from different clinics.
+  if (!hasInvitationMetadata && user.email && user.email_confirmed_at) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !serviceKey) {
+      console.error("[AuthCallback] Invitation recovery unavailable: server configuration missing.");
+      return NextResponse.redirect(new URL("/login?error=account_setup", requestUrl.origin));
+    }
+    const admin = createSupabaseClient(url, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    });
+    const { data: matches, error: lookupError } = await admin
+      .from("practice_invitations")
+      .select("id")
+      .eq("email", user.email.trim().toLowerCase())
+      .eq("status", "pending")
+      .gt("expires_at", new Date().toISOString())
+      .limit(2);
+    if (lookupError) {
+      console.error("[AuthCallback] Could not recover pending invitation:", lookupError.message);
+      return NextResponse.redirect(new URL("/team?invitation_error=1", requestUrl.origin));
+    }
+    if ((matches?.length ?? 0) > 1) {
+      return NextResponse.redirect(new URL("/login?error=multiple_invitations", requestUrl.origin));
+    }
+    if (matches?.length === 1) invitationId = matches[0].id;
+  }
+
+  const validInvitationId = typeof invitationId === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(invitationId) ? invitationId : null;
+  if (validInvitationId) {
     const { error: invitationError } = await supabase.rpc("accept_practice_invitation", {
-      target_invitation: invitationId,
+      target_invitation: validInvitationId,
     });
     if (invitationError) {
+      console.error("[AuthCallback] Secure invitation acceptance failed:", invitationError.message);
       return NextResponse.redirect(new URL("/team?invitation_error=1", requestUrl.origin));
     }
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !serviceKey) {
-      console.error("[AuthCallback] First-time setup could not be initialized: server configuration missing.");
+      console.error("[AuthCallback] First-time setup unavailable: server configuration missing.");
       return NextResponse.redirect(new URL("/login?error=account_setup", requestUrl.origin));
     }
-
     const admin = createSupabaseClient(url, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
     const { error: setupError } = await admin.auth.admin.updateUserById(user.id, {
-      app_metadata: {
-        ...(user.app_metadata ?? {}),
-        password_setup_required: true,
-      },
-      user_metadata: {
-        ...(user.user_metadata ?? {}),
-        practice_invitation_id: null,
-      },
+      app_metadata: { ...(user.app_metadata ?? {}), password_setup_required: true },
+      user_metadata: { ...(user.user_metadata ?? {}), practice_invitation_id: null },
     });
     if (setupError) {
       console.error("[AuthCallback] Could not mark first-time password setup as required:", setupError.message);
       return NextResponse.redirect(new URL("/login?error=account_setup", requestUrl.origin));
     }
-
     return NextResponse.redirect(new URL("/set-password", requestUrl.origin));
   }
 

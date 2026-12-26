@@ -88,7 +88,6 @@ export default function Dashboard({
   const [signingOut, setSigningOut] = useState(false);
   const [active, setActive] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const [toast, setToast] = useState("");
   const { theme, setTheme } = useClinicTheme();
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
@@ -104,15 +103,18 @@ export default function Dashboard({
     const controller = new AbortController();
     setNewsLoading(true);
     setNewsError("");
+    setNewsItems([]);
     fetch(`/api/dental-news?region=${newsRegion}&category=${newsCategory}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "Dental news is temporarily unavailable.");
-        setNewsItems(payload.items ?? []);
+        const loadedItems = Array.isArray(payload.items) ? payload.items : [];
+        if (!loadedItems.length) throw new Error("No global dental research results were returned. Please refresh in a moment.");
+        setNewsItems(loadedItems);
         setNewsUpdatedAt(payload.updatedAt ?? "");
       })
       .catch((error: unknown) => {
-        if (error instanceof Error && error.name !== "AbortError") setNewsError(error.message);
+        if (error instanceof Error && error.name !== "AbortError") { setNewsItems([]); setNewsError(error.message); }
       })
       .finally(() => { if (!controller.signal.aborted) setNewsLoading(false); });
     return () => controller.abort();
@@ -196,7 +198,7 @@ export default function Dashboard({
           <div className="top-left"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open navigation"><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div></div>
           <a className="top-brand" href="https://www.svanamsofts.com" target="_blank" rel="noopener noreferrer" aria-label="Visit SVANAM SOFTS website"><img src="/svanam-softs-logo.svg" alt="SVANAM SOFTS — Technology that moves business forward" /></a>
           <div className="top-actions">
-            <label className="global-search"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search patients, appointments..." /><kbd>⌘ K</kbd></label>
+            <form className="global-search" action="/search" method="get" role="search" aria-label="Search clinic records"><Search size={17}/><input name="q" type="search" placeholder="Search all clinic records..." aria-label="Search all clinic records" /><kbd>Enter</kbd></form>
             <button className="icon-btn notification" aria-label="Notifications" onClick={() => setToast("There are no notifications to show.")}><Bell size={19}/></button>
             <div className="account-chip"><div className="account-meta"><b>{userEmail}</b><span>{titleCase(role)}</span></div><button className="icon-btn signout-btn" aria-label="Sign out" title="Sign out" disabled={signingOut} onClick={signOut}><LogOut size={17}/></button></div>
           </div>

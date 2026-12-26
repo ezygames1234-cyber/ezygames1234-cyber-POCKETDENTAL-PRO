@@ -7,7 +7,7 @@ on:
       - feature/pocketdental-pro-3d
     paths: ["web/**", ".github/workflows/web-ci.yml", ".github/workflows/deploy-staging.yml", "scripts/**"]
   pull_request:
-    paths: ["web/**", ".github/workflows/web-ci.yml", "scripts/**"]
+    paths: ["web/**", ".github/workflows/web-ci.yml", ".github/workflows/deploy-staging.yml", "CHANGELOG.md", "VERSIONING.md", "scripts/**"]
   workflow_dispatch:
 permissions:
   contents: read

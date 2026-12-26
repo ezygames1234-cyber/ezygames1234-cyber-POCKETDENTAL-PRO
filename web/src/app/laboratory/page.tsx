@@ -48,7 +48,7 @@ export default async function LaboratoryPage({searchParams}:{searchParams:Promis
     <div><label>Shade</label><input name="shade" maxLength={40} placeholder="e.g. A2"/></div>
     <div><label>Expected delivery date</label><input name="due_date" type="date"/></div>
     <div><label>Lab cost (₹)</label><input name="cost_rupees" type="number" min="0" step="0.01" defaultValue="0"/></div>
-    <div className="patient-wide"><label>Instructions / notes</label><input name="notes" maxLength={1000} placeholder="Material, design or delivery instructions"/></div>
+    <div className="patient-wide"><SearchablePicker name="notes" label="Instructions / notes" options={["Match shade to adjacent natural teeth","Confirm stump shade","Maintain correct proximal contact","Check occlusion in centric and excursions","Provide accurate marginal fit","Maintain emergence profile","Use metal-free restoration","Provide cement space as specified","Include opposing cast","Include bite registration","Mount on articulator","Verify pontic design and tissue contact","Polish all margins and surfaces","Do not adjust occlusion without approval","Send for try-in before final glazing","Call clinic before changing material","Urgent fabrication / priority delivery","Return impressions and casts with work"]} multiple placeholder="Search, select or type laboratory instructions" hint="Select multiple instructions or enter your own note. Custom notes are supported." maxLength={1000}/></div>
     <div className="patient-wide"><button className="patient-submit" type="submit" disabled={!patients?.length}>Create lab order</button>{!patients?.length&&<p className="lab-hint">Register a patient before creating a lab order.</p>}</div>
    </form>
   </section>}

@@ -1,0 +1,94 @@
+- Fix global loading indicator TypeScript errors by including form operations in the operation type and explicitly typing the XMLHttpRequest async flag.
+- Add a centered global “Doctor Ji, Just Wait…” indicator tied to in-flight same-origin fetch/XHR requests and internal page navigation; show real activity state without fabricated percentage progress.
+
+- Fix staff invitation activation when Supabase omits the invitation ID from verified auth metadata: recover only one unexpired pending invitation for the exact verified email, reject ambiguous matches, and retain the database RPC's verified-email and exact-invitation checks.\n\n# POCKETDENTAL PRO — Changelog
+
+All notable application updates are recorded here. Versions follow Semantic Versioning: `MAJOR.MINOR.PATCH`.
+
+## [Unreleased]
+
+- Give each patient a stable, distinct colour tab and matching invoice-card accent in Outstanding Bills so reception staff can visually track multiple invoices by patient; invoice amount edits remain separate from saved treatment-plan estimates.
+
+- Add a Clinical Workspace first-visit walkthrough and floating Help menu covering patient overview, dated examinations, copy-forward and signing, FDI tooth/surface findings, RVG uploads, comparisons, chart history, prescriptions and clinical notes; add a printable step-by-step guide at `/guides/clinical-workspace`.
+
+- Show only unpaid and partially paid invoices in the main Billing screen; move fully paid invoices into a collapsible Invoice History that displays only invoice date and amount paid.
+
+- Add grouped dropdown presets for common Indian dental-clinic additional invoice charges, including consultation, imaging, preventive care, restorations, endodontics, prosthetics, surgery, orthodontics, implants, paediatric services, materials and laboratory fees; retain a custom-charge option with editable amounts.
+- Simplify the printed invoice/PDF developer footer to the clickable `Developer: www.svanamsofts.com` credit.
+
+- Add a patient-specific planned-procedure picker to Billing, editable procedure fees, custom additional charge rows, live subtotal/GST/total calculations, server-side treatment-plan ownership checks, and persisted itemized invoice lines for history, print/PDF and WhatsApp sharing. Original treatment-plan estimates remain unchanged.
+
+- Add print / Save PDF and WhatsApp sharing actions to each saved billing invoice, including invoice totals, paid amount, outstanding balance, and a centered SVANAM SOFTS developer credit with website link on printed bills.
+
+- Add a searchable predefined invoice-description catalogue covering common Indian dental consultations, diagnostics, preventive care, restorations, endodontics, crowns and bridges, oral surgery, periodontics, prosthodontics, implants, orthodontics, paediatric dentistry, trauma, follow-up and laboratory services; retain custom descriptions.
+
+- Require exactly 10 digits for patient mobile numbers in the registration form and server action; reject 11-digit and other-length entries with a clear validation message.
+
+- Add a mobile PWA usability layer with safe-area-aware spacing, a sticky compact dashboard header, improved touch targets, cleaner mobile cards and grids, responsive clinic forms, horizontal table handling, and mobile-friendly modal layouts. Presentation-only changes; app architecture, routes, database, authentication, and business logic remain unchanged.
+
+
+- Replace in-page prescription printing with an isolated print document so hidden patient-workspace content cannot create repeated pages or push thermal receipts to later pages. Generate a content-sized thermal page and scale A4/A5 content to fit one sheet.
+
+- Keep a selected medicine visible in the medicine-name field while its details are completed; clear the field only after Add medicine is clicked.
+- Rework A4, A5, 80 mm and 58 mm prescription print layouts to isolate a single page/receipt, contain overflow and avoid trailing blank PDF pages.
+- Make searchable dropdowns close on Escape or outside click, restoring the last committed value when Escape is pressed.
+- Replace the prescription medicine datalist with the shared searchable picker so medicine entry matches the rest of the app while supporting custom names and brand-strength autofill.
+- Apply predefined plan-title suggestions and exact procedure matching when creating a treatment plan from an individual patient's FDI chart; retain manual entry.
+
+
+- Add a centered bottom-of-page developer credit to printed prescriptions, with a clickable https://www.svanamsofts.com link that remains interactive in supported PDF exports and when the PDF is shared as a WhatsApp document.
+
+- Close searchable dropdowns with Escape and restore the last committed selection, discarding unfinished text.
+- Search the full clinic patient list rather than restricting patient matches to the latest 100 records.
+- Add dashboard-wide clinic search across patients, appointments, treatment plans, laboratory orders, invoices, inventory and authorized clinical notes.
+
+- Allow up to four predefined or custom dental instructions per prescription and print them at the lower-left of the A5 prescription.
+- Enforce the four-instruction limit on the server and expand the dental aftercare instruction library.
+- Refine the prescription medicine picker to visually match the frequency selector while retaining free-text medicine entry.
+- Constrain prescription printing to one A5 page and suppress extra blank pages with a dedicated print-only layout.
+- Add searchable predefined Indian dental laboratory instructions / notes, with custom notes supported.
+- Add searchable predefined treatment-plan titles and dental procedures, retaining custom entry and required-field validation.
+- Improve global Dental Intelligence research queries and show clear empty/error states instead of leaving stale or blank loading content.
+
+- Add app-wide scroll preservation for form submissions and server actions across the workspace. Save the viewport position before a form action and restore it after redirects, page refreshes, or server-rendered content updates; do not force navigation clicks to retain an old page position.
+- Use one medicine-name field with clinic-brand suggestions while allowing any typed medicine to be added with the same Add medicine control; remove the separate manual-entry block.
+- Collapse prescription history behind one toggle button and reveal only the prescription label and date when opened.
+- Preserve the doctor's current page scroll position when a prescription is saved and the patient page reloads.
+
+- Allow clinicians to add medicines manually when a drug is absent from the clinic brand list; manually entered name and strength are included in saved prescription items, print/PDF, and WhatsApp summary.
+- Keep print/PDF and WhatsApp sharing available for the just-saved prescription, and keep prescription history compact (label and date only).
+
+- Simplify the prescription composer: remove dose and duration fields, add selectable dental instruction templates with editable custom text, retain next-visit scheduling, and use a compact A5 print layout without browser print headers/footers.
+
+- Grant authenticated read/insert privileges for structured prescriptions while retaining append-only RLS authorization.
+
+- Keep patient workspace available if the optional structured prescription-history read fails; show a clear warning instead of crashing the entire patient page.
+- Correct next-visit date validation in prescription saving.
+- Make dashboard patient search responsive and connect it to clinic-scoped patient lookup by name, mobile number, or patient code.
+- Restrict the staging deployment selector to the approved prescription feature branch to prevent accidental baseline deployments.
+
+## [0.2.0] — Prescription builder candidate (not deployed)
+
+- Add structured dental prescriptions with editable medicine, dose, frequency, and duration fields.
+- Add clinic and doctor details, next-visit scheduling, print/PDF layout, and WhatsApp text sharing.
+- Add clinic-scoped prescription history and authorization.
+- Staging deployment is pending approval and the required Supabase staging migration.
+
+## [0.1.0] — Existing baseline
+
+- Baseline version before structured prescription builder.
+- Existing clinic dashboard, patient workspace, and dental chart functionality.
+
+- Redesign the prescription pad around a clinic-owned medicine brand list (brand and strength only), separate from inventory.
+- Add saved clinic address/contact and per-doctor qualification/registration details for prescription headers.
+- Add compact medicine selection, clinician-entered dose/duration, quick frequency choices, next-visit date, print/PDF and WhatsApp text sharing.
+- Add staging migration `0048_prescription_profile_and_brands.sql`; apply it to staging before testing the redesign.
+
+- Fix prescription printing so the A5 prescription is isolated from the hidden application layout and constrained to one page.
+
+- Keep the chosen medicine name visible until it is added to the prescription, then reset the picker and medicine-entry fields.
+- Replace conflicting prescription print overrides with fixed one-page A4/A5 canvases and compact continuous thermal receipts; keep receipt content within a single print job for end-of-job cutting.
+
+## Unreleased
+- Reworked prescription print output into a standalone print document with fixed A4/A5 page canvases and independently sized 58mm/80mm thermal receipts; removed the oversized fixed-height thermal page and corrected receipt content flow.
+- Constrained standard paper output to one physical page and scaled content to fit instead of generating repeated overflow pages. Browser/PDF and physical thermal-printer verification remains required.

@@ -4,6 +4,25 @@ import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {getActivePractice} from "@/lib/active-practice";
 import {createTreatmentPlan,advanceTreatmentSitting} from "./actions";
+import SearchablePicker from "../components/SearchablePicker";
+const planTitles=["Comprehensive oral rehabilitation","Emergency pain relief","Preventive dental care","Caries control and restorations","Root canal treatment and restoration","Extraction and replacement","Periodontal treatment","Prosthetic rehabilitation","Fixed prosthodontic treatment","Removable prosthodontic treatment","Implant rehabilitation","Orthodontic treatment","Paediatric dental care","Oral surgery","Cosmetic smile rehabilitation","Occlusal rehabilitation","Full mouth rehabilitation","Maintenance and review plan"];
+const procedures=["Oral examination and treatment planning","Scaling and polishing","Root planing / periodontal debridement","Fluoride application","Pit and fissure sealant","Composite restoration","Glass ionomer cement (GIC) restoration","Amalgam restoration / replacement","Indirect pulp capping","Direct pulp capping","Pulpotomy","Pulpectomy","Root canal treatment (RCT)","Re-RCT","Apicoectomy","Post and core build-up","Tooth-coloured filling","Temporary restoration","Crown preparation and cementation","PFM crown","Zirconia crown","E-max / all-ceramic crown","Full metal crown","Bridge preparation and cementation","Veneer","Inlay / onlay","Complete denture","Removable partial denture","Cast partial denture","Flexible denture","Denture reline / repair","Dental implant placement","Implant crown","Implant-supported bridge","Simple extraction","Surgical extraction","Wisdom tooth removal","Alveoloplasty","Cyst enucleation","Frenectomy","Biopsy","Gingivectomy","Flap surgery","Splinting of mobile teeth","Night guard / occlusal splint","Orthodontic consultation","Fixed orthodontic appliance","Clear aligner therapy","Retainer delivery","Space maintainer","Paediatric extraction","Stainless steel crown","Pulp therapy for primary tooth","Teeth whitening","Smile design","Diastema closure","Occlusal adjustment","TMJ evaluation and management","Review and maintenance visit"];
+function suggestedPlanTitle(procedure:string|undefined){
+ const value=(procedure??"").toLowerCase();
+ if(/root canal|re-rct|pulp|apico|post and core/.test(value))return "Root canal treatment and restoration";
+ if(/extract|wisdom|alveol|cyst|frenectomy|biopsy/.test(value))return "Extraction and replacement";
+ if(/scal|periodont|gingiv|flap|root plan/.test(value))return "Periodontal treatment";
+ if(/crown|bridge|denture|prosthe|veneer|inlay|implant/.test(value))return "Prosthetic rehabilitation";
+ if(/orthodont|aligner|retainer|space maintainer/.test(value))return "Orthodontic treatment";
+ if(/paediatric|primary|stainless steel/.test(value))return "Paediatric dental care";
+ if(/whiten|smile|diastema/.test(value))return "Cosmetic smile rehabilitation";
+ if(/restor|filling|caries|composite|glass ionomer|gic|amalgam/.test(value))return "Caries control and restorations";
+ return "";
+}
+function suggestedProcedure(procedure:string|undefined){
+ const value=(procedure??"").trim().toLowerCase();
+ return procedures.find(item=>item.toLowerCase()===value)??"";
+}
 const money=(p:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(p/100);
 const labels:Record<string,string>={PROPOSED:"Proposed estimate",ACTIVE:"Active",COMPLETED:"Completed"};
 export default async function TreatmentPlansPage({searchParams}:{searchParams:Promise<{created?:string;updated?:string;duplicate?:string;patient?:string;tooth?:string;procedure?:string;surface?:string;source?:string}>}){
@@ -49,8 +68,8 @@ export default async function TreatmentPlansPage({searchParams}:{searchParams:Pr
  {canManage&&<section className="patients-card"><div className="patients-card-head"><div><h2>Create treatment plan</h2><p>Save an estimate. Record consent to activate the plan.</p>{q.source&&<p className="patients-success">Prefilled from FDI {q.tooth??"—"} · {q.surface==="WHOLE"?"Whole tooth":q.surface?`Surface ${q.surface}`:"surface not specified"} · {q.procedure??"Clinical finding"}. Verify before saving.</p>}</div></div><form action={createTreatmentPlan} className="patient-form">
  <input type="hidden" name="submission_key" value={randomUUID()}/><input type="hidden" name="source_surface_item_id" value={q.source??""}/>
  <div><label>Patient *</label><select name="patient_id" required defaultValue={q.patient??""}><option value="" disabled>Select patient</option>{(manageablePatients??[]).map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.patient_code??"No code"}</option>)}</select></div>
- <div><label>Plan title *</label><input name="title" maxLength={160} defaultValue={q.procedure?q.procedure+" · FDI "+(q.tooth??""):""} placeholder="e.g. Root canal and crown" required/></div>
- <div><label>Procedure *</label><input name="procedure_name" maxLength={120} defaultValue={q.procedure?q.procedure:""} placeholder="e.g. Root canal treatment" required/></div>
+ <SearchablePicker name="title" label="Plan title *" options={planTitles} defaultValue={suggestedPlanTitle(q.procedure)} placeholder="Search, select or type a plan title" maxLength={160} required hint="Predefined Indian dental treatment plans are available; custom titles are also accepted." />
+ <SearchablePicker name="procedure_name" label="Procedure *" options={procedures} defaultValue={suggestedProcedure(q.procedure)} placeholder="Search, select or type a procedure" maxLength={120} required hint="Predefined dental procedures are available; custom procedures are also accepted." />
  <div><label>FDI tooth number</label><input name="fdi_code" maxLength={2} defaultValue={q.tooth??""} placeholder="e.g. 46"/></div>
  <div><label>Doctor name</label><input name="doctor_name" maxLength={100} placeholder="Treating dentist"/></div>
  <div><label>Fee (₹)</label><input name="unit_fee_rupees" inputMode="decimal" defaultValue="0" required/></div>

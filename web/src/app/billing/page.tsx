@@ -1,12 +1,250 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createInvoice, recordInvoicePayment } from "./actions";
+import { recordInvoicePayment } from "./actions";
 import { getActivePractice } from "@/lib/active-practice";
+import InvoiceComposer from "./invoice-composer";
+import InvoiceDocumentActions from "./invoice-document-actions";
+import InvoiceHistory from "./invoice-history";
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
+const patientTabPalette = [
+  { background: "#E0F2FE", border: "#0284C7", text: "#075985" },
+  { background: "#FCE7F3", border: "#DB2777", text: "#9D174D" },
+  { background: "#DCFCE7", border: "#16A34A", text: "#166534" },
+  { background: "#FEF3C7", border: "#D97706", text: "#92400E" },
+  { background: "#EDE9FE", border: "#7C3AED", text: "#5B21B6" },
+  { background: "#FFE4E6", border: "#E11D48", text: "#9F1239" },
+  { background: "#CCFBF1", border: "#0D9488", text: "#115E59" },
+  { background: "#E2E8F0", border: "#64748B", text: "#334155" }
+];
+const patientTabColor = (patientId: string) => {
+  let hash = 0;
+  for (let index = 0; index < patientId.length; index++) hash = (hash * 31 + patientId.charCodeAt(index)) >>> 0;
+  return patientTabPalette[hash % patientTabPalette.length];
+};
 const statusLabels: Record<string, string> = { ISSUED: "Issued", PARTIALLY_PAID: "Partially paid", PAID: "Paid", VOID: "Void" };
 const todayIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+
+const invoiceDescriptions = [
+  "Consultation and clinical examination",
+  "New patient registration and dental examination",
+  "Follow-up consultation",
+  "Emergency consultation",
+  "Second opinion consultation",
+  "Comprehensive oral examination",
+  "Intraoral examination",
+  "Extraoral examination",
+  "Treatment planning and estimate",
+  "OPG interpretation",
+  "Dental X-ray – IOPA",
+  "Dental X-ray – bitewing",
+  "Dental X-ray – occlusal view",
+  "OPG (panoramic radiograph)",
+  "CBCT scan review",
+  "Intraoral photographs",
+  "Digital scan / intraoral scan",
+  "Study models / diagnostic casts",
+  "Oral hygiene instruction",
+  "Scaling and polishing",
+  "Full mouth scaling",
+  "Ultrasonic scaling",
+  "Subgingival scaling",
+  "Root planing / periodontal debridement",
+  "Periodontal maintenance",
+  "Gingival irrigation",
+  "Fluoride application",
+  "Topical fluoride varnish",
+  "Pit and fissure sealant",
+  "Desensitisation treatment",
+  "Bleeding gum treatment",
+  "Caries risk assessment",
+  "Composite filling – anterior",
+  "Composite filling – posterior",
+  "Composite restoration – one surface",
+  "Composite restoration – two surfaces",
+  "Composite restoration – three or more surfaces",
+  "Tooth-coloured filling",
+  "Glass ionomer cement (GIC) filling",
+  "High-viscosity GIC restoration",
+  "Amalgam filling",
+  "Temporary filling",
+  "Temporary restoration",
+  "Replacement of old restoration",
+  "Core build-up",
+  "Inlay",
+  "Onlay",
+  "Indirect restoration",
+  "Indirect pulp capping",
+  "Direct pulp capping",
+  "Pulpotomy",
+  "Pulpectomy",
+  "Root canal treatment (RCT) – anterior",
+  "Root canal treatment (RCT) – premolar",
+  "Root canal treatment (RCT) – molar",
+  "Single-sitting root canal treatment",
+  "Multi-sitting root canal treatment",
+  "Re-root canal treatment (Re-RCT)",
+  "RCT dressing / intracanal medication",
+  "Post and core",
+  "Fibre post placement",
+  "Metal post placement",
+  "Apicoectomy",
+  "Hemisection / root resection",
+  "Crown preparation",
+  "Temporary crown",
+  "Metal crown",
+  "Porcelain fused to metal (PFM) crown",
+  "Zirconia crown",
+  "E-max / all-ceramic crown",
+  "Full ceramic crown",
+  "Full metal crown",
+  "Crown cementation",
+  "Crown recementation",
+  "Crown removal",
+  "Fixed dental bridge",
+  "Bridge preparation",
+  "Bridge cementation",
+  "Maryland bridge",
+  "Veneer – composite",
+  "Veneer – ceramic",
+  "Laminates",
+  "Smile makeover / smile design",
+  "Diastema closure",
+  "Tooth reshaping / recontouring",
+  "Teeth whitening / bleaching – in-office",
+  "Teeth whitening – take-home kit",
+  "Internal bleaching of non-vital tooth",
+  "Simple tooth extraction",
+  "Difficult tooth extraction",
+  "Surgical tooth extraction",
+  "Impacted tooth removal",
+  "Wisdom tooth extraction",
+  "Surgical removal of impacted third molar",
+  "Retained root removal",
+  "Root stump removal",
+  "Extraction of deciduous tooth",
+  "Alveoloplasty",
+  "Pre-prosthetic surgery",
+  "Incision and drainage of dental abscess",
+  "Abscess drainage and dressing",
+  "Operculectomy",
+  "Frenectomy",
+  "Frenotomy",
+  "Gingivectomy",
+  "Gingivoplasty",
+  "Flap surgery",
+  "Periodontal flap debridement",
+  "Bone grafting – periodontal",
+  "Guided tissue regeneration",
+  "Crown lengthening",
+  "Treatment of periodontal abscess",
+  "Management of mobile tooth",
+  "Tooth splinting",
+  "Occlusal adjustment",
+  "Night guard / occlusal splint",
+  "TMJ evaluation",
+  "TMJ pain management",
+  "Complete denture – upper",
+  "Complete denture – lower",
+  "Complete denture – upper and lower",
+  "Immediate denture",
+  "Temporary / interim denture",
+  "Acrylic removable partial denture",
+  "Cast partial denture",
+  "Flexible denture",
+  "Single tooth replacement denture",
+  "Denture adjustment",
+  "Denture relining",
+  "Denture rebasing",
+  "Denture repair",
+  "Denture tooth replacement",
+  "Denture insertion and instructions",
+  "Implant consultation and planning",
+  "Dental implant placement",
+  "Implant second-stage surgery",
+  "Implant uncovering",
+  "Implant abutment placement",
+  "Implant-supported crown",
+  "Implant-supported bridge",
+  "Implant-supported overdenture",
+  "Bone grafting for implant",
+  "Sinus lift procedure",
+  "Implant maintenance",
+  "Orthodontic consultation",
+  "Orthodontic records and analysis",
+  "Fixed orthodontic treatment – metal braces",
+  "Fixed orthodontic treatment – ceramic braces",
+  "Self-ligating braces",
+  "Clear aligner treatment",
+  "Orthodontic adjustment / activation",
+  "Wire change",
+  "Bracket rebonding",
+  "Bracket replacement",
+  "Orthodontic appliance removal",
+  "Retainer – fixed",
+  "Retainer – removable",
+  "Retainer delivery",
+  "Space maintainer",
+  "Habit-breaking appliance",
+  "Myofunctional appliance",
+  "Orthodontic emergency visit",
+  "Paediatric dental consultation",
+  "Pit and fissure sealant – child",
+  "Fluoride treatment – child",
+  "Paediatric composite restoration",
+  "Paediatric GIC restoration",
+  "Stainless steel crown",
+  "Strip crown",
+  "Pulpotomy – primary tooth",
+  "Pulpectomy – primary tooth",
+  "Space maintainer – fixed",
+  "Space maintainer – removable",
+  "Paediatric tooth extraction",
+  "Preventive resin restoration",
+  "Dental trauma assessment",
+  "Management of fractured tooth",
+  "Management of avulsed tooth",
+  "Management of luxated tooth",
+  "Dental splint for trauma",
+  "Oral ulcer evaluation",
+  "Oral lesion evaluation",
+  "Oral biopsy",
+  "Incisional biopsy",
+  "Excisional biopsy",
+  "Cyst enucleation",
+  "Cyst decompression",
+  "Minor oral surgery",
+  "Suturing / suture removal",
+  "Post-operative review",
+  "Dry socket management",
+  "Orofacial pain evaluation",
+  "Oral cancer screening",
+  "Pre-radiotherapy dental clearance",
+  "Pre-operative dental clearance",
+  "Medical dental fitness evaluation",
+  "Local anaesthesia administration",
+  "Sedation service",
+  "Hospital / operating theatre dental procedure",
+  "Emergency pain management",
+  "Emergency dressing",
+  "Emergency pulp extirpation",
+  "Dental abscess evaluation",
+  "Post-extraction review",
+  "Post-RCT review",
+  "Post-operative dressing",
+  "Prescription and clinical advice",
+  "Dental certificate / report",
+  "Referral and specialist consultation",
+  "Laboratory charges – dental",
+  "Dental laboratory fabrication – crown",
+  "Dental laboratory fabrication – bridge",
+  "Dental laboratory fabrication – denture",
+  "Dental laboratory fabrication – orthodontic appliance",
+  "Dental laboratory repair",
+  "Consumables / material charges",
+  "Other dental treatment (custom description)"
+];
 
 type InvoiceChartContext = {
   invoice_id: string;
@@ -36,10 +274,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     throw new Error("Patient clinic could not be verified. Please reopen billing and select the clinic.");
   }
   const prefilledPatientId = patientPractice.data ? params.patient : undefined;
-  const [{ data: patients }, { data: invoices }, { data: payments }] = await Promise.all([
+  const [{ data: patients }, { data: invoices }, { data: payments }, { data: treatmentPlans }] = await Promise.all([
     supabase.from("patients").select("id, full_name, patient_code").eq("practice_id", member.practice_id).is("archived_at", null).order("full_name"),
-    supabase.from("invoices").select("id, patient_id, source_surface_item_id, invoice_number, description, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(100),
-    supabase.from("invoice_payments").select("id, invoice_id, amount_paise, method, reference, received_at").eq("practice_id", member.practice_id).order("received_at", { ascending: false }).limit(300)
+    supabase.from("invoices").select("id, patient_id, source_surface_item_id, invoice_number, description, items_json, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(100),
+    supabase.from("invoice_payments").select("id, invoice_id, amount_paise, method, reference, received_at").eq("practice_id", member.practice_id).order("received_at", { ascending: false }).limit(300),
+    supabase.from("treatment_plans").select("id, patient_id, title, procedure_name, fdi_code, unit_fee_paise, gst_bps, status").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(500)
   ]);
   const invoiceIds = (invoices ?? []).map(invoice => invoice.id);
   const chartContextResult = invoiceIds.length
@@ -65,7 +304,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const totalCollected = (invoices ?? []).reduce((sum, i) => sum + i.paid_paise, 0);
 
   return <main className="patients-shell">
-    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p><p className="patients-subtitle">Active clinic workspace</p></div><span className="patients-count">{invoices?.length ?? 0} invoices</span></header>
+    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p><p className="patients-subtitle">Active clinic workspace</p></div><span className="patients-count">{(invoices ?? []).filter(invoice => invoice.status !== "VOID" && invoice.total_paise > invoice.paid_paise).length} outstanding bills</span></header>
     {params.created && <div className="patients-success" role="status">Invoice issued successfully.</div>}
     {params.payment && <div className="patients-success" role="status">Payment recorded and invoice balance updated.</div>}
     {params.duplicate && <div className="patients-success" role="status">An invoice has already been created for this completed FDI chart item. Check the invoice list below.</div>}
@@ -74,25 +313,19 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <article className="stat-card"><div className="stat-top"><span>Outstanding balance</span></div><div className="stat-value">{money(totalOutstanding)}</div><div className="stat-foot">Excludes void invoices</div></article>
       <article className="stat-card"><div className="stat-top"><span>Invoices</span></div><div className="stat-value">{invoices?.length ?? 0}</div><div className="stat-foot">Latest 100 clinic invoices</div></article>
     </div>
-    {canManage && <section className="patients-card"><div className="patients-card-head"><div><h2>Create invoice</h2><p>Issue an invoice to an existing patient. Amounts are stored in paise.</p>{params.source && <p className="patients-success">Prefilled from a completed FDI chart procedure. Confirm the amount before issuing.</p>}</div></div>
-      <form action={createInvoice} className="patient-form"><input type="hidden" name="practice_id" value={member.practice_id}/>
-        <input type="hidden" name="source_surface_item_id" value={prefilledPatientId ? (params.source ?? "") : ""}/>
-        <div><label>Patient *</label><select name="patient_id" required defaultValue={prefilledPatientId ?? ""}><option value="" disabled>Select patient</option>{(patients ?? []).map(p => <option key={p.id} value={p.id}>{p.full_name} · {p.patient_code ?? "No code"}</option>)}</select></div>
-        <div><label>Invoice description *</label><input name="description" maxLength={300} defaultValue={params.description ?? ""} placeholder="e.g. Root canal treatment – tooth 46" required/></div>
-        <div><label>Amount before GST (₹) *</label><input name="subtotal_rupees" inputMode="decimal" placeholder="e.g. 5000.00" required/></div>
-        <div><label>GST (%)</label><input name="gst_percent" type="number" min="0" max="28" step="0.01" defaultValue="0" required/></div>
-        <div><label>Due date</label><input name="due_date" type="date" min={todayIndia()}/></div>
-        <div className="patient-wide"><button className="patient-submit" type="submit">Create and issue invoice</button></div>
-      </form>
-    </section>}
-    <section className="patients-card"><div className="patients-card-head"><div><h2>Clinic invoices</h2><p>Latest 100 invoices · Receipts are recorded separately and cannot be edited here.</p></div></div>
-      {(invoices ?? []).length ? <div className="clinical-note-list">{(invoices ?? []).map(invoice => {
+    {canManage && <InvoiceComposer practiceId={member.practice_id} patients={(patients ?? []).map(p => ({ id: p.id, full_name: p.full_name, patient_code: p.patient_code }))} plans={(treatmentPlans ?? []).map(p => ({ id: p.id, patient_id: p.patient_id, title: p.title, procedure_name: p.procedure_name, fdi_code: p.fdi_code, unit_fee_paise: p.unit_fee_paise, gst_bps: p.gst_bps, status: p.status }))} prefilledPatientId={prefilledPatientId} sourceSurfaceItemId={prefilledPatientId ? (params.source ?? "") : ""} initialDescription={params.description} dueDateMin={todayIndia()}/>}
+    <section className="patients-card"><div className="patients-card-head"><div><h2>Outstanding Bills</h2><p>Only unpaid and partially paid invoices appear here. Completed invoices are available in Invoice History.</p></div></div>
+      {(invoices ?? []).some(invoice => invoice.status !== "VOID" && invoice.total_paise > invoice.paid_paise) ? <div className="clinical-note-list">{(invoices ?? []).filter(invoice => invoice.status !== "VOID" && invoice.total_paise > invoice.paid_paise).map(invoice => {
         const outstanding = invoice.total_paise - invoice.paid_paise;
         const invoicePayments = paymentsByInvoice.get(invoice.id) ?? [];
-        return <article className="clinical-note" key={invoice.id}>
+        const invoiceItems = Array.isArray(invoice.items_json) ? invoice.items_json as Array<{description:string;amount_paise:number}> : [];
+        const patientName = patientNames.get(invoice.patient_id) ?? "Patient record";
+        const patientColor = patientTabColor(invoice.patient_id);
+        return <article className="clinical-note" key={invoice.id} style={{ borderLeft: `6px solid ${patientColor.border}`, backgroundColor: patientColor.background }}>
           <div><strong>{invoice.invoice_number}</strong><span>{statusLabels[invoice.status] ?? invoice.status}</span></div>
-          <p><b>Patient:</b> {patientNames.get(invoice.patient_id) ?? "Patient record"} · <b>Issued:</b> {invoice.issue_date}</p>
+          <p><b>Patient:</b> <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: "999px", backgroundColor: patientColor.border, color: "#FFFFFF", fontWeight: 700 }}>{patientName}</span> · <b>Issued:</b> {invoice.issue_date}</p>
           <p><b>Description:</b> {invoice.description}</p>
+          {invoiceItems.length > 0 && <div className="billing-receipts"><b>Invoice items</b>{invoiceItems.map((item, index) => <p key={index}>{item.description} · {money(item.amount_paise)}</p>)}</div>}
           {invoice.source_surface_item_id && (() => {
             const context = chartContextByInvoice.get(invoice.id);
             if (!context) return <p><b>Clinical source:</b> Linked FDI chart details unavailable — verify the original chart record.</p>;
@@ -104,6 +337,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           })()}
           <p><b>Subtotal:</b> {money(invoice.subtotal_paise)} · <b>GST:</b> {money(invoice.tax_paise)} · <b>Total:</b> {money(invoice.total_paise)}</p>
           <p><b>Paid:</b> {money(invoice.paid_paise)} · <b>Balance:</b> {money(outstanding)}{invoice.due_date ? ` · Due: ${invoice.due_date}` : ""}</p>
+          <InvoiceDocumentActions clinicName="POCKETDENTAL PRO" patientName={patientNames.get(invoice.patient_id) ?? "Patient"} invoiceNumber={invoice.invoice_number} issueDate={invoice.issue_date} description={invoice.description} items={(Array.isArray(invoice.items_json) ? invoice.items_json : []).map((item: {description:string;amount_paise:number}) => ({description:item.description,amountPaise:item.amount_paise}))} subtotalPaise={invoice.subtotal_paise} taxPaise={invoice.tax_paise} totalPaise={invoice.total_paise} paidPaise={invoice.paid_paise} dueDate={invoice.due_date}/>
+          <p className="billing-developer-credit">Developer: <b>SVANAM SOFTS</b> · <a href="https://www.svanamsofts.com" target="_blank" rel="noreferrer">www.svanamsofts.com</a></p>
           {invoicePayments.length > 0 && <div className="billing-receipts"><b>Receipts</b>{invoicePayments.map(payment => <p key={payment.id}>{money(payment.amount_paise)} · {payment.method.replaceAll("_", " ")} · {new Date(payment.received_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}{payment.reference ? ` · Ref: ${payment.reference}` : ""}</p>)}</div>}
           {canManage && outstanding > 0 && invoice.status !== "VOID" && <form action={recordInvoicePayment} className="billing-payment-form"><input type="hidden" name="practice_id" value={member.practice_id}/>
             <input type="hidden" name="invoice_id" value={invoice.id}/>
@@ -113,8 +348,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <button className="patient-submit" type="submit">Record payment</button>
           </form>}
         </article>;
-      })}</div> : <p className="patient-empty">No invoices yet. Create the first invoice above.</p>}
+      })}</div> : <p className="patient-empty">No outstanding bills. All issued invoices are fully paid.</p>}
     </section>
+    <InvoiceHistory invoices={(invoices ?? []).filter(invoice => invoice.status === "PAID" || (invoice.total_paise > 0 && invoice.paid_paise >= invoice.total_paise)).map(invoice => ({ id: invoice.id, issueDate: invoice.issue_date, amountPaidPaise: invoice.paid_paise }))} />
     <p className="patients-footnote">This module records clinic invoices and receipts; it is not a GST-compliant tax invoice generator. Confirm GST applicability, invoice numbering, tax treatment and required invoice particulars with your accountant before issuing real patient invoices.</p>
   </main>;
 }
