@@ -7,12 +7,13 @@ import FdiSurfaceChart from "./fdi-surface-chart";
 import PatientRadiographs from "./radiographs";
 import FdiChartComparison from "./fdi-chart-comparison";
 import ExaminationTitleField from "../../components/ExaminationTitleField";
+import ClinicalNoteField from "./ClinicalNoteField";
 import PrescriptionBuilder from "./prescription-builder";
 import PrescriptionHistory from "./prescription-history";
 import ClinicalWorkspaceHelp from "./clinical-workspace-help";
 
 
-export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string;prescription?:string}>}) {
+export default async function PatientWorkspace({ params, searchParams }: {params:Promise<{id:string}>;searchParams:Promise<{note?:string;surface?:string;rvg?:string;rvgTooth?:string;session?:string;prescription?:string;savedToothChart?:string;selectedTeeth?:string;selectedDentition?:string;selectedSurface?:string}>}) {
   const {id} = await params;
   const query = await searchParams;
   const supabase = await createClient();
@@ -220,7 +221,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
       <div className="patient-chart-rvg-layout">
         <section id="cw-fdi-chart" className="patient-chart-rvg-pane">
           <div className="patients-card-head"><div><h3>Surface-level findings and treatment status</h3><p>FDI notation · Multi-tooth selection · Existing, planned and completed records.</p></div></div>
-          {activeSession ? <FdiSurfaceChart patientId={id} sessionId={activeSession.id} sessionStatus={activeSession.status} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} radiographs={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill} initialToothFilter={query.rvgTooth??""}/> : <p className="patient-empty">Create a dated examination to display the FDI chart.</p>}
+          {query.savedToothChart==="1"&&<p className="fdi-save-confirmation" role="status">Dental chart saved successfully. Your selected tooth selection has been restored.</p>}{activeSession ? <FdiSurfaceChart patientId={id} sessionId={activeSession.id} sessionStatus={activeSession.status} items={(surfaceItems ?? []).map(item=>({...item,notes:item.notes??""}))} radiographs={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canEdit={canEditChart} canBill={canBill} initialToothFilter={query.rvgTooth??""} initialSelectedTeeth={query.selectedTeeth??""} initialSelectedDentition={query.selectedDentition??""} initialSelectedSurface={query.selectedSurface??""}/> : <p className="patient-empty">Create a dated examination to display the FDI chart.</p>}
         </section>
         <section className="patient-chart-rvg-pane" id="rvg-images">
           <div className="patients-card-head"><div><h3>RVG and dental imaging</h3><p>Same-patient private X-rays · FDI tooth tagging · Image adjustments.</p></div></div>
