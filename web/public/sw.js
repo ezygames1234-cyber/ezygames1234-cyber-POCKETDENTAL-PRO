@@ -1,4 +1,4 @@
-const CACHE_NAME = "pocketdental-static-v1";
+const CACHE_NAME = "pocketdental-static-v2";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -7,7 +7,7 @@ self.addEventListener("install", () => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key.startsWith("pocketdental-") && key !== CACHE_NAME).map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
