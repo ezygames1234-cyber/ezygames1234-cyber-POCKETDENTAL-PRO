@@ -1,3 +1,7 @@
+## 2026-12-26 — Correct billing pagination page parsing
+- Correct the page-number matcher so numeric query values such as `?page=2` are parsed as page numbers.
+- Clarify that an empty outstanding-bills section refers only to the currently displayed invoice page.
+
 ## 2026-12-26 — Complete billing totals and paginated invoice history
 - Replace the misleading latest-100/latest-300 billing calculations with exact clinic-wide invoice totals from an authorization-checked database function.
 - Paginate invoice review in pages of 20 and load all receipts for the invoices shown on the current page, avoiding a global 300-receipt cutoff.
