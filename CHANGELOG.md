@@ -1,3 +1,10 @@
+## 2026-12-26 — Complete billing totals and paginated invoice history
+- Replace the misleading latest-100/latest-300 billing calculations with exact clinic-wide invoice totals from an authorization-checked database function.
+- Paginate invoice review in pages of 20 and load all receipts for the invoices shown on the current page, avoiding a global 300-receipt cutoff.
+- Show exact clinic invoice count and outstanding-bill count; retain clinic RLS and payment write restrictions.
+- Add migration `0058_billing_summary_rpc.sql`; apply it to Supabase before testing the updated Billing page.
+- No existing invoice/payment records are changed; no native Android/Firebase or production deployment changes.
+
 ## 2026-12-26 — Enforce appointment status lifecycle
 - Add migration `0057_validate_appointment_status_transitions.sql` to enforce valid appointment status changes in PostgreSQL, including direct authenticated updates.
 - Allow Scheduled → Arrived / No show / Cancelled; Arrived → In treatment / No show / Cancelled; and In treatment → Completed.
