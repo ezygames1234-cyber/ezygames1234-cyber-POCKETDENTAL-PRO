@@ -1,3 +1,7 @@
+## 2026-12-26 — CI build validation
+- Extended unified web/PWA CI beyond TypeScript checking to run the same OpenNext Cloudflare Worker build command used by staging deployment.
+- Build validation uses non-secret placeholder public Supabase settings; it does not connect to or modify any clinic database, and it does not deploy.
+
 ## 2026-12-26 — PWA icon compatibility and cache isolation
 - Added generated 512px app and 180px Apple touch PNG icon routes using Next.js metadata file conventions.
 - Marked the manifest icon as maskable for supported Android launchers.
