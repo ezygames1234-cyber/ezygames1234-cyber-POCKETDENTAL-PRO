@@ -90,14 +90,14 @@ export async function createInvoice(formData: FormData) {
     source_surface_item_id: sourceSurfaceItemId || null,
     ...(itemsRaw ? { items_json: invoiceItems } : {})
   }).select("id").single();
-  if (error?.code === "23505" && sourceSurfaceItemId) redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&duplicate=1`);
+  if (error?.code === "23505" && sourceSurfaceItemId) redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&patient=${encodeURIComponent(patientId)}&duplicate=1`);
   if (error || !invoice) throw new Error("Invoice could not be saved. " + (error?.message ?? ""));
   await supabase.from("audit_logs").insert({
     practice_id: member.practice_id, actor_user_id: user.id, action: "invoice_created",
     entity_type: "invoice", entity_id: invoice.id, details: { invoice_number: invoiceNumber, total_paise: subtotal + Math.round(subtotal * gst / 100) }
   });
   revalidatePath("/billing");
-  redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&created=1`);
+  redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&patient=${encodeURIComponent(patientId)}&created=1`);
 }
 
 export async function recordInvoicePayment(formData: FormData) {
@@ -111,7 +111,7 @@ export async function recordInvoicePayment(formData: FormData) {
     throw new Error("Check the payment details and try again.");
   }
   const { data: invoice, error: invoiceError } = await supabase.from("invoices")
-    .select("id, total_paise, paid_paise, status").eq("id", invoiceId).eq("practice_id", member.practice_id).maybeSingle();
+    .select("id, patient_id, total_paise, paid_paise, status").eq("id", invoiceId).eq("practice_id", member.practice_id).maybeSingle();
   if (invoiceError || !invoice) throw new Error("Invoice was not found in this clinic.");
   if (invoice.status === "VOID" || amount > invoice.total_paise - invoice.paid_paise) {
     throw new Error("Payment exceeds the current outstanding balance or the invoice is void. Refresh and retry.");
@@ -126,5 +126,5 @@ export async function recordInvoicePayment(formData: FormData) {
     entity_type: "invoice", entity_id: invoiceId, details: { payment_id: payment.id, amount_paise: amount, method }
   });
   revalidatePath("/billing");
-  redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&payment=1`);
+  redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&patient=${encodeURIComponent(invoice.patient_id)}&payment=1`);
 }
