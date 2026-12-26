@@ -1,3 +1,10 @@
+## 2026-12-26 — Enforce appointment status lifecycle
+- Add migration `0057_validate_appointment_status_transitions.sql` to enforce valid appointment status changes in PostgreSQL, including direct authenticated updates.
+- Allow Scheduled → Arrived / No show / Cancelled; Arrived → In treatment / No show / Cancelled; and In treatment → Completed.
+- Permit same-status updates while preventing terminal statuses (Completed, No show, Cancelled) from being reopened or changed.
+- Keep existing clinic-role permissions and appointment overlap protections unchanged; existing appointment rows are not rewritten.
+- Apply this migration to Supabase before testing the updated appointment workflow.
+
 ## 2026-12-26 — Enforce appointment dentist membership
 - Validate every assigned dentist against an active `dentist` membership in the appointment's clinic at the database boundary, including direct inserts and reassignment updates.
 - Add migration `0056_validate_appointment_dentist_membership.sql`; unassigned appointments remain allowed and existing appointment rows are not rewritten.
