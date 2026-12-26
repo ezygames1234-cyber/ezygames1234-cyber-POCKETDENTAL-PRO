@@ -8,6 +8,21 @@ import InvoiceDocumentActions from "./invoice-document-actions";
 import InvoiceHistory from "./invoice-history";
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
+const patientTabPalette = [
+  { background: "#E0F2FE", border: "#0284C7", text: "#075985" },
+  { background: "#FCE7F3", border: "#DB2777", text: "#9D174D" },
+  { background: "#DCFCE7", border: "#16A34A", text: "#166534" },
+  { background: "#FEF3C7", border: "#D97706", text: "#92400E" },
+  { background: "#EDE9FE", border: "#7C3AED", text: "#5B21B6" },
+  { background: "#FFE4E6", border: "#E11D48", text: "#9F1239" },
+  { background: "#CCFBF1", border: "#0D9488", text: "#115E59" },
+  { background: "#E2E8F0", border: "#64748B", text: "#334155" }
+];
+const patientTabColor = (patientId: string) => {
+  let hash = 0;
+  for (let index = 0; index < patientId.length; index++) hash = (hash * 31 + patientId.charCodeAt(index)) >>> 0;
+  return patientTabPalette[hash % patientTabPalette.length];
+};
 const statusLabels: Record<string, string> = { ISSUED: "Issued", PARTIALLY_PAID: "Partially paid", PAID: "Paid", VOID: "Void" };
 const todayIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
@@ -304,9 +319,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         const outstanding = invoice.total_paise - invoice.paid_paise;
         const invoicePayments = paymentsByInvoice.get(invoice.id) ?? [];
         const invoiceItems = Array.isArray(invoice.items_json) ? invoice.items_json as Array<{description:string;amount_paise:number}> : [];
-        return <article className="clinical-note" key={invoice.id}>
+        const patientName = patientNames.get(invoice.patient_id) ?? "Patient record";
+        const patientColor = patientTabColor(invoice.patient_id);
+        return <article className="clinical-note" key={invoice.id} style={{ borderLeft: `6px solid ${patientColor.border}`, backgroundColor: patientColor.background }}>
           <div><strong>{invoice.invoice_number}</strong><span>{statusLabels[invoice.status] ?? invoice.status}</span></div>
-          <p><b>Patient:</b> {patientNames.get(invoice.patient_id) ?? "Patient record"} · <b>Issued:</b> {invoice.issue_date}</p>
+          <p><b>Patient:</b> <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: "999px", backgroundColor: patientColor.border, color: "#FFFFFF", fontWeight: 700 }}>{patientName}</span> · <b>Issued:</b> {invoice.issue_date}</p>
           <p><b>Description:</b> {invoice.description}</p>
           {invoiceItems.length > 0 && <div className="billing-receipts"><b>Invoice items</b>{invoiceItems.map((item, index) => <p key={index}>{item.description} · {money(item.amount_paise)}</p>)}</div>}
           {invoice.source_surface_item_id && (() => {
