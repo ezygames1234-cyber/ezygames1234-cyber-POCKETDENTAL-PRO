@@ -723,3 +723,35 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 .pd-guide-page p,.pd-guide-page li{font-size:13px;line-height:1.7}
 .pd-guide-page footer{margin-top:28px;border-top:1px solid #e2e8f0;padding-top:14px;color:#64748b;font-size:11px}
 @media print{body{background:#fff!important}.pd-guide-page{max-width:none;padding:0 8mm;color:#111}.pd-guide-actions{display:none}.pd-guide-page h1,.pd-guide-page h2,.pd-guide-page h3{break-after:avoid}.pd-guide-page article,.pd-guide-page section{break-inside:avoid}.pd-guide-page footer{position:static}}
+
+/* Mobile-first FDI chart controls and touch targets. */
+.fdi-save-confirmation{margin:0;padding:11px 13px;border:1px solid #b8dfca;border-radius:9px;background:#effaf3;color:#216344;font-size:13px;font-weight:700}
+@media(max-width:760px){
+  .fdi-surface-workspace{gap:13px;min-width:0}
+  .fdi-chart-toolbar{display:grid;grid-template-columns:1fr;gap:11px}
+  .fdi-chart-toolbar p{font-size:13px;line-height:1.55}
+  .fdi-view-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  .fdi-view-switch button{min-height:44px;font-size:13px;padding:9px 7px}
+  .fdi-status-legend{gap:9px;font-size:11px}
+  .fdi-arch{padding:10px 8px;overflow:hidden}
+  .fdi-tooth-grid,.fdi-tooth-grid[data-count="10"]{grid-template-columns:repeat(8,minmax(42px,1fr));gap:7px;overflow-x:auto;padding:3px 2px 8px;overscroll-behavior-x:contain}
+  .fdi-tooth{min-height:104px;padding:7px 3px;gap:5px}
+  .fdi-tooth b{font-size:12px}
+  .fdi-tooth svg{width:44px;height:50px;touch-action:manipulation}
+  .fdi-tooth polygon{stroke-width:1.5}
+  .fdi-tooth small{font-size:9px;line-height:1.25;text-align:center}
+  .fdi-whole-tooth{min-height:36px;padding:7px 5px;font-size:10px;touch-action:manipulation}
+  .fdi-selection-summary{align-items:stretch;flex-wrap:wrap;gap:9px;font-size:13px;padding:10px;border-radius:9px;background:#f5f8fb}
+  .fdi-selection-summary>span{width:100%}
+  .fdi-selection-summary button,.fdi-selection-summary a{min-height:42px;display:inline-flex;align-items:center;padding:8px 10px;font-size:12px}
+  .fdi-entry-form{grid-template-columns:1fr;gap:13px;padding:13px}
+  .fdi-entry-form label{font-size:13px;gap:7px}
+  .fdi-entry-form select,.fdi-entry-form textarea{min-height:46px;padding:11px;font-size:16px}
+  .fdi-entry-form textarea{min-height:88px}
+  .fdi-entry-form .patient-submit{width:100%;min-height:48px;font-size:14px}
+  .fdi-selected-findings ul{padding-left:18px}
+  .fdi-selected-findings li{padding:9px 0;line-height:1.45}
+  .fdi-history-list article{gap:8px;padding:12px;font-size:12px}
+  .fdi-history-list article>button,.fdi-history-list article>a{min-height:40px;display:inline-flex;align-items:center}
+}
+@media(max-width:390px){.fdi-tooth-grid,.fdi-tooth-grid[data-count="10"]{grid-template-columns:repeat(8,minmax(40px,1fr));gap:6px}.fdi-tooth svg{width:42px;height:48px}.fdi-view-switch button{font-size:12px}}
