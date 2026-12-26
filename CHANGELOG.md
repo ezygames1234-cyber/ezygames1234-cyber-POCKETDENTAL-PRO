@@ -1,3 +1,8 @@
+## 2026-12-26 — Return to the originating Clinical Workspace after treatment estimates
+- Preserve the selected patient ID when a treatment estimate is saved or a duplicate submission is detected.
+- Make the Treatment Plans “Back to workspace” link return to that patient’s Clinical Workspace when the patient belongs to the active clinic; retain the dashboard fallback for plans opened without a patient context.
+- Keep treatment-plan records, consent handling, and Android/Firebase code unchanged.
+
 ## 2026-12-26 — FDI selected-tooth actions without mandatory X-rays
 - Added immediate patient-explanation and treatment-estimate actions for a single selected FDI tooth, available before the finding is saved.
 - Carried the selected tooth, surface, and mapped procedure into Treatment Plans; saved chart records retain their existing source-linked estimate action.
