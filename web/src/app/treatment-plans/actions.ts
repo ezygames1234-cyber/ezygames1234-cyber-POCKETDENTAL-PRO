@@ -30,10 +30,13 @@ export async function createTreatmentPlan(fd:FormData){
   const {data:source,error:sourceError}=await supabase.from("tooth_surface_items").select("id,patient_id,fdi_code,lifecycle_state").eq("id",sourceSurfaceItemId).eq("practice_id",member.practice_id).eq("patient_id",patientId).maybeSingle();
   if(sourceError||!source||source.lifecycle_state!=="PLANNED"||source.fdi_code!==fdi)throw new Error("The linked FDI chart entry is not a planned finding for this patient.");
  }
- const signedAt=consent?new Date().toISOString():null;
- const {data:plan,error}=await supabase.from("treatment_plans").insert({practice_id:member.practice_id,branch_id:patient.branch_id,patient_id:patientId,doctor_name:doctor,title,fdi_code:fdi,procedure_name:procedure,unit_fee_paise:fee,gst_bps:Math.round(gst*100),sittings_planned:planned,sittings_completed:0,status:consent?"ACTIVE":"PROPOSED",consent_signed_by:consent,consent_signed_at:signedAt,created_by:user.id,submission_key:submissionKey,source_surface_item_id:sourceSurfaceItemId||null}).select("id").single();
+ const {data:plan,error}=await supabase.from("treatment_plans").insert({practice_id:member.practice_id,branch_id:patient.branch_id,patient_id:patientId,doctor_name:doctor,title,fdi_code:fdi,procedure_name:procedure,unit_fee_paise:fee,gst_bps:Math.round(gst*100),sittings_planned:planned,sittings_completed:0,status:"PROPOSED",consent_signed_by:"",consent_signed_at:null,created_by:user.id,submission_key:submissionKey,source_surface_item_id:sourceSurfaceItemId||null}).select("id").single();
  if(error?.code==="23505")redirect("/treatment-plans?duplicate=1&patient="+encodeURIComponent(patientId));
  if(error)throw new Error("Could not save treatment plan: "+error.message);
+ if(consent){
+  const {error:activationError}=await supabase.rpc("transition_treatment_plan",{target_plan_id:plan.id,transition_action:"activate",consent_signer:consent});
+  if(activationError)throw new Error("Treatment plan was saved as proposed, but consent activation failed: "+activationError.message);
+ }
  await supabase.from("audit_logs").insert({practice_id:member.practice_id,actor_user_id:user.id,action:"treatment_plan_created",entity_type:"treatment_plan",entity_id:plan.id,details:{patient_id:patientId,status:consent?"ACTIVE":"PROPOSED"}});
  revalidatePath("/treatment-plans");redirect("/treatment-plans?created=1&patient="+encodeURIComponent(patientId));
 }
