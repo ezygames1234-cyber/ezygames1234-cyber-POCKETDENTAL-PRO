@@ -1,3 +1,9 @@
+## 2026-12-26 — Unified web/PWA integration
+- Integrated the web/PWA FDI chart selection-restoration fix from the 3D feature branch while preserving the prescription-builder branch's patient workspace and prescription workflows.
+- Added a visible save confirmation and pending state for dental chart saves, plus mobile-friendly FDI chart touch targets and layout.
+- Added editable Indian dental-practice phrase suggestions for Subjective, Objective, Assessment and Plan clinical note fields; free typing and manual editing remain available.
+- Kept clinical notes append-only and unsigned on save. No native Android, Firebase, Google Sign-In, Firestore, or database schema changes.
+
 - Fix global loading indicator TypeScript errors by including form operations in the operation type and explicitly typing the XMLHttpRequest async flag.
 - Add a centered global “Doctor Ji, Just Wait…” indicator tied to in-flight same-origin fetch/XHR requests and internal page navigation; show real activity state without fabricated percentage progress.
 
