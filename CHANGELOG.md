@@ -1,3 +1,9 @@
+## 2026-12-26 — Remove legacy broad clinical-record read policies
+- Add migration `0051_remove_legacy_member_read_policies.sql` to remove the original member-wide patient and appointment SELECT policies.
+- Keep the existing role-specific RLS policies as the effective authorization rules; PostgreSQL OR-combines permissive policies, so leaving the older policies in place would bypass those role restrictions.
+- This migration is additive and safe for an already-migrated database; apply it to the target Supabase project before onboarding doctors with real patient records.
+- No application data, Android/Firebase code, or deployment configuration changed.
+
 ## 2026-12-26 — Preserve patient context and align licence access checks
 - Preserve the originating patient when consent is recorded or treatment sittings are advanced, and return Billing to the originating patient workspace after invoice creation, duplicate detection or payment recording.
 - Validate the Billing return patient against the authenticated active clinic before showing a patient-specific Back to workspace link; keep the dashboard fallback for independently opened Billing.
