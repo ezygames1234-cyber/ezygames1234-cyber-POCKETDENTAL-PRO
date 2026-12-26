@@ -1,3 +1,5 @@
+- Add a centered global “Doctor Ji, Just Wait…” indicator tied to in-flight same-origin fetch/XHR requests and internal page navigation; show real activity state without fabricated percentage progress.
+
 - Fix staff invitation activation when Supabase omits the invitation ID from verified auth metadata: recover only one unexpired pending invitation for the exact verified email, reject ambiguous matches, and retain the database RPC's verified-email and exact-invitation checks.\n\n# POCKETDENTAL PRO — Changelog
 
 All notable application updates are recorded here. Versions follow Semantic Versioning: `MAJOR.MINOR.PATCH`.
