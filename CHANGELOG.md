@@ -1,3 +1,10 @@
+## 2026-12-26 — Validate invoice line items in the database
+- Validate every persisted invoice line item as an object with a bounded description, positive integer paise amount, and a null or UUID treatment-plan reference.
+- Require the sum of item amounts to equal the invoice subtotal and cap the number of items and total at the supported limits.
+- Preserve legacy invoices with an empty line-item array; no existing invoice or payment records are rewritten.
+- Add migration `0054_validate_invoice_line_items.sql`. Apply it to Supabase before testing the database guard.
+- No native Android/Firebase code or production deployment changes.
+
 ## 2026-12-26 — Enforce treatment-plan progress through a validated database transition
 - Revoke direct authenticated UPDATE privileges on treatment plans, including previously granted column-level update privileges.
 - Require every new treatment plan to start as PROPOSED with zero completed sittings and no consent; consent activation then runs through the same validated RPC.
