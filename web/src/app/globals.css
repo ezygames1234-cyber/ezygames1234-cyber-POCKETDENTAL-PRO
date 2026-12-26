@@ -1135,3 +1135,14 @@ html[data-theme="spectrum"] .news-region-button.india.active{background:#07856d;
 .billing-total-preview h3{margin:12px 0 0;font-size:17px}
 .patient-secondary{border:1px solid #dce3ea;border-radius:7px;padding:8px 12px;background:#fff;color:#475569;font-size:11px;font-weight:700;cursor:pointer}
 @media(max-width:640px){.billing-extra-row{grid-template-columns:1fr 1fr}.billing-extra-row>b{grid-column:1/-1}.billing-extra-row button{grid-column:1/-1;width:100%}}
+
+
+/* Global, operation-connected doctor loading overlay */
+.pd-global-loading{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(12,25,43,.34);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.pd-global-loading__panel{width:min(100%,340px);min-height:190px;padding:27px 24px 23px;border:1px solid #e8edf2;border-radius:18px;background:#fff;box-shadow:0 22px 75px rgba(13,35,59,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:11px}
+.pd-global-loading__spinner{width:43px;height:43px;border:4px solid #e5eff9;border-top-color:#087bdc;border-right-color:#087bdc;border-radius:50%;animation:pd-loading-spin .78s linear infinite}
+.pd-global-loading__panel strong{font:800 17px Manrope,'DM Sans',sans-serif;color:#172b45;letter-spacing:-.25px}
+.pd-global-loading__message{font-size:12px;color:#53657a;line-height:1.5}
+.pd-global-loading__sub{font-size:10px;color:#97a3b1}
+@keyframes pd-loading-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.pd-global-loading__spinner{animation-duration:2.5s}}
