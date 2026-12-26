@@ -4,6 +4,7 @@ import "./globals.css";
 import "./mobile-ux.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import ScrollStability from "@/components/scroll-stability";
+import GlobalOperationIndicator from "@/components/global-operation-indicator";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://pocketdental-pro-preview.ezygames1234.workers.dev";
 
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Suspense fallback={null}>
             <ScrollStability />
           </Suspense>
+          <GlobalOperationIndicator />
           {children}
         </ThemeProvider>
       </body>
