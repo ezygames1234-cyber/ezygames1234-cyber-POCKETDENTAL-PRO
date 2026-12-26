@@ -77,7 +77,12 @@ end;
 $$;
 
 revoke all on function public.invoice_items_are_valid(jsonb,bigint)
-from public, anon, authenticated;
+from public, anon;
+
+-- CHECK constraints execute as the inserting role, so authenticated needs EXECUTE.
+-- The function is immutable and only validates its supplied JSON/amount values.
+grant execute on function public.invoice_items_are_valid(jsonb,bigint)
+to authenticated;
 
 alter table public.invoices
   drop constraint if exists invoices_items_json_array;
