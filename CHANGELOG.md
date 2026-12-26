@@ -1,3 +1,9 @@
+## 2026-12-26 — FDI selected-tooth actions without mandatory X-rays
+- Added immediate patient-explanation and treatment-estimate actions for a single selected FDI tooth, available before the finding is saved.
+- Carried the selected tooth, surface, and mapped procedure into Treatment Plans; saved chart records retain their existing source-linked estimate action.
+- Made X-rays explicitly optional in the patient explanation. The tooth illustration and clinical explanation remain available when no radiograph is attached.
+- Added mobile-first, full-width touch targets for the selected-tooth actions. No Android, Firebase, authentication, database schema, or patient-record storage changes.
+
 ## 2026-12-26 — Cloudflare metadata icon runtime compatibility
 - Removed explicit Edge Runtime declarations from the generated app and Apple metadata icon routes so OpenNext can bundle them with the default server runtime.
 - Preserves the generated 512px app icon and 180px Apple touch icon; no clinical data, auth, database, or Android code changed.
