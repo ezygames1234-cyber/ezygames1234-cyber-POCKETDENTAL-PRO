@@ -7,6 +7,8 @@ All notable application updates are recorded here. Versions follow Semantic Vers
 
 ## [Unreleased]
 
+- Add a Clinical Workspace first-visit walkthrough and floating Help menu covering patient overview, dated examinations, copy-forward and signing, FDI tooth/surface findings, RVG uploads, comparisons, chart history, prescriptions and clinical notes; add a printable step-by-step guide at `/guides/clinical-workspace`.
+
 - Show only unpaid and partially paid invoices in the main Billing screen; move fully paid invoices into a collapsible Invoice History that displays only invoice date and amount paid.
 
 - Add grouped dropdown presets for common Indian dental-clinic additional invoice charges, including consultation, imaging, preventive care, restorations, endodontics, prosthetics, surgery, orthodontics, implants, paediatric services, materials and laboratory fees; retain a custom-charge option with editable amounts.
