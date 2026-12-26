@@ -187,7 +187,7 @@ export async function saveToothSurfaceItem(formData: FormData) {
     });
   }
   revalidatePath("/patients/" + patientId);
-  redirect("/patients/" + patientId + "?session=" + sessionId + "&surface=1");
+  redirect("/patients/" + patientId + "?session=" + sessionId + "&surface=1&savedToothChart=1&selectedTeeth=" + encodeURIComponent(toothCodes.join(",")) + "&selectedDentition=" + dentition + "&selectedSurface=" + surface);
 }
 
 
