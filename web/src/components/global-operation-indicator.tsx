@@ -15,7 +15,9 @@ export default function GlobalOperationIndicator() {
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastPathRef = useRef(pathname);\n  const visibleRef = useRef(false);\n  visibleRef.current = visible;
+  const lastPathRef = useRef(pathname);
+  const visibleRef = useRef(false);
+  visibleRef.current = visible;
 
   useEffect(() => {
     const clearTimers = () => {
