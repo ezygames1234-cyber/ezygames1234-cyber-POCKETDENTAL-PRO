@@ -227,7 +227,7 @@ export default async function PatientWorkspace({ params, searchParams }: {params
           <PatientRadiographs key={query.rvgTooth??"all"} patientId={id} items={signedRadiographs.filter((item): item is NonNullable<typeof item> => item !== null).map(item=>({...item,notes:item.notes??""}))} canUpload={canUploadRadiographs} initialToothFilter={query.rvgTooth??""} activeSessionId={activeSession?.status==="OPEN"?activeSession.id:""}/>
         </section>
       </div>
-      {activeSession&&<FdiChartComparison current={activeSession} previous={previousSession} currentItems={surfaceItems} previousItems={previousSurfaceItems} currentRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===activeSession.id)} previousRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===previousSession?.id)}/>}
+      <div id="cw-comparison">{activeSession&&<FdiChartComparison current={activeSession} previous={previousSession} currentItems={surfaceItems} previousItems={previousSurfaceItems} currentRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===activeSession.id)} previousRadiographs={signedRadiographs.filter(item=>item?.tooth_chart_session_id===previousSession?.id)}/>}</div>
       <div id="cw-chart-history" className="fdi-history"><h4>FDI chart change history · all examinations</h4>
         <p className="patients-footnote">Patient-wide audit history. Each event identifies its dated examination; the chart and comparison above show only the selected examination.</p>
         {(chartEvents??[]).length?<div className="fdi-history-list">{(chartEvents??[]).map(event=>{ const owningSession=chartSessionById.get(event.session_id); return <article key={event.id}>
