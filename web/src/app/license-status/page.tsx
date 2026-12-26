@@ -2,6 +2,17 @@ import { redirect } from "next/navigation";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
+function licenceIsActive(licence: { status: string; starts_at: string | null; expires_at: string | null; access_until: string | null } | undefined, now: number) {
+  if (!licence || licence.status !== "active") return false;
+  const accessUntil = licence.access_until ? new Date(licence.access_until).getTime() : Number.NaN;
+  const carriedAccess = Number.isFinite(accessUntil) && accessUntil > now;
+  const start = licence.starts_at ? new Date(licence.starts_at).getTime() : Number.NaN;
+  const expiry = licence.expires_at ? new Date(licence.expires_at).getTime() : Number.NaN;
+  const startAllowed = !licence.starts_at || (Number.isFinite(start) && start <= now) || carriedAccess;
+  const expiryAllowed = !licence.expires_at || (Number.isFinite(expiry) && expiry > now) || carriedAccess;
+  return startAllowed && expiryAllowed;
+}
+
 function dateLabel(value: string | null) {
   if (!value) return "No expiry date";
   const date = new Date(value);
@@ -62,7 +73,7 @@ export default async function LicenceStatusPage() {
   const ids = memberships.map(row => row.practice_id);
   const [practiceResult, licenceResult] = await Promise.all([
     admin.from("practices").select("id, name").in("id", ids),
-    admin.from("practice_licenses").select("practice_id, status, plan_months, expires_at").in("practice_id", ids)
+    admin.from("practice_licenses").select("practice_id, status, plan_months, starts_at, expires_at, access_until").in("practice_id", ids)
   ]);
   logQueryError("practices", practiceResult.error);
   logQueryError("practice_licenses", licenceResult.error);
@@ -82,8 +93,8 @@ export default async function LicenceStatusPage() {
     memberActive: member.is_active,
     licence: licenceByPractice.get(member.practice_id)
   }));
-  const hasActive = rows.some(row => row.memberActive && row.licence?.status === "active" &&
-    (!row.licence.expires_at || new Date(row.licence.expires_at).getTime() > Date.now()));
+  const now = Date.now();
+  const hasActive = rows.some(row => row.memberActive && licenceIsActive(row.licence, now));
   console.info("[license-status] stage=access_decision", { hasActiveLicence: hasActive, membershipCount: rows.length });
   if (hasActive) redirect("/");
 
@@ -93,11 +104,16 @@ export default async function LicenceStatusPage() {
     <h1>Clinic licence expired or suspended</h1>
     <p className="auth-intro">Your sign-in is valid, but the clinics linked to this account do not currently have an active licence. Clinical and business workspace access is paused. Your clinic records have not been deleted.</p>
     <div className="setup-details">{rows.map((row, index) => {
-      const expired = Boolean(row.licence?.expires_at && new Date(row.licence.expires_at).getTime() <= Date.now());
-      const state = !row.memberActive ? "Membership disabled" : row.licence?.status === "suspended" ? "Suspended" : expired ? "Expired" : "Licence unavailable";
+      const licence = row.licence;
+      const startsAt = licence?.starts_at ? new Date(licence.starts_at).getTime() : Number.NaN;
+      const accessUntil = licence?.access_until ? new Date(licence.access_until).getTime() : Number.NaN;
+      const carriedAccess = Number.isFinite(accessUntil) && accessUntil > now;
+      const scheduled = Boolean(licence?.starts_at && Number.isFinite(startsAt) && startsAt > now && !carriedAccess);
+      const expired = Boolean(licence?.expires_at && Number.isFinite(new Date(licence.expires_at).getTime()) && new Date(licence.expires_at).getTime() <= now && !carriedAccess);
+      const state = !row.memberActive ? "Membership disabled" : licence?.status === "suspended" ? "Suspended" : scheduled ? "Scheduled" : expired ? "Expired" : "Licence unavailable";
       return <div key={index} style={{display:"contents"}}>
         <b>{row.practice?.name ?? "Clinic"}</b>
-        <span>{state} · {row.licence?.plan_months ? row.licence.plan_months + "-month plan" : "No term plan"} · Expires {dateLabel(row.licence?.expires_at ?? null)}</span>
+        <span>{state} · {row.licence?.plan_months ? row.licence.plan_months + "-month plan" : "No term plan"} · Starts {dateLabel(row.licence?.starts_at ?? null)} · Expires {dateLabel(row.licence?.expires_at ?? null)}{row.licence?.access_until && new Date(row.licence.access_until).getTime() > now ? " · Existing access preserved until " + dateLabel(row.licence.access_until) : ""}</span>
       </div>;
     })}</div>
     <p className="auth-intro">Contact SVANAM SOFTS to renew or restore the relevant clinic licence. Renewing one clinic does not change licences for your other clinics.</p>
