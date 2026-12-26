@@ -1,3 +1,7 @@
+## 2026-12-26 — Cloudflare metadata icon runtime compatibility
+- Removed explicit Edge Runtime declarations from the generated app and Apple metadata icon routes so OpenNext can bundle them with the default server runtime.
+- Preserves the generated 512px app icon and 180px Apple touch icon; no clinical data, auth, database, or Android code changed.
+
 ## 2026-12-26 — CI build validation
 - Extended unified web/PWA CI beyond TypeScript checking to run the same OpenNext Cloudflare Worker build command used by staging deployment.
 - Build validation uses non-secret placeholder public Supabase settings; it does not connect to or modify any clinic database, and it does not deploy.
