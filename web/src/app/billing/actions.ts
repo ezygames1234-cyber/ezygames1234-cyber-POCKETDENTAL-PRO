@@ -92,10 +92,6 @@ export async function createInvoice(formData: FormData) {
   }).select("id").single();
   if (error?.code === "23505" && sourceSurfaceItemId) redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&patient=${encodeURIComponent(patientId)}&duplicate=1`);
   if (error || !invoice) throw new Error("Invoice could not be saved. " + (error?.message ?? ""));
-  await supabase.from("audit_logs").insert({
-    practice_id: member.practice_id, actor_user_id: user.id, action: "invoice_created",
-    entity_type: "invoice", entity_id: invoice.id, details: { invoice_number: invoiceNumber, total_paise: subtotal + Math.round(subtotal * gst / 100) }
-  });
   revalidatePath("/billing");
   redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&patient=${encodeURIComponent(patientId)}&created=1`);
 }
@@ -121,10 +117,6 @@ export async function recordInvoicePayment(formData: FormData) {
     method, reference, received_by: user.id
   }).select("id").single();
   if (error || !payment) throw new Error("Payment could not be recorded: " + (error?.message ?? "Please refresh and retry."));
-  await supabase.from("audit_logs").insert({
-    practice_id: member.practice_id, actor_user_id: user.id, action: "invoice_payment_received",
-    entity_type: "invoice", entity_id: invoiceId, details: { payment_id: payment.id, amount_paise: amount, method }
-  });
   revalidatePath("/billing");
   redirect(`/billing?practice=${encodeURIComponent(member.practice_id)}&patient=${encodeURIComponent(invoice.patient_id)}&payment=1`);
 }
