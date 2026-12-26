@@ -1,3 +1,8 @@
+## 2026-12-26 — Browser-installable PWA foundation
+- Added a web app manifest, PocketDental Pro app icon, and client-side service-worker registration for the unified web/PWA branch.
+- Added a conservative service worker that caches only versioned Next.js static build assets; it does not cache pages, authentication, API responses, Supabase traffic, patient records, or form submissions.
+- Added standalone display metadata for supported mobile browsers. Offline access to live clinic workflows is intentionally not enabled because clinical data must remain server-authoritative.
+
 ## 2026-12-26 — Unified web/PWA integration
 - Made the unified web/PWA branch the sole selectable source for the staging deployment workflow and added a dedicated branch-scoped TypeScript CI workflow; no deployment was triggered.
 - Integrated the web/PWA FDI chart selection-restoration fix from the 3D feature branch while preserving the prescription-builder branch's patient workspace and prescription workflows.
