@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "POCKETDENTAL PRO",
+  "short_name": "PocketDental",
+  "description": "SVANAM SOFTS dental practice workspace",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f9fc",
+  "theme_color": "#0875e8",
+  "icons": [
+    {
+      "src": "/pocketdental-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
