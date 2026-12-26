@@ -258,7 +258,7 @@ type InvoiceChartContext = {
   examination_title: string | null;
 };
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ created?: string; payment?: string; patient?: string; description?: string; source?: string; duplicate?: string; practice?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ created?: string; payment?: string; patient?: string; description?: string; source?: string; duplicate?: string; practice?: string; page?: string }> }) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
@@ -274,13 +274,35 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     throw new Error("Patient clinic could not be verified. Please reopen billing and select the clinic.");
   }
   const prefilledPatientId = patientPractice.data ? params.patient : undefined;
-  const [{ data: patients }, { data: invoices }, { data: payments }, { data: treatmentPlans }] = await Promise.all([
+  const pageSize = 20;
+  const requestedPage = /^\\d+$/.test(params.page ?? "") ? Math.max(1, Number(params.page)) : 1;
+  const [{ data: patients }, invoiceResult, { data: treatmentPlans }, { data: billingTotals, error: totalsError }] = await Promise.all([
     supabase.from("patients").select("id, full_name, patient_code").eq("practice_id", member.practice_id).is("archived_at", null).order("full_name"),
-    supabase.from("invoices").select("id, patient_id, source_surface_item_id, invoice_number, description, items_json, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(100),
-    supabase.from("invoice_payments").select("id, invoice_id, amount_paise, method, reference, received_at").eq("practice_id", member.practice_id).order("received_at", { ascending: false }).limit(300),
-    supabase.from("treatment_plans").select("id, patient_id, title, procedure_name, fdi_code, unit_fee_paise, gst_bps, status").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(500)
+    supabase.from("invoices").select("id, patient_id, source_surface_item_id, invoice_number, description, items_json, subtotal_paise, tax_paise, total_paise, paid_paise, status, issue_date, due_date, created_at", { count: "exact" }).eq("practice_id", member.practice_id).order("created_at", { ascending: false }).range((requestedPage - 1) * pageSize, requestedPage * pageSize - 1),
+    supabase.from("treatment_plans").select("id, patient_id, title, procedure_name, fdi_code, unit_fee_paise, gst_bps, status").eq("practice_id", member.practice_id).order("created_at", { ascending: false }).limit(500),
+    supabase.rpc("get_billing_summary", { target_practice_id: member.practice_id })
   ]);
-  const invoiceIds = (invoices ?? []).map(invoice => invoice.id);
+  if (totalsError || !billingTotals) {
+    console.error("[Billing] Clinic billing summary could not be loaded", { code: totalsError?.code, message: totalsError?.message });
+    throw new Error("Clinic-wide billing totals could not be verified. Please retry.");
+  }
+  if (invoiceResult.error) {
+    console.error("[Billing] Invoice page could not be loaded", { code: invoiceResult.error.code, message: invoiceResult.error.message });
+    throw new Error("Invoice history could not be loaded. Please retry.");
+  }
+  const invoices = invoiceResult.data ?? [];
+  const invoiceCount = invoiceResult.count ?? 0;
+  const pageCount = Math.max(1, Math.ceil(invoiceCount / pageSize));
+  if (requestedPage > pageCount) redirect(`/billing?page=${pageCount}${prefilledPatientId ? `&patient=${encodeURIComponent(prefilledPatientId)}` : ""}`);
+  const currentPage = requestedPage;
+  const invoiceIds = invoices.map(invoice => invoice.id);
+  const { data: payments, error: paymentsError } = invoiceIds.length
+    ? await supabase.from("invoice_payments").select("id, invoice_id, amount_paise, method, reference, received_at").eq("practice_id", member.practice_id).in("invoice_id", invoiceIds).order("received_at", { ascending: false })
+    : { data: [], error: null };
+  if (paymentsError) {
+    console.error("[Billing] Invoice receipts could not be loaded", { code: paymentsError.code, message: paymentsError.message });
+    throw new Error("Payment receipts could not be loaded. Please retry.");
+  }
   const chartContextResult = invoiceIds.length
     ? await supabase.rpc("get_invoice_chart_context", {
         target_invoice_ids: invoiceIds,
@@ -300,21 +322,22 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const paymentsByInvoice = new Map<string, typeof payments>();
   for (const payment of payments ?? []) paymentsByInvoice.set(payment.invoice_id, [...(paymentsByInvoice.get(payment.invoice_id) ?? []), payment]);
   const canManage = ["owner", "admin", "receptionist", "accountant"].includes(member.role);
-  const totalOutstanding = (invoices ?? []).filter(i => i.status !== "VOID").reduce((sum, i) => sum + i.total_paise - i.paid_paise, 0);
-  const totalCollected = (invoices ?? []).reduce((sum, i) => sum + i.paid_paise, 0);
+  const totalOutstanding = Number(billingTotals.outstanding_paise ?? 0);
+  const totalCollected = Number(billingTotals.collected_paise ?? 0);
+  const outstandingCount = Number(billingTotals.outstanding_count ?? 0);
 
   return <main className="patients-shell">
-    <header className="patients-header"><div><Link href={prefilledPatientId ? `/patients/${prefilledPatientId}` : "/"} className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p><p className="patients-subtitle">Active clinic workspace</p></div><span className="patients-count">{(invoices ?? []).filter(invoice => invoice.status !== "VOID" && invoice.total_paise > invoice.paid_paise).length} outstanding bills</span></header>
+    <header className="patients-header"><div><Link href={prefilledPatientId ? `/patients/${prefilledPatientId}` : "/"} className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p><p className="patients-subtitle">Active clinic workspace</p></div><span className="patients-count">{outstandingCount} outstanding bills</span></header>
     {params.created && <div className="patients-success" role="status">Invoice issued successfully.</div>}
     {params.payment && <div className="patients-success" role="status">Payment recorded and invoice balance updated.</div>}
     {params.duplicate && <div className="patients-success" role="status">An invoice has already been created for this completed FDI chart item. Check the invoice list below.</div>}
     <div className="stats-grid stats-grid-three billing-stats">
-      <article className="stat-card"><div className="stat-top"><span>Collected on listed invoices</span></div><div className="stat-value">{money(totalCollected)}</div><div className="stat-foot">Recorded receipts</div></article>
-      <article className="stat-card"><div className="stat-top"><span>Outstanding balance</span></div><div className="stat-value">{money(totalOutstanding)}</div><div className="stat-foot">Excludes void invoices</div></article>
-      <article className="stat-card"><div className="stat-top"><span>Invoices</span></div><div className="stat-value">{invoices?.length ?? 0}</div><div className="stat-foot">Latest 100 clinic invoices</div></article>
+      <article className="stat-card"><div className="stat-top"><span>Total collected</span></div><div className="stat-value">{money(totalCollected)}</div><div className="stat-foot">Across all clinic invoices</div></article>
+      <article className="stat-card"><div className="stat-top"><span>Outstanding balance</span></div><div className="stat-value">{money(totalOutstanding)}</div><div className="stat-foot">All unpaid balances; excludes void invoices</div></article>
+      <article className="stat-card"><div className="stat-top"><span>Invoices</span></div><div className="stat-value">{invoiceCount}</div><div className="stat-foot">All clinic invoices</div></article>
     </div>
     {canManage && <InvoiceComposer practiceId={member.practice_id} patients={(patients ?? []).map(p => ({ id: p.id, full_name: p.full_name, patient_code: p.patient_code }))} plans={(treatmentPlans ?? []).map(p => ({ id: p.id, patient_id: p.patient_id, title: p.title, procedure_name: p.procedure_name, fdi_code: p.fdi_code, unit_fee_paise: p.unit_fee_paise, gst_bps: p.gst_bps, status: p.status }))} prefilledPatientId={prefilledPatientId} sourceSurfaceItemId={prefilledPatientId ? (params.source ?? "") : ""} initialDescription={params.description} dueDateMin={todayIndia()}/>}
-    <section className="patients-card"><div className="patients-card-head"><div><h2>Outstanding Bills</h2><p>Only unpaid and partially paid invoices appear here. Completed invoices are available in Invoice History.</p></div></div>
+    <section className="patients-card"><div className="patients-card-head"><div><h2>Outstanding Bills</h2><p>Unpaid and partially paid invoices on this page. Use the page controls below to review every clinic invoice.</p></div></div>
       {(invoices ?? []).some(invoice => invoice.status !== "VOID" && invoice.total_paise > invoice.paid_paise) ? <div className="clinical-note-list">{(invoices ?? []).filter(invoice => invoice.status !== "VOID" && invoice.total_paise > invoice.paid_paise).map(invoice => {
         const outstanding = invoice.total_paise - invoice.paid_paise;
         const invoicePayments = paymentsByInvoice.get(invoice.id) ?? [];
@@ -350,7 +373,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </article>;
       })}</div> : <p className="patient-empty">No outstanding bills. All issued invoices are fully paid.</p>}
     </section>
-    <InvoiceHistory invoices={(invoices ?? []).filter(invoice => invoice.status === "PAID" || (invoice.total_paise > 0 && invoice.paid_paise >= invoice.total_paise)).map(invoice => ({ id: invoice.id, issueDate: invoice.issue_date, amountPaidPaise: invoice.paid_paise }))} />
+    <InvoiceHistory invoices={invoices.filter(invoice => invoice.status === "PAID" || (invoice.total_paise > 0 && invoice.paid_paise >= invoice.total_paise)).map(invoice => ({ id: invoice.id, issueDate: invoice.issue_date, amountPaidPaise: invoice.paid_paise }))} />
+    <nav className="patients-card billing-pagination" aria-label="Invoice pages"><span>Page {currentPage} of {pageCount} · {invoiceCount} invoices</span><div>{currentPage > 1 && <Link className="patient-secondary" href={`/billing?page=${currentPage - 1}${prefilledPatientId ? `&patient=${encodeURIComponent(prefilledPatientId)}` : ""}`}>Previous</Link>}{currentPage < pageCount && <Link className="patient-secondary" href={`/billing?page=${currentPage + 1}${prefilledPatientId ? `&patient=${encodeURIComponent(prefilledPatientId)}` : ""}`}>Next</Link>}</div></nav>
     <p className="patients-footnote">This module records clinic invoices and receipts; it is not a GST-compliant tax invoice generator. Confirm GST applicability, invoice numbering, tax treatment and required invoice particulars with your accountant before issuing real patient invoices.</p>
   </main>;
 }
