@@ -1,4 +1,5 @@
 ## 2026-12-26 — Unified web/PWA integration
+- Made the unified web/PWA branch the sole selectable source for the staging deployment workflow and added a dedicated branch-scoped TypeScript CI workflow; no deployment was triggered.
 - Integrated the web/PWA FDI chart selection-restoration fix from the 3D feature branch while preserving the prescription-builder branch's patient workspace and prescription workflows.
 - Added a visible save confirmation and pending state for dental chart saves, plus mobile-friendly FDI chart touch targets and layout.
 - Added editable Indian dental-practice phrase suggestions for Subjective, Objective, Assessment and Plan clinical note fields; free typing and manual editing remain available.
