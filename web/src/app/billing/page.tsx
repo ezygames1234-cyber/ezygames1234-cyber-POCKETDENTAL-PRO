@@ -5,6 +5,7 @@ import { recordInvoicePayment } from "./actions";
 import { getActivePractice } from "@/lib/active-practice";
 import InvoiceComposer from "./invoice-composer";
 import InvoiceDocumentActions from "./invoice-document-actions";
+import InvoiceHistory from "./invoice-history";
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 const statusLabels: Record<string, string> = { ISSUED: "Issued", PARTIALLY_PAID: "Partially paid", PAID: "Paid", VOID: "Void" };
@@ -288,7 +289,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const totalCollected = (invoices ?? []).reduce((sum, i) => sum + i.paid_paise, 0);
 
   return <main className="patients-shell">
-    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p><p className="patients-subtitle">Active clinic workspace</p></div><span className="patients-count">{invoices?.length ?? 0} invoices</span></header>
+    <header className="patients-header"><div><Link href="/" className="patients-back">← Back to workspace</Link><p className="patients-eyebrow">CLINIC OPERATIONS</p><h1>Billing &amp; payments</h1><p className="patients-subtitle">Create patient invoices, receive payments and track outstanding balances.</p><p className="patients-subtitle">Active clinic workspace</p></div><span className="patients-count">{(invoices ?? []).filter(invoice => invoice.status !== "VOID" && invoice.total_paise > invoice.paid_paise).length} outstanding bills</span></header>
     {params.created && <div className="patients-success" role="status">Invoice issued successfully.</div>}
     {params.payment && <div className="patients-success" role="status">Payment recorded and invoice balance updated.</div>}
     {params.duplicate && <div className="patients-success" role="status">An invoice has already been created for this completed FDI chart item. Check the invoice list below.</div>}
@@ -298,8 +299,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <article className="stat-card"><div className="stat-top"><span>Invoices</span></div><div className="stat-value">{invoices?.length ?? 0}</div><div className="stat-foot">Latest 100 clinic invoices</div></article>
     </div>
     {canManage && <InvoiceComposer practiceId={member.practice_id} patients={(patients ?? []).map(p => ({ id: p.id, full_name: p.full_name, patient_code: p.patient_code }))} plans={(treatmentPlans ?? []).map(p => ({ id: p.id, patient_id: p.patient_id, title: p.title, procedure_name: p.procedure_name, fdi_code: p.fdi_code, unit_fee_paise: p.unit_fee_paise, gst_bps: p.gst_bps, status: p.status }))} prefilledPatientId={prefilledPatientId} sourceSurfaceItemId={prefilledPatientId ? (params.source ?? "") : ""} initialDescription={params.description} dueDateMin={todayIndia()}/>}
-    <section className="patients-card"><div className="patients-card-head"><div><h2>Clinic invoices</h2><p>Latest 100 invoices · Receipts are recorded separately and cannot be edited here.</p></div></div>
-      {(invoices ?? []).length ? <div className="clinical-note-list">{(invoices ?? []).map(invoice => {
+    <section className="patients-card"><div className="patients-card-head"><div><h2>Outstanding Bills</h2><p>Only unpaid and partially paid invoices appear here. Completed invoices are available in Invoice History.</p></div></div>
+      {(invoices ?? []).some(invoice => invoice.status !== "VOID" && invoice.total_paise > invoice.paid_paise) ? <div className="clinical-note-list">{(invoices ?? []).filter(invoice => invoice.status !== "VOID" && invoice.total_paise > invoice.paid_paise).map(invoice => {
         const outstanding = invoice.total_paise - invoice.paid_paise;
         const invoicePayments = paymentsByInvoice.get(invoice.id) ?? [];
         const invoiceItems = Array.isArray(invoice.items_json) ? invoice.items_json as Array<{description:string;amount_paise:number}> : [];
@@ -330,7 +331,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <button className="patient-submit" type="submit">Record payment</button>
           </form>}
         </article>;
-      })}</div> : <p className="patient-empty">No invoices yet. Create the first invoice above.</p>}
+      })}</div> : <p className="patient-empty">No outstanding bills. All issued invoices are fully paid.</p>}
+    </section>
+    <InvoiceHistory invoices={(invoices ?? []).filter(invoice => invoice.status === "PAID" || (invoice.total_paise > 0 && invoice.paid_paise >= invoice.total_paise)).map(invoice => ({ id: invoice.id, issueDate: invoice.issue_date, amountPaidPaise: invoice.paid_paise }))} />
     </section>
     <p className="patients-footnote">This module records clinic invoices and receipts; it is not a GST-compliant tax invoice generator. Confirm GST applicability, invoice numbering, tax treatment and required invoice particulars with your accountant before issuing real patient invoices.</p>
   </main>;
