@@ -12,6 +12,33 @@ revoke update (
   updated_at
 ) on table public.treatment_plans from public, anon, authenticated;
 
+
+-- Inserts may create a proposed plan only. Consent and ACTIVE status must be
+-- established through transition_treatment_plan(), never by direct INSERT.
+create or replace function public.guard_treatment_plan_initial_state()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if new.status <> 'PROPOSED'
+     or new.sittings_completed <> 0
+     or new.consent_signed_by <> ''
+     or new.consent_signed_at is not null then
+    raise exception 'New treatment plans must begin as proposed with no recorded consent or completed sittings';
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function public.guard_treatment_plan_initial_state() from public, anon, authenticated;
+drop trigger if exists treatment_plans_guard_initial_state on public.treatment_plans;
+create trigger treatment_plans_guard_initial_state
+before insert on public.treatment_plans
+for each row
+execute function public.guard_treatment_plan_initial_state();
+
 create or replace function public.transition_treatment_plan(
   target_plan_id uuid,
   transition_action text,
