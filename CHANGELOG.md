@@ -1,3 +1,8 @@
+## 2026-12-26 — PWA icon compatibility and cache isolation
+- Added generated 512px app and 180px Apple touch PNG icon routes using Next.js metadata file conventions.
+- Marked the manifest icon as maskable for supported Android launchers.
+- Restricted service-worker cache cleanup to PocketDental-owned cache names so it cannot delete unrelated same-origin application caches.
+
 ## 2026-12-26 — Browser-installable PWA foundation
 - Added a web app manifest, PocketDental Pro app icon, and client-side service-worker registration for the unified web/PWA branch.
 - Added a conservative service worker that caches only versioned Next.js static build assets; it does not cache pages, authentication, API responses, Supabase traffic, patient records, or form submissions.
